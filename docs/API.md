@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
+This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The authentication, session, and shared conventions below are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
 
 The API serves the modules in [Product Requirements](PRODUCT.md). It uses the native Web `Request` and `Response` APIs and has no HTTP framework, as specified in [Architecture](ARCHITECTURE.md).
 
@@ -62,27 +62,92 @@ Use the HTTP status that best describes the failure and keep error codes stable.
 | `403`  | Authenticated user lacks the required area permission or owner authority                    |
 | `404`  | Resource does not exist or is not visible in the selected account                           |
 | `409`  | Conflict with current state or a business invariant, including conflicting signed contracts |
+| `412`  | The `If-Match` version is not the current version of the resource                           |
 | `413`  | Request or uploaded file exceeds the configured limit                                       |
 | `415`  | Unsupported content type                                                                    |
 | `422`  | Well-formed input that fails field or business validation                                   |
-| `429`  | Rate limit exceeded                                                                         |
+| `428`  | A change was sent without the required `If-Match` header                                    |
+| `429`  | Rate limit exceeded; includes a `Retry-After` header in seconds                             |
 | `500`  | Unexpected server failure, with no internal details in the response                         |
 
 Validation errors should identify the relevant input field where safe. Never return credentials, token values, private storage keys, or another account's data in an error.
 
+Error rules:
+
+- Every response carries an `X-Request-Id` header with an identifier generated for that request. Error bodies repeat it as `requestId`, and the same value is logged.
+- `message` is a fixed English sentence for developers. The web app chooses localized text from `code`, never from `message`.
+- A `422` response uses the code `VALIDATION_FAILED` and lists each problem in `details.fields` as `{ "field": "email", "code": "REQUIRED" }`. Field codes are stable. Submitted values are never echoed back.
+- Shared codes: `MALFORMED_REQUEST` (400), `UNAUTHENTICATED` (401), `INVALID_CREDENTIALS` (401), `FORBIDDEN` (403), `EMAIL_NOT_VERIFIED` (403), `ORIGIN_NOT_ALLOWED` (403), `NOT_FOUND` (404), `CONFLICT` (409), `VERSION_MISMATCH` (412), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `VALIDATION_FAILED` (422), `VERSION_REQUIRED` (428), `RATE_LIMITED` (429), and `INTERNAL_ERROR` (500). Features add specific codes for their own conflicts.
+
+### Identifiers and input validation
+
+- The API creates every identifier with `crypto.randomUUID()`. Clients treat identifiers as opaque text and never create them.
+- At the boundary an identifier must be 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. Anything else returns `400`. A well-formed identifier that matches nothing visible returns `404`.
+- JSON request bodies are limited to 64 KB; larger bodies return `413`.
+- Text is trimmed before validation. An email address is limited to 254 characters and is compared in trimmed, lower-case form; that form is unique per user.
+- A password must have 12 to 128 characters. There are no composition rules.
+
+### Concurrent changes and retries
+
+- Every changeable resource has an integer `version` that increases with each change. Responses for a single resource include it in the body and as an `ETag` header.
+- `PATCH` and `DELETE` on a business record must send that version in `If-Match`. A missing header returns `428`; a stale version returns `412` and changes nothing, so one user's edit cannot silently overwrite another's.
+- The authentication and account-access endpoints need no idempotency key: unique email addresses, one pending invitation per address, and single-use challenges make a repeated request safe.
+- Endpoints that create financial records must define an `Idempotency-Key` header with their feature, so a retried request cannot record money twice.
+
 ### Authentication, account context, and authorization
 
 - Authentication routes are not account-scoped. All other business routes include `/accounts/{accountId}` in the path so account context is explicit on every operation.
-- Authenticate every protected request. The credential transport, token format, claims, expiry, refresh, revocation, and CSRF strategy remain open; see [Open decisions](#open-decisions).
+- Authenticate every protected request with the session cookie described in [Sessions](#sessions). The API accepts no bearer token and has no token-refresh endpoint.
+- The API is reached under `/api` on the same host as the website, so the browser treats both as one origin. The API sends no cross-origin (CORS) permission headers.
 - Verify account membership on every account-scoped request. A client-supplied account ID is a selector, not proof of access.
 - Enforce authorization in the API, independent of UI visibility. Apply the built-in No access, Viewer, and Editor levels separately for each application area.
 - Reads require Viewer or Editor access to the relevant area. Creates, updates, deletes, and restores require Editor access. Only the account owner may manage members, invitations, and account-level access.
 - Do not let a user gain access by changing a resource ID, parent ID, account ID, or document association.
 - Return `404` for resources outside the caller's account to reduce cross-account resource enumeration. Use `403` when the resource is in the account but the user lacks the required permission.
 
+### Sessions
+
+The security design and its reasons are in [Security](SECURITY.md#sessions). The contract:
+
+- A successful login sets the cookie `__Host-rent_hub_session` with `HttpOnly`, `Secure`, `SameSite=Strict`, and `Path=/`. Its value is a random secret that means nothing to the client. Scripts cannot read it.
+- A session ends 24 hours after its last use or 7 days after login, whichever comes first. An ended, revoked, or unknown session returns `401 UNAUTHENTICATED` and clears the cookie.
+- Every request that is not `GET` or `HEAD` must carry an `Origin` header equal to the application's own origin; otherwise it returns `403 ORIGIN_NOT_ALLOWED`. `GET` and `HEAD` never change state.
+- Login requires a verified email address. With a correct password and an unverified address, login returns `403 EMAIL_NOT_VERIFIED` and no session. A wrong password and an unknown address both return `401 INVALID_CREDENTIALS`.
+- Changing or resetting a password ends every session of that user. Authenticated responses are sent with `Cache-Control: no-store`.
+- Ownership transfer, account closure, and password change require the current password in the request, even with a valid session.
+
+### Challenges and safe responses
+
+A challenge is a single-use secret sent by email as a link to a web page; the page posts it to the API.
+
+| Challenge          | Valid for  | Notes                                                                                        |
+| ------------------ | ---------- | -------------------------------------------------------------------------------------------- |
+| Email verification | 24 hours   | A new one replaces the previous one.                                                         |
+| Password reset     | 30 minutes | A new one replaces the previous one. Success ends all sessions and does not log the user in. |
+| Invitation         | 7 days     | Resending replaces it and restarts the 7 days.                                               |
+| Ownership transfer | 7 days     | One pending transfer per account.                                                            |
+
+- `POST /auth/register`, `POST /auth/email-verification/resend`, and `POST /auth/password-reset/request` always answer `202` with the same body, whether or not the address is registered. Registering an address that already has a user sends that address a notice instead of creating anything.
+- A confirm endpoint answers `400 CHALLENGE_INVALID` for an unknown, expired, replaced, or already used challenge, without saying which.
+- A user who has not verified within 7 days is removed together with the empty account created at registration.
+
+### Rate limits
+
+A limited request returns `429 RATE_LIMITED` with `Retry-After`. Limits per address apply whether or not the address is registered, so they reveal nothing.
+
+| Endpoint                                            | Limit                                                                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/login`                                  | 5 failures per address per 15 minutes, and 20 attempts per client IP per 15 minutes                                                                     |
+| `POST /auth/register`                               | 5 per client IP per hour                                                                                                                                |
+| Verification resend and password-reset request      | 1 per address per minute and 5 per address per day; 10 per client IP per hour. Requests over the per-address limit still answer `202` and send nothing. |
+| Challenge confirm endpoints                         | 10 per client IP per 15 minutes                                                                                                                         |
+| `POST /accounts/{accountId}/invitations` and resend | 20 invitations per account per day; 3 resends per invitation per day                                                                                    |
+
+Signed-in business endpoints have no application rate limit in the first release. The counting mechanism is chosen with the authentication implementation and must behave the same in Node.js and Workers.
+
 ### Lists, filtering, and resource lifecycle
 
-- List endpoints accept `limit` and an opaque `cursor`. The default and maximum page sizes must be configured consistently; invalid values return `400`.
+- List endpoints accept `limit` and an opaque `cursor`. The default page size is 25 and the maximum is 100; other values, and a cursor the API did not issue, return `400`. `page.nextCursor` is `null` on the last page. Lists do not return a total count.
 - Filters and sort fields must be explicitly allow-listed per endpoint. Do not accept arbitrary SQL-like expressions or silently ignore invalid filters.
 - Sort order must be deterministic, including a unique tie-breaker, so clients can page reliably.
 - Business-record deletion is a soft delete. Deleted records are excluded from normal reads and lists and remain recoverable for 30 days.
@@ -95,27 +160,48 @@ All paths below are relative to `/api/v1`. Unless an operation is explicitly pub
 
 ### Authentication and account access
 
-| Method and path                                                | Purpose                                                                                                | Access                              |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| `POST /auth/register`                                          | Register a user and create their owner account; initiate email verification                            | Public                              |
-| `POST /auth/email-verification/confirm`                        | Confirm an email verification challenge                                                                | Public                              |
-| `POST /auth/email-verification/resend`                         | Resend verification without disclosing whether an address is registered                                | Public                              |
-| `POST /auth/login`                                             | Authenticate a verified user                                                                           | Public                              |
-| `POST /auth/logout`                                            | Revoke the current session or refresh credential                                                       | Authenticated                       |
-| `POST /auth/refresh`                                           | Renew authentication under the selected token/session design                                           | Authenticated or refresh credential |
-| `POST /auth/password-reset/request`                            | Start password recovery; response must not disclose account existence                                  | Public                              |
-| `POST /auth/password-reset/confirm`                            | Set a new password using a valid recovery challenge                                                    | Public                              |
-| `GET /me`                                                      | Return the authenticated user's profile and account memberships                                        | Authenticated                       |
-| `GET /accounts`                                                | List accounts the authenticated user belongs to                                                        | Authenticated                       |
-| `POST /invitations/accept`                                     | Accept an invitation using its challenge; follow the normal authentication and email-verification flow | Authenticated                       |
-| `GET /accounts/{accountId}/members`                            | List account members and their per-area access                                                         | Owner                               |
-| `POST /accounts/{accountId}/invitations`                       | Invite a user and set initial per-area access                                                          | Owner                               |
-| `POST /accounts/{accountId}/invitations/{invitationId}/resend` | Resend a pending invitation                                                                            | Owner                               |
-| `DELETE /accounts/{accountId}/invitations/{invitationId}`      | Revoke a pending invitation                                                                            | Owner                               |
-| `PATCH /accounts/{accountId}/members/{userId}`                 | Change a member's per-area access                                                                      | Owner                               |
-| `DELETE /accounts/{accountId}/members/{userId}`                | Remove a member from the account                                                                       | Owner                               |
+| Method and path                                                | Purpose                                                                                                | Access                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `POST /auth/register`                                          | Register a user and create their owner account; initiate email verification                            | Public                          |
+| `POST /auth/email-verification/confirm`                        | Confirm an email verification challenge                                                                | Public                          |
+| `POST /auth/email-verification/resend`                         | Resend verification without disclosing whether an address is registered                                | Public                          |
+| `POST /auth/login`                                             | Authenticate a verified user                                                                           | Public                          |
+| `POST /auth/logout`                                            | End the current session and clear its cookie                                                           | Authenticated                   |
+| `POST /auth/logout-all`                                        | End every session of the current user                                                                  | Authenticated                   |
+| `POST /auth/password-change`                                   | Set a new password using the current one; ends all sessions                                            | Authenticated                   |
+| `POST /auth/password-reset/request`                            | Start password recovery; response must not disclose account existence                                  | Public                          |
+| `POST /auth/password-reset/confirm`                            | Set a new password using a valid recovery challenge                                                    | Public                          |
+| `GET /me`                                                      | Return the authenticated user's profile and account memberships                                        | Authenticated                   |
+| `GET /accounts`                                                | List accounts the authenticated user belongs to                                                        | Authenticated                   |
+| `POST /invitations/accept`                                     | Accept an invitation using its challenge; follow the normal authentication and email-verification flow | Authenticated                   |
+| `GET /accounts/{accountId}/members`                            | List account members and their per-area access                                                         | Owner                           |
+| `POST /accounts/{accountId}/invitations`                       | Invite a user and set initial per-area access                                                          | Owner                           |
+| `POST /accounts/{accountId}/invitations/{invitationId}/resend` | Resend a pending invitation                                                                            | Owner                           |
+| `DELETE /accounts/{accountId}/invitations/{invitationId}`      | Revoke a pending invitation                                                                            | Owner                           |
+| `PATCH /accounts/{accountId}/members/{userId}`                 | Change a member's per-area access                                                                      | Owner                           |
+| `DELETE /accounts/{accountId}/members/{userId}`                | Remove a member from the account; a member may remove themselves; the owner cannot be removed          | Owner, or the member themselves |
+| `POST /accounts/{accountId}/ownership-transfer`                | Offer ownership to an existing member; requires the owner's password                                   | Owner                           |
+| `DELETE /accounts/{accountId}/ownership-transfer`              | Cancel a pending offer                                                                                 | Owner                           |
+| `POST /accounts/{accountId}/ownership-transfer/accept`         | Accept the offer; requires the member's password                                                       | The offered member              |
+| `POST /accounts/{accountId}/closure`                           | Close the account; requires the owner's password                                                       | Owner                           |
+| `DELETE /accounts/{accountId}/closure`                         | Reopen a closed account within 30 days                                                                 | Owner                           |
 
-Registration creates an account owned by the registering user. An unverified user cannot use business endpoints. Invitations default to Viewer for every business area, adjustable by the owner; member administration remains owner-only and document access retains associated-record checks. Invitation acceptance never bypasses registration, verification, or login requirements. Invitation expiry, duplicate invitations, ownership transfer, and last-owner behavior must be defined before implementation.
+Registration creates an account owned by the registering user. An unverified user cannot use business endpoints. Invitations default to Viewer for every business area, adjustable by the owner; member administration remains owner-only and document access retains associated-record checks. Invitation acceptance never bypasses registration, verification, or login requirements.
+
+Invitations:
+
+- An account has at most one pending invitation per email address. Inviting the same address again returns `409 INVITATION_PENDING`; the owner resends instead. Inviting a current member returns `409 ALREADY_MEMBER`, and inviting oneself returns `422`.
+- The response is the same whether or not the address already has a Rent Hub user.
+- Only a signed-in, verified user whose own address matches the invited address can accept. Another user holding the link gets `403 INVITATION_EMAIL_MISMATCH`, which does not reveal the invited address.
+- The member receives the per-area access stored on the invitation when it is accepted. A revoked or expired invitation cannot be accepted. There is no decline endpoint; an ignored invitation expires.
+
+Ownership and closure:
+
+- An account always has exactly one owner. The owner has Editor access everywhere, and that access cannot be reduced.
+- The owner cannot be removed and cannot leave. To stop being the owner, they transfer ownership or close the account.
+- A transfer is offered to an existing verified member and takes effect only when that member accepts within 7 days. The change is atomic: the member becomes the owner and the previous owner stays as a member with Editor access in every area. Both are told by email.
+- Closing an account immediately ends all members' access and revokes pending invitations and transfer offers. `GET /accounts` still lists it for the owner as closed, with the date it will be purged. The owner can reopen it for 30 days; after that the account, its records, and its documents are permanently removed.
+- Deleting a user profile is not defined here; it depends on the personal-data erasure process still to be reviewed.
 
 ### Dashboard and portfolio
 
@@ -241,18 +327,18 @@ Activity entries are read-only through this API. Record enough context to explai
 - Use explicit response DTOs and omit fields the caller is not allowed to see.
 - Use database transactions for multi-record operations such as creating a contract with tenant associations.
 - Return `409` for conflicts with the current resource state; include a stable error code that allows the client to present a useful message.
-- Add rate limits and abuse protections to registration, login, verification, invitation, and password recovery endpoints.
+- Apply the [rate limits](#rate-limits) to registration, login, verification, invitation, and password recovery endpoints.
 - Avoid logging passwords, tokens, invitation/reset challenges, document contents, or unnecessary personal data.
 - Provider failures must map to safe, stable API errors; do not leak runtime, database, storage, or email-provider details.
 - Add API tests for validation, account isolation, per-area authorization, owner-only operations, business invariants, response shapes, and deletion/restoration.
 
 ## Open decisions before implementation
 
-1. Authentication credential design: cookie or authorization header, token/session format, claims, expiry, refresh rotation, revocation, and CSRF protections.
-2. Exact schemas and validation rules for every request and response, including identifiers, addresses, contact fields, and account settings.
+1. The password hashing parameters, which depend on a measurement in a deployed Worker, and the mechanism that counts rate limits; see [Security](SECURITY.md#passwords).
+2. Exact schemas and validation rules for every request and response, including addresses, contact fields, and account settings.
 3. Contract, payment, and maintenance transition rules and date-boundary behavior not settled in the product requirements.
 4. Receipt/allocation/credit and reduction schemas, correction behavior, and which payment status values are derived.
 5. Upload content verification, malware scanning, content delivery safeguards, storage warning thresholds, and object cleanup behavior across delete and restore.
-6. Invitation expiry, duplicate handling, ownership transfer, account closure, and last-owner protection.
+6. User-profile deletion and changing a user's email address.
 7. Dashboard/report aggregation windows, behavior with partial area access, and any future export requirements.
-8. Default and maximum list page sizes, rate-limit policy, and whether write operations need idempotency keys or optimistic concurrency controls.
+8. Idempotency-key details for each endpoint that creates a financial record, and whether signed-in business endpoints need a rate limit.

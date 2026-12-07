@@ -2,9 +2,52 @@
 
 ## Authentication
 
-Use custom authentication that does not require a hosting provider or external identity provider. The planned flow includes self-service registration, email verification before app use, login, password recovery, secure password hashing, signed JWT or equivalent tokens, and session/token lifecycle management.
+Use custom authentication that does not require a hosting provider or external identity provider. The flow includes self-service registration, email verification before app use, login, password recovery, secure password hashing, and server-side sessions. Protect authenticated API endpoints and enforce authorization on the backend.
 
-The implementation must define token claims, expiry, refresh, revocation, browser transport, and CSRF protections before authentication is released. Consider a user identifier, token identifier where appropriate, issued-at time, and expiry when defining the claim contract; exact choices remain open. Protect authenticated API endpoints and enforce authorization on the backend.
+The design below is decided and not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
+
+### Sessions
+
+- A session is a row in the database. The browser holds only a random 256-bit secret in a cookie, and the database stores a SHA-256 hash of it, so a copy of the database does not contain usable sessions.
+- The session row holds what a token's claims would: a session identifier, the user identifier, when it was issued, when it was last used, and its absolute expiry. Nothing about the user or their permissions is stored in the browser.
+- The cookie is `__Host-rent_hub_session` with `HttpOnly`, `Secure`, `SameSite=Strict`, and `Path=/`. The `__Host-` prefix makes browsers refuse it unless it is secure and bound to exactly one host.
+- A session ends 24 hours after its last use or 7 days after login. The last-use time is written at most once every 5 minutes to limit database writes.
+- Login always creates a new session and never reuses an identifier the browser already had. There is no refresh token; a session is not extended beyond its 7 days.
+- Logout ends the session at once. Changing or resetting a password ends all of the user's sessions. Membership and per-area access are read on every request, so removing a member or lowering access takes effect immediately.
+- Ownership transfer, account closure, and password change ask for the current password again.
+
+### Cross-site request forgery
+
+The website and API share one origin: the API is served under `/api` on the website's host. Three independent protections apply:
+
+1. `SameSite=Strict` keeps the browser from sending the cookie on any request started by another site.
+2. The API rejects every request other than `GET` or `HEAD` whose `Origin` header is not the application's own origin. `GET` and `HEAD` never change state.
+3. The API sends no cross-origin permission headers, so another site's scripts cannot read its responses.
+
+No separate anti-forgery token is used. A script-injection flaw in the web app would still let an attacker act as the user while the page is open, although it could not copy the cookie; preventing injected scripts remains essential.
+
+### Passwords
+
+- 12 to 128 characters, with no composition rules. The upper bound limits hashing cost.
+- Store only a salted hash with its algorithm and parameters, so parameters can be raised and hashes upgraded at the next login. Use a 16-byte random salt per password.
+- The intended algorithm is PBKDF2-HMAC-SHA-256 through the Web Crypto API, the one password function available without a dependency in both Node.js and Workers, at the iteration count OWASP currently recommends.
+- Not settled: Workers Free allows 10 ms of CPU per request, and the runtime may cap the iteration count. Measure on the TEST Worker before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
+- Checking new passwords against known-breached lists is not in the first release.
+- Compare unknown addresses against a dummy hash so that response time does not reveal whether an address is registered.
+
+### Challenges
+
+Email verification, password reset, invitations, and ownership transfer use single-use challenges with the lifetimes in the [API specification](API.md#challenges-and-safe-responses).
+
+- A challenge is a random 256-bit secret; only its SHA-256 hash is stored.
+- The email link carries the secret after `#`, which browsers do not send to servers, so it does not reach request logs. The page reads it and posts it to the API.
+- Using a challenge, replacing it, or passing its expiry makes it permanently invalid. All failures give the same response.
+- Endpoints that take an email address answer identically whether or not it is registered.
+- Sending these emails needs an email provider, which is not selected yet.
+
+### Abuse controls
+
+The [rate limits](API.md#rate-limits) slow password guessing and email flooding without locking an account permanently: a blocked address can sign in again after 15 minutes, and password reset stays available. On Workers the client address comes from Cloudflare's `CF-Connecting-IP` header. Store client addresses only as a keyed hash and only for the length of the limit window. The counting mechanism is chosen with the implementation.
 
 ## Account authorization
 
@@ -19,7 +62,7 @@ The implementation must define token claims, expiry, refresh, revocation, browse
 ## Environment and secret isolation
 
 - Use separate TEST and PROD provider accounts/resources where supported.
-- Keep authentication keys, JWT signing secrets, API keys, email credentials, and configuration isolated per environment.
+- Keep authentication keys, API keys, email credentials, and configuration isolated per environment. Sessions use no signing secret.
 - Never commit secrets or expose them in logs.
 - Production synthetic users must use the real authentication flow and must not act as an authentication bypass.
 - Committed Cloudflare configuration is checked before every push and in PR validation so that TEST and PROD cannot share a database, bucket, or route; see the [safeguards](DEPLOYMENT.md#cross-environment-safeguards) and their limits.

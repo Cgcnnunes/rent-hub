@@ -19,6 +19,8 @@
 | Rent reduction       | A recorded non-cash reduction agreed for a specific expected rent payment, distinct from money received.                                                                     |
 | Archived property    | An inactive, read-only property whose history is retained until restored, distinct from a soft-deleted property.                                                             |
 | Static export        | Next.js build output of plain HTML, JavaScript, and other files with no Next.js server; the form in which the web app is served.                                             |
+| Session              | A signed-in period recorded in the database and identified by a random secret in a browser cookie; it can be ended at any time.                                              |
+| Challenge            | A single-use secret sent by email to confirm an address, reset a password, accept an invitation, or accept ownership.                                                        |
 | TEST                 | Isolated environment for integration, acceptance, and deployment verification.                                                                                               |
 | PROD                 | Live production environment.                                                                                                                                                 |
 | Synthetic user       | Controlled test identity that uses the normal authentication flow and is not an authentication bypass.                                                                       |

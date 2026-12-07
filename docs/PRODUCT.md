@@ -145,8 +145,8 @@ The exact table names, relationships, and constraints are implementation decisio
 - Use custom authentication, not an external identity provider as a required architectural dependency.
 - Support self-service registration and login with secure password storage.
 - Require email verification before a new user can use the application.
-- Support password recovery, session/token lifecycle, refresh and revocation as appropriate.
-- Use JWT or an equivalent signed token mechanism with a documented claims and expiry contract.
+- Support password recovery and sessions that end after 24 hours without use or 7 days after login, and that the user can end from any device.
+- Identify a signed-in browser with a server-side session held in a cookie that scripts cannot read, as recorded in the [decision](DECISIONS.md#authentication-and-session-design).
 - Keep authentication secrets separate between TEST and PROD.
 - Account invitations must use the normal authentication flow; they must not create an authentication bypass.
 

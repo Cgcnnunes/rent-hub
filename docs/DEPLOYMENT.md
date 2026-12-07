@@ -60,7 +60,7 @@ Not done. The owner performs these steps on Cloudflare and GitHub; the commands 
 6. Add the environment's section to the Worker configuration, run the environment check, and update the [configuration inventory](CONFIGURATION.md).
 7. Record what the account actually showed for jurisdiction, limits, and billing in the plan verification.
 
-The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior.
+The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior. Sign-in requires the API to be reachable under `/api` on the website's host; how that is arranged on a Cloudflare-provided address and on the owner's domain is in the [authentication decision](DECISIONS.md#one-origin-for-website-and-api) and is not built.
 
 ## Affected-app deployment
 

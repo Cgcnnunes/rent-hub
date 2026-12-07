@@ -40,7 +40,7 @@ The initial business model includes:
 - `user_preferences`
 - `activity_logs`
 
-Authentication may add technical records such as sessions, refresh tokens, email verifications, and password resets.
+Authentication will add technical records for sessions, single-use challenges (email verification, password reset, invitation, and ownership transfer), and rate-limit counters. They store hashes of secrets, never the secrets; see [Security](SECURITY.md#sessions). There are no refresh tokens. Their tables are designed with the authentication implementation.
 
 ## Relationships and ownership
 
