@@ -4,6 +4,7 @@
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Account              | Container that owns a landlord's portfolio and its business records.                                                                       |
 | Account owner        | User who created/owns an account and may manage its members and access.                                                                    |
+| Magic number or word | An unexplained number or string literal in code whose meaning is not given by a named constant.                                            |
 | Member               | User who belongs to an account, either as its owner or by invitation. A user may belong to multiple accounts.                              |
 | Local seed data      | Deterministic, fictional records with `synthetic-` identifiers added to the local database for development; never real customer data.      |
 | Migration ledger     | Local database record of applied schema migrations and their checksums, used to detect changes to migration history.                       |

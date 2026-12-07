@@ -7,19 +7,19 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
-const workspaceRoot = path.resolve(
+const WORKSPACE_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
 
 const nxPackage = require('nx/package.json');
 
-const nxBin = path.resolve(
+const NX_BIN = path.resolve(
   path.dirname(require.resolve('nx/package.json')),
   nxPackage.bin.nx,
 );
 
-const cases = [
+const CASES = [
   { file: 'apps/web/app/page.tsx', projects: ['web'] },
   { file: 'apps/api/src/handler.ts', projects: ['api'] },
   { file: 'packages/contracts/src/index.ts', projects: ['api', 'contracts'] },
@@ -29,13 +29,13 @@ const cases = [
   },
 ];
 
-for (const { file, projects } of cases) {
+for (const { file, projects } of CASES) {
   test(`affected projects for ${file}`, () => {
     const output = execFileSync(
       process.execPath,
-      [nxBin, 'show', 'projects', '--affected', '--json', `--files=${file}`],
+      [NX_BIN, 'show', 'projects', '--affected', '--json', `--files=${file}`],
       {
-        cwd: workspaceRoot,
+        cwd: WORKSPACE_ROOT,
         encoding: 'utf8',
         env: { ...process.env, NX_DAEMON: 'false' },
       },
@@ -63,7 +63,7 @@ for (const { file, projects, target } of [
     const output = execFileSync(
       process.execPath,
       [
-        nxBin,
+        NX_BIN,
         'show',
         'projects',
         '--affected',
@@ -72,7 +72,7 @@ for (const { file, projects, target } of [
         `--files=${file}`,
       ],
       {
-        cwd: workspaceRoot,
+        cwd: WORKSPACE_ROOT,
         encoding: 'utf8',
         env: { ...process.env, NX_DAEMON: 'false' },
       },

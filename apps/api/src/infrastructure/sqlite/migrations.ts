@@ -1,7 +1,30 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+import type { DatabaseSync } from 'node:sqlite';
+
+import { readSqlFile } from './text.ts';
+import { runInTransaction } from './transaction.ts';
+
+const CHECKSUM_ALGORITHM = 'sha256';
+
+const CHECKSUM_ENCODING = 'hex';
+
+const MIGRATIONS_DIRECTORY = new URL('../../../migrations/', import.meta.url);
+
+const MIGRATION_NAME_PATTERN = /^(\d{4})_[a-z0-9_]+\.sql$/;
+
+const CREATE_LEDGER_SQL = `
+  CREATE TABLE IF NOT EXISTS schema_migrations (
+    name TEXT PRIMARY KEY NOT NULL,
+    checksum TEXT NOT NULL
+  )
+`;
+
+const SELECT_APPLIED_SQL =
+  'SELECT name, checksum FROM schema_migrations ORDER BY name';
+
+const INSERT_APPLIED_SQL =
+  'INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)';
 
 export interface Migration {
   name: string;
@@ -10,14 +33,12 @@ export interface Migration {
 }
 
 export function loadMigrations(): Migration[] {
-  const directory = fileURLToPath(
-    new URL('../../../migrations/', import.meta.url),
-  );
-  const names = readdirSync(directory).sort();
+  const names = readdirSync(MIGRATIONS_DIRECTORY).sort();
+
   const numbers = new Set<string>();
 
   return names.map((name) => {
-    const match = /^(\d{4})_[a-z0-9_]+\.sql$/.exec(name);
+    const match = MIGRATION_NAME_PATTERN.exec(name);
 
     if (!match || numbers.has(match[1])) {
       throw new Error(`Invalid or duplicate migration name: ${name}`);
@@ -25,13 +46,12 @@ export function loadMigrations(): Migration[] {
 
     numbers.add(match[1]);
 
-    const sql = readFileSync(
-      new URL(`../../../migrations/${name}`, import.meta.url),
-      'utf8',
-    ).replace(/\r\n/g, '\n');
+    const sql = readSqlFile(new URL(name, MIGRATIONS_DIRECTORY));
 
     return {
-      checksum: createHash('sha256').update(sql).digest('hex'),
+      checksum: createHash(CHECKSUM_ALGORITHM)
+        .update(sql)
+        .digest(CHECKSUM_ENCODING),
       name,
       sql,
     };
@@ -42,20 +62,10 @@ export function applyMigrations(
   database: DatabaseSync,
   migrations: Migration[],
 ): void {
-  database.exec('PRAGMA foreign_keys = ON');
-  database.exec('BEGIN IMMEDIATE');
+  runInTransaction(database, () => {
+    database.exec(CREATE_LEDGER_SQL);
 
-  try {
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS schema_migrations (
-        name TEXT PRIMARY KEY NOT NULL,
-        checksum TEXT NOT NULL
-      )
-    `);
-
-    const applied = database
-      .prepare('SELECT name, checksum FROM schema_migrations ORDER BY name')
-      .all();
+    const applied = database.prepare(SELECT_APPLIED_SQL).all();
 
     for (const [index, row] of applied.entries()) {
       const migration = migrations[index];
@@ -71,18 +81,12 @@ export function applyMigrations(
       }
     }
 
-    const insert = database.prepare(
-      'INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)',
-    );
+    const insert = database.prepare(INSERT_APPLIED_SQL);
 
     for (const migration of migrations.slice(applied.length)) {
       database.exec(migration.sql);
+
       insert.run(migration.name, migration.checksum);
     }
-
-    database.exec('COMMIT');
-  } catch (error) {
-    database.exec('ROLLBACK');
-    throw error;
-  }
+  });
 }

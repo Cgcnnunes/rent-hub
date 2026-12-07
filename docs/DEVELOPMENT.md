@@ -137,6 +137,9 @@ See the [script reference](../scripts/README.md) for invocation, inputs, and fai
 - Validate external input at system boundaries.
 - Use single quotes and Prettier formatting.
 - Order imports, exports, and object keys alphabetically where safe and meaningful; preserve order where it affects behavior or clarity.
+- Do not use magic numbers. Give every number with a meaning a named constant, such as a status, port, limit, size, offset, or file mode. ESLint enforces this outside test files; only `0`, `1`, and array indexes are allowed inline.
+- Do not use magic words. Give a string a named constant when it is a protocol or domain value, such as a route, method, header, error or event code, environment variable, file name, command, or pattern, or when it is repeated. No lint rule covers strings, so reviewers enforce this. Exempt: test data and expectations, import paths, type-level literals, object keys, a message used once, and an option value passed once to a typed platform or library call, such as an encoding.
+- Name module-level constants that hold fixed values in `UPPER_CASE`, for example `NOT_FOUND_STATUS` or `KEY_PATTERN`. Functions, object instances, tool configuration objects, and values computed while a script runs keep `camelCase`. Reviewers enforce this.
 - Keep functions focused, names meaningful, and abstractions justified.
 - Keep user-facing text in localization resources rather than business logic.
 - Do not access databases or provider bindings from the frontend.

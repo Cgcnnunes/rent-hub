@@ -1,4 +1,6 @@
-export const messages = {
+export const LOCALE = 'pt-PT';
+
+export const MESSAGES = {
   developmentNotice: 'Aplicação em desenvolvimento.',
   notFoundHomeLink: 'Voltar ao início',
   notFoundTitle: 'Página não encontrada',

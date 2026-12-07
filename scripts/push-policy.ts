@@ -3,13 +3,20 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const branchPattern = /^refs\/heads\/rent-\d{5}$/u;
+const BRANCH_PATTERN = /^refs\/heads\/rent-\d{5}$/u;
+
+const BRANCH_REF_PREFIX = 'refs/heads/';
+
+const BRANCH_RESULT = 'branch';
+
+const DELETED_SHA_PATTERN = /^0+$/u;
+
+const INVALID_PUSH_MESSAGE =
+  'Push only the current rent-xxxxx feature branch to a rent-xxxxx branch.';
 
 export function validatePushDestination(remoteRef: string): void {
-  if (!branchPattern.test(remoteRef)) {
-    throw new Error(
-      'Push only the current rent-xxxxx feature branch to a rent-xxxxx branch.',
-    );
+  if (!BRANCH_PATTERN.test(remoteRef)) {
+    throw new Error(INVALID_PUSH_MESSAGE);
   }
 }
 
@@ -20,10 +27,8 @@ export function validatePushRef(
 ): void {
   validatePushDestination(remoteRef);
 
-  if (!branchPattern.test(localRef) || localRef !== current) {
-    throw new Error(
-      'Push only the current rent-xxxxx feature branch to a rent-xxxxx branch.',
-    );
+  if (!BRANCH_PATTERN.test(localRef) || localRef !== current) {
+    throw new Error(INVALID_PUSH_MESSAGE);
   }
 }
 
@@ -41,7 +46,7 @@ if (
     if (!localRef || !localSha || !remoteRef)
       throw new Error('Invalid push ref input.');
 
-    if (!remoteRef.startsWith('refs/heads/')) continue;
+    if (!remoteRef.startsWith(BRANCH_REF_PREFIX)) continue;
 
     validatePushDestination(remoteRef);
 
@@ -51,8 +56,8 @@ if (
 
     validatePushRef(localRef, remoteRef, current);
 
-    if (!/^0+$/u.test(localSha)) hasBranch = true;
+    if (!DELETED_SHA_PATTERN.test(localSha)) hasBranch = true;
   }
 
-  if (hasBranch) console.log('branch');
+  if (hasBranch) console.log(BRANCH_RESULT);
 }

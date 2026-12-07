@@ -7,10 +7,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const cli = require.resolve('@commitlint/cli/cli.js');
+const CLI = require.resolve('@commitlint/cli/cli.js');
 
 function isValid(subject: string, branch = 'rent-00007'): boolean {
-  const result = spawnSync(process.execPath, [cli], {
+  const result = spawnSync(process.execPath, [CLI], {
     input: subject,
     encoding: 'utf8',
     env: { ...process.env, COMMIT_BRANCH: branch },
@@ -78,7 +78,7 @@ test('reads the current branch when no CI branch is supplied', () => {
       ['fix(RENT-00042): description', 0],
       ['fix(RENT-00007): description', 1],
     ] as const) {
-      const result = spawnSync(process.execPath, [cli, '--config', config], {
+      const result = spawnSync(process.execPath, [CLI, '--config', config], {
         cwd: directory,
         encoding: 'utf8',
         env,

@@ -3,8 +3,17 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
+import { PRIVATE_DIRECTORY_MODE } from './file-modes.ts';
 import { applyMigrations, loadMigrations } from '../sqlite/migrations.ts';
 import { applySeed, loadSeed } from '../sqlite/seed.ts';
+
+const DATABASE_FILE_NAME = 'rent-hub.sqlite';
+
+const DATABASE_SIDECAR_SUFFIXES = ['', '-journal', '-shm', '-wal'];
+
+const DEFAULT_DIRECTORY = new URL('../../../.local/', import.meta.url);
+
+const STORAGE_DIRECTORY_NAME = 'storage';
 
 export interface LocalDataPaths {
   database: string;
@@ -17,14 +26,12 @@ export type LocalRow = ReturnType<
 >[number];
 
 export function localDataPaths(
-  directory: string = fileURLToPath(
-    new URL('../../../.local/', import.meta.url),
-  ),
+  directory: string = fileURLToPath(DEFAULT_DIRECTORY),
 ): LocalDataPaths {
   return {
-    database: path.join(directory, 'rent-hub.sqlite'),
+    database: path.join(directory, DATABASE_FILE_NAME),
     directory,
-    storage: path.join(directory, 'storage'),
+    storage: path.join(directory, STORAGE_DIRECTORY_NAME),
   };
 }
 
@@ -67,25 +74,30 @@ export function migrateLocalData(paths: LocalDataPaths): void {
 export function seedLocalData(paths: LocalDataPaths): void {
   withDatabase(paths, false, (database) => {
     applyMigrations(database, loadMigrations());
+
     applySeed(database, loadSeed());
   });
 }
 
 export function setUpLocalData(paths: LocalDataPaths): void {
   seedLocalData(paths);
+
   rejectSymbolicLink(paths.storage);
-  mkdirSync(paths.storage, { mode: 0o700, recursive: true });
+
+  mkdirSync(paths.storage, { mode: PRIVATE_DIRECTORY_MODE, recursive: true });
 }
 
 export function resetLocalData(paths: LocalDataPaths): void {
   rejectSymbolicLink(paths.directory);
+
   rejectSymbolicLink(paths.storage);
 
-  for (const suffix of ['', '-journal', '-shm', '-wal']) {
+  for (const suffix of DATABASE_SIDECAR_SUFFIXES) {
     rmSync(`${paths.database}${suffix}`, { force: true });
   }
 
   rmSync(paths.storage, { force: true, recursive: true });
+
   setUpLocalData(paths);
 }
 

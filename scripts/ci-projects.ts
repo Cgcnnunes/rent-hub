@@ -12,15 +12,19 @@ interface Project {
 
 const require = createRequire(import.meta.url);
 
-const workspaceRoot = path.resolve(
+const WORKSPACE_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
 
-const nx = path.resolve(
+const NX_BIN = path.resolve(
   path.dirname(require.resolve('nx/package.json')),
   require('nx/package.json').bin.nx,
 );
+
+const APP_ROOT_PREFIX = 'apps/';
+
+const BROWSER_TARGET = 'test-e2e';
 
 export function splitProjects(projects: Project[]): {
   apps: { name: string; browser: boolean }[];
@@ -31,8 +35,11 @@ export function splitProjects(projects: Project[]): {
   const packages: string[] = [];
 
   for (const project of projects) {
-    if (project.root.startsWith('apps/')) {
-      apps.push({ name: project.name, browser: 'test-e2e' in project.targets });
+    if (project.root.startsWith(APP_ROOT_PREFIX)) {
+      apps.push({
+        name: project.name,
+        browser: BROWSER_TARGET in project.targets,
+      });
     } else {
       packages.push(project.name);
     }
@@ -45,8 +52,8 @@ export function affectedProjects(
   args: string[] = [],
 ): ReturnType<typeof splitProjects> {
   const runNx = (command: string[]): string =>
-    execFileSync(process.execPath, [nx, ...command], {
-      cwd: workspaceRoot,
+    execFileSync(process.execPath, [NX_BIN, ...command], {
+      cwd: WORKSPACE_ROOT,
       encoding: 'utf8',
       env: { ...process.env, NX_DAEMON: 'false' },
     });

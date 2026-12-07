@@ -1,0 +1,9 @@
+export const NODE_REQUEST_FAILED_EVENT = 'api.node.request.failed';
+
+export const NODE_RESPONSE_FAILED_EVENT = 'api.node.response.failed';
+
+export const NODE_SERVER_FAILED_EVENT = 'api.node.server.failed';
+
+export const NODE_SERVER_STARTED_EVENT = 'api.node.server.started';
+
+export const REQUEST_FAILED_EVENT = 'api.request.failed';
