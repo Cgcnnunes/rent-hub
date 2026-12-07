@@ -13,11 +13,14 @@ const DATABASE_SIDECAR_SUFFIXES = ['', '-journal', '-shm', '-wal'];
 
 const DEFAULT_DIRECTORY = new URL('../../../.local/', import.meta.url);
 
+const OUTBOX_DIRECTORY_NAME = 'outbox';
+
 const STORAGE_DIRECTORY_NAME = 'storage';
 
 export interface LocalDataPaths {
   database: string;
   directory: string;
+  outbox: string;
   storage: string;
 }
 
@@ -31,6 +34,7 @@ export function localDataPaths(
   return {
     database: path.join(directory, DATABASE_FILE_NAME),
     directory,
+    outbox: path.join(directory, OUTBOX_DIRECTORY_NAME),
     storage: path.join(directory, STORAGE_DIRECTORY_NAME),
   };
 }
@@ -91,6 +95,10 @@ export function resetLocalData(paths: LocalDataPaths): void {
   rejectSymbolicLink(paths.directory);
 
   rejectSymbolicLink(paths.storage);
+
+  rejectSymbolicLink(paths.outbox);
+
+  rmSync(paths.outbox, { force: true, recursive: true });
 
   for (const suffix of DATABASE_SIDECAR_SUFFIXES) {
     rmSync(`${paths.database}${suffix}`, { force: true });

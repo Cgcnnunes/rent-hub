@@ -1,0 +1,147 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import type { EmailMessage } from '../application/auth/ports.ts';
+import { createApi } from '../create-api.ts';
+import type { RequestHandler } from '../handler.ts';
+import { createSqliteDatabase } from '../infrastructure/sql/sqlite-database.ts';
+import type { SqlDatabase } from '../infrastructure/sql/sql-database.ts';
+import {
+  applyMigrations,
+  loadMigrations,
+} from '../infrastructure/sqlite/migrations.ts';
+
+export const TEST_APP_ORIGIN = 'https://app.rent-hub.test';
+
+const TEST_BASE_URL = 'http://localhost/api/v1';
+
+const TEST_IDENTIFIER_KEY = 'test-identifier-hashing-key';
+
+const TEST_ITERATIONS = 1000;
+
+const TEST_START = '2026-03-01T10:00:00.000Z';
+
+const DEFAULT_CLIENT_ADDRESS = '203.0.113.10';
+
+const MILLISECONDS_PER_SECOND = 1000;
+
+const TOKEN_PATTERN = /#token=([A-Za-z0-9_-]+)/;
+
+const JSON_MEDIA_TYPE = 'application/json';
+
+export interface PostOptions {
+  clientAddress?: string;
+  contentType?: string | null;
+  cookie?: string;
+  origin?: string | null;
+  rawBody?: string;
+}
+
+export interface Harness {
+  advance(seconds: number): void;
+
+  emails: EmailMessage[];
+
+  get(path: string, cookie?: string): Promise<Response>;
+
+  handler: RequestHandler;
+
+  lastToken(): string;
+
+  post(path: string, body: unknown, options?: PostOptions): Promise<Response>;
+}
+
+export function createMemoryDatabase(): SqlDatabase {
+  const database = new DatabaseSync(':memory:');
+
+  applyMigrations(database, loadMigrations());
+
+  return createSqliteDatabase(database);
+}
+
+export function createHarness(
+  database: SqlDatabase,
+  passwordIterations: number = TEST_ITERATIONS,
+): Harness {
+  let now = new Date(TEST_START);
+
+  const emails: EmailMessage[] = [];
+
+  const handler = createApi({
+    appOrigin: TEST_APP_ORIGIN,
+    clock: { now: () => now },
+    database,
+    emailSender: {
+      send(message) {
+        emails.push(message);
+
+        return Promise.resolve();
+      },
+    },
+    identifierKey: TEST_IDENTIFIER_KEY,
+    logger: { error() {}, info() {} },
+    passwordIterations,
+  });
+
+  return {
+    advance(seconds) {
+      now = new Date(now.getTime() + seconds * MILLISECONDS_PER_SECOND);
+    },
+
+    emails,
+
+    get(path, cookie) {
+      const headers = new Headers();
+
+      if (cookie) headers.set('cookie', cookie);
+
+      return handler(new Request(`${TEST_BASE_URL}${path}`, { headers }), {
+        clientAddress: DEFAULT_CLIENT_ADDRESS,
+      });
+    },
+
+    handler,
+
+    lastToken() {
+      const match = TOKEN_PATTERN.exec(emails[emails.length - 1]?.text ?? '');
+
+      if (!match) throw new Error('The last email has no challenge link');
+
+      return match[1];
+    },
+
+    post(path, body, options = {}) {
+      const headers = new Headers();
+
+      const origin =
+        options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
+
+      const contentType =
+        options.contentType === undefined
+          ? JSON_MEDIA_TYPE
+          : options.contentType;
+
+      if (origin !== null) headers.set('origin', origin);
+
+      if (contentType !== null) headers.set('content-type', contentType);
+
+      if (options.cookie) headers.set('cookie', options.cookie);
+
+      return handler(
+        new Request(`${TEST_BASE_URL}${path}`, {
+          body: options.rawBody ?? JSON.stringify(body),
+          headers,
+          method: 'POST',
+        }),
+        { clientAddress: options.clientAddress ?? DEFAULT_CLIENT_ADDRESS },
+      );
+    },
+  };
+}
+
+export function sessionCookieFrom(response: Response): string {
+  const [cookie] = response.headers.getSetCookie();
+
+  if (!cookie) throw new Error('The response set no cookie');
+
+  return cookie.split(';')[0];
+}

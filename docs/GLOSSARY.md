@@ -13,6 +13,7 @@
 | No access            | The member cannot use or view a specific application area.                                                                                                                   |
 | Viewer               | A member who can view records in an assigned area but cannot change them.                                                                                                    |
 | Editor               | A member who can view, add, change, and delete records in an assigned area.                                                                                                  |
+| Local outbox         | Directory inside `apps/api/.local/` where the local API writes each email as a text file instead of sending it.                                                              |
 | Rentable room        | A landlord-named space within a property that can have its own contract and shares the property's address.                                                                   |
 | Contract signer      | A person recorded as signing a rental contract; other household occupants are not signers.                                                                                   |
 | Rent receipt         | A manually recorded cash payment that may be allocated across expected rent payments for a contract.                                                                         |

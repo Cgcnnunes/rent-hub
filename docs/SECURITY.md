@@ -4,7 +4,7 @@
 
 Use custom authentication that does not require a hosting provider or external identity provider. The flow includes self-service registration, email verification before app use, login, password recovery, secure password hashing, and server-side sessions. Protect authenticated API endpoints and enforce authorization on the backend.
 
-The design below is decided and not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
+Registration, email verification, sign-in, sign-out, password change, and password recovery are implemented in the API and run in the local Node server. They are not available in a deployed environment: the Worker entry point is not wired to them, no email provider is selected, and the web pages do not exist. Invitations, ownership transfer, and account closure are not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
 
 ### Sessions
 
@@ -31,7 +31,8 @@ No separate anti-forgery token is used. A script-injection flaw in the web app w
 - 12 to 128 characters, with no composition rules. The upper bound limits hashing cost.
 - Store only a salted hash with its algorithm and parameters, so parameters can be raised and hashes upgraded at the next login. Use a 16-byte random salt per password.
 - The intended algorithm is PBKDF2-HMAC-SHA-256 through the Web Crypto API, the one password function available without a dependency in both Node.js and Workers, at the iteration count OWASP currently recommends.
-- Not settled: Workers Free allows 10 ms of CPU per request, and the runtime may cap the iteration count. Measure on the TEST Worker before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
+- The local server uses 600,000 iterations. The cost is a setting, and each stored hash records its own cost so it can be raised later.
+- Not settled: Workers Free allows 10 ms of CPU per request. Local workerd accepted 600,000 iterations but needed about 150 ms on a development machine, and about 26 ms at 100,000, so the recommended cost is unlikely to fit the Free plan. Measure on the TEST Worker before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
 - Checking new passwords against known-breached lists is not in the first release.
 - Compare unknown addresses against a dummy hash so that response time does not reveal whether an address is registered.
 
@@ -47,7 +48,7 @@ Email verification, password reset, invitations, and ownership transfer use sing
 
 ### Abuse controls
 
-The [rate limits](API.md#rate-limits) slow password guessing and email flooding without locking an account permanently: a blocked address can sign in again after 15 minutes, and password reset stays available. On Workers the client address comes from Cloudflare's `CF-Connecting-IP` header. Store client addresses only as a keyed hash and only for the length of the limit window. The counting mechanism is chosen with the implementation.
+The [rate limits](API.md#rate-limits) slow password guessing and email flooding without locking an account permanently: a blocked address can sign in again after 15 minutes, and password reset stays available. On Workers the client address comes from Cloudflare's `CF-Connecting-IP` header. Client and email addresses used as limit keys are stored only as a keyed hash (HMAC-SHA-256), in fixed-window counter rows that are deleted after two days. The local Node server takes the client address from the connection and ignores forwarding headers. The key is a per-environment secret; the local server uses a fixed development value.
 
 ## Account authorization
 

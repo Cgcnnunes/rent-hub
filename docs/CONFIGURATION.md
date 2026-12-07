@@ -10,7 +10,7 @@ One optional safeguard variable is implemented for local work. Names for the dep
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------- | ------------ | ----------------------------- |
 | `RENT_HUB_ENV` | Safeguard for local work: the local data commands, the local Node API server, and the API tests stop when it is set to any value except `local`. | No       | Local development and CI only | `local`      | The developer's shell, if set |
 
-`RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The Worker entry point does not read the variable. The Worker entry point reads no configuration at all yet.
+`RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The Worker entry point does not read the variable. The Worker entry point reads no configuration at all yet. The local Node server takes no configuration either: its application origin (`http://localhost:3000`), port, password cost, and development-only hashing key are constants in [`node-main.ts`](../apps/api/src/node-main.ts).
 
 ### Reserved for TEST and PROD
 
@@ -24,7 +24,11 @@ Nothing in this table is configured. The names are fixed now so that the [enviro
 | `CLOUDFLARE_ACCOUNT_ID` | Tells Wrangler which Cloudflare account a deployment targets.                                                    | Yes, for deployment                 | TEST and PROD, one value each | Not applicable               | Variable in the matching GitHub environment                            |
 | `CLOUDFLARE_API_TOKEN`  | Secret credential Wrangler uses to deploy to that account.                                                       | Yes, for deployment                 | TEST and PROD, one value each | Never recorded               | Secret in the matching GitHub environment                              |
 
-Authentication, email, and malware-scanning settings are not named yet; add them with their decisions. Database and bucket identifiers are configuration, not secrets, and will appear in `wrangler.json` once the resources exist.
+| `APP_ORIGIN` | The website's origin; the API rejects changes from any other origin and builds email links with it. Read only by the workerd test fixture so far. | Yes, once authentication is deployed | TEST and PROD | `https://rent-hub.example` | `vars` in the environment's section of the API `wrangler.json` |
+| `IDENTIFIER_KEY` | Secret key for hashing rate-limit keys. Read only by the workerd test fixture so far. | Yes, once authentication is deployed | TEST and PROD, one value each | Never recorded | Secret of the API Worker in that environment |
+| `PASSWORD_ITERATIONS` | PBKDF2 cost for new password hashes. Read only by the workerd test fixture so far. | Yes, once authentication is deployed | TEST and PROD | `600000` | `vars` in the environment's section of the API `wrangler.json` |
+
+Email-provider and malware-scanning settings are not named yet; add them with their decisions. Database and bucket identifiers are configuration, not secrets, and will appear in `wrangler.json` once the resources exist.
 
 ## Separation
 

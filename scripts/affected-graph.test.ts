@@ -25,7 +25,7 @@ const CASES = [
   { file: 'packages/contracts/src/index.ts', projects: ['api', 'contracts'] },
   {
     file: 'packages/localization/src/index.ts',
-    projects: ['localization', 'web'],
+    projects: ['api', 'localization', 'web'],
   },
 ];
 
@@ -50,7 +50,7 @@ for (const { file, projects, target } of [
   { file: 'apps/web/app/page.tsx', projects: ['web'], target: 'test-e2e' },
   {
     file: 'packages/localization/src/index.ts',
-    projects: ['localization', 'web'],
+    projects: ['api', 'localization', 'web'],
     target: 'lint',
   },
   {

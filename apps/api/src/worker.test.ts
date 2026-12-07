@@ -45,7 +45,11 @@ describe('Worker runtime adapter', () => {
 
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({
-        error: { code: 'NOT_FOUND', message: 'Resource not found.' },
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Resource not found.',
+          requestId: response.headers.get('x-request-id'),
+        },
       });
     }
   });
