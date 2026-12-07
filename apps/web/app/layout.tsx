@@ -1,3 +1,4 @@
+import { LOCALE } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
 export default function RootLayout({
@@ -6,7 +7,7 @@ export default function RootLayout({
   children: ReactNode;
 }): ReactNode {
   return (
-    <html lang="pt-PT">
+    <html lang={LOCALE}>
       <body>{children}</body>
     </html>
   );

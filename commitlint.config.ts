@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import type { UserConfig } from '@commitlint/types';
 import { RuleConfigSeverity } from '@commitlint/types';
 
+const MAXIMUM_DESCRIPTION_LENGTH = 120;
+
 const branch =
   process.env.COMMIT_BRANCH ??
   execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], {
@@ -43,8 +45,8 @@ const config: UserConfig = {
         'description-length': ({ subject }) => {
           if (!subject) return [true];
           return [
-            [...subject].length <= 120,
-            'description must not exceed 120 characters',
+            [...subject].length <= MAXIMUM_DESCRIPTION_LENGTH,
+            `description must not exceed ${MAXIMUM_DESCRIPTION_LENGTH} characters`,
           ];
         },
       },

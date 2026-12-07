@@ -4,25 +4,43 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Logger } from './application/logger.ts';
 import { internalError } from './errors.ts';
 import { handleRequest } from './handler.ts';
+import { GET_METHOD, HEAD_METHOD, SET_COOKIE_HEADER } from './http.ts';
 import { consoleLogger } from './infrastructure/console-logger.ts';
+import {
+  NODE_REQUEST_FAILED_EVENT,
+  NODE_RESPONSE_FAILED_EVENT,
+} from './log-events.ts';
+
+const HEADER_PAIR_SIZE = 2;
+
+const LOCAL_REQUEST_ORIGIN = 'http://localhost';
+
+const PATH_PREFIX = '/';
+
+const RESPONSE_ERROR_EVENT = 'error';
 
 type RequestHandler = (request: Request) => Response | Promise<Response>;
 
 function toRequest(message: IncomingMessage): Request {
-  if (!message.url?.startsWith('/') || !message.method) {
+  if (!message.url?.startsWith(PATH_PREFIX) || !message.method) {
     throw new Error('Unsupported request target');
   }
 
   const headers = new Headers();
 
-  for (let index = 0; index < message.rawHeaders.length; index += 2) {
+  for (
+    let index = 0;
+    index < message.rawHeaders.length;
+    index += HEADER_PAIR_SIZE
+  ) {
     headers.append(message.rawHeaders[index], message.rawHeaders[index + 1]);
   }
 
   const method = message.method;
+
   const init: RequestInit & { duplex?: 'half' } = { headers, method };
 
-  if (method !== 'GET' && method !== 'HEAD') {
+  if (method !== GET_METHOD && method !== HEAD_METHOD) {
     const iterator = message[Symbol.asyncIterator]();
 
     init.body = new ReadableStream<Uint8Array>({
@@ -51,7 +69,7 @@ function toRequest(message: IncomingMessage): Request {
     init.duplex = 'half';
   }
 
-  return new Request(`http://localhost${message.url}`, init);
+  return new Request(`${LOCAL_REQUEST_ORIGIN}${message.url}`, init);
 }
 
 async function writeResponse(
@@ -59,14 +77,16 @@ async function writeResponse(
   response: Response,
 ): Promise<void> {
   const body = Buffer.from(await response.arrayBuffer());
+
   outgoing.statusCode = response.status;
 
   response.headers.forEach((value, name) => {
-    if (name !== 'set-cookie') outgoing.setHeader(name, value);
+    if (name !== SET_COOKIE_HEADER) outgoing.setHeader(name, value);
   });
 
   const cookies = response.headers.getSetCookie();
-  if (cookies.length > 0) outgoing.setHeader('set-cookie', cookies);
+
+  if (cookies.length > 0) outgoing.setHeader(SET_COOKIE_HEADER, cookies);
 
   outgoing.end(body);
 }
@@ -76,16 +96,19 @@ export function createNodeServer(
   logger: Logger = consoleLogger,
 ): Server {
   return createServer((incoming, outgoing) => {
-    outgoing.on('error', () => logger.error('api.node.response.failed'));
+    outgoing.on(RESPONSE_ERROR_EVENT, () =>
+      logger.error(NODE_RESPONSE_FAILED_EVENT),
+    );
 
     void (async () => {
       try {
         await writeResponse(outgoing, await handler(toRequest(incoming)));
       } catch {
-        logger.error('api.node.request.failed');
+        logger.error(NODE_REQUEST_FAILED_EVENT);
 
         if (outgoing.headersSent) {
           outgoing.destroy();
+
           return;
         }
 
@@ -96,7 +119,8 @@ export function createNodeServer(
 
           await writeResponse(outgoing, internalError());
         } catch {
-          logger.error('api.node.response.failed');
+          logger.error(NODE_RESPONSE_FAILED_EVENT);
+
           outgoing.destroy();
         }
       }

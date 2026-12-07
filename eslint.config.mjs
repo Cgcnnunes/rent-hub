@@ -26,6 +26,25 @@ export default [
     },
   },
   {
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['**/*.test.ts', '**/e2e/**'],
+    rules: {
+      '@typescript-eslint/no-magic-numbers': [
+        'error',
+        {
+          detectObjects: true,
+          enforceConst: true,
+          ignore: [0, 1],
+          ignoreArrayIndexes: true,
+          ignoreEnums: true,
+          ignoreNumericLiteralTypes: true,
+          ignoreReadonlyClassProperties: true,
+          ignoreTypeIndexes: true,
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.cjs', '**/*.mjs', 'scripts/*.ts'],
     languageOptions: {
       globals: {

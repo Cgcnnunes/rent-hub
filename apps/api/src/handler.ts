@@ -1,10 +1,16 @@
-import type { ErrorResponse, HealthResponse } from '@rent-hub/contracts';
+import type { HealthResponse } from '@rent-hub/contracts';
 
 import { getHealth } from './application/health.ts';
 import type { HealthStatus } from './application/health.ts';
 import type { Logger } from './application/logger.ts';
-import { internalError } from './errors.ts';
+import { internalError, notFound } from './errors.ts';
+import { GET_METHOD } from './http.ts';
 import { consoleLogger } from './infrastructure/console-logger.ts';
+import { REQUEST_FAILED_EVENT } from './log-events.ts';
+
+const API_BASE_PATH = '/api/v1';
+
+const HEALTH_PATH = `${API_BASE_PATH}/health`;
 
 export function createHandler(
   health: () => HealthStatus,
@@ -14,19 +20,15 @@ export function createHandler(
     try {
       const url = new URL(request.url);
 
-      if (request.method === 'GET' && url.pathname === '/api/v1/health') {
+      if (request.method === GET_METHOD && url.pathname === HEALTH_PATH) {
         const body: HealthResponse = { data: health() };
 
         return Response.json(body);
       }
 
-      const body: ErrorResponse = {
-        error: { code: 'NOT_FOUND', message: 'Resource not found.' },
-      };
-
-      return Response.json(body, { status: 404 });
+      return notFound();
     } catch {
-      logger.error('api.request.failed');
+      logger.error(REQUEST_FAILED_EVENT);
 
       return internalError();
     }

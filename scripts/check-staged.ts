@@ -4,23 +4,23 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
 const files = execFileSync(
   'git',
   ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
   {
-    cwd: root,
+    cwd: ROOT,
     encoding: 'utf8',
   },
 )
   .split('\0')
-  .filter((file) => file && existsSync(path.join(root, file)));
+  .filter((file) => file && existsSync(path.join(ROOT, file)));
 
 if (files.length) {
   const unstaged = spawnSync('git', ['diff', '--quiet', '--', ...files], {
-    cwd: root,
+    cwd: ROOT,
   });
 
   if (unstaged.error) throw unstaged.error;
@@ -39,7 +39,7 @@ if (files.length) {
       '--ignore-unknown',
       ...files,
     ],
-    { cwd: root, stdio: 'inherit' },
+    { cwd: ROOT, stdio: 'inherit' },
   );
 
   if (result.error) throw result.error;
