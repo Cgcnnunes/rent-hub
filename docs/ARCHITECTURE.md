@@ -35,6 +35,8 @@ The health use case contains no HTTP or runtime dependencies. Both adapters invo
 | Logging      | Both runtimes use a small logging port backed by `console`; failures emit fixed event names without request contents or exception details. | Structured context and deployed log retention remain to be designed; no routine health requests are logged.                                                           |
 | Dependencies | The Worker bundle contains only the shared health and HTTP boundary, not the Node adapter.                                                 | The health Worker has no provider bindings; test each new dependency or binding in Workerd and the deployed runtime.                                                  |
 
+| File storage | A small application port has a Node file-system adapter for local development and tests, storing private files under validated keys. | Nothing uses the port yet. It buffers whole files; an R2 adapter, streaming, and limits must be designed and tested in Workerd with the documents feature. |
+
 The local account schema is also tested against an isolated Miniflare D1 binding. Its migration runner uses Node SQLite and is not part of the Worker bundle; a D1 migration/deployment adapter and application persistence access remain unimplemented.
 
 ## Technology decisions

@@ -7,6 +7,7 @@
       "cache": false,
       "outputs": ["{projectRoot}/.next"]
     },
+    "dev": { "command": "next dev apps/web", "continuous": true },
     "lint": { "command": "eslint apps/web --max-warnings=0" },
     "typecheck": { "command": "tsc -p apps/web/tsconfig.json" },
     "test-e2e": { "command": "playwright test", "cache": false }

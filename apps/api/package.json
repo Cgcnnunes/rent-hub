@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "node src/node-main.ts",
-    "db:migrate": "node src/node-migrate.ts"
+    "db:migrate": "node src/node-local.ts migrate",
+    "db:query": "node src/node-local.ts query",
+    "db:seed": "node src/node-local.ts seed",
+    "local:reset": "node src/node-local.ts reset",
+    "local:setup": "node src/node-local.ts setup"
   },
   "dependencies": {
     "@rent-hub/contracts": "0.0.0"

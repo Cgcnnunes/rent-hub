@@ -1,5 +1,8 @@
 import { consoleLogger } from './infrastructure/console-logger.ts';
+import { assertLocalEnvironment } from './infrastructure/local/local-environment.ts';
 import { createNodeServer } from './node-server.ts';
+
+assertLocalEnvironment(process.env);
 
 const server = createNodeServer();
 
