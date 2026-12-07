@@ -86,6 +86,7 @@ GitHub Actions caches npm's download cache using the lockfile through `setup-nod
 
 The remaining foundation work includes:
 
+- Cloudflare accounts and TEST and PROD resources, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
 - Deployment workflows and Nx project/task configuration for affected deployments.
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
@@ -126,7 +127,8 @@ The remaining scripts use TypeScript with Node 24's built-in type stripping, and
 - `push-policy.ts` validates each branch ref passed by Git and reports whether a branch needs checks.
 - `commitlint.config.ts` defines the subject rules used for commits and PR validation; locally it reads the current branch, while CI supplies `COMMIT_BRANCH` from the PR head. The PR workflow adds the squash-title suffix before checking the title.
 - `ci-projects.ts` selects the app matrix and shared-project checks for PR validation.
-- `hooks.test.ts`, `validate-commit-messages.test.ts`, `affected-graph.test.ts`, and `ci-projects.test.ts` test hook policy, subject rules, and Nx selection.
+- `check-environments.ts` rejects Cloudflare configuration that would let TEST and PROD share resources; run it with `npm run check:environments`.
+- `hooks.test.ts`, `validate-commit-messages.test.ts`, `affected-graph.test.ts`, `ci-projects.test.ts`, and `check-environments.test.ts` test hook policy, subject rules, Nx selection, and the environment check.
 
 See the [script reference](../scripts/README.md) for invocation, inputs, and failure handling, and the [PR validation guide](workflows/execute-pr-validation/README.md) for the workflow's jobs and diagram.
 

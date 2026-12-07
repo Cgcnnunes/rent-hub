@@ -22,13 +22,14 @@ The implementation must define token claims, expiry, refresh, revocation, browse
 - Keep authentication keys, JWT signing secrets, API keys, email credentials, and configuration isolated per environment.
 - Never commit secrets or expose them in logs.
 - Production synthetic users must use the real authentication flow and must not act as an authentication bypass.
+- Committed Cloudflare configuration is checked before every push and in PR validation so that TEST and PROD cannot share a database, bucket, or route; see the [safeguards](DEPLOYMENT.md#cross-environment-safeguards) and their limits.
 - Do not use real customer data in local development or automated tests. Local data commands use fixed paths inside the ignored `apps/api/.local/` directory and stop when `RENT_HUB_ENV` names another environment.
 
 ## Personal data and files
 
 The application will handle tenant information, contracts, payments, and private documents. Use private object storage, controlled application-level upload/download/delete operations, and least-privilege access. Store file metadata and keys in the database, not file bytes.
 
-The current preference is EU data storage where Cloudflare Free supports it. EU-only request processing is not a launch guarantee. Verify each service's current location controls, plan availability, and provider terms before production use. This document does not certify legal compliance.
+The current preference is EU data storage where Cloudflare Free supports it. EU-only request processing is not a launch guarantee. The [plan verification](DECISIONS.md#cloudflare-free-plan-verification) records each service's location controls as documented by Cloudflare; confirm them on a real account before production use. This document does not certify legal compliance.
 
 ## Public repository
 

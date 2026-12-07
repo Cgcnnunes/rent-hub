@@ -250,3 +250,87 @@ test GitHub's matrix scheduling or aggregate status.
 ### Related documentation
 
 [PR validation](../docs/workflows/execute-pr-validation/README.md).
+
+## check-environments.ts
+
+### Purpose
+
+[`check-environments.ts`](check-environments.ts) rejects committed Cloudflare
+configuration that would let TEST and PROD share resources.
+
+### Invocation
+
+Called by [pre-push](../.husky/pre-push) and PR validation. Run manually with
+`npm run check:environments` or `node scripts/check-environments.ts`.
+
+### Inputs and outputs
+
+Reads every `wrangler.json`, `wrangler.jsonc`, and `wrangler.toml` that Git
+tracks or would track. Prints the number of files checked, or one line per
+problem on standard error. It takes no arguments, contacts no service, and
+changes no files.
+
+### Behavior
+
+Only `wrangler.json` can be read, so the other two file names are reported as
+problems. In each file:
+
+- The top level may hold only general settings such as `name`, `main`,
+  `assets`, and the compatibility date. Bindings and variables there would
+  apply to a deployment made without an environment.
+- `env` may contain only `test` and `prod`.
+- Each environment must set `vars.RENT_HUB_ENV` to its own name.
+- Each D1 `database_name` and R2 `bucket_name` must end in `-test` or
+  `-prod` to match its section.
+- A database name, database identifier, bucket name, or route may not appear
+  in both environments.
+- Any setting the check does not know is reported, so a new kind of binding
+  needs a rule here before it can be committed.
+
+A file without `env` passes when its top level holds only general settings.
+
+### Failure and verification
+
+Any problem exits with status 1 and blocks the push or the PR. Fix the
+configuration, or extend the check and its tests when a new setting is
+needed. Run `node --test scripts/check-environments.test.ts`. The check sees
+committed configuration only: it cannot tell which Cloudflare account a
+credential reaches or what a deployed Worker is bound to.
+
+### Related documentation
+
+[Cross-environment safeguards](../docs/DEPLOYMENT.md#cross-environment-safeguards)
+and [environment configuration](../docs/CONFIGURATION.md).
+
+## check-environments.test.ts
+
+### Purpose
+
+[`check-environments.test.ts`](check-environments.test.ts) tests the
+environment check's rules.
+
+### Invocation
+
+Run `node --test scripts/check-environments.test.ts`. PR validation also runs
+it.
+
+### Inputs and outputs
+
+Passes sample configuration objects to the check and runs the script once
+against this repository. Node's test runner reports results; no files change.
+
+### Behavior
+
+Covers valid separate environments, a configuration without environments,
+top-level bindings, unknown environments, a wrong `RENT_HUB_ENV`, resources
+named for or shared with the other environment, unknown settings, malformed
+input, and unreadable file types.
+
+### Failure and verification
+
+A rule that accepts or rejects the wrong sample fails an assertion. The last
+test fails when a configuration file in the repository breaks a rule.
+
+### Related documentation
+
+[Cross-environment safeguards](../docs/DEPLOYMENT.md#cross-environment-safeguards).
