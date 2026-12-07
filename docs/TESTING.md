@@ -1,6 +1,6 @@
 # Testing Strategy
 
-Testing is part of the architecture and must accompany each feature. The workspace runs `npm test` for API handler, SQLite migration, Node/Workerd runtime, and local D1 schema tests, `npm run test:graph` for Nx affected-project and target selection, and `npm run test:e2e` for a Chromium smoke test. PR validation runs full targets for affected apps and shared projects, with changed-file formatting checks and independent repository safeguards. Migration tests use in-memory SQLite and an isolated Miniflare D1 instance, not PROD. See the [development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet provide the complete coverage described below or deployed Worker verification.
+Testing is part of the architecture and must accompany each feature. The workspace runs `npm test` for API handler, SQLite migration and seed, local data and file-storage, Node/Workerd runtime, and local D1 schema and seed tests, `npm run test:graph` for Nx affected-project and target selection, and `npm run test:e2e` for a Chromium smoke test. PR validation runs full targets for affected apps and shared projects, with changed-file formatting checks and independent repository safeguards. Migration and seed tests use in-memory SQLite and an isolated Miniflare D1 instance, not PROD. Every API test file first checks `RENT_HUB_ENV` and fails before running any test when it names another environment. See the [development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet provide the complete coverage described below or deployed Worker verification.
 
 ## Test levels
 
@@ -80,7 +80,7 @@ Run smoke tests after each deployment. Check application availability and critic
 
 ## Local test environment
 
-The planned local setup must run the web app, API, database, migrations, mock data, test users, authentication, and test file uploads without using PROD resources. Developers must be able to inspect and query the local database and manually exercise the app and API. Never use PROD data for local development or testing.
+The local setup runs the web app, API, SQLite database, migrations, deterministic synthetic seed data, and a private file-storage directory without using provider or PROD resources; see [Development](DEVELOPMENT.md#local-environment) for the commands, including read-only database queries. The API does not use the database or file storage yet, and the seeded users cannot sign in. Local authentication, test logins, and test file uploads remain planned. Never use PROD data for local development or testing.
 
 ## CI selection and caching
 

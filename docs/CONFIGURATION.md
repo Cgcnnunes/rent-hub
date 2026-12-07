@@ -2,7 +2,15 @@
 
 ## Status
 
-No application environment variables or provider bindings have been defined yet. Create an inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+One optional safeguard variable is implemented. No provider bindings, secrets, or other application environment variables have been defined yet. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+
+## Inventory
+
+| Name           | Purpose                                                                                                                                          | Required | Environment scope             | Safe example | Configured in                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------- | ------------ | ----------------------------- |
+| `RENT_HUB_ENV` | Safeguard for local work: the local data commands, the local Node API server, and the API tests stop when it is set to any value except `local`. | No       | Local development and CI only | `local`      | The developer's shell, if set |
+
+`RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The Worker entry point does not read the variable. Names for TEST and PROD, and any checks in deployed environments, remain to be defined with the environment resources.
 
 ## Separation
 

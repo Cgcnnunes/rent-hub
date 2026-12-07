@@ -22,7 +22,7 @@ The implementation must define token claims, expiry, refresh, revocation, browse
 - Keep authentication keys, JWT signing secrets, API keys, email credentials, and configuration isolated per environment.
 - Never commit secrets or expose them in logs.
 - Production synthetic users must use the real authentication flow and must not act as an authentication bypass.
-- Do not use real customer data in local development or automated tests.
+- Do not use real customer data in local development or automated tests. Local data commands use fixed paths inside the ignored `apps/api/.local/` directory and stop when `RENT_HUB_ENV` names another environment.
 
 ## Personal data and files
 

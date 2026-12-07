@@ -3,8 +3,20 @@
   "sourceRoot": "apps/api/src",
   "targets": {
     "build": { "command": "tsc -p apps/api/tsconfig.json" },
+    "dev": {
+      "command": "node apps/api/src/node-main.ts",
+      "continuous": true,
+      "dependsOn": ["local-setup"]
+    },
     "lint": { "command": "eslint apps/api --max-warnings=0" },
+    "local-setup": {
+      "command": "node apps/api/src/node-local.ts setup",
+      "cache": false
+    },
     "typecheck": { "command": "tsc -p apps/api/tsconfig.json" },
-    "test": { "command": "vitest run apps/api/src", "cache": false }
+    "test": {
+      "command": "vitest run apps/api/src --config apps/api/vitest.config.ts",
+      "cache": false
+    }
   }
 }

@@ -4,7 +4,7 @@
 
 The foundation is in progress. The initial web page and API health endpoint are scaffolding, not business features. The API build currently type-checks only; it is not a deployable artifact.
 
-The API has a local Node server, a Worker entry tested in Workerd, and an isolated local SQLite migration command. The API does not yet use the database. Local test data and other services, and a Next.js-on-Workers prototype, remain to be implemented and verified.
+The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The API does not yet use the database or the file storage. Authentication, test logins, and a Next.js-on-Workers prototype remain to be implemented and verified.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and TypeScript ESLint minimatch chains; production dependencies reported no advisories during this validation. Track and re-evaluate the advisory before considering the foundation complete.
 
@@ -24,18 +24,52 @@ npm run test:e2e
 npm run build
 ```
 
-`npm test` runs the API unit, local SQLite migration, Node HTTP, and Workerd/D1 integration tests. `npm run test:graph` checks Nx affected project and target selection for isolated web and API changes and for each shared package. `npm run test:e2e` starts the web app and runs a Chromium smoke test. `npm run build` builds the web app and type-checks the remaining projects; it does not produce an API deployment artifact. PR validation selects affected projects from the PR base and head, checks each affected app in a parallel matrix, and checks affected shared projects separately. Each selected project's lint, type, unit-test, and build targets run on the whole project, not just changed files; affected apps with a browser target also run it. Formatting normally checks changed files; changes to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
+`npm test` runs the API unit, local SQLite migration and seed, local data and file-storage, Node HTTP, and Workerd/D1 integration tests. `npm run test:graph` checks Nx affected project and target selection for isolated web and API changes and for each shared package. `npm run test:e2e` starts the web app and runs a Chromium smoke test. `npm run build` builds the web app and type-checks the remaining projects; it does not produce an API deployment artifact. PR validation selects affected projects from the PR base and head, checks each affected app in a parallel matrix, and checks affected shared projects separately. Each selected project's lint, type, unit-test, and build targets run on the whole project, not just changed files; affected apps with a browser target also run it. Formatting normally checks changed files; changes to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
 
-To run the scaffold web page locally, execute `npm run dev --workspace @rent-hub/web` from the repository root and visit `http://localhost:3000`. To run the API, use `npm run dev --workspace @rent-hub/api` and visit `http://127.0.0.1:8787/api/v1/health`. Stop either server with Ctrl+C. These commands do not require environment variables or production credentials.
+## Local environment
 
-Run `npm run db:migrate --workspace @rent-hub/api` from the repository root to create or update the SQLite database at `apps/api/.local/rent-hub.sqlite`. The command accepts no path or arguments, uses no provider credentials, and does not access D1 or PROD. It fails on symbolic-link database paths, migration errors, or modified/removed/reordered applied migrations; do not edit an applied migration. Node may print an experimental SQLite warning. The ignored database contains no seed data and is not connected to the API yet. Do not copy production data into it.
+Run `npm run dev` from the repository root to prepare the local data and start both applications. It applies pending migrations and the synthetic seed, creates the private file-storage directory, then serves the scaffold web page at `http://localhost:3000` and the API at `http://127.0.0.1:8787/api/v1/health`. Stop both servers with Ctrl+C. To start one application without preparing local data, use `npm run dev --workspace @rent-hub/web` or `npm run dev --workspace @rent-hub/api`. None of these commands requires environment variables, provider credentials, or network access to Cloudflare.
+
+All local data lives in the Git-ignored `apps/api/.local/` directory: the SQLite database `rent-hub.sqlite` and the `storage/` directory for private test files. The locations are fixed; the commands accept no paths, so they cannot be pointed at D1, R2, TEST, or PROD. Run the data commands from the repository root:
+
+| Command                                                 | Effect                                                                                                                                          |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run local:setup --workspace @rent-hub/api`         | Apply pending migrations and the synthetic seed, and create the storage directory. Safe to repeat.                                              |
+| `npm run local:reset --workspace @rent-hub/api`         | Delete the local database and stored files, then run the setup again. Other files in `apps/api/.local/` are kept.                               |
+| `npm run db:migrate --workspace @rent-hub/api`          | Apply pending migrations only.                                                                                                                  |
+| `npm run db:seed --workspace @rent-hub/api`             | Apply pending migrations and add any missing synthetic records. It does not change or delete existing rows; use the reset for a clean baseline. |
+| `npm run db:query --workspace @rent-hub/api -- "<SQL>"` | Run one SQL statement against the local database opened read-only and print the rows.                                                           |
+
+For example, `npm run db:query --workspace @rent-hub/api -- "SELECT * FROM account_memberships"` lists the seeded memberships. You may also open the database file with another SQLite tool. Never copy production data into the local database or storage.
+
+The seed in [`apps/api/seeds/local.sql`](../apps/api/seeds/local.sql) is deterministic and entirely fictional. Every identifier starts with `synthetic-`:
+
+- Users `synthetic-user-owner`, `synthetic-user-editor`, `synthetic-user-viewer`, and `synthetic-user-second-owner`.
+- Accounts `synthetic-account-first` (owned by `synthetic-user-owner`, with the editor and viewer as members) and `synthetic-account-second` (owned by `synthetic-user-second-owner`, with the editor as a member of a second account).
+- Per-area access examples for the `properties`, `payments`, and `documents` areas. These area names are illustrative; the application's area list is not finalized.
+
+The seeded users have no credentials and cannot sign in: authentication is not implemented. Add synthetic records for new tables to the seed with the migration that creates them.
+
+Local commands, the local Node server, and the API tests refuse to run when `RENT_HUB_ENV` is set to anything other than `local`; see [Configuration](CONFIGURATION.md). The API tests use in-memory databases, temporary directories, and Miniflare; they do not read or change `apps/api/.local/`.
+
+### Troubleshooting
+
+- **`Local commands and tests only run when RENT_HUB_ENV is unset or "local"`:** unset `RENT_HUB_ENV` in the shell, or set it to `local`.
+- **`Applied migration is missing, reordered, or changed`:** the local database was created from a different migration history. Do not edit an applied migration; run the reset to rebuild the local database.
+- **`Local database not found; run the local setup first`:** run the setup or `npm run dev` before querying.
+- **`attempt to write a readonly database`:** `db:query` is read-only. Change local data with another SQLite tool, or extend the seed and reset.
+- **`Local data path must not be a symbolic link`:** remove the link so the data stays inside the repository directory.
+- **The reset cannot delete the database on Windows:** close any other program that has the file open, then retry.
+- **`EADDRINUSE` or a port already in use:** stop the earlier server using port 3000 or 8787.
+
+Node may print an experimental SQLite warning.
 
 Next.js automatic agent-rule file generation is disabled so starting the web server does not modify the working tree; follow the repository's `AGENTS.md` and the installed Next.js documentation when working on the web app.
 
 ## Workspace layout
 
 - `apps/web`: Next.js client; depends on `packages/localization`.
-- `apps/api`: application health use case, Web Request/Response boundary, Node HTTP and Worker entry points, and logging adapter; depends on `packages/contracts`.
+- `apps/api`: application health use case, Web Request/Response boundary, Node HTTP and Worker entry points, logging adapter, SQL migrations and local seed, and Node-only local data and file-storage adapters; depends on `packages/contracts`.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.
 - `scripts`: PR and hook validation, and affected-graph verification.
@@ -52,7 +86,8 @@ The remaining foundation work includes:
 
 - Deployment workflows and Nx project/task configuration for affected deployments.
 - Runtime validation for future provider bindings and API features beyond health.
-- Remaining feature migrations, database adapters, local services, and synthetic test data that do not use PROD resources.
+- Remaining feature migrations and database adapters, with matching synthetic seed data.
+- Local authentication, test logins, and file uploads once those features exist; an R2 storage adapter and streaming.
 
 ## Branch and pull request workflow
 
