@@ -118,10 +118,12 @@ remote. A **ref** identifies what is being pushed, such as a branch or tag.
    Commitlint configuration. It checks types without producing JavaScript files.
 4. `node --test scripts/validate-commit-messages.test.ts scripts/hooks.test.ts`
    runs the tests for commit-message rules and hook policies.
-5. `npx nx affected -t test typecheck --base="$base" --head=HEAD` runs the
+5. `node scripts/check-environments.ts` rejects Cloudflare configuration
+   that would let TEST and PROD share a database, bucket, or route.
+6. `npx nx affected -t test typecheck --base="$base" --head=HEAD` runs the
    available unit-test and type-check targets for affected projects. Nx can
    reuse cached results when the declared inputs match.
-6. `npm run build` runs the build targets across the workspace, not just
+7. `npm run build` runs the build targets across the workspace, not just
    affected projects. Generated outputs such as `.next/` are ignored by Git.
    The current API build only type-checks; it does not produce a server.
 
@@ -138,6 +140,8 @@ commit the work you intend to push before relying on affected selection.
 | [`scripts/affected-graph.test.ts`](../scripts/affected-graph.test.ts)                     | Checks that Nx selects expected projects and targets for web, API, and shared-package changes. Run it with `npm run test:graph`. |
 | [`scripts/ci-projects.ts`](../scripts/ci-projects.ts)                                     | Uses Nx's affected-project graph to select the PR app matrix and shared-project checks.                                          |
 | [`scripts/ci-projects.test.ts`](../scripts/ci-projects.test.ts)                           | Tests how the PR workflow separates affected apps and shared projects.                                                           |
+| [`scripts/check-environments.ts`](../scripts/check-environments.ts)                       | Checks committed Cloudflare configuration for TEST and PROD separation.                                                          |
+| [`scripts/check-environments.test.ts`](../scripts/check-environments.test.ts)             | Tests the environment check's rules and runs it against this repository.                                                         |
 | [`scripts/tsconfig.json`](../scripts/tsconfig.json)                                       | Configures type-checking for the scripts and Commitlint config.                                                                  |
 | [`scripts/package.json`](../scripts/package.json)                                         | Marks the scripts directory as ES modules so Node can run its TypeScript files.                                                  |
 

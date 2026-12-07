@@ -112,7 +112,7 @@ The exact table names, relationships, and constraints are implementation decisio
 
 - Initially accept PDF, JPEG, and PNG files up to 20 MB per file. Validate file contents and safe handling separately from extension and declared media type.
 - Require a suitable malware scan before an uploaded file becomes available. If scanning is not available, block uploads and show a clear unavailable or coming-soon message; do not treat unscanned files as available. Decide quarantine, failure and retry behavior before implementation.
-- Do not enforce an account storage quota initially. Show each account its own storage usage without exposing other accounts' data. Monitor total provider usage and warn the application operator in-app as the environment approaches its free allowance; decide thresholds after validating actual provider usage and billing.
+- Do not enforce an account storage quota initially. Show each account its own storage usage without exposing other accounts' data. Monitor total provider usage and warn the application operator in-app as the environment approaches its free allowance; the proposed thresholds are in the [plan verification](DECISIONS.md#usage-warning-thresholds) and must be confirmed against actual provider usage and billing.
 - A file limit is not a storage cost guarantee. Validate current Cloudflare plan limits before provisioning, stream uploads where feasible, and test actual Worker runtime memory and upload behavior.
 
 ## Dashboard prediction

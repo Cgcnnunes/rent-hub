@@ -52,17 +52,20 @@ This log records choices gathered for the initial project baseline. Revisit deci
 
 ## Pending validation or implementation choice
 
-| Topic                    | Current direction                                                                                      | Next step                                                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare data location | EU storage options where supported on Free; no EU-only processing guarantee                            | Verify per-service plan availability and guarantees before creating production resources; see [R2 data location](https://developers.cloudflare.com/r2/reference/data-location/) |
-| Nx cache                 | Use affected tasks and local task caching                                                              | Decide whether/when to enable remote caching                                                                                                                                    |
-| Token details            | Custom auth with JWT or equivalent signed tokens                                                       | Specify claims, expiry, refresh, revocation, cookie/transport behavior, and CSRF protections during auth design                                                                 |
-| Email provider           | Provider-independent delivery                                                                          | Select a provider and confirm free-tier limits before implementation                                                                                                            |
-| Malware scanning         | Successful scanning gates document availability                                                        | Select and validate a suitable scanner; define quarantine, failures, retries, and Cloudflare Free compatibility                                                                 |
-| GitHub repo              | Public `Cgcnnunes/rent-hub` created; `main` protected; PR validation runs affected Nx quality tasks    | Maintain required checks as projects and deployment workflows evolve                                                                                                            |
-| Feature branch numbers   | Feature branches use `rent-xxxxx`; commits and PR titles use the matching uppercase `RENT-xxxxx` scope | Decide whether to automate collision-safe feature-branch number allocation                                                                                                      |
-| Deployment queue         | TEST deployments must queue; GitHub concurrency alone is not FIFO                                      | Implement and test a durable serialization mechanism                                                                                                                            |
-| Production history       | Successful deployments must be tracked durably                                                         | Select GitHub deployment records or equivalent metadata                                                                                                                         |
+| Topic                    | Current direction                                                                                      | Next step                                                                                                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare data location | EU storage options where supported on Free; no EU-only processing guarantee                            | Create D1 databases and R2 buckets with the `eu` jurisdiction, which is fixed at creation; the documentation does not say whether the Free plan allows it, so confirm on the TEST account first. See the [plan verification](#cloudflare-free-plan-verification) |
+| R2 billing               | R2 needs a subscription and bills usage above its allowance automatically, with no spending cap        | Owner decides whether to accept a billable R2 subscription on each account before any bucket is created                                                                                                                                                          |
+| Worker CPU limit         | Workers Free allows 10 ms of CPU time per request                                                      | Measure password hashing and file validation in a deployed Worker during the authentication and document decisions; the limit may rule out an algorithm or the Free plan                                                                                         |
+| Usage warning thresholds | Warn at 70% and treat 90% as critical for each free allowance, per environment                         | Owner confirms the percentages; the operator warning is implemented with the documents feature                                                                                                                                                                   |
+| Nx cache                 | Use affected tasks and local task caching                                                              | Decide whether/when to enable remote caching                                                                                                                                                                                                                     |
+| Token details            | Custom auth with JWT or equivalent signed tokens                                                       | Specify claims, expiry, refresh, revocation, cookie/transport behavior, and CSRF protections during auth design                                                                                                                                                  |
+| Email provider           | Provider-independent delivery                                                                          | Select a provider and confirm free-tier limits before implementation                                                                                                                                                                                             |
+| Malware scanning         | Successful scanning gates document availability                                                        | Select and validate a suitable scanner; define quarantine, failures, retries, and Cloudflare Free compatibility                                                                                                                                                  |
+| GitHub repo              | Public `Cgcnnunes/rent-hub` created; `main` protected; PR validation runs affected Nx quality tasks    | Maintain required checks as projects and deployment workflows evolve                                                                                                                                                                                             |
+| Feature branch numbers   | Feature branches use `rent-xxxxx`; commits and PR titles use the matching uppercase `RENT-xxxxx` scope | Decide whether to automate collision-safe feature-branch number allocation                                                                                                                                                                                       |
+| Deployment queue         | TEST deployments must queue; GitHub concurrency alone is not FIFO                                      | Implement and test a durable serialization mechanism                                                                                                                                                                                                             |
+| Production history       | Successful deployments must be tracked durably                                                         | Select GitHub deployment records or equivalent metadata                                                                                                                                                                                                          |
 
 ## Next.js deployment on Cloudflare Workers
 
@@ -122,3 +125,96 @@ The installed Next.js static-export guide also lists request-dependent Route Han
 - Behavior in a deployed Worker, and the Free plan's terms for static asset requests, file counts, and file sizes. The [Workers limits page](https://developers.cloudflare.com/workers/platform/limits/) (dated 2026-11-25) lists 20,000 static asset files per version and 100,000 requests per day on Free; confirm how asset requests are counted with the plan verification.
 - Cache and security response headers. The local preview serves every file, including content-hashed ones, with `Cache-Control: public, max-age=0, must-revalidate`. Miniflare does not read a `_headers` file by itself, so long-lived caching for `/_next/static/` was not tested.
 - The prototype page at `/prototype` exists only as evidence. Remove it when the application shell covers the same behavior with its own tests.
+
+## Cloudflare Free plan verification
+
+Read from Cloudflare's documentation on 2026-12-07. No Cloudflare account, resource, or deployment exists, so nothing here has been observed on a real account. Recheck the linked pages before provisioning; the dates are each page's own modification date.
+
+### Workers Free
+
+Sources: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) (2026-11-25), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) (2026-12-03), [static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) (2026-11-12).
+
+| Limit                 | Free plan value                                 | Effect on Rent Hub                                                                                           |
+| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Worker requests       | 100,000 per day per account, reset at 00:00 UTC | Over the limit Cloudflare returns error 1027 until the reset. The pages describe no charge on the Free plan. |
+| Static asset requests | Free and unlimited                              | Web page loads do not use the daily request allowance; only API calls do.                                    |
+| Static asset files    | 20,000 files per version, 25 MiB per file       | The current export is 28 files and about 0.7 MB.                                                             |
+| CPU time              | 10 ms per request                               | The tightest limit. Password hashing and file validation may not fit; see the pending decisions.             |
+| Memory                | 128 MB per isolate                              | A 20 MB file fits even if buffered, but concurrent uploads share the isolate; stream instead.                |
+| Request body          | 100 MB on the Free Cloudflare plan              | Above the 20 MB product limit.                                                                               |
+| Subrequests           | 50 per request                                  | Each D1 query and R2 operation counts toward a request's work.                                               |
+| Variables and secrets | 64 per Worker, 5 KB each                        | Enough for the planned configuration.                                                                        |
+| Workers               | 100 per account                                 | Two Workers per environment account are planned.                                                             |
+
+### D1 on the Free plan
+
+Sources: [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (2026-11-30), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) (2026-10-30), [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) (2026-11-20).
+
+| Limit                     | Free plan value                              |
+| ------------------------- | -------------------------------------------- |
+| Databases                 | 10 per account                               |
+| Database size             | 500 MB per database, 5 GB per account        |
+| Rows read                 | 5 million per day                            |
+| Rows written              | 100,000 per day                              |
+| Queries                   | 50 per Worker request; a batch counts as one |
+| Bound parameters          | 100 per query                                |
+| Row, string, or BLOB size | 2 MB                                         |
+| Query duration            | 30 seconds                                   |
+| Point-in-time restore     | Always on; 7 days of history                 |
+
+When a daily limit is reached, D1 refuses queries until 00:00 UTC. When storage is full, inserts fail until data is deleted. The pricing page describes charges only for the paid plan. Exceeding a D1 limit therefore causes an outage, not a bill.
+
+### R2
+
+Sources: [R2 pricing](https://developers.cloudflare.com/r2/pricing/) (2026-10-30), [R2 limits](https://developers.cloudflare.com/r2/platform/limits/) (2026-12-01), [R2 get started](https://developers.cloudflare.com/r2/get-started/) (2026-11-12), [usage-based billing](https://developers.cloudflare.com/billing/understand/usage-based-billing/) (2026-11-13), [spend management](https://developers.cloudflare.com/billing/manage/spend-management/) (2026-11-13), [budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) (2026-11-13), [Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) (2026-11-30).
+
+| Item                                         | Monthly allowance | Price above the allowance |
+| -------------------------------------------- | ----------------- | ------------------------- |
+| Standard storage                             | 10 GB-month       | $0.015 per GB-month       |
+| Class A operations (upload, list)            | 1 million         | $4.50 per million         |
+| Class B operations (download, metadata read) | 10 million        | $0.36 per million         |
+| Delete operations and egress                 | Free              | Free                      |
+
+- R2 is not part of a plan with hard limits. Enabling it requires adding an R2 subscription through a checkout, and usage above the allowance is billed automatically. The pages do not say whether a payment method is required at checkout.
+- There is no spending cap for R2. Cloudflare's spending limits cover Workers and Durable Objects only. Budget alerts send an email at a chosen account-wide dollar amount and do not stop usage; they are documented for pay-as-you-go accounts.
+- Storage is the daily peak averaged over the month and is rounded up to the next whole GB-month. Ten GB holds about 500 files at the 20 MB limit.
+- A single upload may be up to 5 GiB. The Worker binding accepts a stream only when its length is known, for example a request body with a `Content-Length` header; a chunked upload without one must be rejected or buffered.
+
+### Data location
+
+Sources: [D1 data location](https://developers.cloudflare.com/d1/configuration/data-location/) (2026-10-02), [R2 data location](https://developers.cloudflare.com/r2/reference/data-location/) (2026-08-19), [Worker placement](https://developers.cloudflare.com/workers/configuration/placement/) (2026-10-12), [Regional Services](https://developers.cloudflare.com/data-localization/regional-services/) (2026-07-23).
+
+| Service       | Control                                 | What it guarantees                                                                       | Available on Free     |
+| ------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------- |
+| D1            | Location hint such as `weur`            | Nothing; best effort                                                                     | Not stated            |
+| D1            | Jurisdiction `eu`, set only at creation | The database runs and persists data in the EU. Workers may still query it from anywhere. | Not stated            |
+| R2            | Location hint such as `weur`            | Nothing; best effort                                                                     | Not stated            |
+| R2            | Jurisdiction `eu`, set only at creation | Objects are stored in the EU.                                                            | Not stated            |
+| Workers       | Placement settings                      | A latency optimization, not a restriction                                                | Yes                   |
+| Workers       | Regional Services                       | Requests are processed in the selected region                                            | No; Enterprise add-on |
+| Static assets | None                                    | Served from the location nearest the visitor                                             | Not applicable        |
+
+The data-location caveat stands: storage can be pinned to the EU where the jurisdiction option is accepted, API code runs wherever Cloudflare routes the request, and none of this is a compliance certification.
+
+### Usage warning thresholds
+
+Each environment has its own account and therefore its own allowances. The proposed thresholds are 70% for a warning and 90% for a critical warning. Only R2 can create a charge; the other limits stop the service instead.
+
+| Measure               | Allowance            | Warning     | Critical    | When exceeded                |
+| --------------------- | -------------------- | ----------- | ----------- | ---------------------------- |
+| R2 storage            | 10 GB-month          | 7 GB        | 9 GB        | Billed                       |
+| R2 Class A operations | 1 million per month  | 700,000     | 900,000     | Billed                       |
+| R2 Class B operations | 10 million per month | 7 million   | 9 million   | Billed                       |
+| D1 database size      | 500 MB               | 350 MB      | 450 MB      | Writes fail                  |
+| D1 rows written       | 100,000 per day      | 70,000      | 90,000      | Queries fail until 00:00 UTC |
+| D1 rows read          | 5 million per day    | 3.5 million | 4.5 million | Queries fail until 00:00 UTC |
+| Worker requests       | 100,000 per day      | 70,000      | 90,000      | Error 1027 until 00:00 UTC   |
+
+No monitoring exists yet. The 20 MB file limit does not bound storage, because there is no per-account quota. As an independent backstop, set a Cloudflare budget alert at the lowest amount on any account that has an R2 subscription.
+
+### Not verified
+
+- Whether the Free plan accepts the `eu` jurisdiction for D1 and R2.
+- Whether enabling R2 requires a payment method, and how budget alerts behave on an account with only the R2 subscription.
+- Upload streaming, memory use, and CPU time in a deployed Worker.
+- Every figure above against a real account's dashboard and invoice.

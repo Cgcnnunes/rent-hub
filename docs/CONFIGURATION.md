@@ -2,7 +2,7 @@
 
 ## Status
 
-One optional safeguard variable is implemented. No provider bindings, secrets, or other application environment variables have been defined yet. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+One optional safeguard variable is implemented for local work. Names for the deployed environments are reserved below, but no Cloudflare account, binding, secret, or GitHub environment exists yet. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
 
 ## Inventory
 
@@ -10,7 +10,21 @@ One optional safeguard variable is implemented. No provider bindings, secrets, o
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------- | ------------ | ----------------------------- |
 | `RENT_HUB_ENV` | Safeguard for local work: the local data commands, the local Node API server, and the API tests stop when it is set to any value except `local`. | No       | Local development and CI only | `local`      | The developer's shell, if set |
 
-`RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The Worker entry point does not read the variable. Names for TEST and PROD, and any checks in deployed environments, remain to be defined with the environment resources.
+`RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The Worker entry point does not read the variable. The Worker entry point reads no configuration at all yet.
+
+### Reserved for TEST and PROD
+
+Nothing in this table is configured. The names are fixed now so that the [environment check](../scripts/README.md#check-environmentsts) and later adapters agree. Secret values are never recorded here.
+
+| Name                    | Purpose                                                                                                          | Required                            | Environment scope             | Safe example                 | Configured in                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| `RENT_HUB_ENV`          | Names the environment a Worker belongs to. The environment check requires it to match its configuration section. | Yes, in every environment section   | TEST and PROD                 | `test`                       | `vars` in the environment's section of `wrangler.json`                 |
+| `DB`                    | D1 database binding for the API. The local D1 tests already use this name.                                       | Yes, once the API uses the database | TEST and PROD                 | Database `rent-hub-test`     | `d1_databases` in the environment's section of the API `wrangler.json` |
+| `FILES`                 | R2 bucket binding for private documents.                                                                         | Yes, once documents are implemented | TEST and PROD                 | Bucket `rent-hub-files-test` | `r2_buckets` in the environment's section of the API `wrangler.json`   |
+| `CLOUDFLARE_ACCOUNT_ID` | Tells Wrangler which Cloudflare account a deployment targets.                                                    | Yes, for deployment                 | TEST and PROD, one value each | Not applicable               | Variable in the matching GitHub environment                            |
+| `CLOUDFLARE_API_TOKEN`  | Secret credential Wrangler uses to deploy to that account.                                                       | Yes, for deployment                 | TEST and PROD, one value each | Never recorded               | Secret in the matching GitHub environment                              |
+
+Authentication, email, and malware-scanning settings are not named yet; add them with their decisions. Database and bucket identifiers are configuration, not secrets, and will appear in `wrangler.json` once the resources exist.
 
 ## Separation
 
@@ -23,6 +37,8 @@ TEST and PROD must use separate configuration and credentials, including:
 - Environment-specific URLs and feature configuration.
 
 Local development must use local/test resources and must not require PROD credentials.
+
+`node scripts/check-environments.ts` enforces the separation it can see in committed Cloudflare configuration; the [deployment guide](DEPLOYMENT.md#cross-environment-safeguards) lists what it covers and what it cannot.
 
 ## Secret handling
 
