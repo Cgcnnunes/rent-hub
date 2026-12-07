@@ -12,6 +12,7 @@
     "local:setup": "node src/node-local.ts setup"
   },
   "dependencies": {
-    "@rent-hub/contracts": "0.0.0"
+    "@rent-hub/contracts": "0.0.0",
+    "@rent-hub/localization": "0.0.0"
   }
 }

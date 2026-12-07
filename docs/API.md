@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The authentication, session, and shared conventions below are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
+This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The local Node API also implements the [authentication endpoints listed below](#implemented-authentication-endpoints); the Worker entry point still serves only the health route. The remaining conventions, such as pagination and `If-Match` versions, are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
 
 The API serves the modules in [Product Requirements](PRODUCT.md). It uses the native Web `Request` and `Response` APIs and has no HTTP framework, as specified in [Architecture](ARCHITECTURE.md).
 
@@ -143,7 +143,7 @@ A limited request returns `429 RATE_LIMITED` with `Retry-After`. Limits per addr
 | Challenge confirm endpoints                         | 10 per client IP per 15 minutes                                                                                                                         |
 | `POST /accounts/{accountId}/invitations` and resend | 20 invitations per account per day; 3 resends per invitation per day                                                                                    |
 
-Signed-in business endpoints have no application rate limit in the first release. The counting mechanism is chosen with the authentication implementation and must behave the same in Node.js and Workers.
+Signed-in business endpoints have no application rate limit in the first release. Limits are counted in fixed windows in the database, so a window starts on the clock boundary and not at the first request. The invitation limits are not implemented.
 
 ### Lists, filtering, and resource lifecycle
 
@@ -185,6 +185,29 @@ All paths below are relative to `/api/v1`. Unless an operation is explicitly pub
 | `POST /accounts/{accountId}/ownership-transfer/accept`         | Accept the offer; requires the member's password                                                       | The offered member              |
 | `POST /accounts/{accountId}/closure`                           | Close the account; requires the owner's password                                                       | Owner                           |
 | `DELETE /accounts/{accountId}/closure`                         | Reopen a closed account within 30 days                                                                 | Owner                           |
+
+#### Implemented authentication endpoints
+
+These run in the local Node API and are tested in SQLite, local D1, and workerd. Invitations, members, ownership, closure, and `GET /accounts` are not implemented.
+
+| Method and path                         | Request body                     | Success                                                                                                     |
+| --------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`                   | `email`, `password`              | `202` with `{"data":{"status":"accepted"}}`                                                                 |
+| `POST /auth/email-verification/confirm` | `token`                          | `204`                                                                                                       |
+| `POST /auth/email-verification/resend`  | `email`                          | `202`, same body as registration                                                                            |
+| `POST /auth/login`                      | `email`, `password`              | `200` with `{"data":{"user":{"id","email"}}}` and the session cookie                                        |
+| `POST /auth/logout`                     | none                             | `204`, clears the cookie                                                                                    |
+| `POST /auth/logout-all`                 | none                             | `204`, clears the cookie                                                                                    |
+| `POST /auth/password-change`            | `currentPassword`, `newPassword` | `204`, clears the cookie; a wrong current password returns `422` for the field `currentPassword`            |
+| `POST /auth/password-reset/request`     | `email`                          | `202`, same body as registration                                                                            |
+| `POST /auth/password-reset/confirm`     | `token`, `password`              | `204`; also marks the address verified, because the link proves control of it                               |
+| `GET /me`                               | none                             | `200` with the user's `id`, `email`, and `accounts` as `{"id","role"}`, where `role` is `owner` or `member` |
+
+Differences from the decided contract that remain open:
+
+- Registration also counts toward the per-address email limits, so repeated registrations cannot flood an address.
+- Users who never verify are not yet removed after 7 days; there is no scheduled job.
+- A password reset sends no confirmation notice; a password change does.
 
 Registration creates an account owned by the registering user. An unverified user cannot use business endpoints. Invitations default to Viewer for every business area, adjustable by the owner; member administration remains owner-only and document access retains associated-record checks. Invitation acceptance never bypasses registration, verification, or login requirements.
 
@@ -334,7 +357,7 @@ Activity entries are read-only through this API. Record enough context to explai
 
 ## Open decisions before implementation
 
-1. The password hashing parameters, which depend on a measurement in a deployed Worker, and the mechanism that counts rate limits; see [Security](SECURITY.md#passwords).
+1. The password hashing cost on Workers, which depends on a measurement in a deployed Worker; see [Security](SECURITY.md#passwords).
 2. Exact schemas and validation rules for every request and response, including addresses, contact fields, and account settings.
 3. Contract, payment, and maintenance transition rules and date-boundary behavior not settled in the product requirements.
 4. Receipt/allocation/credit and reduction schemas, correction behavior, and which payment status values are derived.

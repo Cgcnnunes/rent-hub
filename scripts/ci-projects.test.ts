@@ -30,7 +30,7 @@ for (const { file, apps, packages } of [
   { file: 'apps/api/src/handler.ts', apps: ['api'], packages: [] },
   {
     file: 'packages/localization/src/index.ts',
-    apps: ['web'],
+    apps: ['api', 'web'],
     packages: ['localization'],
   },
   {

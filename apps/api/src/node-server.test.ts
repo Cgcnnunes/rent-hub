@@ -41,8 +41,49 @@ describe('Node HTTP adapter', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
-      error: { code: 'NOT_FOUND', message: 'Resource not found.' },
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Resource not found.',
+        requestId: response.headers.get('x-request-id'),
+      },
     });
+  });
+
+  it('passes the socket address and cookies between HTTP and the handler', async () => {
+    const seen: (string | null)[] = [];
+    const cookies = createNodeServer((request, context) => {
+      seen.push(context?.clientAddress ?? null, request.headers.get('cookie'));
+
+      const headers = new Headers();
+
+      headers.append('set-cookie', 'first=1; Path=/');
+      headers.append('set-cookie', 'second=2; Path=/');
+
+      return Promise.resolve(new Response(null, { headers, status: 204 }));
+    });
+
+    cookies.listen(0, '127.0.0.1');
+    await once(cookies, 'listening');
+
+    const address = cookies.address();
+
+    if (!address || typeof address === 'string') {
+      throw new Error('Expected a TCP server address');
+    }
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/`, {
+        headers: { cookie: 'session=abc', 'x-forwarded-for': '198.51.100.1' },
+      });
+
+      expect(response.headers.getSetCookie()).toEqual([
+        'first=1; Path=/',
+        'second=2; Path=/',
+      ]);
+      expect(seen).toEqual(['127.0.0.1', 'session=abc']);
+    } finally {
+      await new Promise<void>((resolve) => cookies.close(() => resolve()));
+    }
   });
 
   it('logs and sanitizes unexpected adapter failures', async () => {

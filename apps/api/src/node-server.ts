@@ -4,6 +4,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Logger } from './application/logger.ts';
 import { internalError } from './errors.ts';
 import { handleRequest } from './handler.ts';
+import type { RequestHandler } from './handler.ts';
 import { GET_METHOD, HEAD_METHOD, SET_COOKIE_HEADER } from './http.ts';
 import { consoleLogger } from './infrastructure/console-logger.ts';
 import {
@@ -18,8 +19,6 @@ const LOCAL_REQUEST_ORIGIN = 'http://localhost';
 const PATH_PREFIX = '/';
 
 const RESPONSE_ERROR_EVENT = 'error';
-
-type RequestHandler = (request: Request) => Response | Promise<Response>;
 
 function toRequest(message: IncomingMessage): Request {
   if (!message.url?.startsWith(PATH_PREFIX) || !message.method) {
@@ -102,7 +101,12 @@ export function createNodeServer(
 
     void (async () => {
       try {
-        await writeResponse(outgoing, await handler(toRequest(incoming)));
+        await writeResponse(
+          outgoing,
+          await handler(toRequest(incoming), {
+            clientAddress: incoming.socket.remoteAddress ?? null,
+          }),
+        );
       } catch {
         logger.error(NODE_REQUEST_FAILED_EVENT);
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-The first migration implements only users, accounts, memberships, and per-area access. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. No API route currently reads or writes the database.
+Two migrations implement users, accounts, memberships, per-area access, and the authentication records. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication endpoints are the only API routes that read or write the database.
 
 ## Implemented account slice
 
@@ -12,6 +12,17 @@ The first migration implements only users, accounts, memberships, and per-area a
 - `accounts`: identifier and required owner user. A deferred foreign key requires that owner to have a membership in the same account.
 - `account_memberships`: composite account/user key, foreign keys to both records, and a user lookup index. A user can join multiple accounts.
 - `membership_area_access`: one access level per account, member, and nonempty area, constrained to `no_access`, `viewer`, or `editor`. The composite foreign key prevents granting access to a user who is not a member of that account.
+
+## Implemented authentication slice
+
+[`0002_authentication.sql`](../apps/api/migrations/0002_authentication.sql) adds:
+
+- `user_credentials`: one row per user who can sign in, with a unique trimmed lower-case email address, the password hash with its parameters, and the time the address was verified. Seeded synthetic users have no row and cannot sign in.
+- `sessions`: the hash of the session secret, the user, and the creation, last-use, and absolute-expiry times. Ending a session deletes its row.
+- `auth_challenges`: the hash of a single-use secret for `email_verification` or `password_reset`, with its user and expiry. A user has at most one per purpose; using or replacing one deletes it.
+- `rate_limits`: a counter per hashed key and window start. Rows older than two days are deleted when a counter is written.
+
+Registration inserts the user, the account, the owner's membership, and the credentials in one atomic batch. The repository uses only single statements and atomic batches, because D1 has no interactive transactions; the same SQL runs on local SQLite and D1.
 
 Create an account and its owner's membership in the same transaction. Foreign keys must be enabled for every SQLite connection. Deletions are restricted rather than cascaded; the unresolved retention and erasure rules must be decided before implementing removal. The schema alone does not enforce owner-only administration, interpret missing area entries, or create invitation defaults: authorization and invitation behavior remain future application work.
 
@@ -40,7 +51,7 @@ The initial business model includes:
 - `user_preferences`
 - `activity_logs`
 
-Authentication will add technical records for sessions, single-use challenges (email verification, password reset, invitation, and ownership transfer), and rate-limit counters. They store hashes of secrets, never the secrets; see [Security](SECURITY.md#sessions). There are no refresh tokens. Their tables are designed with the authentication implementation.
+Authentication uses technical records for sessions, single-use challenges, and rate-limit counters, described in the [implemented authentication slice](#implemented-authentication-slice). They store hashes of secrets, never the secrets; see [Security](SECURITY.md#sessions). There are no refresh tokens. Invitation and ownership-transfer challenges are not implemented.
 
 ## Relationships and ownership
 

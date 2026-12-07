@@ -4,7 +4,7 @@
 
 The foundation is in progress. The initial web page and API health endpoint are scaffolding, not business features. The API build currently type-checks only; it is not a deployable artifact.
 
-The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The API does not yet use the database or the file storage. The web app builds as a Next.js static export, which browser tests exercise in local workerd. Authentication and test logins remain to be implemented, and nothing has been verified in a deployed Worker.
+The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The local API implements registration, email verification, sign-in, and password recovery on the local database; it does not yet use the file storage, and the Worker entry point serves only the health route. The web app builds as a Next.js static export, which browser tests exercise in local workerd. There are no sign-in pages yet, and nothing has been verified in a deployed Worker.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and TypeScript ESLint minimatch chains; production dependencies reported no advisories during this validation. Track and re-evaluate the advisory before considering the foundation complete.
 
@@ -32,13 +32,13 @@ Run `npm run dev` from the repository root to prepare the local data and start b
 
 All local data lives in the Git-ignored `apps/api/.local/` directory: the SQLite database `rent-hub.sqlite` and the `storage/` directory for private test files. The locations are fixed; the commands accept no paths, so they cannot be pointed at D1, R2, TEST, or PROD. Run the data commands from the repository root:
 
-| Command                                                 | Effect                                                                                                                                          |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run local:setup --workspace @rent-hub/api`         | Apply pending migrations and the synthetic seed, and create the storage directory. Safe to repeat.                                              |
-| `npm run local:reset --workspace @rent-hub/api`         | Delete the local database and stored files, then run the setup again. Other files in `apps/api/.local/` are kept.                               |
-| `npm run db:migrate --workspace @rent-hub/api`          | Apply pending migrations only.                                                                                                                  |
-| `npm run db:seed --workspace @rent-hub/api`             | Apply pending migrations and add any missing synthetic records. It does not change or delete existing rows; use the reset for a clean baseline. |
-| `npm run db:query --workspace @rent-hub/api -- "<SQL>"` | Run one SQL statement against the local database opened read-only and print the rows.                                                           |
+| Command                                                 | Effect                                                                                                                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run local:setup --workspace @rent-hub/api`         | Apply pending migrations and the synthetic seed, and create the storage directory. Safe to repeat.                                                        |
+| `npm run local:reset --workspace @rent-hub/api`         | Delete the local database and stored files, then run the setup again. It also deletes the local email outbox. Other files in `apps/api/.local/` are kept. |
+| `npm run db:migrate --workspace @rent-hub/api`          | Apply pending migrations only.                                                                                                                            |
+| `npm run db:seed --workspace @rent-hub/api`             | Apply pending migrations and add any missing synthetic records. It does not change or delete existing rows; use the reset for a clean baseline.           |
+| `npm run db:query --workspace @rent-hub/api -- "<SQL>"` | Run one SQL statement against the local database opened read-only and print the rows.                                                                     |
 
 For example, `npm run db:query --workspace @rent-hub/api -- "SELECT * FROM account_memberships"` lists the seeded memberships. You may also open the database file with another SQLite tool. Never copy production data into the local database or storage.
 
@@ -48,7 +48,30 @@ The seed in [`apps/api/seeds/local.sql`](../apps/api/seeds/local.sql) is determi
 - Accounts `synthetic-account-first` (owned by `synthetic-user-owner`, with the editor and viewer as members) and `synthetic-account-second` (owned by `synthetic-user-second-owner`, with the editor as a member of a second account).
 - Per-area access examples for the `properties`, `payments`, and `documents` areas. These area names are illustrative; the application's area list is not finalized.
 
-The seeded users have no credentials and cannot sign in: authentication is not implemented. Add synthetic records for new tables to the seed with the migration that creates them.
+The seeded users have no credentials and cannot sign in; register a user to try authentication. Add synthetic records for new tables to the seed with the migration that creates them.
+
+### Trying authentication locally
+
+No email is sent locally. Each message is written as a text file to `apps/api/.local/outbox/`; open the newest file to find the verification or reset link and copy the value after `#token=`. The pages those links point to do not exist yet, so call the API directly. Every `POST` needs the `Origin` and `Content-Type` headers shown:
+
+```sh
+curl -i http://127.0.0.1:8787/api/v1/auth/register \
+  -H "Origin: http://localhost:3000" -H "Content-Type: application/json" \
+  -d '{"email":"me@example.test","password":"a long passphrase"}'
+
+curl -i http://127.0.0.1:8787/api/v1/auth/email-verification/confirm \
+  -H "Origin: http://localhost:3000" -H "Content-Type: application/json" \
+  -d '{"token":"<value from the outbox file>"}'
+
+curl -i http://127.0.0.1:8787/api/v1/auth/login \
+  -H "Origin: http://localhost:3000" -H "Content-Type: application/json" \
+  -d '{"email":"me@example.test","password":"a long passphrase"}'
+
+curl http://127.0.0.1:8787/api/v1/me \
+  -H "Cookie: __Host-rent_hub_session=<value from the login response>"
+```
+
+The local server applies pending migrations when it starts and hashes passwords at the full recommended cost. The [API specification](API.md#implemented-authentication-endpoints) lists every implemented endpoint.
 
 Local commands, the local Node server, and the API tests refuse to run when `RENT_HUB_ENV` is set to anything other than `local`; see [Configuration](CONFIGURATION.md). The API tests use in-memory databases, temporary directories, and Miniflare; they do not read or change `apps/api/.local/`.
 
@@ -71,7 +94,7 @@ Next.js automatic agent-rule file generation is disabled so starting the web ser
 ## Workspace layout
 
 - `apps/web`: Next.js client built as a static export, with a local workerd preview script and a compatibility prototype page; depends on `packages/localization`.
-- `apps/api`: application health use case, Web Request/Response boundary, Node HTTP and Worker entry points, logging adapter, SQL migrations and local seed, and Node-only local data and file-storage adapters; depends on `packages/contracts`.
+- `apps/api`: application health use case, Web Request/Response boundary, Node HTTP and Worker entry points, logging adapter, SQL migrations and local seed, authentication use cases with SQLite and D1 adapters, and Node-only local data, email-outbox, and file-storage adapters; depends on `packages/contracts` and `packages/localization`.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.
 - `scripts`: PR and hook validation, and affected-graph verification.
@@ -90,7 +113,8 @@ The remaining foundation work includes:
 - Deployment workflows and Nx project/task configuration for affected deployments.
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
-- Local authentication, test logins, and file uploads once those features exist; an R2 storage adapter and streaming.
+- Sign-in pages, a single local origin for the website and API, an email provider, and wiring authentication into the Worker entry point.
+- File uploads once that feature exists; an R2 storage adapter and streaming.
 
 ## Branch and pull request workflow
 
