@@ -4,7 +4,7 @@
 
 The foundation is in progress. The initial web page and API health endpoint are scaffolding, not business features. The API build currently type-checks only; it is not a deployable artifact.
 
-The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The local API implements registration, email verification, sign-in, and password recovery on the local database; it does not yet use the file storage, and the Worker entry point serves only the health route. The web app builds as a Next.js static export, which browser tests exercise in local workerd. There are no sign-in pages yet, and nothing has been verified in a deployed Worker.
+The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The local API implements registration, email verification, sign-in, password recovery, account memberships, invitations, and per-area access on the local database; it does not yet use the file storage, and the Worker entry point serves only the health route. The web app builds as a Next.js static export, which browser tests exercise in local workerd. There are no sign-in pages yet, and nothing has been verified in a deployed Worker.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and TypeScript ESLint minimatch chains; production dependencies reported no advisories during this validation. Track and re-evaluate the advisory before considering the foundation complete.
 
@@ -46,7 +46,8 @@ The seed in [`apps/api/seeds/local.sql`](../apps/api/seeds/local.sql) is determi
 
 - Users `synthetic-user-owner`, `synthetic-user-editor`, `synthetic-user-viewer`, and `synthetic-user-second-owner`.
 - Accounts `synthetic-account-first` (owned by `synthetic-user-owner`, with the editor and viewer as members) and `synthetic-account-second` (owned by `synthetic-user-second-owner`, with the editor as a member of a second account).
-- Per-area access examples for the `properties`, `payments`, and `documents` areas. These area names are illustrative; the application's area list is not finalized.
+- Per-area access examples for the `properties`, `payments`, and `documents` areas.
+- A pending invitation `synthetic-invitation-pending` to the first account. Its stored hash matches no secret, so it cannot be accepted.
 
 The seeded users have no credentials and cannot sign in; register a user to try authentication. Add synthetic records for new tables to the seed with the migration that creates them.
 

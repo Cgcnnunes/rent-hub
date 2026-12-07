@@ -6,6 +6,8 @@ const VERIFY_EMAIL_PATH = '/verify-email';
 
 const RESET_PASSWORD_PATH = '/reset-password';
 
+const ACCEPT_INVITATION_PATH = '/accept-invitation';
+
 const TOKEN_FRAGMENT = '#token=';
 
 const PARAGRAPH_SEPARATOR = '\n\n';
@@ -44,6 +46,22 @@ export function passwordResetEmail(
     text: text(
       MESSAGES.emailPasswordResetBody,
       link(appOrigin, RESET_PASSWORD_PATH, token),
+      MESSAGES.emailIgnoreNotice,
+    ),
+    to,
+  };
+}
+
+export function invitationEmail(
+  to: string,
+  appOrigin: string,
+  token: string,
+): EmailMessage {
+  return {
+    subject: MESSAGES.emailInvitationSubject,
+    text: text(
+      MESSAGES.emailInvitationBody,
+      link(appOrigin, ACCEPT_INVITATION_PATH, token),
       MESSAGES.emailIgnoreNotice,
     ),
     to,

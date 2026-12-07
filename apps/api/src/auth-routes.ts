@@ -130,8 +130,10 @@ function confirmed(result: ConfirmResult): Response {
   });
 }
 
-export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
-  async function requireUser(request: Request): Promise<AuthenticatedUser> {
+export type RequireUser = (request: Request) => Promise<AuthenticatedUser>;
+
+export function createRequireUser(auth: AuthService): RequireUser {
+  return async (request) => {
     const token = readSessionToken(request);
 
     const user = token ? await auth.authenticate(token) : null;
@@ -139,7 +141,11 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
     if (!user) throw unauthenticated(CLEAR_COOKIE_HEADERS);
 
     return user;
-  }
+  };
+}
+
+export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
+  const requireUser = createRequireUser(auth);
 
   const posts: Record<
     string,

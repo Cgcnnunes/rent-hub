@@ -2,6 +2,7 @@ import type { ErrorResponse, FieldError } from '@rent-hub/contracts';
 
 import {
   BAD_REQUEST_STATUS,
+  CONFLICT_STATUS,
   FORBIDDEN_STATUS,
   INTERNAL_SERVER_ERROR_STATUS,
   NOT_FOUND_STATUS,
@@ -116,6 +117,30 @@ export function emailNotVerified(): ApiError {
     FORBIDDEN_STATUS,
     'EMAIL_NOT_VERIFIED',
     'The email address has not been verified.',
+  );
+}
+
+export function forbidden(): ApiError {
+  return new ApiError(
+    FORBIDDEN_STATUS,
+    'FORBIDDEN',
+    'You do not have permission to do this.',
+  );
+}
+
+export function conflict(code: string, message: string): ApiError {
+  return new ApiError(CONFLICT_STATUS, code, message);
+}
+
+export function apiNotFound(): ApiError {
+  return new ApiError(NOT_FOUND_STATUS, NOT_FOUND_CODE, NOT_FOUND_MESSAGE);
+}
+
+export function invitationEmailMismatch(): ApiError {
+  return new ApiError(
+    FORBIDDEN_STATUS,
+    'INVITATION_EMAIL_MISMATCH',
+    'This invitation was sent to a different email address.',
   );
 }
 

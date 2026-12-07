@@ -4,7 +4,7 @@
 
 Use custom authentication that does not require a hosting provider or external identity provider. The flow includes self-service registration, email verification before app use, login, password recovery, secure password hashing, and server-side sessions. Protect authenticated API endpoints and enforce authorization on the backend.
 
-Registration, email verification, sign-in, sign-out, password change, and password recovery are implemented in the API and run in the local Node server. They are not available in a deployed environment: the Worker entry point is not wired to them, no email provider is selected, and the web pages do not exist. Invitations, ownership transfer, and account closure are not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
+Registration, email verification, sign-in, sign-out, password change, and password recovery are implemented in the API and run in the local Node server. They are not available in a deployed environment: the Worker entry point is not wired to them, no email provider is selected, and the web pages do not exist. Memberships, invitations, and per-area access are implemented the same way. Ownership transfer and account closure are not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
 
 ### Sessions
 
@@ -51,6 +51,8 @@ Email verification, password reset, invitations, and ownership transfer use sing
 The [rate limits](API.md#rate-limits) slow password guessing and email flooding without locking an account permanently: a blocked address can sign in again after 15 minutes, and password reset stays available. On Workers the client address comes from Cloudflare's `CF-Connecting-IP` header. Client and email addresses used as limit keys are stored only as a keyed hash (HMAC-SHA-256), in fixed-window counter rows that are deleted after two days. The local Node server takes the client address from the connection and ignores forwarding headers. The key is a per-environment secret; the local server uses a fixed development value.
 
 ## Account authorization
+
+Implemented for the account access endpoints: membership is read from the database on every request, a non-member receives `404`, and owner-only operations return `403` to other members. The per-area rules (Viewer reads, Editor reads and changes, No access neither, and the document rule that also requires access to the associated record) exist as tested functions that business endpoints must call; no business endpoint exists yet.
 
 - Every business record must be scoped to an account.
 - Users can belong to multiple accounts; account context must be explicit for each operation.

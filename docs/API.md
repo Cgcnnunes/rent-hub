@@ -143,7 +143,7 @@ A limited request returns `429 RATE_LIMITED` with `Retry-After`. Limits per addr
 | Challenge confirm endpoints                         | 10 per client IP per 15 minutes                                                                                                                         |
 | `POST /accounts/{accountId}/invitations` and resend | 20 invitations per account per day; 3 resends per invitation per day                                                                                    |
 
-Signed-in business endpoints have no application rate limit in the first release. Limits are counted in fixed windows in the database, so a window starts on the clock boundary and not at the first request. The invitation limits are not implemented.
+Signed-in business endpoints have no application rate limit in the first release. Limits are counted in fixed windows in the database, so a window starts on the clock boundary and not at the first request.
 
 ### Lists, filtering, and resource lifecycle
 
@@ -188,7 +188,7 @@ All paths below are relative to `/api/v1`. Unless an operation is explicitly pub
 
 #### Implemented authentication endpoints
 
-These run in the local Node API and are tested in SQLite, local D1, and workerd. Invitations, members, ownership, closure, and `GET /accounts` are not implemented.
+These run in the local Node API and are tested in SQLite, local D1, and workerd. The [account access endpoints](#implemented-account-access-endpoints) follow. Ownership transfer and account closure are not implemented.
 
 | Method and path                         | Request body                     | Success                                                                                                     |
 | --------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -208,6 +208,31 @@ Differences from the decided contract that remain open:
 - Registration also counts toward the per-address email limits, so repeated registrations cannot flood an address.
 - Users who never verify are not yet removed after 7 days; there is no scheduled job.
 - A password reset sends no confirmation notice; a password change does.
+
+#### Implemented account access endpoints
+
+These run in the local Node API and are tested in SQLite and local D1. Every one requires a session; changes also require the application origin.
+
+| Method and path                                                | Request body                    | Success                                                                      |
+| -------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
+| `GET /accounts`                                                | none                            | `200` with each account's `id`, `role`, and `access`                         |
+| `GET /accounts/{accountId}/access`                             | none                            | `200` with the caller's `role` and `access` in that account                  |
+| `GET /accounts/{accountId}/members`                            | none                            | `200` with each member's `userId`, `email`, `role`, `access`, and `joinedAt` |
+| `PATCH /accounts/{accountId}/members/{userId}`                 | `access` with one or more areas | `200` with the updated member                                                |
+| `DELETE /accounts/{accountId}/members/{userId}`                | none                            | `204`                                                                        |
+| `GET /accounts/{accountId}/invitations`                        | none                            | `200` with pending invitations, each with `expired`                          |
+| `POST /accounts/{accountId}/invitations`                       | `email`, optional `access`      | `201` with the invitation, including the full `access` it grants             |
+| `POST /accounts/{accountId}/invitations/{invitationId}/resend` | none                            | `200` with the invitation and its new expiry                                 |
+| `DELETE /accounts/{accountId}/invitations/{invitationId}`      | none                            | `204`                                                                        |
+| `POST /invitations/accept`                                     | `token`                         | `200` with `{"data":{"accountId"}}`                                          |
+
+- `access` is an object with one level per application area: `properties`, `tenants`, `contracts`, `payments`, `expenses`, `maintenance`, `documents`, `notifications`, and `activity`. Levels are `no_access`, `viewer`, and `editor`. Responses always list every area.
+- An invitation grants `viewer` in every area the request does not mention. The response shows the resulting access so the owner sees what the invited person will be able to read; the web app must state this before sending.
+- A member has `no_access` to any area with no recorded level. The owner always has `editor` everywhere.
+- The caller must be a member of the account, otherwise the answer is `404`. A member who is not the owner gets `403` on owner-only operations. Changing or removing the owner returns `409 OWNER_CANNOT_CHANGE`.
+- An expired invitation stays listed until it is revoked or the address is invited again, which replaces it.
+- Lists return every item with `page.nextCursor` set to `null`; `limit` and `cursor` are not implemented. Accounts the caller owns and the owner of an account are listed first.
+- The two extra read endpoints, `GET .../access` and `GET .../invitations`, were added to the proposed inventory because the web app needs them.
 
 Registration creates an account owned by the registering user. An unverified user cannot use business endpoints. Invitations default to Viewer for every business area, adjustable by the owner; member administration remains owner-only and document access retains associated-record checks. Invitation acceptance never bypasses registration, verification, or login requirements.
 

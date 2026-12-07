@@ -2,7 +2,7 @@
 
 ## Status
 
-Two migrations implement users, accounts, memberships, per-area access, and the authentication records. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication endpoints are the only API routes that read or write the database.
+Three migrations implement users, accounts, memberships, per-area access, the authentication records, and invitations. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication and account access endpoints are the only API routes that read or write the database.
 
 ## Implemented account slice
 
@@ -23,6 +23,15 @@ Two migrations implement users, accounts, memberships, per-area access, and the 
 - `rate_limits`: a counter per hashed key and window start. Rows older than two days are deleted when a counter is written.
 
 Registration inserts the user, the account, the owner's membership, and the credentials in one atomic batch. The repository uses only single statements and atomic batches, because D1 has no interactive transactions; the same SQL runs on local SQLite and D1.
+
+## Implemented invitation slice
+
+[`0003_invitations.sql`](../apps/api/migrations/0003_invitations.sql) adds:
+
+- `invitations`: the account, the invited trimmed lower-case address, the hash of the single-use secret, who invited, and the creation and expiry times. An account has at most one row per address.
+- `invitation_area_access`: the level the invited person receives in each area.
+
+Accepting copies those levels to `membership_area_access`, creates the membership, and deletes the invitation in one atomic batch that only takes effect while the secret is valid and the address matches. Revoking deletes the invitation. A member with no row for an area has No access to it; the owner's access is not stored.
 
 Create an account and its owner's membership in the same transaction. Foreign keys must be enabled for every SQLite connection. Deletions are restricted rather than cascaded; the unresolved retention and erasure rules must be decided before implementing removal. The schema alone does not enforce owner-only administration, interpret missing area entries, or create invitation defaults: authorization and invitation behavior remain future application work.
 
@@ -51,7 +60,7 @@ The initial business model includes:
 - `user_preferences`
 - `activity_logs`
 
-Authentication uses technical records for sessions, single-use challenges, and rate-limit counters, described in the [implemented authentication slice](#implemented-authentication-slice). They store hashes of secrets, never the secrets; see [Security](SECURITY.md#sessions). There are no refresh tokens. Invitation and ownership-transfer challenges are not implemented.
+Authentication uses technical records for sessions, single-use challenges, and rate-limit counters, described in the [implemented authentication slice](#implemented-authentication-slice). They store hashes of secrets, never the secrets; see [Security](SECURITY.md#sessions). There are no refresh tokens. Ownership-transfer challenges are not implemented.
 
 ## Relationships and ownership
 
