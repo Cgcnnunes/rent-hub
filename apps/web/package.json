@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev"
+    "dev": "next dev",
+    "preview": "node workerd-preview.ts"
   },
   "dependencies": {
     "@rent-hub/localization": "0.0.0",

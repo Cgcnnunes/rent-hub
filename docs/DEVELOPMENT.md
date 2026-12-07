@@ -4,7 +4,7 @@
 
 The foundation is in progress. The initial web page and API health endpoint are scaffolding, not business features. The API build currently type-checks only; it is not a deployable artifact.
 
-The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The API does not yet use the database or the file storage. Authentication, test logins, and a Next.js-on-Workers prototype remain to be implemented and verified.
+The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The API does not yet use the database or the file storage. The web app builds as a Next.js static export, which browser tests exercise in local workerd. Authentication and test logins remain to be implemented, and nothing has been verified in a deployed Worker.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and TypeScript ESLint minimatch chains; production dependencies reported no advisories during this validation. Track and re-evaluate the advisory before considering the foundation complete.
 
@@ -24,7 +24,7 @@ npm run test:e2e
 npm run build
 ```
 
-`npm test` runs the API unit, local SQLite migration and seed, local data and file-storage, Node HTTP, and Workerd/D1 integration tests. `npm run test:graph` checks Nx affected project and target selection for isolated web and API changes and for each shared package. `npm run test:e2e` starts the web app and runs a Chromium smoke test. `npm run build` builds the web app and type-checks the remaining projects; it does not produce an API deployment artifact. PR validation selects affected projects from the PR base and head, checks each affected app in a parallel matrix, and checks affected shared projects separately. Each selected project's lint, type, unit-test, and build targets run on the whole project, not just changed files; affected apps with a browser target also run it. Formatting normally checks changed files; changes to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
+`npm test` runs the API unit, local SQLite migration and seed, local data and file-storage, Node HTTP, and Workerd/D1 integration tests. `npm run test:graph` checks Nx affected project and target selection for isolated web and API changes and for each shared package. `npm run test:e2e` builds the web app, serves the static export from Miniflare's local workerd on port 3100, and runs Chromium tests against it. `npm run build` writes the web app's static export to the ignored `apps/web/out/` directory and type-checks the remaining projects; it does not produce an API deployment artifact. PR validation selects affected projects from the PR base and head, checks each affected app in a parallel matrix, and checks affected shared projects separately. Each selected project's lint, type, unit-test, and build targets run on the whole project, not just changed files; affected apps with a browser target also run it. Formatting normally checks changed files; changes to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
 
 ## Local environment
 
@@ -64,11 +64,13 @@ Local commands, the local Node server, and the API tests refuse to run when `REN
 
 Node may print an experimental SQLite warning.
 
+To preview the static export the way Cloudflare would serve it, run `npm run build` and then `npm run preview --workspace @rent-hub/web`, and visit `http://127.0.0.1:8788`. The preview reads the static asset settings in `apps/web/wrangler.json`, serves `apps/web/out/` from local workerd, and does not contact Cloudflare. It fails if the export has not been built. `npx nx run web:preview` builds first. The web app must stay compatible with static export; the build fails on unsupported server features listed in the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers).
+
 Next.js automatic agent-rule file generation is disabled so starting the web server does not modify the working tree; follow the repository's `AGENTS.md` and the installed Next.js documentation when working on the web app.
 
 ## Workspace layout
 
-- `apps/web`: Next.js client; depends on `packages/localization`.
+- `apps/web`: Next.js client built as a static export, with a local workerd preview script and a compatibility prototype page; depends on `packages/localization`.
 - `apps/api`: application health use case, Web Request/Response boundary, Node HTTP and Worker entry points, logging adapter, SQL migrations and local seed, and Node-only local data and file-storage adapters; depends on `packages/contracts`.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.

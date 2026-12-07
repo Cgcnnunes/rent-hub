@@ -7,6 +7,7 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/.next/**',
+      'apps/web/out/**',
       '**/.nx/**',
       '**/dist/**',
       '**/test-results/**',

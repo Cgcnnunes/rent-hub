@@ -5,9 +5,14 @@
     "build": {
       "command": "next build apps/web",
       "cache": false,
-      "outputs": ["{projectRoot}/.next"]
+      "outputs": ["{projectRoot}/.next", "{projectRoot}/out"]
     },
     "dev": { "command": "next dev apps/web", "continuous": true },
+    "preview": {
+      "command": "node apps/web/workerd-preview.ts",
+      "continuous": true,
+      "dependsOn": ["build"]
+    },
     "lint": { "command": "eslint apps/web --max-warnings=0" },
     "typecheck": { "command": "tsc -p apps/web/tsconfig.json" },
     "test-e2e": { "command": "playwright test", "cache": false }

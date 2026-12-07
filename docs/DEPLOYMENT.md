@@ -23,7 +23,7 @@ Cloudflare Free is the initial preference for both the website and API. D1 is th
 
 Choose EU storage options where supported. The project does not promise that requests are processed only in the EU. Cloudflare Worker code may execute globally on the selected plan. Do not describe this preference as a legal-compliance guarantee.
 
-The Next.js deployment adapter remains undecided pending a compatibility test. The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior.
+The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior.
 
 ## Affected-app deployment
 

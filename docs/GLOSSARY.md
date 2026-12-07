@@ -15,6 +15,7 @@
 | Rent receipt         | A manually recorded cash payment that may be allocated across expected rent payments for a contract.                                       |
 | Rent reduction       | A recorded non-cash reduction agreed for a specific expected rent payment, distinct from money received.                                   |
 | Archived property    | An inactive, read-only property whose history is retained until restored, distinct from a soft-deleted property.                           |
+| Static export        | Next.js build output of plain HTML, JavaScript, and other files with no Next.js server; the form in which the web app is served.           |
 | TEST                 | Isolated environment for integration, acceptance, and deployment verification.                                                             |
 | PROD                 | Live production environment.                                                                                                               |
 | Synthetic user       | Controlled test identity that uses the normal authentication flow and is not an authentication bypass.                                     |

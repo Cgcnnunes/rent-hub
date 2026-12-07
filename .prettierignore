@@ -3,6 +3,7 @@ package-lock.json
 dist
 coverage
 .next
+apps/web/out
 .nx
 *.tsbuildinfo
 apps/web/next-env.d.ts
