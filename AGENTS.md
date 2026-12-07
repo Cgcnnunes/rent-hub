@@ -11,7 +11,7 @@ This repository is in the foundation phase. Do not describe planned behavior, co
 
 ## Architecture constraints
 
-- The web client is a responsive Next.js and TypeScript application.
+- The web client is a responsive Next.js and TypeScript application built as a static export; do not add Next.js server features that a static export cannot provide.
 - The API uses TypeScript and standard Web `Request`/`Response` APIs; do not add Hono or another server framework.
 - Keep business rules independent of HTTP, Node.js, Cloudflare, database, and storage implementations.
 - Isolate Node.js and Cloudflare Worker entry points and provider-specific code behind adapters.

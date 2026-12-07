@@ -8,7 +8,8 @@ This is the agreed architecture baseline, not a description of implemented code.
 
 ```mermaid
 flowchart LR
-    Browser[Responsive Next.js web app] --> Http[API HTTP boundary]
+    Assets[Workers static assets] --> Browser[Responsive Next.js web app]
+    Browser --> Http[API HTTP boundary]
     Node[Node.js entry point] --> Http
     Worker[Cloudflare Worker entry point] --> Http
     Http --> App[Application use cases]
@@ -41,19 +42,19 @@ The local account schema is also tested against an isolated Miniflare D1 binding
 
 ## Technology decisions
 
-| Concern               | Decision                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| Web client            | Next.js and strict TypeScript; responsive web, not native apps                           |
-| API transport         | TypeScript using standard Web `Request`/`Response` APIs; no HTTP framework               |
-| Backend runtime       | Node.js locally and Cloudflare Workers initially, with runtime-specific entry points     |
-| Monorepo              | npm workspaces with Nx for project graph, affected tasks, and task caching               |
-| Initial hosting       | Cloudflare, subject to runtime and plan compatibility checks                             |
-| Relational database   | Cloudflare D1 initially; SQLite-compatible local development                             |
-| File storage          | Cloudflare R2 initially; private by default                                              |
-| UI deployment adapter | Undecided until a compatibility prototype validates required Next.js features on Workers |
-| API deployment shape  | Website and API are independent apps; only affected apps should be published             |
+| Concern              | Decision                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| Web client           | Next.js and strict TypeScript; responsive web, not native apps                           |
+| API transport        | TypeScript using standard Web `Request`/`Response` APIs; no HTTP framework               |
+| Backend runtime      | Node.js locally and Cloudflare Workers initially, with runtime-specific entry points     |
+| Monorepo             | npm workspaces with Nx for project graph, affected tasks, and task caching               |
+| Initial hosting      | Cloudflare, subject to runtime and plan compatibility checks                             |
+| Relational database  | Cloudflare D1 initially; SQLite-compatible local development                             |
+| File storage         | Cloudflare R2 initially; private by default                                              |
+| Web deployment       | Next.js static export served as Workers static assets; no adapter or Next.js server code |
+| API deployment shape | Website and API are independent apps; only affected apps should be published             |
 
-Do not use Hono. Do not add a different server framework merely to hide Node.js/Workers incompatibilities. The frontend deployment adapter is also not selected yet; Cloudflare's [Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) currently recommends a beta path, so test required features before committing to an adapter.
+Do not use Hono. Do not add a different server framework merely to hide Node.js/Workers incompatibilities. The web app is built as a Next.js static export and served as static files; see the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers) for the prototype evidence, the unsupported server features, and what remains unverified. Do not add Server Actions, `proxy.ts`, request-time rendering, or Route Handlers that depend on the request: the browser calls the API app instead.
 
 ## Layers and dependency direction
 
