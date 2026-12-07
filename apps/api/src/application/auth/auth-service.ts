@@ -20,6 +20,7 @@ import {
   SESSION_TOUCH_INTERVAL_SECONDS,
 } from './auth-policy.ts';
 import type { RateLimit } from './auth-policy.ts';
+import { createLimitChecker, retryAfterSeconds } from '../rate-limit.ts';
 import type {
   AuthRepository,
   ChallengePurpose,
@@ -35,8 +36,6 @@ const EMAIL_VERIFICATION_PURPOSE: ChallengePurpose = 'email_verification';
 const PASSWORD_RESET_PURPOSE: ChallengePurpose = 'password_reset';
 
 const UNKNOWN_CLIENT = 'unknown';
-
-const KEY_SEPARATOR = ':';
 
 const DUMMY_PASSWORD = 'timing-equalization-only';
 
@@ -142,12 +141,6 @@ function addSeconds(date: Date, seconds: number): Date {
   return new Date(date.getTime() + seconds * MILLISECONDS_PER_SECOND);
 }
 
-function retryAfter(limit: RateLimit, now: Date): number {
-  const nowSeconds = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
-
-  return limit.windowSeconds - (nowSeconds % limit.windowSeconds);
-}
-
 export function createAuthService(dependencies: AuthDependencies): AuthService {
   const {
     appOrigin,
@@ -161,26 +154,17 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
 
   let dummyHash: Promise<string> | undefined;
 
-  async function limitKey(limit: RateLimit, subject: string): Promise<string> {
-    return `${limit.scope}${KEY_SEPARATOR}${await secrets.hashIdentifier(subject)}`;
-  }
+  const limits = createLimitChecker(rateLimiter, secrets);
 
-  async function exceeds(
-    limit: RateLimit,
-    subject: string,
-    now: Date,
-  ): Promise<boolean> {
-    const count = await rateLimiter.increment(
-      await limitKey(limit, subject),
-      limit.windowSeconds,
-      now,
-    );
+  const exceeds = limits.exceeds;
 
-    return count > limit.limit;
-  }
+  const limitKey = limits.key;
 
   function limited(limit: RateLimit, now: Date): Limited {
-    return { kind: 'limited', retryAfterSeconds: retryAfter(limit, now) };
+    return {
+      kind: 'limited',
+      retryAfterSeconds: retryAfterSeconds(limit, now),
+    };
   }
 
   async function addressAllowed(email: string, now: Date): Promise<boolean> {

@@ -11,6 +11,8 @@ function snapshot(database: DatabaseSync): unknown {
     'SELECT * FROM accounts ORDER BY id',
     'SELECT * FROM account_memberships ORDER BY account_id, user_id',
     'SELECT * FROM membership_area_access ORDER BY account_id, user_id, area',
+    'SELECT * FROM invitations ORDER BY id',
+    'SELECT * FROM invitation_area_access ORDER BY invitation_id, area',
   ].map((sql) => database.prepare(sql).all());
 }
 

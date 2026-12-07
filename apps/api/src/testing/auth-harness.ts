@@ -28,6 +28,8 @@ const TOKEN_PATTERN = /#token=([A-Za-z0-9_-]+)/;
 
 const JSON_MEDIA_TYPE = 'application/json';
 
+const POST_METHOD = 'POST';
+
 export interface PostOptions {
   clientAddress?: string;
   contentType?: string | null;
@@ -48,6 +50,13 @@ export interface Harness {
   lastToken(): string;
 
   post(path: string, body: unknown, options?: PostOptions): Promise<Response>;
+
+  send(
+    method: string,
+    path: string,
+    body?: unknown,
+    options?: PostOptions,
+  ): Promise<Response>;
 }
 
 export function createMemoryDatabase(): SqlDatabase {
@@ -82,6 +91,36 @@ export function createHarness(
     passwordIterations,
   });
 
+  function send(
+    method: string,
+    path: string,
+    body?: unknown,
+    options: PostOptions = {},
+  ): Promise<Response> {
+    const headers = new Headers();
+
+    const origin =
+      options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
+
+    const contentType =
+      options.contentType === undefined ? JSON_MEDIA_TYPE : options.contentType;
+
+    const text = options.rawBody ?? JSON.stringify(body);
+
+    if (origin !== null) headers.set('origin', origin);
+
+    if (contentType !== null && text !== undefined) {
+      headers.set('content-type', contentType);
+    }
+
+    if (options.cookie) headers.set('cookie', options.cookie);
+
+    return handler(
+      new Request(`${TEST_BASE_URL}${path}`, { body: text, headers, method }),
+      { clientAddress: options.clientAddress ?? DEFAULT_CLIENT_ADDRESS },
+    );
+  }
+
   return {
     advance(seconds) {
       now = new Date(now.getTime() + seconds * MILLISECONDS_PER_SECOND);
@@ -109,32 +148,11 @@ export function createHarness(
       return match[1];
     },
 
-    post(path, body, options = {}) {
-      const headers = new Headers();
-
-      const origin =
-        options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
-
-      const contentType =
-        options.contentType === undefined
-          ? JSON_MEDIA_TYPE
-          : options.contentType;
-
-      if (origin !== null) headers.set('origin', origin);
-
-      if (contentType !== null) headers.set('content-type', contentType);
-
-      if (options.cookie) headers.set('cookie', options.cookie);
-
-      return handler(
-        new Request(`${TEST_BASE_URL}${path}`, {
-          body: options.rawBody ?? JSON.stringify(body),
-          headers,
-          method: 'POST',
-        }),
-        { clientAddress: options.clientAddress ?? DEFAULT_CLIENT_ADDRESS },
-      );
+    post(path, body, options) {
+      return send(POST_METHOD, path, body, options);
     },
+
+    send,
   };
 }
 

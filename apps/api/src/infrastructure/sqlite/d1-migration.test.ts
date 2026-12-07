@@ -1,15 +1,9 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { loadMigrations } from './migrations.ts';
-import { loadSeed } from './seed.ts';
+import { applyMigrationsToD1, sqlStatements } from '../../testing/d1.ts';
 
-function statements(sql: string): string[] {
-  return sql
-    .split(';')
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-}
+import { loadSeed } from './seed.ts';
 
 describe('account schema in local D1', () => {
   let worker: Miniflare;
@@ -31,11 +25,8 @@ describe('account schema in local D1', () => {
 
   it('enforces owner membership and account-scoped access in D1', async () => {
     const database = await worker.getD1Database('DB');
-    await database.batch(
-      statements(loadMigrations()[0].sql).map((statement) =>
-        database.prepare(statement),
-      ),
-    );
+
+    await applyMigrationsToD1(database);
     await database.batch([
       database.prepare("INSERT INTO users (id) VALUES ('owner'), ('member')"),
       database.prepare(
@@ -77,7 +68,7 @@ describe('account schema in local D1', () => {
 
   it('applies the synthetic seed repeatedly in D1', async () => {
     const database = await worker.getD1Database('DB');
-    const seed = statements(loadSeed());
+    const seed = sqlStatements(loadSeed());
 
     for (let run = 0; run < 2; run += 1) {
       await database.batch(

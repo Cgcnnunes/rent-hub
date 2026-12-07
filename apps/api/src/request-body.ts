@@ -16,7 +16,7 @@ const MAXIMUM_BODY_BYTES = 65_536;
 
 const MEDIA_TYPE_SEPARATOR = ';';
 
-const UNKNOWN_FIELD_CODE = 'UNKNOWN_FIELD';
+export const UNKNOWN_FIELD_CODE = 'UNKNOWN_FIELD';
 
 export const REQUIRED_CODE = 'REQUIRED';
 
@@ -24,7 +24,7 @@ export const INVALID_CODE = 'INVALID';
 
 export type FieldValidator = (value: string) => string | null;
 
-function isObject(value: unknown): value is Record<string, unknown> {
+export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -74,10 +74,9 @@ async function readText(request: Request): Promise<string> {
   return text;
 }
 
-export async function readFields<Field extends string>(
+export async function readJsonObject(
   request: Request,
-  validators: Record<Field, FieldValidator>,
-): Promise<Record<Field, string>> {
+): Promise<Record<string, unknown>> {
   let body: unknown;
 
   try {
@@ -89,6 +88,15 @@ export async function readFields<Field extends string>(
   }
 
   if (!isObject(body)) throw malformedRequest();
+
+  return body;
+}
+
+export async function readFields<Field extends string>(
+  request: Request,
+  validators: Record<Field, FieldValidator>,
+): Promise<Record<Field, string>> {
+  const body = await readJsonObject(request);
 
   const problems: FieldError[] = [];
 

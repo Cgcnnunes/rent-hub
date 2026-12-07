@@ -6,6 +6,9 @@ export const MESSAGES = {
     'Recebemos um pedido de registo com este endereço, mas já existe uma conta. Se foi você, inicie sessão ou recupere a palavra-passe. Caso contrário, ignore esta mensagem.',
   emailAccountExistsSubject: 'Rent Hub: já tem uma conta',
   emailIgnoreNotice: 'Se não fez este pedido, ignore esta mensagem.',
+  emailInvitationBody:
+    'Foi convidado para aceder a uma conta no Rent Hub. Para aceitar, inicie sessão com este endereço de email e abra a ligação seguinte nos próximos 7 dias:',
+  emailInvitationSubject: 'Rent Hub: convite para uma conta',
   emailPasswordChangedBody:
     'A palavra-passe da sua conta Rent Hub foi alterada e todas as sessões foram terminadas. Se não foi você, recupere a palavra-passe de imediato.',
   emailPasswordChangedSubject: 'Rent Hub: palavra-passe alterada',

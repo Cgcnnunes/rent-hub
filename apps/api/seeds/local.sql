@@ -27,3 +27,12 @@ INSERT INTO membership_area_access (account_id, user_id, area, access_level) VAL
   ('synthetic-account-first', 'synthetic-user-viewer', 'properties', 'viewer'),
   ('synthetic-account-second', 'synthetic-user-editor', 'properties', 'viewer')
 ON CONFLICT (account_id, user_id, area) DO NOTHING;
+
+INSERT INTO invitations (id, account_id, email, token_hash, invited_by_user_id, created_at, expires_at) VALUES
+  ('synthetic-invitation-pending', 'synthetic-account-first', 'synthetic-invitee@example.test', 'synthetic-unusable-token-hash', 'synthetic-user-owner', '2026-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO invitation_area_access (invitation_id, area, access_level) VALUES
+  ('synthetic-invitation-pending', 'payments', 'viewer'),
+  ('synthetic-invitation-pending', 'properties', 'viewer')
+ON CONFLICT (invitation_id, area) DO NOTHING;
