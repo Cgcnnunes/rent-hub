@@ -834,6 +834,7 @@ describe('contracts', () => {
         removePeriod: null,
         replaceSigners: false,
         requireActiveParties: false,
+        requireNoPayments: false,
       });
 
       expect(saved).toBe(false);

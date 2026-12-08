@@ -56,7 +56,7 @@ Properties, rooms, and tenants are the first records that use it. The rules belo
 - **Activity history.** Entries for a purged record are kept, since they hold only identifiers, and are removed 365 days after they occur by the same scheduled run.
 - **Label.** The label is personal data when it names a person. It is removed with the item on restore and on purge and is never copied into the activity log.
 
-Not implemented, because the records do not exist yet: the suppression marker for purged expected-rent periods, and the deletion blocks for receipts and expected rent. The archive and deletion blocks for properties, rooms, and tenants are implemented as rules, but the contracts, financial history, and documents they depend on do not exist yet; see the [portfolio slice](#implemented-portfolio-slice). Personal-data erasure on request remains a separately reviewed process.
+The suppression marker for purged expected-rent periods and the deletion blocks for receipts and expected rent are part of the [rent slice](#implemented-rent-slice). The archive and deletion blocks for properties, rooms, and tenants are implemented as rules, but the documents they depend on do not exist yet; see the [portfolio slice](#implemented-portfolio-slice). Personal-data erasure on request remains a separately reviewed process.
 
 The local Node server runs the purge when it starts and then every hour. The Worker entry point has no scheduled handler yet; see [Deployment](DEPLOYMENT.md#provisioning-checklist).
 
@@ -84,7 +84,7 @@ Rules the schema and the API enforce together:
 - **Room names.** The API rejects a second room with the same name in a property, ignoring letter case. The database has no unique constraint, because a deleted room keeps its name and may be restored next to a newer room of the same name; two simultaneous requests can also create a duplicate.
 - **Archive.** `archived_at` marks an archived property, room, or tenant. It is separate from `deleted_at`: an archived record stays readable, leaves the active lists, and rejects every change until it is restored from the archive.
 - **Deletion.** Deleting follows the [data lifecycle slice](#implemented-data-lifecycle-slice). A deleted room names its property as parent. Deleting a property hides its rooms and tenant links without deleting them one by one; restoring it brings them back, and purging it removes them. Deleting a tenant hides it from its properties; purging it removes its links.
-- **Blocks.** Before archiving or deleting, the API asks what stops it: an active or future contract or unresolved renewal stops both; retained contract or financial history stops deletion; attached documents stop deletion. Contracts answer the first two; see the [contracts slice](#implemented-contracts-slice). Payments and documents do not exist yet, so they never block. The rules and their order are also tested with substitute answers, and the and document features must supply the real ones.
+- **Blocks.** Before archiving or deleting, the API asks what stops it: an active or future contract or unresolved renewal stops both; retained contract or financial history stops deletion; attached documents stop deletion. Contracts answer the first two; see the [contracts slice](#implemented-contracts-slice). Rent records exist only on signed contracts, which already stop the deletion of their property. Documents do not exist yet, so they never block. The rules and their order are also tested with substitute answers, and the document feature must supply the real one.
 - **Activity.** Creating, changing, archiving, restoring from the archive, deleting, and linking or unlinking a tenant each record an activity entry in the same atomic batch as the change.
 
 ## Implemented contracts slice
@@ -108,7 +108,32 @@ Rules the schema and the API enforce together:
 - **Deletion.** Only drafts and cancelled contracts can be deleted. A deleted contract names its property as parent in `deleted_items`; purging removes its signers and periods with it. A room or a tenant cannot be deleted while a contract row names it, even a deleted one, so restoring a contract always finds its room and signers.
 - **Activity.** Creating, changing, signing, returning to draft, cancelling, each early-end, renewal, and non-renewal step, and deleting record an activity entry in the area `contracts`, in the same batch as the change.
 
-Not implemented: the supporting document of a non-renewal (documents do not exist yet), reminders for the notice deadline, and the financial records that will also block a return to draft.
+Not implemented: the supporting document of a non-renewal (documents do not exist yet) and reminders for the notice deadline. Rent records block a return to draft and a cancellation; see the [rent slice](#implemented-rent-slice).
+
+## Implemented rent slice
+
+[`0008_rent_payments.sql`](../apps/api/migrations/0008_rent_payments.sql) adds:
+
+- `expected_rents`: one amount the tenant owes for a coverage period of a contract, with its due date, an optional note, and a deletion time.
+- `rent_receipts`: money received for a contract, with the day it was received, an optional payment method and note, and a deletion time.
+- `rent_allocations`: the part of one receipt that settles one expected rent; at most one row per pair.
+- `rent_reductions`: an agreed non-cash reduction of one expected rent, with its explanation.
+- `rent_period_suppressions`: the contract and period of an expected rent that was purged. It holds no amount, date, or note.
+- `rent_history`: each correction of an amount or date, and each allocation or reduction added, changed, or removed, with the values before and after and the member who did it.
+- `rent_ledgers`: one version number per contract, raised by every change to that contract's rent records.
+
+Rules the schema and the API enforce together:
+
+- **Money.** Amounts are whole euro cents. Nothing derived is stored: what remains of an expected rent, its status, the unallocated part of a receipt, and the totals are computed when read, so they cannot disagree with the records.
+- **Remaining balance and status.** Remaining is the expected amount less its allocations and reductions. An entry is `settled` at zero, `overdue` when something remains after its due date (the calendar day in `Europe/Lisbon`), `partial` when part is covered and it is not overdue, and otherwise `open`. Unallocated receipt money is the contract's credit and lowers no balance until it is allocated.
+- **One entry per period.** A unique index on the contract and the period includes deleted rows, so a deleted entry keeps its period until it is restored or purged.
+- **Signed contracts only.** Rent is recorded on a contract whose stored status is `signed`, including one that has ended. While a contract has any rent row, even a deleted one that can still be restored, it cannot return to draft or be cancelled; both conditions are part of the statements that save the change.
+- **Simultaneous changes.** Every change is one atomic batch that applies only while the contract's ledger has the version the change was computed from and the contract is still signed. A change that no longer applies writes nothing, including no activity or history entry.
+- **Deletion.** An expected rent can be deleted only without allocations and reductions; a receipt only without allocations. Both follow the [data lifecycle slice](#implemented-data-lifecycle-slice), name their contract as parent, and belong to the area `payments`. Restoring brings back the record as it was deleted: an expected rent without allocations or reductions, a receipt as credit.
+- **Purge and suppression.** Purging an expected rent removes the row and its history and leaves a row in `rent_period_suppressions`, so the period is not filled again by accident. Re-enabling the period deletes that row. Purging a receipt removes the row and its history. Purging a contract removes its suppression rows, history, and ledger.
+- **Activity.** Every change records an activity entry in the area `payments`, in the same batch.
+
+Not implemented: generating expected rent from a schedule, deposits, proposed rent changes, the `Idempotency-Key` header for requests that record money, and the website pages.
 
 ## Initial entities
 

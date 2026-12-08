@@ -498,3 +498,178 @@ export interface ContractConflict extends DatePeriod {
   pendingRenewal: boolean;
   roomId: string | null;
 }
+
+// Open: nothing settled and not yet late. Partial: partly settled and not yet late.
+// Overdue: an amount remains after the due date. Settled: nothing remains.
+export const RENT_STATUSES = ['open', 'partial', 'overdue', 'settled'] as const;
+
+export type RentStatus = (typeof RENT_STATUSES)[number];
+
+export const PAYMENT_METHODS = [
+  'bank_transfer',
+  'cash',
+  'mb_way',
+  'cheque',
+  'direct_debit',
+  'other',
+] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const RENT_HISTORY_SUBJECTS = [
+  'expected_rent',
+  'rent_receipt',
+  'rent_reduction',
+  'rent_allocation',
+] as const;
+
+export type RentHistorySubject = (typeof RENT_HISTORY_SUBJECTS)[number];
+
+export const RENT_HISTORY_ACTIONS = ['added', 'changed', 'removed'] as const;
+
+export type RentHistoryAction = (typeof RENT_HISTORY_ACTIONS)[number];
+
+export const RENT_NOTE_MAXIMUM_LENGTH = 500;
+
+export const RECEIPT_ALLOCATIONS_MAXIMUM = 60;
+
+// The period is the time the rent covers; the due date is a separate day. Amounts are euro cents.
+export interface ExpectedRentFields {
+  amount: number;
+  dueDate: string;
+  note: string | null;
+  periodEnd: string;
+  periodStart: string;
+}
+
+export type ExpectedRentRequest = Partial<ExpectedRentFields>;
+
+export interface RentReductionFields {
+  amount: number;
+  explanation: string;
+}
+
+export type RentReductionRequest = Partial<RentReductionFields>;
+
+export interface RentReduction extends RentReductionFields {
+  createdAt: string;
+  id: string;
+  updatedAt: string;
+}
+
+export interface RentAllocation {
+  amount: number;
+  expectedRentId: string;
+  receiptId: string;
+}
+
+export interface ExpectedRent extends ExpectedRentFields {
+  allocatedAmount: number;
+  allocations: RentAllocation[];
+  createdAt: string;
+  id: string;
+  reducedAmount: number;
+  reductions: RentReduction[];
+  // The amount less the allocations and the reductions.
+  remainingAmount: number;
+  status: RentStatus;
+  updatedAt: string;
+}
+
+export interface AllocationRequest {
+  amount: number;
+  expectedRentId: string;
+}
+
+export interface RentReceiptFields {
+  amount: number;
+  method: PaymentMethod | null;
+  note: string | null;
+  receivedDate: string;
+}
+
+// With allocations, the list replaces every allocation of the receipt; without, they stay as they are.
+export interface RentReceiptRequest extends Partial<RentReceiptFields> {
+  allocations?: AllocationRequest[];
+}
+
+export interface RentReceipt extends RentReceiptFields {
+  allocatedAmount: number;
+  allocations: RentAllocation[];
+  createdAt: string;
+  id: string;
+  // Credit of the contract: received and not yet allocated to any expected rent.
+  unallocatedAmount: number;
+  updatedAt: string;
+}
+
+export interface RentSummary {
+  allocatedAmount: number;
+  creditAmount: number;
+  expectedAmount: number;
+  // What remains of every expected rent, late or not.
+  outstandingAmount: number;
+  overdueAmount: number;
+  receivedAmount: number;
+  reducedAmount: number;
+}
+
+export interface RentContract extends DatePeriod {
+  id: string;
+  property: ContractParty;
+  rentAmount: number | null;
+  rentFrequency: RentFrequency | null;
+  room: ContractParty | null;
+  signers: ContractParty[];
+  status: ContractStatus;
+}
+
+export interface RentLedger {
+  contract: RentContract;
+  currency: typeof CONTRACT_CURRENCY;
+  // Periods of deleted entries that can still be restored. A new entry for them is refused.
+  deletedPeriods: DatePeriod[];
+  expectedRents: ExpectedRent[];
+  receipts: RentReceipt[];
+  summary: RentSummary;
+  // Periods of purged entries. A new entry for them is refused until the period is re-enabled.
+  suppressedPeriods: DatePeriod[];
+}
+
+export interface RentLedgerResponse {
+  data: RentLedger;
+}
+
+export interface RentOverviewEntry {
+  contract: RentContract;
+  summary: RentSummary;
+}
+
+export interface RentOverviewResponse {
+  data: RentOverviewEntry[];
+  page: Page;
+}
+
+export interface RentHistoryEntry {
+  action: RentHistoryAction;
+  actorUserId: string | null;
+  amountAfter: number | null;
+  amountBefore: number | null;
+  dateAfter: string | null;
+  dateBefore: string | null;
+  id: string;
+  occurredAt: string;
+  // For an allocation, the expected rent it settles; for a reduction, the expected rent it reduces.
+  relatedId: string | null;
+  subjectId: string;
+  subjectType: RentHistorySubject;
+}
+
+export interface RentHistoryResponse {
+  data: RentHistoryEntry[];
+  page: Page;
+}
+
+export interface AllocationSuggestionResponse {
+  data: AllocationRequest[];
+}

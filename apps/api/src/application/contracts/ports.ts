@@ -57,6 +57,8 @@ export interface ContractChange {
   replaceSigners: boolean;
   // Refuse when the property, the room, or a signer is archived or deleted.
   requireActiveParties: boolean;
+  // Refuse while the contract has rent records, including deleted ones that can be restored.
+  requireNoPayments: boolean;
 }
 
 export interface ContractRepository {
@@ -65,6 +67,8 @@ export interface ContractRepository {
   find(accountId: string, id: string): Promise<ContractRecord | null>;
 
   hasActiveParties(record: ContractRecord): Promise<boolean>;
+
+  hasPayments(accountId: string, id: string): Promise<boolean>;
 
   insert(record: ContractRecord, activity: ActivityRecord): Promise<boolean>;
 

@@ -73,3 +73,15 @@ export const RENEWAL_UNDONE_ACTION = 'renewal_undone';
 export const NON_RENEWAL_RECORDED_ACTION = 'non_renewal_recorded';
 
 export const NON_RENEWAL_REMOVED_ACTION = 'non_renewal_removed';
+
+export const EXPECTED_RENT_RESOURCE = 'expected_rent';
+
+export const RENT_RECEIPT_RESOURCE = 'rent_receipt';
+
+export const REDUCTION_ADDED_ACTION = 'reduction_added';
+
+export const REDUCTION_CHANGED_ACTION = 'reduction_changed';
+
+export const REDUCTION_REMOVED_ACTION = 'reduction_removed';
+
+export const RENT_PERIOD_REENABLED_ACTION = 'rent_period_reenabled';

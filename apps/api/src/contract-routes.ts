@@ -143,6 +143,11 @@ function toApiError(error: unknown): ApiError | null {
       );
     case 'not_found':
       return apiNotFound();
+    case 'payments':
+      return conflict(
+        'CONTRACT_HAS_PAYMENTS',
+        'This contract has rent records, including deleted ones that can still be restored. Remove them first.',
+      );
     case 'signed':
       return conflict(
         'CONTRACT_SIGNED',

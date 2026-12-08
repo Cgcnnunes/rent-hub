@@ -63,3 +63,20 @@ INSERT INTO contract_tenants (account_id, contract_id, tenant_id, created_at) VA
   ('synthetic-account-first', 'synthetic-contract-signed', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z'),
   ('synthetic-account-first', 'synthetic-contract-draft', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z')
 ON CONFLICT (contract_id, tenant_id) DO NOTHING;
+
+INSERT INTO rent_ledgers (account_id, contract_id, version) VALUES
+  ('synthetic-account-first', 'synthetic-contract-signed', 1)
+ON CONFLICT (contract_id) DO NOTHING;
+
+INSERT INTO expected_rents (id, account_id, contract_id, period_start, period_end, due_date, amount, created_at, updated_at) VALUES
+  ('synthetic-expected-rent-january', 'synthetic-account-first', 'synthetic-contract-signed', '2026-01-01', '2026-01-31', '2026-01-08', 45000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+  ('synthetic-expected-rent-february', 'synthetic-account-first', 'synthetic-contract-signed', '2026-02-01', '2026-02-28', '2026-02-08', 45000, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO rent_receipts (id, account_id, contract_id, received_date, amount, method, created_at, updated_at) VALUES
+  ('synthetic-rent-receipt-first', 'synthetic-account-first', 'synthetic-contract-signed', '2026-01-05', 50000, 'bank_transfer', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO rent_allocations (account_id, receipt_id, expected_rent_id, amount, created_at) VALUES
+  ('synthetic-account-first', 'synthetic-rent-receipt-first', 'synthetic-expected-rent-january', 45000, '2026-01-01T00:00:00.000Z')
+ON CONFLICT (receipt_id, expected_rent_id) DO NOTHING;

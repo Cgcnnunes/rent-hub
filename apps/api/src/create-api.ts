@@ -13,6 +13,7 @@ import {
 } from './application/contracts/contract-service.ts';
 import { createPortfolioService } from './application/portfolio/portfolio-service.ts';
 import { createPreferencesService } from './application/preferences/preferences-service.ts';
+import { createRentService } from './application/rent/rent-service.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createContractRoutes } from './contract-routes.ts';
@@ -35,10 +36,15 @@ import {
 } from './infrastructure/sql/sql-portfolio-repository.ts';
 import { createSqlPreferencesRepository } from './infrastructure/sql/sql-preferences-repository.ts';
 import { createSqlRateLimiter } from './infrastructure/sql/sql-rate-limiter.ts';
+import {
+  RENT_LIFECYCLES,
+  createSqlRentRepository,
+} from './infrastructure/sql/sql-rent-repository.ts';
 import { systemClock } from './infrastructure/system-clock.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
 import { createPortfolioRoutes } from './portfolio-routes.ts';
 import { createPreferencesRoutes } from './preferences-routes.ts';
+import { createRentRoutes } from './rent-routes.ts';
 
 export interface ApiOptions {
   appOrigin: string;
@@ -91,6 +97,7 @@ export function createApplication(options: ApiOptions): Application {
     repository: createSqlLifecycleRepository(options.database, [
       ...PORTFOLIO_LIFECYCLES,
       ...CONTRACT_LIFECYCLES,
+      ...RENT_LIFECYCLES,
       ...(options.resources ?? []),
     ]),
     secrets,
@@ -118,6 +125,14 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
+  const rent = createRentService({
+    accounts,
+    clock,
+    contracts: contractRepository,
+    repository: createSqlRentRepository(options.database),
+    secrets,
+  });
+
   const preferences = createPreferencesService(
     createSqlPreferencesRepository(options.database),
     clock,
@@ -133,6 +148,7 @@ export function createApplication(options: ApiOptions): Application {
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),
+      createRentRoutes(rent, requireUser, options.appOrigin),
     ]),
 
     purgeExpired: () => lifecycle.purgeExpired(),
