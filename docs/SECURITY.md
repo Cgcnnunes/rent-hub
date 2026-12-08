@@ -72,7 +72,7 @@ The invitation page handles its challenge the same way. When the person must sig
 
 ## Environment and secret isolation
 
-- Use separate TEST and PROD provider accounts/resources where supported.
+- Use separate TEST and PROD resources and deployment tokens. Both environments share one Cloudflare account, so a deployment token can reach both; see the [safeguards](DEPLOYMENT.md#cross-environment-safeguards).
 - Keep authentication keys, API keys, email credentials, and configuration isolated per environment. Sessions use no signing secret.
 - Never commit secrets or expose them in logs.
 - Production synthetic users must use the real authentication flow and must not act as an authentication bypass.
@@ -83,7 +83,7 @@ The invitation page handles its challenge the same way. When the person must sig
 
 The application will handle tenant information, contracts, payments, and private documents. Use private object storage, controlled application-level upload/download/delete operations, and least-privilege access. Store file metadata and keys in the database, not file bytes.
 
-The current preference is EU data storage where Cloudflare Free supports it. EU-only request processing is not a launch guarantee. The [plan verification](DECISIONS.md#cloudflare-free-plan-verification) records each service's location controls as documented by Cloudflare; confirm them on a real account before production use. This document does not certify legal compliance.
+The current preference is EU data storage where Cloudflare Free supports it. EU-only request processing is not a launch guarantee. The [plan verification](DECISIONS.md#cloudflare-free-plan-verification) records each service's location controls as documented by Cloudflare; the `eu` jurisdiction was accepted for the TEST database on the Free plan and is not yet confirmed for R2. This document does not certify legal compliance.
 
 ## Public repository
 
