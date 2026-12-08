@@ -9,6 +9,7 @@ import type {
   AccountSettings,
   AccountSummary,
   AreaAccess,
+  DatePeriod,
   Preferences,
   UserSummary,
 } from '@rent-hub/contracts';
@@ -35,6 +36,8 @@ export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 
 export interface ApiFailure {
   code: string;
+  // Periods that other signed contracts hold on the same space; empty unless signing was refused for them.
+  conflicts: readonly DatePeriod[];
   // Names of the fields a validation failure rejected; empty otherwise.
   fields: readonly string[];
   ok: false;
@@ -202,14 +205,35 @@ function failure(
   status: number,
   code: string,
   fields: readonly string[] = [],
+  conflicts: readonly DatePeriod[] = [],
 ): ApiFailure {
-  return { code, fields, ok: false, status };
+  return { code, conflicts, fields, ok: false, status };
+}
+
+function errorDetails(value: unknown): unknown {
+  const error = isObject(value) ? value.error : undefined;
+
+  return isObject(error) ? error.details : undefined;
+}
+
+function errorConflicts(value: unknown): DatePeriod[] {
+  const details = errorDetails(value);
+
+  const conflicts = isObject(details) ? details.conflicts : undefined;
+
+  if (!Array.isArray(conflicts)) return [];
+
+  return conflicts.flatMap((entry: unknown) =>
+    isObject(entry) &&
+    typeof entry.endDate === 'string' &&
+    typeof entry.startDate === 'string'
+      ? [{ endDate: entry.endDate, startDate: entry.startDate }]
+      : [],
+  );
 }
 
 function errorFields(value: unknown): string[] {
-  const error = isObject(value) ? value.error : undefined;
-
-  const details = isObject(error) ? error.details : undefined;
+  const details = errorDetails(value);
 
   const fields = isObject(details) ? details.fields : undefined;
 
@@ -259,7 +283,12 @@ export async function apiRequest<Data>(
   }
 
   if (!response.ok) {
-    return failure(response.status, errorCode(payload), errorFields(payload));
+    return failure(
+      response.status,
+      errorCode(payload),
+      errorFields(payload),
+      errorConflicts(payload),
+    );
   }
 
   const data = parse(payload);

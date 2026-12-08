@@ -40,6 +40,8 @@ export interface NavigationItem {
 
 export const PROPERTIES_PATH = '/properties';
 
+export const CONTRACTS_PATH = '/contracts';
+
 function areaItem(
   area: Area,
   primary: boolean,
@@ -66,7 +68,7 @@ const ITEMS: NavigationItem[] = [
   },
   areaItem('properties', true, PROPERTIES_PATH),
   areaItem('tenants', false),
-  areaItem('contracts', true),
+  areaItem('contracts', true, CONTRACTS_PATH),
   areaItem('payments', true),
   areaItem('expenses', false),
   areaItem('maintenance', false),

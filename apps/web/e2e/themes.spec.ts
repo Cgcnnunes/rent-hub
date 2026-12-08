@@ -345,6 +345,7 @@ test.describe('themes', () => {
       await expect(navigation.getByRole('link')).toHaveText([
         'Painel',
         'Imóveis',
+        'Contratos',
         'Definições',
       ]);
 

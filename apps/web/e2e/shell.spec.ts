@@ -79,6 +79,7 @@ test.describe('application shell', () => {
     await expect(navigation.getByRole('link')).toHaveText([
       'Painel',
       'Imóveis',
+      'Contratos',
       'Definições',
     ]);
     await expect(navigation.getByText('Em breve').first()).toBeVisible();
