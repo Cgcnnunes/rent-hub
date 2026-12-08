@@ -2,7 +2,7 @@
 
 Rent Hub is a property-management web application for landlords, initially focused on Portugal. It is intended to bring property, tenant, contract, payment, expense, maintenance, document, notification, and reporting workflows into one place.
 
-> **Project status:** foundation in progress. A minimal workspace, health handler, account schema, and local development environment exist; business features and the PROD deployment workflow have not been implemented yet. Merges to `main` deploy to TEST, where only the API health endpoint and the website's static pages run.
+> **Project status:** foundation in progress. A minimal workspace, health handler, account schema, and local development environment exist; business features have not been implemented yet, and nothing has been deployed to PROD. Merges to `main` deploy to TEST, where only the API health endpoint and the website's static pages run.
 
 ## Initial product defaults
 
@@ -27,6 +27,7 @@ Rent Hub is a property-management web application for landlords, initially focus
 - [Script reference](scripts/README.md)
 - [PR validation workflow](docs/workflows/execute-pr-validation/README.md)
 - [TEST deployment workflow](docs/workflows/deploy-to-test/README.md)
+- [PROD deployment workflow](docs/workflows/deploy-to-prod/README.md)
 - [Workflow and script documentation standard](docs/DOCUMENTATION.md)
 - [Testing strategy](docs/TESTING.md)
 - [Deployment and environments](docs/DEPLOYMENT.md)

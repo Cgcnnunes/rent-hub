@@ -14,6 +14,18 @@
           "database_id": "fee6341b-2c64-47e1-bd43-6e52bd487248"
         }
       ]
+    },
+    "prod": {
+      "vars": {
+        "RENT_HUB_ENV": "prod"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "rent-hub-prod",
+          "database_id": "5f01c549-5913-4f82-b82d-acefbbc1ed08"
+        }
+      ]
     }
   }
 }

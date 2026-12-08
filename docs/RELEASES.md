@@ -36,4 +36,6 @@ Migration, deployment, or operational notes are not added automatically; edit th
 - Each change's type is the one selected in its merged pull request. A commit without a merged pull request, or whose pull request does not select exactly one type, counts as Patch and is marked in the notes.
 - With no earlier version, the calculation starts from `v0.0.0` and includes the whole history of `main`, so the first pre-release is `v0.1.0`.
 
-Steps 4 to 6 of the lifecycle above are not automated: there is no PROD workflow, and `CHANGELOG.md` is updated by hand.
+Steps 4 and 5 of the lifecycle above are performed by the [PROD deployment workflow](workflows/deploy-to-prod/README.md), which the owner starts by hand and approves. It promotes the pre-release without changing its tag or notes. `CHANGELOG.md` is updated by hand.
+
+A version can skip PROD: releasing `v0.3.0` also delivers the changes of an unreleased `v0.2.0`, whose pre-release then stays as it is and can no longer be released.

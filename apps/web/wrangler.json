@@ -11,6 +11,11 @@
       "vars": {
         "RENT_HUB_ENV": "test"
       }
+    },
+    "prod": {
+      "vars": {
+        "RENT_HUB_ENV": "prod"
+      }
     }
   }
 }

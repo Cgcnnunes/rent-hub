@@ -2,7 +2,7 @@
 
 ## Status
 
-TEST runs the API health endpoint and the website's static pages; PROD does not exist. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
+TEST runs the API health endpoint and the website's static pages. PROD has a database and a deployment workflow, but nothing has been deployed to it. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
 
 ## Required runbooks
 
@@ -22,11 +22,27 @@ Verified so far: on 2026-12-08 the first complete run deployed both apps, verifi
 
 ### Deploy to PROD
 
-Document manual dispatch from an eligible Git tag, validation of the tag, environment approval/credentials, smoke tests, release promotion, and durable recording of successful deployment.
+Written from the [PROD deployment workflow](workflows/deploy-to-prod/README.md). It has never run: record the first real release here and correct anything that differs.
+
+1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST workflow. It must be newer than the latest release.
+2. **Start the workflow.** In the Actions tab open **Deploy to PROD**, choose **Run workflow**, select the version tag under "Use workflow from" (not a branch), and leave the operation as `release`. From a terminal: `gh workflow run deploy-to-prod.yml --ref <tag> -f operation=release`.
+3. **Approve.** The first job checks the version. If it passes, GitHub asks the owner to approve the `prod` environment; open the run and choose **Review deployments**.
+4. **Check the result.** A successful run ends with the version shown as the latest release, and PROD answering at `https://rent-hub-web-prod.cgcnnunes.workers.dev` and `https://rent-hub-api-prod.cgcnnunes.workers.dev`.
+5. **If it fails,** use the [troubleshooting table](workflows/deploy-to-prod/README.md#failure-and-troubleshooting). Nothing is promoted by a failed run, so run it again when the cause is fixed. If PROD is left running a version that failed verification, either retry or roll back.
+
+Versions older than the workflow itself (`v0.1.0` and `v0.1.1`) cannot be deployed: their tags do not contain the workflow file.
 
 ### Roll back PROD
 
-Document how to explicitly select an older tag previously deployed successfully to PROD, verify the intended rollback and its database-schema compatibility, deploy it, run smoke tests, record the rollback, and communicate the result. Stop when database compatibility is unknown or unsafe; database restoration or reverse migrations require a separate deliberate operation. Do not create or promote a duplicate release for a rollback. A failed deployment must be retryable; a successful tag must not be redeployed as a normal release.
+Never performed; record the first real rollback here.
+
+1. **Choose the target.** It must be shown as a release, not a pre-release: only versions that a `release` run deployed and verified qualify.
+2. **Start the workflow** as above, selecting the older tag and the operation `rollback`, and approve it.
+3. **If the run stops at the database check,** the target's migrations differ from those of the running version, or the running version is unknown. Do not work around it. Restoring the database or reversing migrations is a separate decision with its own procedure, which does not exist yet.
+4. **Check the result.** PROD answers at the addresses above, the Releases page is unchanged, and the `prod` deployment record of the run is described as a rollback.
+5. **Tell users** if the rollback removed something they could see.
+
+A rollback runs the workflow and checks of the older version, because GitHub takes the workflow file from the selected tag.
 
 ### Database migration
 
@@ -71,7 +87,7 @@ D1 keeps seven days of history for a database that still exists. It does not bri
 4. **Configuration.** Put the new `database_id` in the environment's section of [`apps/api/wrangler.json`](../apps/api/wrangler.json), run `npm run check:environments`, and commit through a pull request. Done for TEST on 2026-12-08.
 5. **Deployment token.** In the Cloudflare profile, create an API token for this environment only, limited to the account, with Workers Scripts Edit, D1 Edit, Account Settings Read, User Details Read, and Memberships Read. Not confirmed for this project.
 6. **GitHub environment.** Create the `test` or `prod` environment in the repository settings, store the token as the secret `CLOUDFLARE_API_TOKEN` and the account identifier as the variable `CLOUDFLARE_ACCOUNT_ID`, and add required reviewers to `prod`. Not confirmed for this project.
-7. **Deployment.** For TEST, re-run the newest [Deploy to TEST](#deploy-to-test) run, or merge a pull request. If the version tags still exist but the Workers are gone, deploy by hand instead: after `npm ci` and `npm run build`, run `npx wrangler deploy --env test --message <commit>` in `apps/api` and then in `apps/web`. Run by hand on 2026-12-08. PROD has no deployment yet.
+7. **Deployment.** For TEST, re-run the newest [Deploy to TEST](#deploy-to-test) run, or merge a pull request. If the version tags still exist but the Workers are gone, deploy by hand instead: after `npm ci` and `npm run build`, run `npx wrangler deploy --env test --message <commit>` in `apps/api` and then in `apps/web`. Run by hand on 2026-12-08. For PROD, run the [Deploy to PROD](#deploy-to-prod) workflow for the latest release with the operation `rollback`; if no Worker exists, the plan deploys both apps.
 8. **Database structure and Worker secrets.** Not possible yet: no command applies the migrations to D1, and the Worker neither uses the database nor reads a secret. Add these steps here when they are built and tested.
 9. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never run for this project.
 

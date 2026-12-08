@@ -2,7 +2,7 @@
 
 ## Status
 
-Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). TEST runs the API health endpoint and the website's static pages; sign-in does not work there, because the deployed API has no database access, secrets, or email delivery yet. PROD has no resource and no workflow. The sections on PROD define intended behavior; they are not evidence that it is available.
+Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). TEST runs the API health endpoint and the website's static pages; sign-in does not work there, because the deployed API has no database access, secrets, or email delivery yet. PROD has its database, its Worker configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), but nothing has been deployed to it and the workflow has never run.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass. The `execute-pr-validation.yml` workflow checks release selection, PR commit subjects and title, patch whitespace, formatting and root tooling; it runs lint, type checks, tests and builds for affected apps and shared projects against the PR base and head. The required check aggregates all applicable jobs.
 
@@ -27,20 +27,20 @@ R2 is the one planned service that can create charges: it needs a subscription a
 
 ## Environment resources
 
-The TEST database and the two TEST Workers exist (created 2026-12-08); nothing exists for PROD. These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
+The TEST database, the two TEST Workers, and the PROD database exist (created 2026-12-08). The PROD Workers are created by the first PROD deployment. These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
 
-| Resource           | TEST                                              | PROD                  |
-| ------------------ | ------------------------------------------------- | --------------------- |
-| Cloudflare account | Shared with PROD                                  | Shared with TEST      |
-| Deployment token   | Its own API token                                 | Its own API token     |
-| API Worker         | `rent-hub-api-test`                               | `rent-hub-api-prod`   |
-| Web Worker         | `rent-hub-web-test`                               | `rent-hub-web-prod`   |
-| D1 database        | `rent-hub-test`                                   | `rent-hub-prod`       |
-| R2 bucket          | `rent-hub-files-test`                             | `rent-hub-files-prod` |
-| GitHub environment | `test`                                            | `prod`                |
-| Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | Not chosen            |
+| Resource           | TEST                                              | PROD                                                             |
+| ------------------ | ------------------------------------------------- | ---------------------------------------------------------------- |
+| Cloudflare account | Shared with PROD                                  | Shared with TEST                                                 |
+| Deployment token   | Its own API token                                 | Its own API token                                                |
+| API Worker         | `rent-hub-api-test`                               | `rent-hub-api-prod`                                              |
+| Web Worker         | `rent-hub-web-test`                               | `rent-hub-web-prod`                                              |
+| D1 database        | `rent-hub-test`                                   | `rent-hub-prod`                                                  |
+| R2 bucket          | `rent-hub-files-test`                             | `rent-hub-files-prod`                                            |
+| GitHub environment | `test`                                            | `prod`                                                           |
+| Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | `https://rent-hub-web-prod.cgcnnunes.workers.dev`, once deployed |
 
-Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website does not forward `/api` to the API yet. The PROD address and custom domains are not chosen.
+Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website does not forward `/api` to the API yet. The PROD addresses follow the same pattern and are the Cloudflare-provided ones for now; a custom domain is not chosen.
 
 ### Cross-environment safeguards
 
@@ -52,7 +52,7 @@ The check reads committed configuration only. It cannot see which account a cred
 
 ### Provisioning checklist
 
-Done for TEST on 2026-12-08 except steps 4 and 7: R2 is not enabled and the Worker does not use its database. The owner enabled two-factor authentication and created the TEST token and GitHub environment; the deployment workflow has since used the token successfully. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
+Done for TEST on 2026-12-08 except steps 4 and 7: R2 is not enabled and the Worker does not use its database. The owner enabled two-factor authentication and created the TEST token and GitHub environment; the deployment workflow has since used the token successfully. For PROD, the database, the Worker configuration, and the `prod` GitHub environment with the owner as required reviewer were created on 2026-12-08; the PROD token is the owner's step and is not confirmed here. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against Cloudflare's current pages.
 2. Once, for both environments: confirm the Cloudflare account has two-factor authentication, is on Workers Free, and has a `workers.dev` subdomain.
@@ -78,7 +78,7 @@ The TEST workflow compares the merged commit with the previous version's commit,
 
 ## Required workflows
 
-There are exactly three principal GitHub Actions workflows. The first two exist; `deploy-to-prod.yml` does not.
+There are exactly three principal GitHub Actions workflows, and all three exist. `deploy-to-prod.yml` has not run yet.
 
 Give workflows, jobs, and steps descriptive names. Separate jobs and logical step groups with blank lines.
 
@@ -102,6 +102,8 @@ Implemented as follows; see its [guide](workflows/deploy-to-test/README.md) for 
 
 ### `deploy-to-prod.yml`
 
+Implemented as follows; see its [guide](workflows/deploy-to-prod/README.md) for eligibility, the rollback checks, and retrying.
+
 - Run only through `workflow_dispatch`, with a Git tag selected as the workflow reference.
 - Reject `main` and all branch references; validate that the tag exists and is eligible for PROD.
 - For a normal release, deploy the selected validated tag, run production verification/smoke tests, then promote the corresponding GitHub pre-release to a release.
@@ -110,9 +112,21 @@ Implemented as follows; see its [guide](workflows/deploy-to-test/README.md) for 
 
 ## Production history and rollback
 
-- A successfully deployed tag must not be deployed again as a normal release. It may be redeployed as an explicitly selected rollback to a previously successful older PROD release.
+- A successfully deployed tag must not be deployed again as a normal release. It may be redeployed as an explicitly selected rollback.
 - A failed deployment must remain retryable.
 - Before rollback, verify that the older application release is compatible with the current database schema. Stop if compatibility is unknown or unsafe; database restoration or reverse migrations are separate, deliberate operations.
 - Run production verification after rollback and record it durably as a rollback. Do not create or promote a duplicate release for it.
-- Use durable deployment history (for example, GitHub deployment/environment records or equivalent metadata). A workflow run's existence alone is not proof of successful deployment.
 - Never promote a release before a successful PROD deployment.
+
+How the workflow meets these rules:
+
+| Rule                      | Mechanism                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Durable record of success | The version's GitHub release: it stays a pre-release until a `release` run has deployed and verified it, and is promoted only then. A workflow run's existence proves nothing. |
+| Attempt history           | GitHub's deployment records for the `prod` environment, one for each run that reaches the deploy job, with a description naming the operation and the apps deployed.           |
+| No second normal release  | A version that is no longer a pre-release is refused for `release`.                                                                                                            |
+| Retry                     | A failed run promotes nothing, so the version stays eligible; apps already at the version are skipped.                                                                         |
+| Rollback target           | Only a promoted release is accepted for `rollback`.                                                                                                                            |
+| Database compatibility    | The migration files of the rollback target and of the version the PROD API runs must be identical; different or unknown stops the run.                                         |
+
+The compatibility rule is deliberately strict: any difference in migrations stops a rollback, even one that would be harmless. No tool applies migrations to D1 yet, so the rule compares what each version expects, not what the database contains.
