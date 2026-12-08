@@ -84,6 +84,9 @@ to install it. The rules are defined in
 - Use `type(RENT-xxxxx): description`, with exactly five digits matching the
   current `rent-xxxxx` branch.
 - The type must be `feat`, `chore`, `refactor`, `fix`, or `doc`.
+- The `dep` type and the `RENT-00000` scope are accepted only on a Dependabot
+  branch (`dependabot/...`), which exists only on GitHub. See
+  [Dependency updates](DEVELOPMENT.md#dependency-updates).
 - The description must not be blank, must be lowercase, and can contain at
   most 120 characters.
 

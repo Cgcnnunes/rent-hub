@@ -16,7 +16,7 @@ This repository is in its planning and foundation phase. Follow this guide as im
 
 All commits and the PR title use the feature branch number; for example, branch `rent-00007` uses `feat(RENT-00007): description`. Feature-branch number allocation is not automated.
 
-Use `feat`, `chore`, `refactor`, `fix`, or `doc` as the commit type. The lowercase description must not exceed 120 characters. See the [development workflow](docs/DEVELOPMENT.md) for current hook responsibilities.
+Use `feat`, `chore`, `refactor`, `fix`, or `doc` as the commit type. The lowercase description must not exceed 120 characters. The `dep` type and the `RENT-00000` scope are reserved for [Dependabot pull requests](docs/DEVELOPMENT.md#dependency-updates) and are rejected on a `rent-xxxxx` branch. See the [development workflow](docs/DEVELOPMENT.md) for current hook responsibilities.
 
 ## `main` branch policy
 

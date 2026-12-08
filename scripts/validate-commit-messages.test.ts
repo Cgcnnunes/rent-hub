@@ -66,6 +66,33 @@ test('requires a valid lowercase branch and the matching uppercase scope', () =>
   assert.equal(isValid('fix(RENT-00007): description', 'main'), false);
 });
 
+test('accepts only the dependency format on a Dependabot branch', () => {
+  const branch = 'dependabot/npm_and_yarn/npm-minor-and-patch-0a1b2c3d4e';
+
+  assert.equal(
+    isValid(
+      'dep(RENT-00000): bump the npm-minor-and-patch group with 5 updates (#71)',
+      branch,
+    ),
+    true,
+  );
+  assert.equal(
+    isValid('dep(RENT-00000): bump next from 16.0.0 to 16.1.0', branch),
+    true,
+  );
+  assert.equal(isValid('chore(RENT-00000): bump next', branch), false);
+  assert.equal(isValid('dep(RENT-00007): bump next', branch), false);
+  assert.equal(isValid('dep(RENT-00000): Bump next', branch), false);
+});
+
+test('reserves the dependency type and scope for Dependabot branches', () => {
+  assert.equal(isValid('dep(RENT-00007): bump next'), false);
+  assert.equal(isValid('dep(RENT-00000): bump next'), false);
+  assert.equal(isValid('fix(RENT-00000): description'), false);
+  assert.equal(isValid('dep(RENT-00000): bump next', 'main'), false);
+  assert.equal(isValid('dep(RENT-00000): bump next', 'rent-00000'), false);
+});
+
 test('reads the current branch when no CI branch is supplied', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'rent-hub-commitlint-'));
   const env = { ...process.env };

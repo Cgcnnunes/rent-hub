@@ -5,14 +5,28 @@ import { RuleConfigSeverity } from '@commitlint/types';
 
 const MAXIMUM_DESCRIPTION_LENGTH = 120;
 
+const FEATURE_BRANCH_PATTERN = /^rent-\d{5}$/u;
+
+const DEPENDENCY_BRANCH_PATTERN = /^dependabot\//u;
+
+const DEPENDENCY_TYPE = 'dep';
+
+const DEPENDENCY_SCOPE = 'RENT-00000';
+
 const branch =
   process.env.COMMIT_BRANCH ??
   execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], {
     encoding: 'utf8',
   }).trim();
-const expectedScope = /^rent-\d{5}$/u.test(branch)
-  ? branch.toUpperCase()
-  : null;
+const isDependencyBranch = DEPENDENCY_BRANCH_PATTERN.test(branch);
+
+function scopeFor(): string | null {
+  if (isDependencyBranch) return DEPENDENCY_SCOPE;
+
+  return FEATURE_BRANCH_PATTERN.test(branch) ? branch.toUpperCase() : null;
+}
+
+const expectedScope = scopeFor();
 
 const config: UserConfig = {
   defaultIgnores: false,
@@ -30,6 +44,12 @@ const config: UserConfig = {
           expectedScope
             ? `scope must match the feature branch: ${expectedScope}`
             : 'feature branch must have the format rent-xxxxx',
+        ],
+        'dependency-type': ({ type }) => [
+          !type || (type === DEPENDENCY_TYPE) === isDependencyBranch,
+          isDependencyBranch
+            ? `type must be ${DEPENDENCY_TYPE} on a Dependabot branch`
+            : `type ${DEPENDENCY_TYPE} is reserved for Dependabot branches`,
         ],
         'description-lowercase': ({ subject }) => {
           if (!subject) return [true];
@@ -54,6 +74,7 @@ const config: UserConfig = {
   ],
   rules: {
     'branch-scope': [RuleConfigSeverity.Error, 'always'],
+    'dependency-type': [RuleConfigSeverity.Error, 'always'],
     'description-length': [RuleConfigSeverity.Error, 'always'],
     'description-lowercase': [RuleConfigSeverity.Error, 'always'],
     'description-not-blank': [RuleConfigSeverity.Error, 'always'],
@@ -63,7 +84,7 @@ const config: UserConfig = {
     'type-enum': [
       RuleConfigSeverity.Error,
       'always',
-      ['feat', 'chore', 'refactor', 'fix', 'doc'],
+      ['feat', 'chore', 'refactor', 'fix', 'doc', DEPENDENCY_TYPE],
     ],
   },
 };

@@ -15,9 +15,14 @@ older run; runs for different PRs do not share that concurrency group.
 ## Inputs and outputs
 
 - Uses the PR base and head commit SHAs, title, number, and body. Exactly one
-  Major, Minor, or Patch checkbox must be selected.
+  Major, Minor, or Patch checkbox must be selected. This one check is skipped
+  for a pull request opened by Dependabot, which cannot fill the template; the
+  release plan counts it as Patch.
 - Supplies the lowercase PR head branch as `COMMIT_BRANCH` to Commitlint, so
   every PR commit and title must use its matching uppercase `RENT-xxxxx` scope.
+  On a `dependabot/` branch the only accepted form is
+  `dep(RENT-00000): description`; see
+  [Dependency updates](../../DEVELOPMENT.md#dependency-updates).
 - Reads repository contents and pull requests with read-only permissions. No
   secrets or deployment credentials are required by this workflow.
 - Discovery outputs JSON lists of affected apps, of those with browser

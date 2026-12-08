@@ -34,7 +34,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A Dependabot pull request cannot fill the template; the release plan counts it as Patch.
       - name: Require exactly one release type
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
