@@ -35,3 +35,21 @@ export interface ActivityRecord {
   resourceId: string;
   resourceType: string;
 }
+
+export const CREATED_ACTION = 'created';
+
+export const UPDATED_ACTION = 'updated';
+
+export const ARCHIVED_ACTION = 'archived';
+
+export const UNARCHIVED_ACTION = 'unarchived';
+
+export const TENANT_LINKED_ACTION = 'tenant_linked';
+
+export const TENANT_UNLINKED_ACTION = 'tenant_unlinked';
+
+export const PROPERTY_RESOURCE = 'property';
+
+export const ROOM_RESOURCE = 'room';
+
+export const TENANT_RESOURCE = 'tenant';

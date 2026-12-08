@@ -7,7 +7,7 @@ export interface SqlCondition {
   values: SqlValue[];
 }
 
-const ALWAYS: SqlCondition = { sql: '1 = 1', values: [] };
+export const ALWAYS: SqlCondition = { sql: '1 = 1', values: [] };
 
 const INSERT_ACTIVITY_SQL = `
   INSERT INTO activity_logs

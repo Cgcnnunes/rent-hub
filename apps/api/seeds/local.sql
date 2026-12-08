@@ -36,3 +36,20 @@ INSERT INTO invitation_area_access (invitation_id, area, access_level) VALUES
   ('synthetic-invitation-pending', 'payments', 'viewer'),
   ('synthetic-invitation-pending', 'properties', 'viewer')
 ON CONFLICT (invitation_id, area) DO NOTHING;
+
+INSERT INTO properties (id, account_id, name, address, building_number, postal_code, locality, property_type, bedrooms, created_at, updated_at) VALUES
+  ('synthetic-property-first', 'synthetic-account-first', 'Synthetic Apartment', 'Rua Sintética', '1', '1000-001', 'Lisboa', 'apartment', 2, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+  ('synthetic-property-second', 'synthetic-account-second', 'Synthetic House', 'Avenida Fictícia', NULL, '4000-001', 'Porto', 'house', NULL, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO rentable_rooms (id, account_id, property_id, name, created_at, updated_at) VALUES
+  ('synthetic-room-first', 'synthetic-account-first', 'synthetic-property-first', 'Synthetic Room', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO tenants (id, account_id, name, email, created_at, updated_at) VALUES
+  ('synthetic-tenant-first', 'synthetic-account-first', 'Synthetic Tenant', 'synthetic-tenant@example.test', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO property_tenants (account_id, property_id, tenant_id, created_at) VALUES
+  ('synthetic-account-first', 'synthetic-property-first', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (property_id, tenant_id) DO NOTHING;

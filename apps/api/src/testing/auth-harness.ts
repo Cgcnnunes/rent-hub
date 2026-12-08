@@ -4,6 +4,7 @@ import type { EmailMessage } from '../application/auth/ports.ts';
 import type { FileStorage } from '../application/file-storage.ts';
 import type { PurgeSummary } from '../application/lifecycle/lifecycle-service.ts';
 import type { Logger } from '../application/logger.ts';
+import type { PortfolioGuards } from '../application/portfolio/ports.ts';
 import { createApplication } from '../create-api.ts';
 import type { RequestHandler } from '../handler.ts';
 import { createSqliteDatabase } from '../infrastructure/sql/sqlite-database.ts';
@@ -45,6 +46,7 @@ export interface PostOptions {
 export interface HarnessExtras {
   fileStorage?: FileStorage;
   logger?: Logger;
+  portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
 }
 
@@ -111,6 +113,7 @@ export function createHarness(
     identifierKey: TEST_IDENTIFIER_KEY,
     logger: extras.logger ?? { error() {}, info() {} },
     passwordIterations,
+    portfolioGuards: extras.portfolioGuards,
     resources: extras.resources,
   });
 

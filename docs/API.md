@@ -276,7 +276,46 @@ The dashboard response must be permission-aware: omit data from areas the member
 
 Property and tenant payloads must follow the required and optional fields in [Product Requirements](PRODUCT.md#rental-spaces-and-contracts). Support landlord-named rooms belonging to a property and using its address; room routes and schemas remain to be designed. Tenant records represent contract signers, not other household occupants, and can be reused across properties within the same account. Define the existing-tenant association route and its authorization, exact schemas, and detailed validation with those features.
 
-Implement the property, room, and signer archive/delete restrictions in [Product Requirements](PRODUCT.md#archiving-and-retained-history). Design archive/restore operations, archived-list filtering, and associated permissions before implementation; do not treat archive as a 30-day soft delete.
+Implement the property, room, and signer archive/delete restrictions in [Product Requirements](PRODUCT.md#archiving-and-retained-history); do not treat archive as a 30-day soft delete.
+
+#### Implemented property, room, and tenant endpoints
+
+These run in the local Node API and are tested in SQLite. Every one requires a session; changes also require the application origin. Paths are relative to `/accounts/{accountId}`.
+
+| Method and path                                                         | Request body                              | Success                                           | Access needed                          |
+| ----------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------- | -------------------------------------- |
+| `GET /properties`                                                       | none                                      | `200` with the active properties                  | Properties: Viewer                     |
+| `POST /properties`                                                      | property fields                           | `201` with the property and its rooms             | Properties: Editor                     |
+| `GET /properties/{propertyId}`                                          | none                                      | `200` with the property and its rooms             | Properties: Viewer                     |
+| `PATCH /properties/{propertyId}`                                        | one or more property fields               | `200` with the property after the change          | Properties: Editor                     |
+| `DELETE /properties/{propertyId}`                                       | none                                      | `204`                                             | Properties: Editor                     |
+| `POST /properties/{propertyId}/archive` and `/unarchive`                | none                                      | `200` with the property                           | Properties: Editor                     |
+| `POST /properties/{propertyId}/rooms`                                   | `name`                                    | `201` with the room                               | Properties: Editor                     |
+| `PATCH /properties/{propertyId}/rooms/{roomId}`                         | `name`                                    | `200` with the room                               | Properties: Editor                     |
+| `DELETE /properties/{propertyId}/rooms/{roomId}`                        | none                                      | `204`                                             | Properties: Editor                     |
+| `POST /properties/{propertyId}/rooms/{roomId}/archive` and `/unarchive` | none                                      | `200` with the room                               | Properties: Editor                     |
+| `GET /properties/{propertyId}/tenants`                                  | none                                      | `200` with the tenants linked to the property     | Properties: Viewer and Tenants: Viewer |
+| `POST /properties/{propertyId}/tenants`                                 | `tenantId`, or the fields of a new tenant | `201` with the tenant, now linked to the property | Properties: Viewer and Tenants: Editor |
+| `DELETE /properties/{propertyId}/tenants/{tenantId}`                    | none                                      | `204`; the tenant itself is kept                  | Properties: Viewer and Tenants: Editor |
+| `GET /tenants`                                                          | none                                      | `200` with the active tenants                     | Tenants: Viewer                        |
+| `POST /tenants`                                                         | tenant fields                             | `201` with the tenant                             | Tenants: Editor                        |
+| `GET /tenants/{tenantId}`                                               | none                                      | `200` with the tenant                             | Tenants: Viewer                        |
+| `PATCH /tenants/{tenantId}`                                             | one or more tenant fields                 | `200` with the tenant after the change            | Tenants: Editor                        |
+| `DELETE /tenants/{tenantId}`                                            | none                                      | `204`                                             | Tenants: Editor                        |
+| `POST /tenants/{tenantId}/archive` and `/unarchive`                     | none                                      | `200` with the tenant                             | Tenants: Editor                        |
+
+- **Property fields.** `name` (up to 100 characters), `address` (200), `postalCode` in the `1234-567` format, and `locality` (100) are required. `buildingNumber` (20), `floorDoor` (40), `type`, `bedrooms` (whole number from 0 to 99), `areaSquareMeters` (above 0, at most 100000), and `notes` (2000) are optional. `type` is `apartment`, `house`, `commercial`, `garage`, `land`, or `other`.
+- **Tenant fields.** `name` (up to 150 characters) is required. `email`, `phone` (6 to 20 digits and spaces, with an optional leading `+`), and `nif` (nine digits with a valid control digit) are optional.
+- **Text and empty values.** Text is trimmed. An optional field sent as `null` or as empty text is cleared. A change sends only the fields to change; a required field cannot be cleared.
+- **Validation.** A missing required field, an invalid value, an unknown field, or an empty change returns `422` naming every field, and nothing is saved.
+- **Lists.** `GET /properties` and `GET /tenants` return active records ordered by name. `?archived=true` returns the archived ones instead. Any other query parameter returns `400`. The lists are not paged yet; `page.nextCursor` is always `null`.
+- **Property response.** A property carries `rooms` (active and archived, each with `archivedAt`) and `roomCount` (active rooms). It carries no tenant information, so a member without the Tenants area learns nothing about tenants from it.
+- **Add Tenant.** `POST /properties/{propertyId}/tenants` either links an existing tenant of the same account (`tenantId` alone) or creates a tenant and links it in one step. Linking a tenant that is already linked succeeds without a second link. A tenant of another account returns `404`.
+- **Rooms.** A second room with the same name in a property, ignoring letter case, returns `409 ROOM_NAME_TAKEN`.
+- **Archive.** An archived property, room, or tenant is read-only: every change, including deletion and adding rooms or tenants to an archived property, returns `409 ARCHIVED` until `/unarchive`. Archiving what is already archived, or restoring what is active, returns the record unchanged.
+- **Blocks.** `409 ACTIVE_COMMITMENTS` stops archiving and deleting, `409 RETAINED_HISTORY` and `409 DOCUMENTS_ATTACHED` stop deleting. Contracts, payments, and documents do not exist yet, so the running API never returns these three; they are tested with substitute answers.
+- **Deletion and recovery.** A deleted property, room, or tenant appears in `GET /deleted-items` with the resource type `property`, `room`, or `tenant` and is restored there within 30 days.
+- **Not found and forbidden.** A record of another account, a deleted record, and a room addressed through another property return `404`. A member without the needed access level gets `403`.
 
 ### Contracts
 
