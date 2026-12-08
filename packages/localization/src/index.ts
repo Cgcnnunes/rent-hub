@@ -104,6 +104,8 @@ export const MESSAGES = {
     'Primeiro anule o fim antecipado, a não renovação e as renovações confirmadas.',
   contractErrorNoRenewal:
     'Este contrato não tem nenhuma renovação por decidir.',
+  contractErrorPayments:
+    'Este contrato já tem rendas, recebimentos ou caução registados. Enquanto os tiver, não pode voltar a rascunho nem ser cancelado.',
   contractErrorRetained:
     'Só é possível apagar rascunhos e contratos cancelados.',
   contractErrorSigned:
@@ -484,6 +486,289 @@ export const MESSAGES = {
   registerSignInLink: 'Já tem conta? Iniciar sessão',
   registerSubmit: 'Criar conta',
   registerTitle: 'Criar conta',
+  rentAmountInvalid: 'Indique um valor em euros maior do que zero.',
+  rentAutomaticOff: 'As renovações deixam de criar rendas.',
+  rentAutomaticOn: 'As renovações voltam a criar rendas.',
+  rentAutomaticStart: 'Criar rendas ao confirmar uma renovação',
+  rentAutomaticStop: 'Deixar de criar rendas ao confirmar uma renovação',
+  rentBackToList: 'Voltar à lista de pagamentos',
+  rentChangeAmountLabel: 'Nova renda',
+  rentChangeApplied: 'Nova renda aplicada.',
+  rentChangeApply: 'Aplicar nova renda',
+  rentChangeApplyTitle: 'Confira o que muda antes de aplicar',
+  rentChangeBecomes: 'A renda passa a ser de',
+  rentChangeCancel: 'Cancelar proposta',
+  rentChangeCancelConfirm:
+    'A proposta fica guardada como cancelada e nenhuma renda é alterada.',
+  rentChangeCancelled: 'Proposta cancelada.',
+  rentChangeDateLabel: 'Primeiro dia com a nova renda',
+  rentChangeFrom: 'A renda passa de',
+  rentChangeNoUndo: 'Depois de aplicada, a alteração não pode ser desfeita.',
+  rentChangeNoUpdates:
+    'Nenhuma renda já criada muda de valor. A nova renda vale para as rendas que criar a seguir.',
+  rentChangeNoticeHelp:
+    'Opcional. Serve só para ficar registado. A aplicação não envia nem confirma o aviso.',
+  rentChangeNoticeLabel: 'Dia em que avisou o inquilino',
+  rentChangeNoticeSent: 'Aviso enviado a',
+  rentChangePropose: 'Propor nova renda',
+  rentChangeProposed:
+    'Proposta guardada. Nenhuma renda mudou. Veja o que muda antes de aplicar.',
+  rentChangeReview: 'Ver o que muda e aplicar',
+  rentChangeSave: 'Guardar proposta',
+  rentChangeSkipDifferentAmount:
+    'Tem um valor diferente do habitual. Fica como está.',
+  rentChangeSkipHasActivity:
+    'Já tem recebimentos ou descontos. Fica como está.',
+  rentChangeSkipped: 'Rendas que ficam como estão, para rever:',
+  rentChangeStarting: 'a partir de',
+  rentChangeStatusApplied: 'Aplicada',
+  rentChangeStatusCancelled: 'Cancelada',
+  rentChangeStatusProposed: 'Proposta',
+  rentChangeText:
+    'Fica guardada como proposta. As rendas só mudam depois de ver o que muda e de aplicar.',
+  rentChangeTitle: 'Qual é a nova renda e desde quando?',
+  rentChangeTo: 'para',
+  rentChangeUpdates: 'Rendas que mudam de valor:',
+  rentChangesDescription:
+    'Uma nova renda fica primeiro como proposta. Só altera as rendas ainda sem recebimentos, depois de confirmar.',
+  rentChangesTitle: 'Alterações da renda',
+  rentColumnOutstanding: 'Por receber',
+  rentColumnOverdue: 'Em atraso',
+  rentCreditText: 'Recebido e ainda não atribuído a nenhuma renda:',
+  rentDateRequired: 'Indique uma data.',
+  rentDepositAdd: 'Registar caução',
+  rentDepositAgreed: 'Caução combinada no contrato',
+  rentDepositAmountLabel: 'Valor',
+  rentDepositBalance: 'Saldo registado',
+  rentDepositDateLabel: 'Data',
+  rentDepositDeducted: 'Descontado',
+  rentDepositDelete: 'Apagar registo',
+  rentDepositDeleteAnyway: 'Apagar mesmo assim',
+  rentDepositDeleteConfirm:
+    'O registo de caução é apagado e o saldo registado é calculado de novo.',
+  rentDepositDeleteTitle: 'Apagar registo de caução',
+  rentDepositDeleted: 'Registo de caução apagado.',
+  rentDepositDisclaimer:
+    'É só um registo do que anotou. A aplicação não guarda dinheiro nem diz se um desconto é válido.',
+  rentDepositExplanationHelp: 'Obrigatória quando desconta da caução.',
+  rentDepositExplanationLabel: 'Explicação',
+  rentDepositKindDeducted: 'Descontei da caução',
+  rentDepositKindLabel: 'O que aconteceu?',
+  rentDepositKindReceived: 'Recebi caução',
+  rentDepositKindReturned: 'Devolvi caução',
+  rentDepositNegativeAfter: 'Com esta alteração passa a ser',
+  rentDepositNegativeConfirm:
+    'Um saldo negativo quer dizer que devolveu ou descontou mais do que registou como recebido. Confirme se é mesmo assim.',
+  rentDepositNegativeNow: 'O saldo registado da caução é',
+  rentDepositReceived: 'Recebido',
+  rentDepositReturned: 'Devolvido',
+  rentDepositSave: 'Guardar registo',
+  rentDepositSaveAnyway: 'Guardar mesmo assim',
+  rentDepositSaved: 'Registo de caução guardado.',
+  rentDepositTitle: 'O que aconteceu com a caução?',
+  rentEntriesEmpty: 'Este contrato ainda não tem rendas.',
+  rentEntriesTitle: 'Rendas',
+  rentEntryAdd: 'Acrescentar uma renda',
+  rentEntryAddTitle: 'Que renda quer acrescentar?',
+  rentEntryAdded: 'Renda acrescentada.',
+  rentEntryAmountLabel: 'Valor da renda',
+  rentEntryChange: 'Alterar renda',
+  rentEntryChangeTitle: 'Alterar a renda',
+  rentEntryChanged: 'Renda alterada.',
+  rentEntryDelete: 'Apagar renda',
+  rentEntryDeleteConfirm:
+    'A renda deixa de contar para o que está por receber. Só pode ser apagada se não tiver recebimentos nem descontos. Enquanto puder ser recuperada, não é possível criar outra renda para o mesmo período.',
+  rentEntryDeleted: 'Renda apagada.',
+  rentEntryDueHelp:
+    'O dia até ao qual a renda deve ser paga. Pode ficar fora do período.',
+  rentEntryDueLabel: 'Dia em que vence',
+  rentEntryDueOn: 'Vence a',
+  rentEntryHide: 'Fechar',
+  rentEntryLateSince: 'Em atraso. Venceu a',
+  rentEntryPaid: 'Paga.',
+  rentEntryPeriodEndInvalid:
+    'Indique o último dia, igual ou posterior ao primeiro.',
+  rentEntryPeriodEndLabel: 'Último dia a que a renda diz respeito',
+  rentEntryPeriodHelp:
+    'O período é o tempo que a renda cobre, por exemplo um mês.',
+  rentEntryPeriodLabel: 'Período',
+  rentEntryPeriodStartLabel: 'Primeiro dia a que a renda diz respeito',
+  rentEntryReceivedOn: 'Recebido a',
+  rentEntryRemaining: 'Faltam',
+  rentEntryShow: 'Ver',
+  rentErrorAllocationTooLarge:
+    'Um dos valores é maior do que o que falta pagar dessa renda. Corrija e tente novamente.',
+  rentErrorAllocationsExceed:
+    'Os valores atribuídos às rendas somam mais do que o recebimento. Reveja os valores atribuídos antes de guardar.',
+  rentErrorAmountBelowSettled:
+    'O valor não pode ser menor do que o que já está pago ou descontado nesta renda.',
+  rentErrorChangeDateTaken:
+    'Este contrato já tem uma alteração de renda para esse dia.',
+  rentErrorChangeNotProposed:
+    'Só uma proposta pode ser aplicada ou cancelada. Esta já não é uma proposta.',
+  rentErrorChanged:
+    'Os registos deste contrato mudaram entretanto. Carregue a página de novo e repita.',
+  rentErrorDepositNegative:
+    'Esta alteração deixa o saldo da caução negativo e precisa de ser confirmada.',
+  rentErrorHasActivity:
+    'Esta renda tem recebimentos ou descontos. Retire-os primeiro.',
+  rentErrorNotSigned: 'Só um contrato assinado tem rendas e caução.',
+  rentErrorPeriodDeleted:
+    'Uma renda apagada deste período ainda pode ser recuperada. Não é possível criar outra para o mesmo período.',
+  rentErrorPeriodSuppressed:
+    'A renda deste período foi apagada de vez. Volte a permitir o período antes de criar outra.',
+  rentErrorPeriodTaken: 'Este contrato já tem uma renda para este período.',
+  rentErrorPreviewOutdated:
+    'As rendas mudaram entretanto. A lista foi carregada de novo: confira e aplique outra vez.',
+  rentErrorReceiptAllocated:
+    'Este recebimento está atribuído a rendas. Retire-o das rendas antes de o apagar.',
+  rentErrorReductionTooLarge:
+    'O desconto não pode ser maior do que o que falta pagar desta renda.',
+  rentErrorScheduleTooLong:
+    'São rendas a mais para criar de uma vez. Escolha uma periodicidade maior ou crie as rendas à mão.',
+  rentExplanationRequired: 'Escreva uma explicação.',
+  rentFrequencyMonthly: 'Todos os meses',
+  rentFrequencyQuarterly: 'De três em três meses',
+  rentFrequencySemiannual: 'De seis em seis meses',
+  rentFrequencyWeekly: 'Todas as semanas',
+  rentFrequencyYearly: 'Uma vez por ano',
+  rentHeldDeleted:
+    'A renda deste período foi apagada e ainda pode ser recuperada. Até lá, não é possível criar outra para o mesmo período.',
+  rentHeldDescription:
+    'Períodos sem renda porque a renda foi apagada. Não são preenchidos ao criar as rendas de uma vez.',
+  rentHeldReenable: 'Voltar a permitir o período',
+  rentHeldReenableConfirm:
+    'Passa a ser possível criar uma renda para este período. A renda apagada não volta: terá de a criar de novo.',
+  rentHeldReenabled: 'Já pode criar uma renda para esse período.',
+  rentHeldSuppressed:
+    'A renda deste período foi apagada de vez. Não é criada de novo sem o permitir.',
+  rentHeldTitle: 'Períodos com renda apagada',
+  rentHistoryAdded: 'registo novo',
+  rentHistoryAllocation: 'Recebimento atribuído a uma renda',
+  rentHistoryChanged: 'alteração',
+  rentHistoryDeposit: 'Caução',
+  rentHistoryEmpty: 'Ainda não há alterações registadas.',
+  rentHistoryHide: 'Esconder o histórico',
+  rentHistoryReceipt: 'Recebimento',
+  rentHistoryReduction: 'Desconto',
+  rentHistoryRemoved: 'remoção',
+  rentHistoryRent: 'Renda',
+  rentHistoryShow: 'Ver o histórico de alterações',
+  rentListDescription:
+    'Rendas e cauções dos contratos assinados. Regista aqui o que recebeu: a aplicação não cobra nem movimenta dinheiro.',
+  rentListEmpty:
+    'Ainda não há contratos assinados. As rendas aparecem aqui depois de assinar um contrato.',
+  rentListTitle: 'Contratos',
+  rentMethodBankTransfer: 'Transferência bancária',
+  rentMethodCash: 'Dinheiro',
+  rentMethodCheque: 'Cheque',
+  rentMethodDirectDebit: 'Débito direto',
+  rentMethodMbWay: 'MB WAY',
+  rentMethodOther: 'Outro',
+  rentNextDueTitle: 'A próxima renda vence a',
+  rentNextLateOldest: 'A mais antiga é a de',
+  rentNextLateSince: 'que venceu a',
+  rentNextLateTitle: 'Há renda em atraso',
+  rentNextNoneText:
+    'Crie as rendas do contrato de uma vez, ou acrescente uma renda de cada vez.',
+  rentNextNoneTitle: 'Este contrato ainda não tem rendas',
+  rentNextPaidText: 'Não há nenhuma renda por pagar.',
+  rentNextPaidTitle: 'Está tudo pago',
+  rentNextRemaining: 'faltam',
+  rentNoteLabel: 'Nota (opcional)',
+  rentNothingOverdue: 'Nada',
+  rentOf: 'de',
+  rentOtherDescription:
+    'Criar rendas e ver o que foi alterado nos registos deste contrato.',
+  rentOverviewLateHelp:
+    'Os contratos com renda em atraso aparecem primeiro. Abra um contrato para registar o que recebeu.',
+  rentOverviewLateText: 'No total, estão em atraso',
+  rentOverviewNoLateText:
+    'Abra um contrato para ver as rendas ou registar o que recebeu.',
+  rentOverviewNoLateTitle: 'Não há rendas em atraso',
+  rentReceiptAdd: 'Registar um recebimento',
+  rentReceiptAmountLabel: 'Valor recebido',
+  rentReceiptChange: 'Corrigir recebimento',
+  rentReceiptChanged: 'Recebimento corrigido.',
+  rentReceiptClear: 'Retirar das rendas',
+  rentReceiptClearConfirm:
+    'O recebimento deixa de pagar as rendas a que estava atribuído. Essas rendas voltam a ficar por pagar e o valor fica por atribuir.',
+  rentReceiptCleared:
+    'Recebimento retirado das rendas. O valor ficou por atribuir.',
+  rentReceiptDateLabel: 'Dia em que recebeu',
+  rentReceiptDelete: 'Apagar recebimento',
+  rentReceiptDeleteConfirm:
+    'O recebimento deixa de contar para o que foi recebido.',
+  rentReceiptDeleted: 'Recebimento apagado.',
+  rentReceiptMethodLabel: 'Como recebeu (opcional)',
+  rentReceiptPays: 'Paga:',
+  rentReceiptSave: 'Guardar recebimento',
+  rentReceiptSaved: 'Recebimento guardado.',
+  rentReceiptStepConfirm: 'Está tudo certo?',
+  rentReceiptStepDetails: 'Quanto recebeu e quando?',
+  rentReceiptStepShares: 'A que rendas se destinam os',
+  rentReceiptUnallocated: 'Por atribuir:',
+  rentReceiptsEmpty: 'Ainda não registou nenhum recebimento.',
+  rentReceiptsTitle: 'Recebimentos',
+  rentReductionAdd: 'Registar um desconto',
+  rentReductionAdded: 'Desconto registado.',
+  rentReductionAmountLabel: 'Valor do desconto',
+  rentReductionExplanationLabel: 'Porque combinaram este desconto?',
+  rentReductionOf: 'Desconto de',
+  rentReductionRemove: 'Retirar desconto',
+  rentReductionRemoveConfirm:
+    'O valor do desconto volta a ficar por pagar nesta renda.',
+  rentReductionRemoved: 'Desconto retirado.',
+  rentReductionSave: 'Guardar desconto',
+  rentReductionText:
+    'Um desconto é um valor que combinou não receber. A renda original fica registada e o desconto não conta como dinheiro recebido.',
+  rentReductionTitle: 'Desconto na renda de',
+  rentScheduleAmountLabel: 'Valor de cada renda',
+  rentScheduleAutomatic:
+    'Criar também as rendas do novo período quando confirmar uma renovação',
+  rentScheduleCreate: 'Criar as rendas',
+  rentScheduleCreated: 'Rendas criadas:',
+  rentScheduleDueDayHelp:
+    'De 1 a 31. Num mês sem esse dia, a renda vence no último dia do mês.',
+  rentScheduleDueDayInvalid: 'Indique um dia de 1 a 31.',
+  rentScheduleDueDayLabel: 'Dia do mês em que a renda vence',
+  rentScheduleDueMonthHelp:
+    'Cada renda cobre vários meses. Escolha em qual deles vence.',
+  rentScheduleDueMonthLabel: 'Mês em que a renda vence',
+  rentScheduleFirstLabel: 'Valor combinado para o primeiro período (opcional)',
+  rentScheduleFrequencyLabel: 'De quanto em quanto tempo?',
+  rentScheduleLastLabel: 'Valor combinado para o último período (opcional)',
+  rentScheduleNothing:
+    'Não há rendas novas para criar: todos os períodos do contrato já têm renda ou estão na lista abaixo.',
+  rentScheduleOpen: 'Criar as rendas do contrato de uma vez',
+  rentScheduleOrdinalMonth: '.º mês do período',
+  rentSchedulePartial: 'Período incompleto.',
+  rentSchedulePartialHelp:
+    'O contrato só cobre parte deste período. Se deixar em branco, fica o valor de uma renda inteira. As outras rendas não mudam.',
+  rentScheduleSkipped: 'Períodos que ficam como estão:',
+  rentScheduleStepDue: 'Em que dia vence a renda?',
+  rentScheduleStepPreview: 'Confira as rendas antes de as criar',
+  rentScheduleStepTerms: 'Quanto é a renda e de quanto em quanto tempo?',
+  rentScheduleWeekdayLabel: 'Dia da semana em que a renda vence',
+  rentScheduleWillCreate: 'Rendas que vão ser criadas:',
+  rentShareSettles: 'fica paga',
+  rentShareTooLarge: 'É mais do que falta pagar desta renda.',
+  rentSharesExceed:
+    'Os valores somam mais do que o valor recebido. Reduza um deles ou volte atrás e corrija o valor recebido.',
+  rentSharesHelp:
+    'Sugerimos pagar primeiro a renda mais antiga. Pode alterar os valores. Deixe em branco as rendas que este recebimento não paga.',
+  rentSharesLeft: 'Sobra:',
+  rentSharesLeftHelp: 'Fica guardado no contrato, por atribuir a uma renda.',
+  rentSharesNothingToPay:
+    'Não há rendas por pagar. O valor fica guardado no contrato, por atribuir a uma renda.',
+  rentSkipDeleted: 'a renda foi apagada e ainda pode ser recuperada.',
+  rentSkipExisting: 'já tem renda.',
+  rentSkipOverlapping: 'coincide em parte com uma renda que já existe.',
+  rentSkipSuppressed: 'a renda foi apagada de vez.',
+  rentSummaryOutstanding: 'Por receber:',
+  rentSummaryOverdue: 'Em atraso:',
+  rentSummaryReceived: 'Recebido:',
+  rentViewDescription: 'Rendas, recebimentos e caução de um contrato.',
   resetDescription: 'Escolha uma nova palavra-passe para a sua conta.',
   resetDone:
     'A palavra-passe foi alterada e todas as sessões foram terminadas. Já pode iniciar sessão.',

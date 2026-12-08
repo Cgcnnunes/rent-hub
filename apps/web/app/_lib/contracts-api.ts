@@ -39,6 +39,8 @@ export const CONTRACT_CONFLICT_CODE = 'CONTRACT_CONFLICT';
 
 export const CONTRACT_HAS_EVENTS_CODE = 'CONTRACT_HAS_EVENTS';
 
+export const CONTRACT_HAS_PAYMENTS_CODE = 'CONTRACT_HAS_PAYMENTS';
+
 export const CONTRACT_RETAINED_CODE = 'CONTRACT_RETAINED';
 
 export const CONTRACT_SIGNED_CODE = 'CONTRACT_SIGNED';
@@ -49,22 +51,22 @@ export const CONTRACT_STATE_CODE = 'CONTRACT_STATE';
 
 export const NO_PENDING_RENEWAL_CODE = 'NO_PENDING_RENEWAL';
 
-function isOptionalText(value: unknown): value is string | null {
+export function isOptionalText(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
 
-function isOptionalNumber(value: unknown): value is number | null {
+export function isOptionalNumber(value: unknown): value is number | null {
   return value === null || typeof value === 'number';
 }
 
-function oneOf<Value extends string>(
+export function oneOf<Value extends string>(
   values: readonly Value[],
   value: unknown,
 ): Value | undefined {
   return values.find((candidate) => candidate === value);
 }
 
-function partyOf(value: unknown): ContractParty | null {
+export function partyOf(value: unknown): ContractParty | null {
   if (!isObject(value)) return null;
 
   const { id, name } = value;
@@ -72,7 +74,7 @@ function partyOf(value: unknown): ContractParty | null {
   return typeof id === 'string' && isOptionalText(name) ? { id, name } : null;
 }
 
-function periodOf(value: unknown): DatePeriod | null {
+export function periodOf(value: unknown): DatePeriod | null {
   if (!isObject(value)) return null;
 
   const { endDate, startDate } = value;
@@ -123,7 +125,7 @@ function renewalOf(value: unknown): ContractRenewal | null {
   return isComplete ? { nonRenewal, proposed, state } : null;
 }
 
-function allOf<Item>(
+export function allOf<Item>(
   value: unknown,
   parse: (entry: unknown) => Item | null,
 ): Item[] | null {
@@ -142,7 +144,7 @@ function allOf<Item>(
   return items;
 }
 
-function frequencyOf(value: unknown): RentFrequency | null | undefined {
+export function frequencyOf(value: unknown): RentFrequency | null | undefined {
   return value === null ? null : oneOf(RENT_FREQUENCIES, value);
 }
 

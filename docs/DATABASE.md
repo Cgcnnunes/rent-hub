@@ -151,7 +151,7 @@ Rules the schema and the API enforce together:
 - **Deposits and the contract.** Deposit movements share the contract's ledger version with its rent records, follow the same deletion, restore, and purge rules, and stop the contract from returning to draft or being cancelled.
 - **Rent changes.** Applying a change rewrites the chosen expected rent in one statement, adds one history row per entry, and marks the change applied, in one batch. The amounts of applied changes are read when expected rent is generated; the schedule's own amount and the contract's agreed rent are not rewritten. Rent changes are never deleted one by one: they go when the contract returns to draft, is cancelled, or is purged.
 
-Not implemented: the notice document of a rent change, and the website pages.
+Not implemented: the notice document of a rent change.
 
 ## Initial entities
 
