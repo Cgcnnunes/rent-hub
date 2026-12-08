@@ -38,10 +38,16 @@ export interface NavigationItem {
   primary: boolean;
 }
 
-function areaItem(area: Area, primary: boolean): NavigationItem {
+export const PROPERTIES_PATH = '/properties';
+
+function areaItem(
+  area: Area,
+  primary: boolean,
+  href: string | null = null,
+): NavigationItem {
   return {
     area,
-    href: null,
+    href,
     icon: area,
     key: area,
     label: AREA_LABELS[area],
@@ -58,7 +64,7 @@ const ITEMS: NavigationItem[] = [
     label: MESSAGES.dashboardTitle,
     primary: true,
   },
-  areaItem('properties', true),
+  areaItem('properties', true, PROPERTIES_PATH),
   areaItem('tenants', false),
   areaItem('contracts', true),
   areaItem('payments', true),

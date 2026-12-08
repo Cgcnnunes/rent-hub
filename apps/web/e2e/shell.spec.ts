@@ -78,6 +78,7 @@ test.describe('application shell', () => {
     ).toHaveAttribute('aria-current', 'page');
     await expect(navigation.getByRole('link')).toHaveText([
       'Painel',
+      'Imóveis',
       'Definições',
     ]);
     await expect(navigation.getByText('Em breve').first()).toBeVisible();

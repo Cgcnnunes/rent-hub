@@ -35,7 +35,7 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Desktop, 1024 pixels and wider:** labelled side navigation, a top bar with the account selector, the user's email address and sign-out, and the page content.
 - **Tablet, 640 to 1023 pixels:** the side navigation becomes an icon rail. Each item keeps its name for assistive technology and as a tooltip.
 - **Phone, below 640 pixels:** a bottom bar holds Painel, Imóveis, Contratos, Pagamentos, and "Mais", which opens a sheet with the remaining areas.
-- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link.
+- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis is the only business area with pages.
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
@@ -64,6 +64,21 @@ Member administration is the Membros tab of Definições (`/settings/members`), 
 - **Conflicts** (already a member, invitation already pending, the owner cannot change, inviting oneself) and rate limits have their own localized messages.
 
 Ownership transfer and account closure have no pages.
+
+## Implemented property pages
+
+Properties are a table that leads to one page per property. The owner chose this of four variants on 2026-12-08 because it is the simplest for people with little experience of websites: each page does one thing, every step is an ordinary link, and the browser's back button works.
+
+- **Imóveis** (`/properties`, `/properties/archived`): a table with name, locality, type, and the number of rooms to rent, or "Imóvel inteiro" when there are none. Two tabs separate active and archived properties. On a phone the type and room columns are hidden. An Editor sees "Adicionar imóvel".
+- **Property page** (`/properties/view?id=`): the property's data, its rooms to rent, and its tenants, each in its own panel, with a link back to the list. Values left blank read "Não indicado".
+- **Adicionar imóvel and Alterar imóvel** (`/properties/new`, `/properties/edit?id=`): one form. Optional fields say so in their label. A field with a problem is outlined and explains the problem below it, and an alert above the form says to check the marked fields. The page checks the postal code format, the bedroom count, and the area before sending; the area accepts a comma.
+- **Archive and delete:** "Arquivar" and "Eliminar" each ask for confirmation in a dialog that says what happens. An archived property shows a notice, offers only "Restaurar do arquivo", and hides every other change. When the API refuses a deletion or archive, the dialog shows the reason and nothing changes.
+- **Rooms:** listed on the property page with "Mudar o nome", "Arquivar" or "Restaurar", and "Eliminar" (with confirmation). A room is added with one field below the list. A name already used in the property is reported next to the form.
+- **Tenants:** listed on the property page with their contact details, "Alterar" (`/properties/tenant?id=&property=`, which returns to the property), and "Retirar do imóvel" (with confirmation; the tenant stays in the account). "Adicionar inquilino" offers two choices as radio buttons: pick a tenant the account already has, or create a new one with name, email, phone, and NIF. The page checks the NIF control digit, the email, and the phone before sending.
+- **Access:** a Viewer of properties sees the same pages without any button that changes data. A member with No access to tenants sees a notice instead of the tenants panel, and the page does not request the tenants. Only an Editor of tenants can add, change, or remove them.
+- **Results** are announced in a status line at the top of the property page.
+
+There is no separate tenants page yet; "Inquilinos" stays "Em breve" in the navigation. Archiving a tenant and restoring deleted records have no pages.
 
 ## Implemented themes
 

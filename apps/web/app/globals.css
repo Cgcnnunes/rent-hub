@@ -890,6 +890,62 @@ a.nav__item:hover,
   font-weight: 600;
 }
 
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.input--multiline {
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.field__error {
+  color: var(--color-danger);
+  font-size: var(--font-size-s);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+.choice__option input {
+  width: var(--space-4);
+  height: var(--space-4);
+  accent-color: var(--color-accent);
+}
+
+.preview dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 39.99rem) {
+  .table__wide {
+    display: none;
+  }
+}
+
 .centered {
   display: flex;
   flex-direction: column;
