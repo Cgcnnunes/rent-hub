@@ -203,6 +203,14 @@ const SIGNER_MATCH_SQL = `
   )
 `;
 
+const PAYMENTS_SQL = `
+  SELECT 1 FROM expected_rents WHERE account_id = ? AND contract_id = ?
+  UNION ALL
+  SELECT 1 FROM rent_receipts WHERE account_id = ? AND contract_id = ?
+`;
+
+const NO_PAYMENTS_SQL = `NOT EXISTS (${PAYMENTS_SQL})`;
+
 const RESTORE_CONTRACT_SQL =
   'UPDATE contracts SET deleted_at = NULL WHERE account_id = ? AND id = ? AND';
 
@@ -416,7 +424,11 @@ function purgeStatement(
   });
 }
 
+// The rent tables hold nothing else by then: rent records stop a contract from leaving the signed state.
 const PURGE_STATEMENTS = [
+  purgeStatement('rent_period_suppressions', 'contract_id'),
+  purgeStatement('rent_history', 'contract_id'),
+  purgeStatement('rent_ledgers', 'contract_id'),
   purgeStatement('contract_tenants', 'contract_id'),
   purgeStatement('contract_periods', 'contract_id'),
   purgeStatement('contracts', 'id'),
@@ -536,6 +548,15 @@ export function createSqlContractRepository(
       return numberColumn(rows[0], 'active') === TRUE_FLAG;
     },
 
+    async hasPayments(accountId, id) {
+      const rows = await database.query({
+        sql: `SELECT EXISTS (${PAYMENTS_SQL}) AS found`,
+        values: [accountId, id, accountId, id],
+      });
+
+      return numberColumn(rows[0], 'found') === TRUE_FLAG;
+    },
+
     async insert(record, activity) {
       const condition = activeParties(record);
 
@@ -603,6 +624,9 @@ export function createSqlContractRepository(
           ? [{ sql: NO_CONFLICT_SQL, values: overlapValues(record) }]
           : []),
         ...(change.requireActiveParties ? [activeParties(record)] : []),
+        ...(change.requireNoPayments
+          ? [{ sql: NO_PAYMENTS_SQL, values: [...key, ...key] }]
+          : []),
       ]);
 
       return changedLast([

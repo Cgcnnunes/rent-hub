@@ -1,0 +1,1148 @@
+import { CONTRACT_CURRENCY } from '@rent-hub/contracts';
+import type {
+  AllocationRequest,
+  DatePeriod,
+  ExpectedRent,
+  ExpectedRentFields,
+  RentAllocation,
+  RentContract,
+  RentHistoryAction,
+  RentHistoryEntry,
+  RentHistorySubject,
+  RentLedger,
+  RentOverviewEntry,
+  RentReceipt,
+  RentReceiptFields,
+  RentReductionFields,
+} from '@rent-hub/contracts';
+
+import { allows } from '../../domain/access.ts';
+import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
+import {
+  SIGNED_STATUS,
+  businessDate,
+  contractStatus,
+} from '../../domain/contracts.ts';
+import {
+  remaining,
+  rentStatus,
+  suggestAllocations,
+  sum,
+  summarize,
+} from '../../domain/rent.ts';
+import type { RentBalance } from '../../domain/rent.ts';
+import type { AccountService } from '../accounts/account-service.ts';
+import {
+  CONTRACT_RESOURCE,
+  CREATED_ACTION,
+  EXPECTED_RENT_RESOURCE,
+  REDUCTION_ADDED_ACTION,
+  REDUCTION_CHANGED_ACTION,
+  REDUCTION_REMOVED_ACTION,
+  RENT_PERIOD_REENABLED_ACTION,
+  RENT_RECEIPT_RESOURCE,
+  UPDATED_ACTION,
+} from '../activity.ts';
+import type { AuthenticatedUser } from '../auth/auth-service.ts';
+import type { Clock, Secrets } from '../auth/ports.ts';
+import type { ContractRecord, ContractRepository } from '../contracts/ports.ts';
+import { newDeletion } from '../lifecycle/lifecycle-service.ts';
+import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+
+import type {
+  AllocationRecord,
+  ExpectedRentRecord,
+  LedgerOperation,
+  LedgerRecord,
+  ReceiptRecord,
+  ReductionRecord,
+  RentRepository,
+  RentResource,
+} from './ports.ts';
+
+const PAYMENTS_AREA: Area = 'payments';
+
+const PROPERTIES_AREA: Area = 'properties';
+
+const TENANTS_AREA: Area = 'tenants';
+
+const READ: Operation = 'read';
+
+const WRITE: Operation = 'write';
+
+const LABEL_SEPARATOR = ' – ';
+
+export type RentErrorReason =
+  | 'allocation_too_large'
+  | 'allocations_exceed_receipt'
+  | 'below_settled'
+  | 'changed'
+  | 'contract_state'
+  | 'forbidden'
+  | 'has_activity'
+  | 'invalid_field'
+  | 'not_found'
+  | 'period_deleted'
+  | 'period_suppressed'
+  | 'period_taken'
+  | 'receipt_allocated'
+  | 'reduction_too_large';
+
+export class RentError extends Error {
+  readonly field: string | null;
+
+  readonly reason: RentErrorReason;
+
+  constructor(reason: RentErrorReason, field: string | null = null) {
+    super(reason);
+
+    this.field = field;
+
+    this.reason = reason;
+  }
+}
+
+export interface RentDependencies {
+  accounts: AccountService;
+  clock: Clock;
+  contracts: ContractRepository;
+  repository: RentRepository;
+  secrets: Secrets;
+}
+
+export interface SuggestionQuery {
+  amount: number | null;
+  receiptId: string | null;
+}
+
+export interface RentService {
+  addReduction(
+    user: AuthenticatedUser,
+    accountId: string,
+    expectedRentId: string,
+    fields: RentReductionFields,
+  ): Promise<RentLedger>;
+
+  createExpected(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    fields: ExpectedRentFields,
+  ): Promise<RentLedger>;
+
+  createReceipt(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    fields: RentReceiptFields,
+    allocations: AllocationRequest[],
+  ): Promise<RentLedger>;
+
+  get(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+  ): Promise<RentLedger>;
+
+  history(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+  ): Promise<RentHistoryEntry[]>;
+
+  overview(
+    user: AuthenticatedUser,
+    accountId: string,
+  ): Promise<RentOverviewEntry[]>;
+
+  reenablePeriod(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    period: DatePeriod,
+  ): Promise<RentLedger>;
+
+  removeExpected(
+    user: AuthenticatedUser,
+    accountId: string,
+    expectedRentId: string,
+  ): Promise<void>;
+
+  removeReceipt(
+    user: AuthenticatedUser,
+    accountId: string,
+    receiptId: string,
+  ): Promise<void>;
+
+  removeReduction(
+    user: AuthenticatedUser,
+    accountId: string,
+    reductionId: string,
+  ): Promise<RentLedger>;
+
+  suggest(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    query: SuggestionQuery,
+  ): Promise<AllocationRequest[]>;
+
+  updateExpected(
+    user: AuthenticatedUser,
+    accountId: string,
+    expectedRentId: string,
+    changes: Partial<ExpectedRentFields>,
+  ): Promise<RentLedger>;
+
+  updateReceipt(
+    user: AuthenticatedUser,
+    accountId: string,
+    receiptId: string,
+    changes: Partial<RentReceiptFields>,
+    allocations: AllocationRequest[] | null,
+  ): Promise<RentLedger>;
+
+  updateReduction(
+    user: AuthenticatedUser,
+    accountId: string,
+    reductionId: string,
+    changes: Partial<RentReductionFields>,
+  ): Promise<RentLedger>;
+}
+
+interface Context {
+  access: AreaAccess;
+  contract: ContractRecord;
+  ledger: LedgerRecord;
+}
+
+interface Commit {
+  action: string;
+  deletion?: Deletion;
+  history: RentHistoryEntry[];
+  operations: LedgerOperation[];
+  resourceId: string;
+  resourceType: string;
+}
+
+interface HistoryInput {
+  action: RentHistoryAction;
+  amountAfter?: number | null;
+  amountBefore?: number | null;
+  dateAfter?: string | null;
+  dateBefore?: string | null;
+  relatedId?: string | null;
+  subjectId: string;
+  subjectType: RentHistorySubject;
+}
+
+function isSamePeriod(first: DatePeriod, second: DatePeriod): boolean {
+  return (
+    first.startDate === second.startDate && first.endDate === second.endDate
+  );
+}
+
+function allocatedTo(ledger: LedgerRecord, expectedRentId: string): number {
+  return sum(
+    ledger.allocations
+      .filter((allocation) => allocation.expectedRentId === expectedRentId)
+      .map((allocation) => allocation.amount),
+  );
+}
+
+function reducedOn(ledger: LedgerRecord, expectedRentId: string): number {
+  return sum(
+    ledger.reductions
+      .filter((reduction) => reduction.expectedRentId === expectedRentId)
+      .map((reduction) => reduction.amount),
+  );
+}
+
+function toBalance(
+  ledger: LedgerRecord,
+  entry: ExpectedRentRecord,
+): RentBalance {
+  return {
+    allocatedAmount: allocatedTo(ledger, entry.id),
+    amount: entry.amount,
+    dueDate: entry.dueDate,
+    id: entry.id,
+    reducedAmount: reducedOn(ledger, entry.id),
+  };
+}
+
+function toAllocation(allocation: AllocationRecord): RentAllocation {
+  return {
+    amount: allocation.amount,
+    expectedRentId: allocation.expectedRentId,
+    receiptId: allocation.receiptId,
+  };
+}
+
+function toExpected(
+  ledger: LedgerRecord,
+  entry: ExpectedRentRecord,
+  today: string,
+): ExpectedRent {
+  const balance = toBalance(ledger, entry);
+
+  return {
+    allocatedAmount: balance.allocatedAmount,
+    allocations: ledger.allocations
+      .filter((allocation) => allocation.expectedRentId === entry.id)
+      .map(toAllocation),
+    amount: entry.amount,
+    createdAt: entry.createdAt,
+    dueDate: entry.dueDate,
+    id: entry.id,
+    note: entry.note,
+    periodEnd: entry.endDate,
+    periodStart: entry.startDate,
+    reducedAmount: balance.reducedAmount,
+    reductions: ledger.reductions
+      .filter((reduction) => reduction.expectedRentId === entry.id)
+      .map((reduction) => ({
+        amount: reduction.amount,
+        createdAt: reduction.createdAt,
+        explanation: reduction.explanation,
+        id: reduction.id,
+        updatedAt: reduction.updatedAt,
+      })),
+    remainingAmount: remaining(balance),
+    status: rentStatus(balance, today),
+    updatedAt: entry.updatedAt,
+  };
+}
+
+function toReceipt(ledger: LedgerRecord, receipt: ReceiptRecord): RentReceipt {
+  const allocations = ledger.allocations.filter(
+    (allocation) => allocation.receiptId === receipt.id,
+  );
+
+  const allocatedAmount = sum(
+    allocations.map((allocation) => allocation.amount),
+  );
+
+  return {
+    allocatedAmount,
+    allocations: allocations.map(toAllocation),
+    amount: receipt.amount,
+    createdAt: receipt.createdAt,
+    id: receipt.id,
+    method: receipt.method,
+    note: receipt.note,
+    receivedDate: receipt.receivedDate,
+    unallocatedAmount: receipt.amount - allocatedAmount,
+    updatedAt: receipt.updatedAt,
+  };
+}
+
+// Names follow the caller's access to properties and tenants, as they do on a contract.
+function toRentContract(
+  record: ContractRecord,
+  access: AreaAccess,
+  today: string,
+): RentContract {
+  const showsProperty = allows(access[PROPERTIES_AREA], READ);
+
+  const showsTenants = allows(access[TENANTS_AREA], READ);
+
+  return {
+    endDate: record.currentEndDate,
+    id: record.id,
+    property: {
+      id: record.propertyId,
+      name: showsProperty ? record.propertyName : null,
+    },
+    rentAmount: record.rentAmount,
+    rentFrequency: record.rentFrequency,
+    room:
+      record.roomId === null
+        ? null
+        : { id: record.roomId, name: showsProperty ? record.roomName : null },
+    signers: record.signers.map((signer) => ({
+      id: signer.tenantId,
+      name: showsTenants ? signer.name : null,
+    })),
+    startDate: record.startDate,
+    status: contractStatus(record, today),
+  };
+}
+
+function summaryOf(ledger: LedgerRecord, today: string): RentLedger['summary'] {
+  return summarize(
+    ledger.expected.map((entry) => toBalance(ledger, entry)),
+    ledger.receipts.map((receipt) => receipt.amount),
+    today,
+  );
+}
+
+function toLedger(context: Context, today: string): RentLedger {
+  const { access, contract, ledger } = context;
+
+  return {
+    contract: toRentContract(contract, access, today),
+    currency: CONTRACT_CURRENCY,
+    deletedPeriods: ledger.deletedPeriods,
+    expectedRents: ledger.expected.map((entry) =>
+      toExpected(ledger, entry, today),
+    ),
+    receipts: ledger.receipts.map((receipt) => toReceipt(ledger, receipt)),
+    summary: summaryOf(ledger, today),
+    suppressedPeriods: ledger.suppressedPeriods,
+  };
+}
+
+export function createRentService(dependencies: RentDependencies): RentService {
+  const { accounts, clock, contracts, repository, secrets } = dependencies;
+
+  function today(): string {
+    return businessDate(clock.now());
+  }
+
+  async function open(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    operation: Operation,
+  ): Promise<Context> {
+    const { access } = await accounts.getAccess(user, accountId);
+
+    if (!allows(access[PAYMENTS_AREA], operation)) {
+      throw new RentError('forbidden');
+    }
+
+    const contract = await contracts.find(accountId, contractId);
+
+    if (!contract) throw new RentError('not_found');
+
+    // Rent is recorded only against a signed contract, including one that has ended.
+    if (operation === WRITE && contract.status !== SIGNED_STATUS) {
+      throw new RentError('contract_state');
+    }
+
+    return {
+      access,
+      contract,
+      ledger: await repository.ledger(accountId, contractId),
+    };
+  }
+
+  // Finds the contract of a record before the caller's access is known, so both failures look alike.
+  async function openBy(
+    user: AuthenticatedUser,
+    accountId: string,
+    resource: RentResource,
+    id: string,
+  ): Promise<Context> {
+    const { access } = await accounts.getAccess(user, accountId);
+
+    if (!allows(access[PAYMENTS_AREA], WRITE)) throw new RentError('forbidden');
+
+    const contractId = await repository.contractOf(accountId, resource, id);
+
+    if (contractId === null) throw new RentError('not_found');
+
+    return open(user, accountId, contractId, WRITE);
+  }
+
+  function entry(
+    actor: AuthenticatedUser,
+    occurredAt: string,
+    input: HistoryInput,
+  ): RentHistoryEntry {
+    return {
+      action: input.action,
+      actorUserId: actor.userId,
+      amountAfter: input.amountAfter ?? null,
+      amountBefore: input.amountBefore ?? null,
+      dateAfter: input.dateAfter ?? null,
+      dateBefore: input.dateBefore ?? null,
+      id: secrets.createId(),
+      occurredAt,
+      relatedId: input.relatedId ?? null,
+      subjectId: input.subjectId,
+      subjectType: input.subjectType,
+    };
+  }
+
+  async function commit(
+    user: AuthenticatedUser,
+    context: Context,
+    now: string,
+    step: Commit,
+  ): Promise<RentLedger> {
+    const { contract, ledger } = context;
+
+    const applied = await repository.apply({
+      accountId: contract.accountId,
+      activity: {
+        accountId: contract.accountId,
+        action: step.action,
+        actorUserId: user.userId,
+        area: PAYMENTS_AREA,
+        associatedArea: null,
+        id: secrets.createId(),
+        occurredAt: now,
+        resourceId: step.resourceId,
+        resourceType: step.resourceType,
+      },
+      contractId: contract.id,
+      deletion: step.deletion ?? null,
+      expectedVersion: ledger.version,
+      history: step.history,
+      operations: step.operations,
+    });
+
+    if (!applied) {
+      const current = await contracts.find(contract.accountId, contract.id);
+
+      if (!current) throw new RentError('not_found');
+
+      if (current.status !== SIGNED_STATUS) {
+        throw new RentError('contract_state');
+      }
+
+      throw new RentError('changed');
+    }
+
+    return toLedger(
+      {
+        ...context,
+        ledger: await repository.ledger(contract.accountId, contract.id),
+      },
+      today(),
+    );
+  }
+
+  function requirePeriod(
+    context: Context,
+    period: DatePeriod,
+    ownId: string | null,
+  ): void {
+    const { contract, ledger } = context;
+
+    if (period.endDate < period.startDate) {
+      throw new RentError('invalid_field', 'periodEnd');
+    }
+
+    // A period may reach outside the contract, as a first or last partial period does, but must touch it.
+    if (
+      period.endDate < contract.startDate ||
+      period.startDate > contract.currentEndDate
+    ) {
+      throw new RentError('invalid_field', 'periodStart');
+    }
+
+    const isTaken = ledger.expected.some(
+      (other) => other.id !== ownId && isSamePeriod(other, period),
+    );
+
+    if (isTaken) throw new RentError('period_taken');
+
+    if (ledger.deletedPeriods.some((other) => isSamePeriod(other, period))) {
+      throw new RentError('period_deleted');
+    }
+
+    if (ledger.suppressedPeriods.some((other) => isSamePeriod(other, period))) {
+      throw new RentError('period_suppressed');
+    }
+  }
+
+  function expectedIn(context: Context, id: string): ExpectedRentRecord {
+    const found = context.ledger.expected.find(
+      (candidate) => candidate.id === id,
+    );
+
+    if (!found) throw new RentError('not_found');
+
+    return found;
+  }
+
+  function receiptIn(context: Context, id: string): ReceiptRecord {
+    const found = context.ledger.receipts.find(
+      (candidate) => candidate.id === id,
+    );
+
+    if (!found) throw new RentError('not_found');
+
+    return found;
+  }
+
+  function reductionIn(context: Context, id: string): ReductionRecord {
+    const found = context.ledger.reductions.find(
+      (candidate) => candidate.id === id,
+    );
+
+    if (!found) throw new RentError('not_found');
+
+    return found;
+  }
+
+  // Checks the allocations a receipt asks for against what each rent still owes.
+  function requireAllocations(
+    context: Context,
+    receiptId: string,
+    receiptAmount: number,
+    requested: AllocationRequest[],
+  ): AllocationRecord[] {
+    const { ledger } = context;
+
+    const ids = requested.map((allocation) => allocation.expectedRentId);
+
+    if (new Set(ids).size !== ids.length) {
+      throw new RentError('invalid_field', 'allocations');
+    }
+
+    for (const allocation of requested) {
+      const target = ledger.expected.find(
+        (candidate) => candidate.id === allocation.expectedRentId,
+      );
+
+      if (!target) throw new RentError('invalid_field', 'allocations');
+
+      const own = ledger.allocations.find(
+        (other) =>
+          other.receiptId === receiptId &&
+          other.expectedRentId === allocation.expectedRentId,
+      );
+
+      const available =
+        remaining(toBalance(ledger, target)) + (own?.amount ?? 0);
+
+      if (allocation.amount > available) {
+        throw new RentError('allocation_too_large');
+      }
+    }
+
+    if (sum(requested.map((allocation) => allocation.amount)) > receiptAmount) {
+      throw new RentError('allocations_exceed_receipt');
+    }
+
+    return requested.map((allocation) => ({
+      amount: allocation.amount,
+      expectedRentId: allocation.expectedRentId,
+      receiptId,
+    }));
+  }
+
+  function allocationHistory(
+    user: AuthenticatedUser,
+    now: string,
+    receiptId: string,
+    before: AllocationRecord[],
+    after: AllocationRecord[],
+  ): RentHistoryEntry[] {
+    const ids = new Set(
+      [...before, ...after].map((allocation) => allocation.expectedRentId),
+    );
+
+    return [...ids].flatMap((expectedRentId) => {
+      const previous = before.find(
+        (allocation) => allocation.expectedRentId === expectedRentId,
+      );
+
+      const next = after.find(
+        (allocation) => allocation.expectedRentId === expectedRentId,
+      );
+
+      if (previous?.amount === next?.amount) return [];
+
+      return [
+        entry(user, now, {
+          action: !previous ? 'added' : !next ? 'removed' : 'changed',
+          amountAfter: next?.amount,
+          amountBefore: previous?.amount,
+          relatedId: expectedRentId,
+          subjectId: receiptId,
+          subjectType: 'rent_allocation',
+        }),
+      ];
+    });
+  }
+
+  function deletion(
+    user: AuthenticatedUser,
+    context: Context,
+    resourceType: string,
+    resourceId: string,
+    label: string,
+  ): Deletion {
+    return newDeletion(
+      {
+        accountId: context.contract.accountId,
+        area: PAYMENTS_AREA,
+        associatedArea: null,
+        label,
+        parent: null,
+        resourceId,
+        resourceType,
+      },
+      user.userId,
+      secrets.createId(),
+      clock.now(),
+    );
+  }
+
+  return {
+    async addReduction(user, accountId, expectedRentId, fields) {
+      const context = await openBy(user, accountId, 'expected', expectedRentId);
+
+      const target = expectedIn(context, expectedRentId);
+
+      if (fields.amount > remaining(toBalance(context.ledger, target))) {
+        throw new RentError('reduction_too_large');
+      }
+
+      const now = clock.now().toISOString();
+
+      const record: ReductionRecord = {
+        amount: fields.amount,
+        createdAt: now,
+        expectedRentId,
+        explanation: fields.explanation,
+        id: secrets.createId(),
+        updatedAt: now,
+      };
+
+      return commit(user, context, now, {
+        action: REDUCTION_ADDED_ACTION,
+        history: [
+          entry(user, now, {
+            action: 'added',
+            amountAfter: record.amount,
+            relatedId: expectedRentId,
+            subjectId: record.id,
+            subjectType: 'rent_reduction',
+          }),
+        ],
+        operations: [{ kind: 'insert_reduction', record }],
+        resourceId: expectedRentId,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async createExpected(user, accountId, contractId, fields) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      const period = {
+        endDate: fields.periodEnd,
+        startDate: fields.periodStart,
+      };
+
+      requirePeriod(context, period, null);
+
+      const now = clock.now().toISOString();
+
+      const record: ExpectedRentRecord = {
+        ...period,
+        amount: fields.amount,
+        createdAt: now,
+        dueDate: fields.dueDate,
+        id: secrets.createId(),
+        note: fields.note,
+        updatedAt: now,
+      };
+
+      return commit(user, context, now, {
+        action: CREATED_ACTION,
+        history: [
+          entry(user, now, {
+            action: 'added',
+            amountAfter: record.amount,
+            dateAfter: record.dueDate,
+            subjectId: record.id,
+            subjectType: 'expected_rent',
+          }),
+        ],
+        operations: [{ kind: 'insert_expected', record }],
+        resourceId: record.id,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async createReceipt(user, accountId, contractId, fields, allocations) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      const now = clock.now().toISOString();
+
+      const record: ReceiptRecord = {
+        amount: fields.amount,
+        createdAt: now,
+        id: secrets.createId(),
+        method: fields.method,
+        note: fields.note,
+        receivedDate: fields.receivedDate,
+        updatedAt: now,
+      };
+
+      const records = requireAllocations(
+        context,
+        record.id,
+        record.amount,
+        allocations,
+      );
+
+      return commit(user, context, now, {
+        action: CREATED_ACTION,
+        history: [
+          entry(user, now, {
+            action: 'added',
+            amountAfter: record.amount,
+            dateAfter: record.receivedDate,
+            subjectId: record.id,
+            subjectType: 'rent_receipt',
+          }),
+          ...allocationHistory(user, now, record.id, [], records),
+        ],
+        operations: [
+          { kind: 'insert_receipt', record },
+          ...(records.length > 0
+            ? [
+                {
+                  allocations: records,
+                  kind: 'replace_allocations' as const,
+                  receiptId: record.id,
+                },
+              ]
+            : []),
+        ],
+        resourceId: record.id,
+        resourceType: RENT_RECEIPT_RESOURCE,
+      });
+    },
+
+    async get(user, accountId, contractId) {
+      return toLedger(await open(user, accountId, contractId, READ), today());
+    },
+
+    async history(user, accountId, contractId) {
+      await open(user, accountId, contractId, READ);
+
+      return repository.history(accountId, contractId);
+    },
+
+    async overview(user, accountId) {
+      const { access } = await accounts.getAccess(user, accountId);
+
+      if (!allows(access[PAYMENTS_AREA], READ))
+        throw new RentError('forbidden');
+
+      const [records, ledgers] = await Promise.all([
+        contracts.list(accountId, null),
+        repository.ledgers(accountId),
+      ]);
+
+      const day = today();
+
+      return records
+        .filter((record) => record.status === SIGNED_STATUS)
+        .map((record) => {
+          const ledger = ledgers.get(record.id);
+
+          return {
+            contract: toRentContract(record, access, day),
+            summary: ledger ? summaryOf(ledger, day) : summarize([], [], day),
+          };
+        });
+    },
+
+    async reenablePeriod(user, accountId, contractId, period) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      const isSuppressed = context.ledger.suppressedPeriods.some((other) =>
+        isSamePeriod(other, period),
+      );
+
+      if (!isSuppressed) throw new RentError('not_found');
+
+      return commit(user, context, clock.now().toISOString(), {
+        action: RENT_PERIOD_REENABLED_ACTION,
+        history: [],
+        operations: [{ kind: 'remove_suppression', period }],
+        resourceId: contractId,
+        resourceType: CONTRACT_RESOURCE,
+      });
+    },
+
+    async removeExpected(user, accountId, expectedRentId) {
+      const context = await openBy(user, accountId, 'expected', expectedRentId);
+
+      const target = expectedIn(context, expectedRentId);
+
+      const balance = toBalance(context.ledger, target);
+
+      // Allocations and reductions are removed one by one first, so each effect is seen.
+      if (balance.allocatedAmount > 0 || balance.reducedAmount > 0) {
+        throw new RentError('has_activity');
+      }
+
+      const removal = deletion(
+        user,
+        context,
+        EXPECTED_RENT_RESOURCE,
+        expectedRentId,
+        `${target.startDate}${LABEL_SEPARATOR}${target.endDate}`,
+      );
+
+      await commit(user, context, removal.item.deletedAt, {
+        action: removal.activity.action,
+        deletion: removal,
+        history: [],
+        operations: [
+          {
+            deletedAt: removal.item.deletedAt,
+            id: expectedRentId,
+            kind: 'delete_expected',
+          },
+        ],
+        resourceId: expectedRentId,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async removeReceipt(user, accountId, receiptId) {
+      const context = await openBy(user, accountId, 'receipt', receiptId);
+
+      const target = receiptIn(context, receiptId);
+
+      const isAllocated = context.ledger.allocations.some(
+        (allocation) => allocation.receiptId === receiptId,
+      );
+
+      if (isAllocated) throw new RentError('receipt_allocated');
+
+      const removal = deletion(
+        user,
+        context,
+        RENT_RECEIPT_RESOURCE,
+        receiptId,
+        target.receivedDate,
+      );
+
+      await commit(user, context, removal.item.deletedAt, {
+        action: removal.activity.action,
+        deletion: removal,
+        history: [],
+        operations: [
+          {
+            deletedAt: removal.item.deletedAt,
+            id: receiptId,
+            kind: 'delete_receipt',
+          },
+        ],
+        resourceId: receiptId,
+        resourceType: RENT_RECEIPT_RESOURCE,
+      });
+    },
+
+    async removeReduction(user, accountId, reductionId) {
+      const context = await openBy(user, accountId, 'reduction', reductionId);
+
+      const target = reductionIn(context, reductionId);
+
+      const now = clock.now().toISOString();
+
+      return commit(user, context, now, {
+        action: REDUCTION_REMOVED_ACTION,
+        history: [
+          entry(user, now, {
+            action: 'removed',
+            amountBefore: target.amount,
+            relatedId: target.expectedRentId,
+            subjectId: target.id,
+            subjectType: 'rent_reduction',
+          }),
+        ],
+        operations: [{ id: reductionId, kind: 'delete_reduction' }],
+        resourceId: target.expectedRentId,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async suggest(user, accountId, contractId, query) {
+      const context = await open(user, accountId, contractId, READ);
+
+      const { ledger } = context;
+
+      const receipt =
+        query.receiptId === null ? null : receiptIn(context, query.receiptId);
+
+      // A receipt being changed starts over: its own allocations are set aside first.
+      const others: LedgerRecord = {
+        ...ledger,
+        allocations: ledger.allocations.filter(
+          (allocation) => allocation.receiptId !== receipt?.id,
+        ),
+      };
+
+      return suggestAllocations(
+        others.expected.map((candidate) => toBalance(others, candidate)),
+        query.amount ?? receipt?.amount ?? 0,
+      );
+    },
+
+    async updateExpected(user, accountId, expectedRentId, changes) {
+      const context = await openBy(user, accountId, 'expected', expectedRentId);
+
+      const current = expectedIn(context, expectedRentId);
+
+      const now = clock.now().toISOString();
+
+      const record: ExpectedRentRecord = {
+        ...current,
+        amount: changes.amount ?? current.amount,
+        dueDate: changes.dueDate ?? current.dueDate,
+        endDate: changes.periodEnd ?? current.endDate,
+        note: changes.note === undefined ? current.note : changes.note,
+        startDate: changes.periodStart ?? current.startDate,
+        updatedAt: now,
+      };
+
+      if (!isSamePeriod(current, record)) {
+        requirePeriod(context, record, current.id);
+      }
+
+      const balance = toBalance(context.ledger, current);
+
+      // The amount cannot fall below what receipts and reductions already settle.
+      if (record.amount < balance.allocatedAmount + balance.reducedAmount) {
+        throw new RentError('below_settled');
+      }
+
+      const isCorrected =
+        record.amount !== current.amount || record.dueDate !== current.dueDate;
+
+      return commit(user, context, now, {
+        action: UPDATED_ACTION,
+        history: isCorrected
+          ? [
+              entry(user, now, {
+                action: 'changed',
+                amountAfter: record.amount,
+                amountBefore: current.amount,
+                dateAfter: record.dueDate,
+                dateBefore: current.dueDate,
+                subjectId: record.id,
+                subjectType: 'expected_rent',
+              }),
+            ]
+          : [],
+        operations: [{ kind: 'update_expected', record }],
+        resourceId: record.id,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async updateReceipt(user, accountId, receiptId, changes, allocations) {
+      const context = await openBy(user, accountId, 'receipt', receiptId);
+
+      const current = receiptIn(context, receiptId);
+
+      const now = clock.now().toISOString();
+
+      const record: ReceiptRecord = {
+        ...current,
+        amount: changes.amount ?? current.amount,
+        method: changes.method === undefined ? current.method : changes.method,
+        note: changes.note === undefined ? current.note : changes.note,
+        receivedDate: changes.receivedDate ?? current.receivedDate,
+        updatedAt: now,
+      };
+
+      const before = context.ledger.allocations.filter(
+        (allocation) => allocation.receiptId === receiptId,
+      );
+
+      const after =
+        allocations === null
+          ? before
+          : requireAllocations(context, receiptId, record.amount, allocations);
+
+      // A smaller amount never moves allocations by itself: the landlord sends the reviewed list.
+      if (sum(after.map((allocation) => allocation.amount)) > record.amount) {
+        throw new RentError('allocations_exceed_receipt');
+      }
+
+      const isCorrected =
+        record.amount !== current.amount ||
+        record.receivedDate !== current.receivedDate;
+
+      return commit(user, context, now, {
+        action: UPDATED_ACTION,
+        history: [
+          ...(isCorrected
+            ? [
+                entry(user, now, {
+                  action: 'changed',
+                  amountAfter: record.amount,
+                  amountBefore: current.amount,
+                  dateAfter: record.receivedDate,
+                  dateBefore: current.receivedDate,
+                  subjectId: record.id,
+                  subjectType: 'rent_receipt',
+                }),
+              ]
+            : []),
+          ...allocationHistory(user, now, receiptId, before, after),
+        ],
+        operations: [
+          { kind: 'update_receipt', record },
+          ...(allocations === null
+            ? []
+            : [
+                {
+                  allocations: after,
+                  kind: 'replace_allocations' as const,
+                  receiptId,
+                },
+              ]),
+        ],
+        resourceId: record.id,
+        resourceType: RENT_RECEIPT_RESOURCE,
+      });
+    },
+
+    async updateReduction(user, accountId, reductionId, changes) {
+      const context = await openBy(user, accountId, 'reduction', reductionId);
+
+      const current = reductionIn(context, reductionId);
+
+      const target = expectedIn(context, current.expectedRentId);
+
+      const now = clock.now().toISOString();
+
+      const record: ReductionRecord = {
+        ...current,
+        amount: changes.amount ?? current.amount,
+        explanation: changes.explanation ?? current.explanation,
+        updatedAt: now,
+      };
+
+      const available =
+        remaining(toBalance(context.ledger, target)) + current.amount;
+
+      if (record.amount > available) throw new RentError('reduction_too_large');
+
+      return commit(user, context, now, {
+        action: REDUCTION_CHANGED_ACTION,
+        history:
+          record.amount === current.amount
+            ? []
+            : [
+                entry(user, now, {
+                  action: 'changed',
+                  amountAfter: record.amount,
+                  amountBefore: current.amount,
+                  relatedId: target.id,
+                  subjectId: record.id,
+                  subjectType: 'rent_reduction',
+                }),
+              ],
+        operations: [{ kind: 'update_reduction', record }],
+        resourceId: target.id,
+        resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+  };
+}

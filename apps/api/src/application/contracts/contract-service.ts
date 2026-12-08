@@ -97,6 +97,7 @@ export type ContractErrorReason =
   | 'no_renewal'
   | 'not_deletable'
   | 'not_found'
+  | 'payments'
   | 'signed'
   | 'started'
   | 'state';
@@ -232,6 +233,7 @@ interface Step {
   removePeriod?: number;
   replaceSigners?: boolean;
   requireActiveParties?: boolean;
+  requireNoPayments?: boolean;
 }
 
 function toContract(
@@ -463,6 +465,13 @@ export function createContractService(
       throw new ContractError('archived');
     }
 
+    if (
+      change.requireNoPayments &&
+      (await repository.hasPayments(record.accountId, record.id))
+    ) {
+      throw new ContractError('payments');
+    }
+
     throw new ContractError('changed');
   }
 
@@ -496,6 +505,7 @@ export function createContractService(
       removePeriod: step.removePeriod ?? null,
       replaceSigners: step.replaceSigners ?? false,
       requireActiveParties: step.requireActiveParties ?? false,
+      requireNoPayments: step.requireNoPayments ?? false,
     };
 
     if (change.checkConflict) {
@@ -546,7 +556,8 @@ export function createContractService(
             cancelledAt: clock.now().toISOString(),
             status: CANCELLED_STATUS,
           },
-          step: { action: CANCELLED_ACTION },
+          // Rent already recorded would be left without a signed contract.
+          step: { action: CANCELLED_ACTION, requireNoPayments: true },
         };
       });
     },
@@ -756,7 +767,7 @@ export function createContractService(
 
         return {
           next: { signedAt: null, status: DRAFT_STATUS },
-          step: { action: RETURNED_TO_DRAFT_ACTION },
+          step: { action: RETURNED_TO_DRAFT_ACTION, requireNoPayments: true },
         };
       });
     },
