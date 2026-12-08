@@ -117,7 +117,18 @@ Nx models each shared package's actual consumers. Neither existing package is cu
 
 Miniflare is a development-only Workerd test harness; it does not connect to Cloudflare or deploy resources. Wrangler, pinned to an exact version, is used only by the deployment workflow and for manual Cloudflare commands. The root overrides pin patched `sharp` and Miniflare's `undici` until Miniflare's pinned dependencies are updated. Re-evaluate the overrides when upgrading it.
 
-GitHub Actions caches npm's download cache using the lockfile through `setup-node`; every job still runs `npm ci` to install dependencies. It does not cache `node_modules` or persist Nx's local task cache between runners. Nx affected selection decides which projects need validation; its task cache is separate and can reuse matching deterministic results where a cache is available. Remote or persistent CI task caching is not configured.
+Every job that needs dependencies uses the shared [`setup-workspace`](../.github/actions/setup-workspace/action.yml) action, so PR validation and TEST deployment set up the same way. It installs Node.js, then restores `node_modules` from a GitHub cache whose key is the runner system, the Node.js version, and the hash of `package-lock.json`. Only on a miss does it run `npm ci`, helped by a cache of npm's downloads, and save the result. With `browser: true` it restores Playwright's Chromium the same way, keyed on the Playwright version, and installs it on a miss. A changed lockfile or Playwright version changes the key, so a stale cache cannot be used. A cache saved by a pull request is visible only to that pull request; runs on `main` save the caches that all pull requests share. Nx's task cache is not kept between runners: results from a pull request would not be visible on `main`, and affected selection already skips unchanged projects.
+
+The browser-test step sets `WEB_EXPORT_PREBUILT=true`, which makes [`playwright.config.ts`](../playwright.config.ts) serve the export built by the previous step without building it again. Without the variable, as on a developer machine, the tests build first.
+
+Measured on 2026-12-08 for a pull request that affects every project, from the start of the run to the end of its last job:
+
+| Case                              | Before | After |
+| --------------------------------- | ------ | ----- |
+| Lockfile unchanged                | 133 s  | 98 s  |
+| First run after a lockfile change | 192 s  | 152 s |
+
+Each figure is one run, and runner speed varies by several seconds. In the unchanged case the setup of a job fell from 14–27 s to 7–15 s, and the Chromium installation (19–34 s) and the second website build disappeared.
 
 ## Planned foundation
 

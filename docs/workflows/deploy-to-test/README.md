@@ -37,7 +37,10 @@ commit is already inside a later version deploys nothing.
   `contents: write` to create the tag and pre-release.
 - Externally visible effects: new versions of the `rent-hub-api-test` and
   `rent-hub-web-test` Workers, and one GitHub pre-release with its tag.
-- Jobs use Node 24.22.3 and `npm ci`, as in PR validation.
+- Jobs set up Node 24.22.3 and dependencies through the shared
+  [`setup-workspace`](../../../.github/actions/setup-workspace/action.yml)
+  action, as in PR validation. Runs of this workflow save the dependency and
+  browser caches that pull requests reuse.
 
 ## Flow
 

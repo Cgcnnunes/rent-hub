@@ -23,10 +23,16 @@ older run; runs for different PRs do not share that concurrency group.
 - Discovery outputs JSON lists of affected apps and non-app projects to later
   jobs. The final **PR validation** job reports the required status check;
   no build artifacts are uploaded.
-- Jobs use Node 24.22.3, `npm ci`, and an npm download cache keyed by the
-  lockfile. They do not persist `node_modules` or Nx's local task cache.
-- Checkout and Node setup use the Node 24-based `actions/checkout@v6` and
-  `actions/setup-node@v6` actions.
+- Jobs set up Node 24.22.3 and dependencies through the shared
+  [`setup-workspace`](../../../.github/actions/setup-workspace/action.yml)
+  action, which restores `node_modules` and, for browser tests, Chromium
+  from a cache and installs them only when the lockfile or the Playwright
+  version changed. See the
+  [development workflow](../../DEVELOPMENT.md#workspace-layout) for the
+  cache keys and measured timings. Nx's local task cache is not persisted.
+- Only the two jobs that compare commits fetch the full Git history.
+- Checkout uses `actions/checkout@v6`; the setup action uses
+  `actions/setup-node@v6` and `actions/cache@v6`.
 
 ## Flow
 
@@ -56,8 +62,8 @@ flowchart TD
    to select projects. Changes in shared projects also select their consumers.
 3. **Validate app** runs in parallel for each affected app. It runs available
    lint, type-check, unit-test, and build targets for the whole project. If
-   the project has a `test-e2e` target, the job installs Chromium and runs
-   that target. API tests include local Node HTTP and Workerd integration
+   the project has a `test-e2e` target, the job restores or installs Chromium and
+   runs that target against the export it has just built. API tests include local Node HTTP and Workerd integration
    tests and are not cached. The current API build type-checks only; it is not a
    deployable artifact.
 4. **Validate affected shared projects** runs available lint, type-check,
