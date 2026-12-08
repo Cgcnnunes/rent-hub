@@ -86,18 +86,21 @@ update.
 
 ### Purpose
 
-[`ci-projects.ts`](ci-projects.ts) selects affected projects for the PR
-workflow's app matrix and shared-project job.
+[`ci-projects.ts`](ci-projects.ts) selects the projects for the app matrix and
+shared-project job of the PR workflow and the TEST deployment workflow.
 
 ### Invocation
 
 The [PR workflow](../docs/workflows/execute-pr-validation/README.md) runs
-`node scripts/ci-projects.ts` after installing dependencies. Tests import its
+`node scripts/ci-projects.ts` after installing dependencies. The
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md) runs
+it the same way, or with `--all` when no version exists yet. Tests import its
 functions.
 
 ### Inputs and outputs
 
-Requires `NX_BASE`, `NX_HEAD`, and `GITHUB_OUTPUT` when run directly. It
+Requires `GITHUB_OUTPUT` when run directly, and `NX_BASE` and `NX_HEAD`
+unless `--all` is given. It
 queries Nx's project graph, then appends `apps` and `packages` JSON outputs
 to the file named by `GITHUB_OUTPUT`. Each app has `name` and `browser`
 fields; `browser` indicates a `test-e2e` target. `packages` contains names of
@@ -108,7 +111,8 @@ affected non-app projects.
 Projects whose root starts with `apps/` enter the app list; all other
 affected projects enter the shared-project list, even without an app
 consumer. Empty lists are valid. Nx uses the PR comparison and dependency
-graph to determine affected projects.
+graph to determine affected projects. With `--all`, every project is
+selected without a comparison.
 
 ### Failure and verification
 
@@ -239,7 +243,8 @@ representative file paths. Node's test runner reports results.
 
 Tests synthetic partitions and empty lists, then checks web, API, shared
 package, global lint configuration, and documentation-only changes. It also
-checks the web browser flag.
+checks the web browser flag and that every project is selected when no
+comparison is requested.
 
 ### Failure and verification
 
@@ -334,3 +339,192 @@ test fails when a configuration file in the repository breaks a rule.
 ### Related documentation
 
 [Cross-environment safeguards](../docs/DEPLOYMENT.md#cross-environment-safeguards).
+
+## release-plan.ts
+
+### Purpose
+
+[`release-plan.ts`](release-plan.ts) finds the previous version, calculates
+the next one from the release types of the merged pull requests, and writes
+the release notes.
+
+### Invocation
+
+Called three times by the
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md): with
+`node scripts/release-plan.ts` to plan and again just before deploying, and
+with `--notes-file <path>` and `--deployed <apps>` to write the notes. The repository must be checked out
+with its full history and tags.
+
+### Inputs and outputs
+
+Requires `GITHUB_SHA`, `GITHUB_OUTPUT`, `GITHUB_REPOSITORY`, and
+`GITHUB_TOKEN` (with `pull-requests: read`). It reads Git tags and history
+and asks GitHub for the pull request of each commit. It appends `superseded`,
+`base` (the previous version's commit, empty when there is none), and
+`version` to the file named by `GITHUB_OUTPUT`, and writes the notes file
+when asked. It creates no tag or release.
+
+### Behavior
+
+- The previous version is the highest `vMAJOR.MINOR.PATCH` tag, whether it is
+  a pre-release or a release.
+- When that tag already contains the commit, the output is `superseded=true`
+  and nothing else.
+- Otherwise it lists the commits on `main` since the previous version, or
+  all of them when there is none, and reads each merged pull request's
+  release type.
+- A commit with no merged pull request, or whose pull request does not select
+  exactly one type, counts as Patch and is marked in the notes.
+- The highest type is applied once. With no previous version the calculation
+  starts from `v0.0.0`.
+
+### Failure and verification
+
+A missing variable, a failed Git or GitHub request, or a tag that Git cannot
+compare fails the script. Run `node --test scripts/release-plan.test.ts`. The
+tests do not contact GitHub.
+
+### Related documentation
+
+[Releases and versioning](../docs/RELEASES.md) and the
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md).
+
+## release-plan.test.ts
+
+### Purpose
+
+[`release-plan.test.ts`](release-plan.test.ts) tests version calculation,
+release-type selection, release notes, and detection of a superseded commit.
+
+### Invocation
+
+Run `node --test scripts/release-plan.test.ts`. PR validation also runs it.
+
+### Inputs and outputs
+
+Imports `release-plan.ts`. One test creates a temporary Git repository in the
+system's temporary directory and removes it afterwards. Node's test runner
+reports results.
+
+### Behavior
+
+Checks the highest tag among valid and invalid names, that exactly one
+selected release type is accepted, that the highest type is applied once for
+Major, Minor, and Patch, the first version, the content of the notes, and
+that a commit inside a tagged version is detected.
+
+### Failure and verification
+
+A wrong version, type, or note fails the test. Git must be installed. It does
+not test GitHub's API or release creation.
+
+### Related documentation
+
+[Releases and versioning](../docs/RELEASES.md).
+
+## verify-deployment.ts
+
+### Purpose
+
+[`verify-deployment.ts`](verify-deployment.ts) checks that a deployed
+environment runs the expected commit and answers as expected.
+
+### Invocation
+
+Called by the
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md) after
+deploying. To run it by hand, log Wrangler in and run:
+
+```
+node scripts/verify-deployment.ts --environment test --api-url <API address> --web-url <website address> --commit <commit> --deployed api,web
+```
+
+### Inputs and outputs
+
+All five options are required; `--deployed` may be empty. Wrangler needs
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, or a local login. It
+reads each listed Worker's deployment status through Wrangler, sends requests
+to both addresses, and prints the result. It changes nothing.
+
+### Behavior
+
+For each app in `--deployed`, the live Worker version must serve all traffic
+and carry the commit as its message. Then four requests must match: the API
+health endpoint, an unknown API route, the website's start page, and an
+unknown website page. A failing request is repeated every 5 seconds, up to
+18 times, because a new deployment takes a short time to answer everywhere.
+
+### Failure and verification
+
+Any remaining problem is listed on standard error and the script exits with
+status 1. Run `node --test scripts/verify-deployment.test.ts`. The tests use
+a simulated environment; they do not contact Cloudflare.
+
+### Related documentation
+
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md) and
+[testing strategy](../docs/TESTING.md).
+
+## verify-deployment.test.ts
+
+### Purpose
+
+[`verify-deployment.test.ts`](verify-deployment.test.ts) tests the deployment
+checks.
+
+### Invocation
+
+Run `node --test scripts/verify-deployment.test.ts`. PR validation also runs
+it.
+
+### Inputs and outputs
+
+Imports `verify-deployment.ts` and answers its requests with invented
+responses. Node's test runner reports results.
+
+### Behavior
+
+Checks that a healthy environment passes, that a slow new deployment is
+retried, that lasting failures are all reported, the message for each kind of
+mismatch, and how the live commit is read from Wrangler's status data.
+
+### Failure and verification
+
+A wrong result or message fails the test. It does not test a real deployment
+or Wrangler itself.
+
+### Related documentation
+
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md).
+
+## github-api.ts
+
+### Purpose
+
+[`github-api.ts`](github-api.ts) is a small shared module, not an executable:
+it sends authenticated read requests to the GitHub API for `release-plan.ts`
+and holds a small type check that `verify-deployment.ts` also uses.
+
+### Invocation
+
+Imported only.
+
+### Inputs and outputs
+
+Reads `GITHUB_TOKEN`, `GITHUB_REPOSITORY`, and the optional `GITHUB_API_URL`.
+Returns the parsed JSON answer.
+
+### Behavior
+
+Requests a path under the repository and fails on any answer that is not
+successful.
+
+### Failure and verification
+
+Throws when a variable is missing or GitHub refuses the request. It has no
+test of its own, and the tests of `release-plan.ts` do not call it.
+
+### Related documentation
+
+[`release-plan.ts`](#release-plants).

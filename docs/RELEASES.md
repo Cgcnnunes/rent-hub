@@ -25,4 +25,15 @@ Failed deployments do not create or promote a successful release. A failed PROD 
 
 ## Release notes
 
-Release notes should summarize merged pull requests, reflect the selected release type, and include relevant migration, deployment, or operational notes. The exact automation and formatting will be established with the CI/CD implementation.
+The [TEST deployment workflow](workflows/deploy-to-test/README.md) writes the notes of each pre-release with [`release-plan.ts`](../scripts/release-plan.ts). They state the deployed commit, the release type applied, the previous version, the apps deployed to TEST, and every included pull request with its selected release type.
+
+Migration, deployment, or operational notes are not added automatically; edit the pre-release on GitHub to add them.
+
+## How the version is calculated
+
+- The previous version is the highest `vMAJOR.MINOR.PATCH` tag, whether its GitHub release is still a pre-release or has been promoted.
+- The included changes are the commits on `main` after that tag, up to the deployed commit. A run that failed created no tag, so its changes are included in the next successful run.
+- Each change's type is the one selected in its merged pull request. A commit without a merged pull request, or whose pull request does not select exactly one type, counts as Patch and is marked in the notes.
+- With no earlier version, the calculation starts from `v0.0.0` and includes the whole history of `main`, so the first pre-release is `v0.1.0`.
+
+Steps 4 to 6 of the lifecycle above are not automated: there is no PROD workflow, and `CHANGELOG.md` is updated by hand.

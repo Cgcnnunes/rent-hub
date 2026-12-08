@@ -115,7 +115,7 @@ Next.js automatic agent-rule file generation is disabled so starting the web ser
 
 Nx models each shared package's actual consumers. Neither existing package is currently consumed by both apps; cross-app shared-package selection will need verification when such a dependency exists. Type checks and lint use Nx caching with declared workspace and runtime inputs. API tests are not cached because they start local Node and Workerd runtimes; the Next.js build and browser test are not cached because their environment-dependent behavior has not been fully modeled.
 
-Miniflare is a development-only Workerd test harness; it does not connect to Cloudflare or deploy resources. The root overrides pin patched `sharp` and Miniflare's `undici` until Miniflare's pinned dependencies are updated. Re-evaluate the overrides when upgrading it.
+Miniflare is a development-only Workerd test harness; it does not connect to Cloudflare or deploy resources. Wrangler, pinned to an exact version, is used only by the deployment workflow and for manual Cloudflare commands. The root overrides pin patched `sharp` and Miniflare's `undici` until Miniflare's pinned dependencies are updated. Re-evaluate the overrides when upgrading it.
 
 GitHub Actions caches npm's download cache using the lockfile through `setup-node`; every job still runs `npm ci` to install dependencies. It does not cache `node_modules` or persist Nx's local task cache between runners. Nx affected selection decides which projects need validation; its task cache is separate and can reuse matching deterministic results where a cache is available. Remote or persistent CI task caching is not configured.
 
@@ -123,8 +123,8 @@ GitHub Actions caches npm's download cache using the lockfile through `setup-nod
 
 The remaining foundation work includes:
 
-- The remaining TEST steps and all PROD resources on Cloudflare, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
-- Deployment workflows and Nx project/task configuration for affected deployments.
+- All PROD resources on Cloudflare, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
+- The PROD deployment workflow.
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, an email provider, and wiring authentication into the Worker entry point.
@@ -164,7 +164,8 @@ The remaining scripts use TypeScript with Node 24's built-in type stripping, and
 - `check-staged.ts` selects staged files and verifies that the files checked match the versions being committed.
 - `push-policy.ts` validates each branch ref passed by Git and reports whether a branch needs checks.
 - `commitlint.config.ts` defines the subject rules used for commits and PR validation; locally it reads the current branch, while CI supplies `COMMIT_BRANCH` from the PR head. The PR workflow adds the squash-title suffix before checking the title.
-- `ci-projects.ts` selects the app matrix and shared-project checks for PR validation.
+- `ci-projects.ts` selects the app matrix and shared-project checks for PR validation and for TEST deployment.
+- `release-plan.ts` and `verify-deployment.ts` serve the [TEST deployment workflow](workflows/deploy-to-test/README.md): they calculate the version and notes, and check the deployed environment. Each has a test file, run by PR validation.
 - `check-environments.ts` rejects Cloudflare configuration that would let TEST and PROD share resources; run it with `npm run check:environments`.
 - `hooks.test.ts`, `validate-commit-messages.test.ts`, `affected-graph.test.ts`, `ci-projects.test.ts`, and `check-environments.test.ts` test hook policy, subject rules, Nx selection, and the environment check.
 

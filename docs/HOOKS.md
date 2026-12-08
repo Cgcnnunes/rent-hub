@@ -142,6 +142,10 @@ commit the work you intend to push before relying on affected selection.
 | [`scripts/ci-projects.test.ts`](../scripts/ci-projects.test.ts)                           | Tests how the PR workflow separates affected apps and shared projects.                                                           |
 | [`scripts/check-environments.ts`](../scripts/check-environments.ts)                       | Checks committed Cloudflare configuration for TEST and PROD separation.                                                          |
 | [`scripts/check-environments.test.ts`](../scripts/check-environments.test.ts)             | Tests the environment check's rules and runs it against this repository.                                                         |
+| [`scripts/release-plan.ts`](../scripts/release-plan.ts)                                   | Calculates the next version and writes release notes for the deployment workflow.                                                |
+| [`scripts/verify-deployment.ts`](../scripts/verify-deployment.ts)                         | Checks that a deployed environment runs the expected commit and answers as expected.                                             |
+| [`scripts/github-api.ts`](../scripts/github-api.ts)                                       | Shared GitHub API reader used by `release-plan.ts`.                                                                              |
+| `scripts/release-plan.test.ts`, `scripts/verify-deployment.test.ts`                       | Test the two deployment scripts without contacting GitHub or Cloudflare.                                                         |
 | [`scripts/tsconfig.json`](../scripts/tsconfig.json)                                       | Configures type-checking for the scripts and Commitlint config.                                                                  |
 | [`scripts/package.json`](../scripts/package.json)                                         | Marks the scripts directory as ES modules so Node can run its TypeScript files.                                                  |
 
