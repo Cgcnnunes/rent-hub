@@ -4,7 +4,7 @@
 
 The foundation is in progress. The initial web page and API health endpoint are scaffolding, not business features. The API build currently type-checks only; it is not a deployable artifact.
 
-The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The local API implements registration, email verification, sign-in, password recovery, account memberships, invitations, per-area access, and the deleted-items and activity endpoints on the local database. It purges expired deleted records when it starts and then every hour; no record can be deleted yet, so the purge and the file storage it cleans have nothing to act on. The Worker entry point serves only the health route. The web app builds as a Next.js static export, which browser tests exercise in local workerd. There are no sign-in pages yet, and nothing has been verified in a deployed Worker.
+The API has a local Node server, a Worker entry tested in Workerd, and isolated local commands for the SQLite database, synthetic seed data, and private file storage. The local API implements registration, email verification, sign-in, password recovery, account memberships, invitations, per-area access, and the deleted-items and activity endpoints on the local database. It purges expired deleted records when it starts and then every hour; no record can be deleted yet, so the purge and the file storage it cleans have nothing to act on. The Worker entry point serves only the health route. The web app builds as a Next.js static export, which browser tests exercise in local workerd. It has a sign-in page and the application shell: navigation, account selector, a dashboard that shows the selected account and the caller's access, and settings pages for user preferences and the account name. Every business area appears in the navigation as "Em breve" and has no page. There are no registration, verification, password recovery, or invitation pages; only the Ledger theme has values. Nothing has been verified in a deployed Worker.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and TypeScript ESLint minimatch chains; production dependencies reported no advisories during this validation. Track and re-evaluate the advisory before considering the foundation complete.
 
@@ -75,6 +75,19 @@ curl http://127.0.0.1:8787/api/v1/me \
 The local server applies pending migrations when it starts and hashes passwords at the full recommended cost. The [API specification](API.md#implemented-authentication-endpoints) lists every implemented endpoint.
 
 Local commands, the local Node server, and the API tests refuse to run when `RENT_HUB_ENV` is set to anything other than `local`; see [Configuration](CONFIGURATION.md). The API tests use in-memory databases, temporary directories, and Miniflare; they do not read or change `apps/api/.local/`.
+
+### Using the website locally
+
+Run the API and the website in two terminals, then open `http://localhost:3000/sign-in`:
+
+```sh
+npx nx run api:dev
+npx nx run web:dev
+```
+
+Register and verify a user with the `curl` commands above first, because those pages do not exist. While developing, `next dev` forwards every request under `/api` to the local API on port 8787, so the browser uses one origin as it will when deployed. This forwarding exists only in `next dev`; the static export contains no server code. The `preview` command serves the static export without an API, so the application pages there only show that the session could not be loaded.
+
+The browser tests do not start the API. They answer the website's API requests inside the browser with fixed data.
 
 ### Troubleshooting
 

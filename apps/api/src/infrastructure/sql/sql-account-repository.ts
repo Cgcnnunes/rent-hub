@@ -10,13 +10,13 @@ import { optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 
 const SELECT_MEMBERSHIP_SQL = `
-  SELECT a.owner_user_id
+  SELECT a.owner_user_id, a.name
   FROM accounts a JOIN account_memberships m ON m.account_id = a.id
   WHERE a.id = ? AND m.user_id = ?
 `;
 
 const SELECT_ACCOUNTS_SQL = `
-  SELECT a.id, a.owner_user_id
+  SELECT a.id, a.owner_user_id, a.name
   FROM account_memberships m JOIN accounts a ON a.id = m.account_id
   WHERE m.user_id = ?
   ORDER BY (a.owner_user_id = m.user_id) DESC, m.created_at, a.id
@@ -109,6 +109,8 @@ const UPSERT_MEMBER_ACCESS_SQL = `
   VALUES (?, ?, ?, ?)
   ON CONFLICT (account_id, user_id, area) DO UPDATE SET access_level = excluded.access_level
 `;
+
+const UPDATE_ACCOUNT_NAME_SQL = 'UPDATE accounts SET name = ? WHERE id = ?';
 
 const DELETE_MEMBER_ACCESS_SQL =
   'DELETE FROM membership_area_access WHERE account_id = ? AND user_id = ?';
@@ -332,7 +334,10 @@ export function createSqlAccountRepository(
       });
 
       return rows.length > 0
-        ? { ownerUserId: textColumn(rows[0], 'owner_user_id') }
+        ? {
+            name: optionalTextColumn(rows[0], 'name'),
+            ownerUserId: textColumn(rows[0], 'owner_user_id'),
+          }
         : null;
     },
 
@@ -365,6 +370,7 @@ export function createSqlAccountRepository(
         return {
           entries: access.get(id) ?? [],
           id,
+          name: optionalTextColumn(row, 'name'),
           ownerUserId: textColumn(row, 'owner_user_id'),
         };
       });
@@ -397,6 +403,13 @@ export function createSqlAccountRepository(
     async renewInvitation(id, tokenHash, expiresAt, activity) {
       await database.batch([
         { sql: RENEW_INVITATION_SQL, values: [tokenHash, expiresAt, id] },
+        activityInsert(activity),
+      ]);
+    },
+
+    async setAccountName(accountId, name, activity) {
+      await database.batch([
+        { sql: UPDATE_ACCOUNT_NAME_SQL, values: [name, accountId] },
         activityInsert(activity),
       ]);
     },

@@ -2,7 +2,7 @@
 
 ## Status
 
-Four migrations implement users, accounts, memberships, per-area access, the authentication records, invitations, the deleted-items registry, and the activity log. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication, account access, deleted-items, and activity endpoints are the only API routes that read or write the database.
+Five migrations implement users, accounts, memberships, per-area access, the authentication records, invitations, the deleted-items registry, the activity log, account names, and user preferences. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication, account access, deleted-items, activity, preferences, and account settings endpoints are the only API routes that read or write the database.
 
 ## Implemented account slice
 
@@ -59,6 +59,13 @@ No business table exists yet, so nothing writes `deleted_items` outside the test
 Not implemented, because the records do not exist yet: the suppression marker for purged expected-rent periods, the deletion blocks for receipts, expected rent, and records with attached documents, and the archive rules for properties, rooms, and signers. Personal-data erasure on request remains a separately reviewed process.
 
 The local Node server runs the purge when it starts and then every hour. The Worker entry point has no scheduled handler yet; see [Deployment](DEPLOYMENT.md#provisioning-checklist).
+
+## Implemented preferences slice
+
+[`0005_preferences.sql`](../apps/api/migrations/0005_preferences.sql) adds:
+
+- `accounts.name`: an optional trimmed name of 1 to 100 characters, set by the owner. Registration creates the account without a name.
+- `user_preferences`: one row per user with the theme, locale, date format, time zone, and the time of the last change. A user with no row has the defaults, so nothing is written at registration. Saving replaces the row in a single statement.
 
 ## Initial entities
 

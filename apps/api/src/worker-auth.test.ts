@@ -98,6 +98,29 @@ describe('authentication in workerd with D1', () => {
       data: { accounts: [{ role: 'owner' }], email: credentials.email },
     });
 
+    const preferences = await worker.dispatchFetch(
+      `${BASE_URL}/me/preferences`,
+      {
+        body: JSON.stringify({ timeZone: 'Atlantic/Madeira' }),
+        headers: { 'content-type': 'application/json', cookie, origin: ORIGIN },
+        method: 'PATCH',
+      },
+    );
+
+    expect(preferences.status).toBe(200);
+    expect(
+      (
+        await worker.dispatchFetch(`${BASE_URL}/me/preferences`, {
+          body: JSON.stringify({ timeZone: 'Mars/Olympus' }),
+          headers: {
+            'content-type': 'application/json',
+            cookie,
+            origin: ORIGIN,
+          },
+          method: 'PATCH',
+        })
+      ).status,
+    ).toBe(422);
     expect((await post('/auth/logout', {}, cookie)).status).toBe(204);
     expect(
       (await worker.dispatchFetch(`${BASE_URL}/me`, { headers: { cookie } }))

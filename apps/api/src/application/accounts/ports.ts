@@ -6,12 +6,14 @@ export interface AccessEntry {
 }
 
 export interface MembershipRecord {
+  name: string | null;
   ownerUserId: string;
 }
 
 export interface AccountSummaryRecord {
   entries: AccessEntry[];
   id: string;
+  name: string | null;
   ownerUserId: string;
 }
 
@@ -100,6 +102,12 @@ export interface AccountRepository {
     id: string,
     tokenHash: string,
     expiresAt: string,
+    activity: ActivityRecord,
+  ): Promise<void>;
+
+  setAccountName(
+    accountId: string,
+    name: string,
     activity: ActivityRecord,
   ): Promise<void>;
 

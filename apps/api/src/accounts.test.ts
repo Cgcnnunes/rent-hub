@@ -97,9 +97,15 @@ describe('accounts, invitations, and access', () => {
         {
           access: Object.fromEntries(AREAS.map((area) => [area, 'editor'])),
           id: guest.accountId,
+          name: null,
           role: 'owner',
         },
-        { access: VIEWER_EVERYWHERE, id: owner.accountId, role: 'member' },
+        {
+          access: VIEWER_EVERYWHERE,
+          id: owner.accountId,
+          name: null,
+          role: 'member',
+        },
       ]),
       page: { nextCursor: null },
     });

@@ -6,6 +6,7 @@ import { getHealth } from './application/health.ts';
 import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
 import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
 import type { Logger } from './application/logger.ts';
+import { createPreferencesService } from './application/preferences/preferences-service.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createHandler } from './handler.ts';
@@ -17,9 +18,11 @@ import { createSqlAuthRepository } from './infrastructure/sql/sql-auth-repositor
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
+import { createSqlPreferencesRepository } from './infrastructure/sql/sql-preferences-repository.ts';
 import { createSqlRateLimiter } from './infrastructure/sql/sql-rate-limiter.ts';
 import { systemClock } from './infrastructure/system-clock.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
+import { createPreferencesRoutes } from './preferences-routes.ts';
 
 export interface ApiOptions {
   appOrigin: string;
@@ -75,6 +78,11 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
+  const preferences = createPreferencesService(
+    createSqlPreferencesRepository(options.database),
+    clock,
+  );
+
   const requireUser = createRequireUser(auth);
 
   return {
@@ -82,6 +90,7 @@ export function createApplication(options: ApiOptions): Application {
       createAuthRoutes(auth, options.appOrigin),
       createAccountRoutes(accounts, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
+      createPreferencesRoutes(preferences, requireUser, options.appOrigin),
     ]),
 
     purgeExpired: () => lifecycle.purgeExpired(),

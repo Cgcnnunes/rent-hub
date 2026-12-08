@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The local Node API also implements the [authentication](#implemented-authentication-endpoints), [account access](#implemented-account-access-endpoints), and [deleted-items and activity](#implemented-deleted-items-and-activity-endpoints) endpoints listed below; the Worker entry point still serves only the health route. The remaining conventions, such as pagination and `If-Match` versions, are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
+This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The local Node API also implements the [authentication](#implemented-authentication-endpoints), [account access](#implemented-account-access-endpoints), [deleted-items and activity](#implemented-deleted-items-and-activity-endpoints), and [preferences and account settings](#implemented-preferences-and-account-settings-endpoints) endpoints listed below; the Worker entry point still serves only the health route. The remaining conventions, such as pagination and `If-Match` versions, are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
 
 The API serves the modules in [Product Requirements](PRODUCT.md). It uses the native Web `Request` and `Response` APIs and has no HTTP framework, as specified in [Architecture](ARCHITECTURE.md).
 
@@ -215,7 +215,7 @@ These run in the local Node API and are tested in SQLite and local D1. Every one
 
 | Method and path                                                | Request body                    | Success                                                                      |
 | -------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /accounts`                                                | none                            | `200` with each account's `id`, `role`, and `access`                         |
+| `GET /accounts`                                                | none                            | `200` with each account's `id`, `name`, `role`, and `access`                 |
 | `GET /accounts/{accountId}/access`                             | none                            | `200` with the caller's `role` and `access` in that account                  |
 | `GET /accounts/{accountId}/members`                            | none                            | `200` with each member's `userId`, `email`, `role`, `access`, and `joinedAt` |
 | `PATCH /accounts/{accountId}/members/{userId}`                 | `access` with one or more areas | `200` with the updated member                                                |
@@ -391,6 +391,24 @@ These run in the local Node API and are tested in SQLite and local D1. Every one
 - `limit` is 1 to 100 and defaults to 25. `cursor` is the `page.nextCursor` of the previous page. An invalid `limit`, a cursor the API did not issue, a repeated parameter, or an unknown parameter returns `400 MALFORMED_REQUEST`. Filters are not implemented.
 - Entries created in the same millisecond are ordered by identifier, so their relative order is stable but not chronological.
 - Activity entries are removed 365 days after they occur. This period is a proposal awaiting the owner's confirmation; see [Decisions](DECISIONS.md#pending-validation-or-implementation-choice).
+
+#### Implemented preferences and account settings endpoints
+
+These run in the local Node API and are tested in SQLite; the preferences endpoint is also tested in workerd. Every one requires a session; changes also require the application origin.
+
+| Method and path                        | Request body                     | Success                                                    |
+| -------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| `GET /me/preferences`                  | none                             | `200` with `theme`, `locale`, `dateFormat`, and `timeZone` |
+| `PATCH /me/preferences`                | one or more of those four fields | `200` with all four values after the change                |
+| `GET /accounts/{accountId}/settings`   | none                             | `200` with `name`, which is `null` until the owner sets it |
+| `PATCH /accounts/{accountId}/settings` | `name`                           | `200` with the trimmed `name`                              |
+
+- Preferences belong to the user and are the same in every account. A user who has never saved any gets the defaults: `ledger`, `pt-PT`, `DD/MM/YYYY`, and `Europe/Lisbon`.
+- `theme` is `ledger`, `atlantic`, `bento`, `casa`, or `dark`. `locale` is `pt-PT`, the only language available. `dateFormat` is `DD/MM/YYYY` or `YYYY-MM-DD`. `timeZone` is an IANA time zone name the runtime recognizes.
+- An empty change, an unknown field, or a value outside those lists returns `422` naming the field, and nothing is saved.
+- The currency is always EUR and is not a preference. Notification preferences are not implemented.
+- The account name is the only account setting. It has 1 to 100 characters after trimming. Only the owner can read or change the settings; another member gets `403` and a non-member `404`. A change is recorded in the activity log as `account_settings_changed`, without the name.
+- These endpoints do not use `If-Match` versions; the last change wins.
 
 ## Cross-cutting behavior
 

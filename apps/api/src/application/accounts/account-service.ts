@@ -6,6 +6,8 @@ import {
 } from '../../domain/access.ts';
 import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
 import {
+  ACCOUNT_RESOURCE,
+  ACCOUNT_SETTINGS_CHANGED_ACTION,
   INVITATION_ACCEPTED_ACTION,
   INVITATION_CREATED_ACTION,
   INVITATION_RESENT_ACTION,
@@ -41,6 +43,7 @@ import type {
   AccountRepository,
   InvitationRecord,
   MemberRecord,
+  MembershipRecord,
 } from './ports.ts';
 
 const OWNER_ROLE = 'owner';
@@ -83,6 +86,11 @@ export interface AccountAccess {
 
 export interface AccountSummary extends AccountAccess {
   id: string;
+  name: string | null;
+}
+
+export interface AccountSettings {
+  name: string | null;
 }
 
 export interface Member extends AccountAccess {
@@ -125,6 +133,11 @@ export interface AccountService {
 
   getAccess(user: AuthenticatedUser, accountId: string): Promise<AccountAccess>;
 
+  getSettings(
+    user: AuthenticatedUser,
+    accountId: string,
+  ): Promise<AccountSettings>;
+
   invite(
     user: AuthenticatedUser,
     accountId: string,
@@ -158,6 +171,12 @@ export interface AccountService {
     accountId: string,
     invitationId: string,
   ): Promise<void>;
+
+  updateSettings(
+    user: AuthenticatedUser,
+    accountId: string,
+    name: string,
+  ): Promise<AccountSettings>;
 
   updateMemberAccess(
     user: AuthenticatedUser,
@@ -213,15 +232,37 @@ export function createAccountService(
     };
   }
 
-  async function requireMember(
+  async function requireMembership(
     user: AuthenticatedUser,
     accountId: string,
-  ): Promise<Role> {
+  ): Promise<MembershipRecord> {
     const membership = await repository.findMembership(accountId, user.userId);
 
     if (!membership) throw new AccountError('not_found');
 
+    return membership;
+  }
+
+  async function requireMember(
+    user: AuthenticatedUser,
+    accountId: string,
+  ): Promise<Role> {
+    const membership = await requireMembership(user, accountId);
+
     return membership.ownerUserId === user.userId ? OWNER_ROLE : MEMBER_ROLE;
+  }
+
+  async function requireOwnedAccount(
+    user: AuthenticatedUser,
+    accountId: string,
+  ): Promise<MembershipRecord> {
+    const membership = await requireMembership(user, accountId);
+
+    if (membership.ownerUserId !== user.userId) {
+      throw new AccountError('forbidden');
+    }
+
+    return membership;
   }
 
   async function requireOwner(
@@ -333,6 +374,12 @@ export function createAccountService(
 
     getAccess,
 
+    async getSettings(user, accountId) {
+      const account = await requireOwnedAccount(user, accountId);
+
+      return { name: account.name };
+    },
+
     async invite(user, accountId, email, access) {
       await requireOwner(user, accountId);
 
@@ -395,6 +442,7 @@ export function createAccountService(
         return {
           access: effectiveAccess(isOwner, account.entries),
           id: account.id,
+          name: account.name,
           role: isOwner ? OWNER_ROLE : MEMBER_ROLE,
         };
       });
@@ -498,6 +546,24 @@ export function createAccountService(
       );
 
       if (!revoked) throw new AccountError('not_found');
+    },
+
+    async updateSettings(user, accountId, name) {
+      await requireOwnedAccount(user, accountId);
+
+      await repository.setAccountName(
+        accountId,
+        name,
+        activity(
+          user,
+          accountId,
+          ACCOUNT_SETTINGS_CHANGED_ACTION,
+          { id: accountId, type: ACCOUNT_RESOURCE },
+          clock.now(),
+        ),
+      );
+
+      return { name };
     },
 
     async updateMemberAccess(user, accountId, targetUserId, changes) {

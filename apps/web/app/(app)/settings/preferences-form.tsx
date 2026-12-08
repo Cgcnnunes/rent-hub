@@ -1,0 +1,164 @@
+'use client';
+
+import { DATE_FORMATS, LOCALES } from '@rent-hub/contracts';
+import type { Locale, Preferences } from '@rent-hub/contracts';
+import { MESSAGES, formatDate, formatMoney } from '@rent-hub/localization';
+import { useId, useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+
+import { Panel } from '../../_components/page-header';
+import { useSession } from '../../_components/session';
+import { failureMessage } from '../../_lib/messages';
+
+import { IDLE, SAVED, SAVING, SaveStatus } from './save-status';
+import type { SaveState } from './save-status';
+
+const LOCALE_LABELS: Record<Locale, string> = {
+  'pt-PT': MESSAGES.preferencesLocalePortuguese,
+};
+
+const EXAMPLE_AMOUNT_IN_CENTS = 123_456;
+
+const EXAMPLE_DATE = new Date('2026-12-31T12:00:00.000Z');
+
+function timeZones(current: string): string[] {
+  const zones = Intl.supportedValuesOf('timeZone');
+
+  return zones.includes(current) ? zones : [current, ...zones];
+}
+
+export function PreferencesForm(): ReactNode {
+  const { preferences, savePreferences } = useSession();
+
+  const [draft, setDraft] = useState<Preferences>(preferences);
+
+  const [state, setState] = useState<SaveState>(IDLE);
+
+  const localeId = useId();
+
+  const dateFormatId = useId();
+
+  const timeZoneId = useId();
+
+  const zones = useMemo(
+    () => timeZones(preferences.timeZone),
+    [preferences.timeZone],
+  );
+
+  const change = (changes: Partial<Preferences>): void => {
+    setDraft((previous) => ({ ...previous, ...changes }));
+
+    setState(IDLE);
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+
+    setState(SAVING);
+
+    void savePreferences({
+      dateFormat: draft.dateFormat,
+      locale: draft.locale,
+      timeZone: draft.timeZone,
+    }).then((result) => {
+      setState(
+        result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) },
+      );
+    });
+  };
+
+  return (
+    <Panel
+      description={MESSAGES.preferencesDescription}
+      title={MESSAGES.preferencesTitle}
+    >
+      <form className="form" onSubmit={submit}>
+        <div className="field">
+          <label className="field__label" htmlFor={localeId}>
+            {MESSAGES.preferencesLocaleLabel}
+          </label>
+          <select
+            className="select"
+            id={localeId}
+            onChange={(event) => {
+              const locale = LOCALES.find(
+                (candidate) => candidate === event.target.value,
+              );
+
+              if (locale) change({ locale });
+            }}
+            value={draft.locale}
+          >
+            {LOCALES.map((locale) => (
+              <option key={locale} value={locale}>
+                {LOCALE_LABELS[locale]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor={dateFormatId}>
+            {MESSAGES.preferencesDateFormatLabel}
+          </label>
+          <select
+            className="select"
+            id={dateFormatId}
+            onChange={(event) => {
+              const dateFormat = DATE_FORMATS.find(
+                (candidate) => candidate === event.target.value,
+              );
+
+              if (dateFormat) change({ dateFormat });
+            }}
+            value={draft.dateFormat}
+          >
+            {DATE_FORMATS.map((format) => (
+              <option key={format} value={format}>
+                {format}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor={timeZoneId}>
+            {MESSAGES.preferencesTimeZoneLabel}
+          </label>
+          <select
+            className="select"
+            id={timeZoneId}
+            onChange={(event) => change({ timeZone: event.target.value })}
+            value={draft.timeZone}
+          >
+            {zones.map((zone) => (
+              <option key={zone} value={zone}>
+                {zone}
+              </option>
+            ))}
+          </select>
+        </div>
+        <dl className="preview">
+          <div>
+            <dt>{MESSAGES.preferencesPreviewDate}</dt>
+            <dd data-testid="date-preview">
+              {formatDate(EXAMPLE_DATE, draft)}
+            </dd>
+          </div>
+          <div>
+            <dt>{MESSAGES.preferencesPreviewCurrency}</dt>
+            <dd>{formatMoney(EXAMPLE_AMOUNT_IN_CENTS, draft.locale)}</dd>
+          </div>
+        </dl>
+        <div className="form__actions">
+          <button
+            className="button button--primary"
+            disabled={state.kind === 'saving'}
+            type="submit"
+          >
+            {MESSAGES.save}
+          </button>
+          <SaveStatus state={state} />
+        </div>
+      </form>
+    </Panel>
+  );
+}

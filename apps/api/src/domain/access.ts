@@ -1,16 +1,9 @@
-export const AREAS = [
-  'properties',
-  'tenants',
-  'contracts',
-  'payments',
-  'expenses',
-  'maintenance',
-  'documents',
-  'notifications',
-  'activity',
-] as const;
+import { AREAS } from '@rent-hub/contracts';
+import type { Area } from '@rent-hub/contracts';
 
-export type Area = (typeof AREAS)[number];
+export { AREAS };
+
+export type { Area };
 
 export const NO_ACCESS = 'no_access';
 

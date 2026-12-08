@@ -1,0 +1,248 @@
+import {
+  ACCESS_LEVELS,
+  AREAS,
+  DATE_FORMATS,
+  LOCALES,
+  THEMES,
+} from '@rent-hub/contracts';
+import type {
+  AccountSettings,
+  AccountSummary,
+  AreaAccess,
+  Preferences,
+  UserSummary,
+} from '@rent-hub/contracts';
+
+const API_BASE_PATH = '/api/v1';
+
+const JSON_MEDIA_TYPE = 'application/json';
+
+const NO_CONTENT_STATUS = 204;
+
+const NETWORK_STATUS = 0;
+
+export const UNAUTHORIZED_STATUS = 401;
+
+export const NETWORK_ERROR_CODE = 'NETWORK_ERROR';
+
+export const INVALID_RESPONSE_CODE = 'INVALID_RESPONSE';
+
+export const RATE_LIMITED_CODE = 'RATE_LIMITED';
+
+export const INVALID_CREDENTIALS_CODE = 'INVALID_CREDENTIALS';
+
+export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
+
+export interface ApiFailure {
+  code: string;
+  ok: false;
+  status: number;
+}
+
+export interface ApiSuccess<Data> {
+  data: Data;
+  ok: true;
+}
+
+export type ApiResult<Data> = ApiFailure | ApiSuccess<Data>;
+
+type Parser<Data> = (value: unknown) => Data | null;
+
+type JsonObject = Record<string, unknown>;
+
+function isObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function oneOf<Value extends string>(
+  values: readonly Value[],
+  value: unknown,
+): Value | null {
+  return values.find((candidate) => candidate === value) ?? null;
+}
+
+function dataOf(value: unknown): unknown {
+  return isObject(value) ? value.data : undefined;
+}
+
+function parseAccess(value: unknown): AreaAccess | null {
+  if (!isObject(value)) return null;
+
+  const levels = AREAS.map((area) => oneOf(ACCESS_LEVELS, value[area]));
+
+  const [
+    properties,
+    tenants,
+    contracts,
+    payments,
+    expenses,
+    maintenance,
+    documents,
+    notifications,
+    activity,
+  ] = levels;
+
+  if (
+    !properties ||
+    !tenants ||
+    !contracts ||
+    !payments ||
+    !expenses ||
+    !maintenance ||
+    !documents ||
+    !notifications ||
+    !activity
+  ) {
+    return null;
+  }
+
+  return {
+    activity,
+    contracts,
+    documents,
+    expenses,
+    maintenance,
+    notifications,
+    payments,
+    properties,
+    tenants,
+  };
+}
+
+function parseAccount(value: unknown): AccountSummary | null {
+  if (!isObject(value)) return null;
+
+  const access = parseAccess(value.access);
+
+  const role = oneOf(['member', 'owner'] as const, value.role);
+
+  const { id, name } = value;
+
+  if (
+    !access ||
+    !role ||
+    typeof id !== 'string' ||
+    (name !== null && typeof name !== 'string')
+  ) {
+    return null;
+  }
+
+  return { access, id, name, role };
+}
+
+export function parseUser(value: unknown): UserSummary | null {
+  const data = dataOf(value);
+
+  if (
+    !isObject(data) ||
+    typeof data.email !== 'string' ||
+    typeof data.id !== 'string'
+  ) {
+    return null;
+  }
+
+  return { email: data.email, id: data.id };
+}
+
+export function parseAccounts(value: unknown): AccountSummary[] | null {
+  const data = dataOf(value);
+
+  if (!Array.isArray(data)) return null;
+
+  const accounts: AccountSummary[] = [];
+
+  for (const item of data) {
+    const account = parseAccount(item);
+
+    if (!account) return null;
+
+    accounts.push(account);
+  }
+
+  return accounts;
+}
+
+export function parsePreferences(value: unknown): Preferences | null {
+  const data = dataOf(value);
+
+  if (!isObject(data)) return null;
+
+  const dateFormat = oneOf(DATE_FORMATS, data.dateFormat);
+
+  const locale = oneOf(LOCALES, data.locale);
+
+  const theme = oneOf(THEMES, data.theme);
+
+  const { timeZone } = data;
+
+  if (!dateFormat || !locale || !theme || typeof timeZone !== 'string') {
+    return null;
+  }
+
+  return { dateFormat, locale, theme, timeZone };
+}
+
+export function parseSettings(value: unknown): AccountSettings | null {
+  const data = dataOf(value);
+
+  if (!isObject(data)) return null;
+
+  const { name } = data;
+
+  return name === null || typeof name === 'string' ? { name } : null;
+}
+
+export function parseNothing(): true {
+  return true;
+}
+
+function failure(status: number, code: string): ApiFailure {
+  return { code, ok: false, status };
+}
+
+function errorCode(value: unknown): string {
+  const error = isObject(value) ? value.error : undefined;
+
+  return isObject(error) && typeof error.code === 'string'
+    ? error.code
+    : INVALID_RESPONSE_CODE;
+}
+
+export async function apiRequest<Data>(
+  method: string,
+  path: string,
+  parse: Parser<Data>,
+  body?: unknown,
+): Promise<ApiResult<Data>> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE_PATH}${path}`, {
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+      headers:
+        body === undefined ? undefined : { 'content-type': JSON_MEDIA_TYPE },
+      method,
+    });
+  } catch {
+    return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+  }
+
+  let payload: unknown = null;
+
+  if (response.status !== NO_CONTENT_STATUS) {
+    try {
+      payload = await response.json();
+    } catch {
+      return failure(response.status, INVALID_RESPONSE_CODE);
+    }
+  }
+
+  if (!response.ok) return failure(response.status, errorCode(payload));
+
+  const data = parse(payload);
+
+  return data === null
+    ? failure(response.status, INVALID_RESPONSE_CODE)
+    : { data, ok: true };
+}
