@@ -156,6 +156,27 @@ For example, `rent-00007` uses the scope `RENT-00007` for every commit and the P
 
 Allowed commit types are `feat`, `chore`, `refactor`, `fix`, and `doc`. The lowercase description must not exceed 120 characters.
 
+## Dependency updates
+
+[Dependabot](../.github/dependabot.yml) watches the npm packages and the GitHub Actions used by the workflows and the shared setup action. It opens pull requests by itself; nobody creates a branch or an issue for them.
+
+| Kind             | When                                    | What one pull request contains                                                |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
+| npm versions     | Mondays, 07:00 Lisbon time              | Every minor and patch update together, or one major update                    |
+| Actions versions | First day of the month, 07:00           | Every action update together                                                  |
+| Security         | As soon as GitHub publishes an advisory | Every npm package with a fix for a known vulnerability, grouped when possible |
+
+Rules that keep the number of pull requests low:
+
+- At most one version-update pull request is open per kind. The next one is created only after the open one is merged or closed, so major updates arrive one at a time.
+- A version is not proposed in its first seven days after publication. Security updates are not delayed.
+- Playwright version updates are skipped. Upgrade `@playwright/test` by hand; the cached browser is replaced automatically because its cache key contains the Playwright version.
+- Dependabot has no option for a minimum number of packages in a pull request. A weekly pull request may therefore contain one update or twenty.
+
+Each Dependabot pull request and commit is titled `dep(RENT-00000): <Dependabot message>`, for example `dep(RENT-00000): bump the npm-minor-and-patch group with 5 updates`. Commitlint accepts the `dep` type and the `RENT-00000` scope only on a branch whose name starts with `dependabot/`, and accepts nothing else there. A Dependabot pull request has no release-type selection; PR validation skips that one check for pull requests opened by Dependabot, and the release plan counts the merge as Patch.
+
+Review a Dependabot pull request like any other: read the listed changes, wait for PR validation, approve, and squash-merge without editing the subject. Merging deploys to TEST and creates a patch pre-release. To have Dependabot rebuild a pull request, comment `@dependabot recreate`; the local push hook does not allow pushing to a `dependabot/` branch, so make larger fixes in a normal `rent-xxxxx` branch and close the Dependabot pull request.
+
 ## Git hooks
 
 For a beginner-friendly explanation of each hook, command, and supporting

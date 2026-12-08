@@ -8,7 +8,7 @@ Use Semantic Versioning with Git tags in the form `vMAJOR.MINOR.PATCH`:
 - **Minor:** increment MINOR and reset PATCH to zero.
 - **Patch:** increment PATCH.
 
-The pull request must select exactly one release type: Major, Minor, or Patch. PR validation must reject missing or multiple selections.
+The pull request must select exactly one release type: Major, Minor, or Patch. PR validation must reject missing or multiple selections. A [Dependabot pull request](DEVELOPMENT.md#dependency-updates) is the exception: it has no selection and counts as Patch.
 
 For a release containing multiple merged PRs, apply the highest selected type once: Major takes precedence over Minor, which takes precedence over Patch. Calculate the next version from the latest successfully created release or TEST pre-release, even if the latter has not yet been deployed to PROD. For example, Patch and Minor changes after `v1.2.3` produce `v1.3.0`; a further Patch after a successful `v1.3.0` TEST pre-release produces `v1.3.1`. Include all PRs in that release in its notes.
 

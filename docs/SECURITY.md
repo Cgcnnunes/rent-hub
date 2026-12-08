@@ -85,6 +85,12 @@ The application will handle tenant information, contracts, payments, and private
 
 The current preference is EU data storage where Cloudflare Free supports it. EU-only request processing is not a launch guarantee. The [plan verification](DECISIONS.md#cloudflare-free-plan-verification) records each service's location controls as documented by Cloudflare; the `eu` jurisdiction was accepted for the TEST database on the Free plan and is not yet confirmed for R2. This document does not certify legal compliance.
 
+## Dependencies
+
+Dependabot alerts and Dependabot security updates are turned on for the repository. GitHub reports a dependency with a known vulnerability under the repository's Security tab and opens a pull request when a fixed version exists. [`.github/dependabot.yml`](../.github/dependabot.yml) also proposes version updates on a schedule and waits seven days before proposing a newly published version, which limits exposure to a compromised release. See [Dependency updates](DEVELOPMENT.md#dependency-updates) for the schedule and review steps.
+
+Both settings live in the repository settings, not in a file: after recreating the repository, turn them on again under Settings → Advanced Security. Dependabot pull requests run PR validation with a read-only token and no secrets.
+
 ## Public repository
 
 The source repository is intended to be public without an open-source license. Do not add a license without authorization. Never commit secrets, private customer data, or production credentials.
