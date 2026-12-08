@@ -34,6 +34,7 @@ describe('properties, rooms, and tenants', () => {
   let blocks: Blocks;
 
   const guards: PortfolioGuards = {
+    linkBlocks: () => Promise.resolve(NO_BLOCKS),
     propertyBlocks: () => Promise.resolve(blocks),
     roomBlocks: () => Promise.resolve(blocks),
     tenantBlocks: () => Promise.resolve(blocks),

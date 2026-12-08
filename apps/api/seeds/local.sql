@@ -53,3 +53,13 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO property_tenants (account_id, property_id, tenant_id, created_at) VALUES
   ('synthetic-account-first', 'synthetic-property-first', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z')
 ON CONFLICT (property_id, tenant_id) DO NOTHING;
+
+INSERT INTO contracts (id, account_id, property_id, room_id, status, start_date, end_date, current_end_date, reserved_end_date, rent_amount, rent_frequency, renewal_months, signed_at, created_at, updated_at) VALUES
+  ('synthetic-contract-signed', 'synthetic-account-first', 'synthetic-property-first', 'synthetic-room-first', 'signed', '2026-01-01', '2026-12-31', '2026-12-31', '2027-12-31', 45000, 'monthly', 12, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+  ('synthetic-contract-draft', 'synthetic-account-first', 'synthetic-property-first', 'synthetic-room-first', 'draft', '2028-01-01', '2028-12-31', '2028-12-31', '2028-12-31', NULL, NULL, NULL, NULL, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO contract_tenants (account_id, contract_id, tenant_id, created_at) VALUES
+  ('synthetic-account-first', 'synthetic-contract-signed', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z'),
+  ('synthetic-account-first', 'synthetic-contract-draft', 'synthetic-tenant-first', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (contract_id, tenant_id) DO NOTHING;

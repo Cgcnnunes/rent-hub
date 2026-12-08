@@ -84,8 +84,31 @@ Rules the schema and the API enforce together:
 - **Room names.** The API rejects a second room with the same name in a property, ignoring letter case. The database has no unique constraint, because a deleted room keeps its name and may be restored next to a newer room of the same name; two simultaneous requests can also create a duplicate.
 - **Archive.** `archived_at` marks an archived property, room, or tenant. It is separate from `deleted_at`: an archived record stays readable, leaves the active lists, and rejects every change until it is restored from the archive.
 - **Deletion.** Deleting follows the [data lifecycle slice](#implemented-data-lifecycle-slice). A deleted room names its property as parent. Deleting a property hides its rooms and tenant links without deleting them one by one; restoring it brings them back, and purging it removes them. Deleting a tenant hides it from its properties; purging it removes its links.
-- **Blocks.** Before archiving or deleting, the API asks what stops it: an active or future contract or unresolved renewal stops both; retained contract or financial history stops deletion; attached documents stop deletion. Contracts, payments, and documents do not exist yet, so the built-in answer is always "nothing". The rules and their order are tested with substitute answers, and the contract and document features must supply the real ones.
+- **Blocks.** Before archiving or deleting, the API asks what stops it: an active or future contract or unresolved renewal stops both; retained contract or financial history stops deletion; attached documents stop deletion. Contracts answer the first two; see the [contracts slice](#implemented-contracts-slice). Payments and documents do not exist yet, so they never block. The rules and their order are also tested with substitute answers, and the and document features must supply the real ones.
 - **Activity.** Creating, changing, archiving, restoring from the archive, deleting, and linking or unlinking a tenant each record an activity entry in the same atomic batch as the change.
+
+## Implemented contracts slice
+
+[`0007_contracts.sql`](../apps/api/migrations/0007_contracts.sql) adds:
+
+- `contracts`: the property, the optional room, the stored status (`draft`, `signed`, or `cancelled`), the signed start and end dates, the household counts and pets answer, the agreed rent, rent frequency, and deposit in euro cents, the renewal length in months, the notice deadline, the recorded non-renewal, and a version number.
+- `contract_tenants`: one row for each signer of a contract.
+- `contract_periods`: one row for each confirmed renewal, numbered in order.
+- A unique index on `rentable_rooms(account_id, property_id, id)`, so the contract's foreign key proves that its room belongs to its property.
+
+Rules the schema and the API enforce together:
+
+- **Dates.** A date is a calendar day stored as `YYYY-MM-DD` text, which compares correctly as text. Both ends of a period are inclusive.
+- **Three end dates.** `end_date` is the originally signed end and never changes while signed. `current_end_date` is the scheduled end: the signed end, or the end of the last confirmed renewal. `early_end_date` is the actual last day when the contract ended early.
+- **Reserved days.** `reserved_end_date` is the last day the contract keeps other contracts away from its space: the early end if there is one, otherwise the scheduled end, extended over the proposed period while a renewal is unresolved. The API recomputes it on every change. A draft stores what it would reserve once signed; only signed contracts are compared.
+- **Conflict check.** Two contracts of one property conflict when either covers the whole property or both name the same room, and their days from `start_date` to `reserved_end_date` overlap. The check is part of the statement that saves the change, so it sees the database as it is at that moment.
+- **Simultaneous changes.** Every change is one atomic batch that applies only while the contract has the expected `version`; the last statement of the batch raises it. A change that no longer applies writes nothing, including no activity entry.
+- **Status that is not stored.** Ended and ended early follow from the dates and the current day in `Europe/Lisbon`, so no job has to run when a contract ends.
+- **Signers and the property.** Adding a signer to a contract also links the tenant to the property in `property_tenants`.
+- **Deletion.** Only drafts and cancelled contracts can be deleted. A deleted contract names its property as parent in `deleted_items`; purging removes its signers and periods with it. A room or a tenant cannot be deleted while a contract row names it, even a deleted one, so restoring a contract always finds its room and signers.
+- **Activity.** Creating, changing, signing, returning to draft, cancelling, each early-end, renewal, and non-renewal step, and deleting record an activity entry in the area `contracts`, in the same batch as the change.
+
+Not implemented: the supporting document of a non-renewal (documents do not exist yet), reminders for the notice deadline, and the financial records that will also block a return to draft.
 
 ## Initial entities
 

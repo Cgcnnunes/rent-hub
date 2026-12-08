@@ -41,11 +41,17 @@ export interface ArchiveChange {
 }
 
 /**
- * Answers what stops a record from being archived or deleted. Contracts,
- * financial history and documents do not exist yet, so the default
- * implementation reports nothing; the features that add them replace it.
+ * Answers what stops a record from being archived or deleted, or a tenant
+ * from being removed from a property. Contracts supply the answers; financial
+ * history and documents do not exist yet and will add theirs.
  */
 export interface PortfolioGuards {
+  linkBlocks(
+    accountId: string,
+    propertyId: string,
+    tenantId: string,
+  ): Promise<Blocks>;
+
   propertyBlocks(accountId: string, propertyId: string): Promise<Blocks>;
 
   roomBlocks(accountId: string, roomId: string): Promise<Blocks>;

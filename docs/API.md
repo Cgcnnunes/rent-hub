@@ -313,7 +313,7 @@ These run in the local Node API and are tested in SQLite. Every one requires a s
 - **Add Tenant.** `POST /properties/{propertyId}/tenants` either links an existing tenant of the same account (`tenantId` alone) or creates a tenant and links it in one step. Linking a tenant that is already linked succeeds without a second link. A tenant of another account returns `404`.
 - **Rooms.** A second room with the same name in a property, ignoring letter case, returns `409 ROOM_NAME_TAKEN`.
 - **Archive.** An archived property, room, or tenant is read-only: every change, including deletion and adding rooms or tenants to an archived property, returns `409 ARCHIVED` until `/unarchive`. Archiving what is already archived, or restoring what is active, returns the record unchanged.
-- **Blocks.** `409 ACTIVE_COMMITMENTS` stops archiving and deleting, `409 RETAINED_HISTORY` and `409 DOCUMENTS_ATTACHED` stop deleting. Contracts, payments, and documents do not exist yet, so the running API never returns these three; they are tested with substitute answers.
+- **Blocks.** `409 ACTIVE_COMMITMENTS` stops archiving and deleting, `409 RETAINED_HISTORY` and `409 DOCUMENTS_ATTACHED` stop deleting. Contracts supply the first two; see the [contract endpoints](#implemented-contract-endpoints). Payments and documents do not exist yet, so financial history and attached documents never block.
 - **Deletion and recovery.** A deleted property, room, or tenant appears in `GET /deleted-items` with the resource type `property`, `room`, or `tenant` and is restored there within 30 days.
 - **Not found and forbidden.** A record of another account, a deleted record, and a room addressed through another property return `404`. A member without the needed access level gets `403`.
 
@@ -329,7 +329,46 @@ These run in the local Node API and are tested in SQLite. Every one requires a s
 | `PUT /accounts/{accountId}/contracts/{contractId}/tenants/{tenantId}`    | Associate a tenant with the contract                                       | Contracts and Tenants |
 | `DELETE /accounts/{accountId}/contracts/{contractId}/tenants/{tenantId}` | Remove a tenant association                                                | Contracts and Tenants |
 
-Preserve historical contracts and apply the inclusive signed-contract and pending-renewal conflict rules in [Product Requirements](PRODUCT.md#rental-spaces-and-contracts). Signing is a manual status change, not electronic signing. Validate that the property, selected room, and every signer belong to the same account. Define room, early-ending, renewal, notice, and household-information contracts, concurrency handling, state transitions, and immutable historical fields before implementation.
+Preserve historical contracts and apply the inclusive signed-contract and pending-renewal conflict rules in [Product Requirements](PRODUCT.md#rental-spaces-and-contracts). Signing is a manual status change, not electronic signing. Validate that the property, selected room, and every signer belong to the same account. The table above was the proposal; the implemented endpoints below replace the two per-tenant routes with a `tenantIds` field, so a contract and its signers change in one step.
+
+#### Implemented contract endpoints
+
+These run in the local Node API and are tested in SQLite. Every one requires a session; changes also require the application origin. Paths are relative to `/accounts/{accountId}`. "Contracts: Editor" is needed for every change and "Contracts: Viewer" for reading.
+
+| Method and path                                  | Request body                                  | Success                                      |
+| ------------------------------------------------ | --------------------------------------------- | -------------------------------------------- |
+| `GET /contracts`                                 | none                                          | `200` with the contracts, newest start first |
+| `POST /contracts`                                | contract fields                               | `201` with the draft                         |
+| `GET /contracts/{contractId}`                    | none                                          | `200` with the contract                      |
+| `PATCH /contracts/{contractId}`                  | one or more contract fields                   | `200` with the contract after the change     |
+| `DELETE /contracts/{contractId}`                 | none                                          | `204`                                        |
+| `POST /contracts/{contractId}/sign`              | none                                          | `200` with the signed contract               |
+| `POST /contracts/{contractId}/return-to-draft`   | none                                          | `200` with the draft                         |
+| `POST /contracts/{contractId}/cancel`            | none                                          | `200` with the cancelled contract            |
+| `PUT /contracts/{contractId}/early-end`          | `date`                                        | `200` with the contract                      |
+| `DELETE /contracts/{contractId}/early-end`       | none                                          | `200` with the contract                      |
+| `POST /contracts/{contractId}/renewals`          | optional `renewalMonths` and `noticeDeadline` | `201` with the contract and its new period   |
+| `DELETE /contracts/{contractId}/renewals/latest` | none                                          | `200` with the contract                      |
+| `PUT /contracts/{contractId}/non-renewal`        | `noticeSentDate`, `intendedEndDate`           | `200` with the contract                      |
+| `DELETE /contracts/{contractId}/non-renewal`     | none                                          | `200` with the contract                      |
+
+- **Contract fields.** `propertyId`, `startDate`, `endDate`, and `tenantIds` (1 to 20 different tenants) are required. `roomId` (a room of that property; `null` means the whole property), `otherAdults` and `children` (whole numbers from 0 to 99; `null` means unknown), `pets` (`yes`, `no`, or `unknown`, the default), `rentAmount` with `rentFrequency` (`weekly`, `monthly`, `quarterly`, `semiannual`, or `yearly`; both or neither), `depositAmount`, `renewalMonths` (1 to 120), and `noticeDeadline` are optional.
+- **Dates and amounts.** A date is a calendar day written `YYYY-MM-DD`, and both ends of a period are inclusive. Amounts are whole euro cents from 1 to 100000000; the response carries `currency: "EUR"`. The rent and deposit are information only: nothing is scheduled or charged from them.
+- **Access to related areas.** Choosing a property or room also needs Properties: Viewer, and choosing signers needs Tenants: Viewer. In a response, `property.name` and `room.name` are `null` without Properties: Viewer, and each signer's `name` is `null` without Tenants: Viewer.
+- **Lists.** `?propertyId=` and `?status=` filter the list. Any other parameter, or an unknown status, returns `400`. The list is not paged yet.
+- **Status.** `draft`, `signed`, `ended`, `ended_early`, or `cancelled`. `ended` and `ended_early` are not stored: a signed contract shows as `ended` from the day after `currentEndDate`, and as `ended_early` from the day after `earlyEndDate`. "Today" is the calendar day in `Europe/Lisbon`.
+- **Drafts.** A new contract is a draft. A draft reserves no dates and every field can change. The signers of a contract are also linked to its property, so they appear in `GET /properties/{propertyId}/tenants`.
+- **Signing.** `/sign` marks a draft as signed. It returns `409 CONTRACT_CONFLICT` when another signed contract of the same property holds the same space on any of the days: two contracts for the same room conflict, a contract for the whole property conflicts with a contract for any of its rooms, and contracts for different rooms do not. `error.details.conflicts` lists each conflicting contract with `contractId`, `roomId`, `startDate`, `endDate` (the last day it holds the space), and `pendingRenewal`.
+- **Signed contracts are locked.** While signed, `PATCH` accepts only `otherAdults`, `children`, `pets`, `renewalMonths`, and `noticeDeadline`; any other field returns `409 CONTRACT_SIGNED`. To correct the dates, the space, the signers, or the amounts, use `/return-to-draft`, change the draft, and sign again. `/return-to-draft` returns `409 CONTRACT_HAS_EVENTS` while the contract has an early end, a non-renewal, or a confirmed renewal; undo those first.
+- **Cancelling.** `/cancel` applies to a draft and to a signed contract whose start date is still in the future. From its first day a signed contract returns `409 CONTRACT_STARTED`; record an early end instead. A cancelled contract cannot be changed or signed (`409 CONTRACT_STATE`).
+- **Early end.** `PUT /early-end` records the actual last day, from the start date up to the day before the scheduled end. The signed dates are kept; the space is free from the next day. `DELETE /early-end` removes it.
+- **Renewals.** A signed contract with `renewalMonths` has `renewal.state: "upcoming"` and a `renewal.proposed` period that starts the day after `currentEndDate` and lasts that many months. The proposed period holds the space like a signed contract until it is resolved. `POST /renewals` confirms it: the period is added to `periods`, `currentEndDate` moves to its end, `endDate` keeps the originally signed date, and the following period is proposed. The request may set the `renewalMonths` and `noticeDeadline` of that following renewal; `renewalMonths: null` means no further renewal. `DELETE /renewals/latest` undoes the last confirmation.
+- **Non-renewal.** `PUT /non-renewal` records the day the notice was sent and the intended end date, which must lie within the contract. The state becomes `non_renewal_recorded` and the proposed period stops holding the space. `DELETE /non-renewal` withdraws it. Recording does not send a notice or check its legal validity, and no document can be attached yet.
+- **Conflicts on every change that takes more days.** Removing an early end, moving it later, withdrawing a non-renewal, undoing a renewal, confirming a renewal, and setting `renewalMonths` on a signed contract all return `409 CONTRACT_CONFLICT` when the days they would take are held by another signed contract. Without a pending renewal these actions return `409 NO_PENDING_RENEWAL`.
+- **Simultaneous changes.** Each change is applied in one atomic batch, only if the contract still has the version that was read and no conflicting signed contract exists at that moment. Of two members signing overlapping contracts at once, one gets `409 CONTRACT_CONFLICT`. A contract changed in between returns `409 CONTRACT_CHANGED`. `If-Match` is not implemented.
+- **Archived records.** Creating, changing a draft, or signing returns `409 ARCHIVED` when the property, the room, or a signer is archived.
+- **Deletion.** Only a draft or a cancelled contract can be deleted; a signed one returns `409 CONTRACT_RETAINED`. A deleted contract appears in `GET /deleted-items` with the resource type `contract` and its property as parent, and is restored there within 30 days.
+- **Effect on properties, rooms, and tenants.** A signed contract that has not ended, or an unresolved renewal, stops archiving and deleting its property and room (`409 ACTIVE_COMMITMENTS`); a contract for the whole property also commits every room. Any contract that is kept stops deleting its property (`409 RETAINED_HISTORY`). A room or a tenant cannot be deleted while any contract names it, including a deleted contract that can still be restored. A tenant can be archived at any time, and cannot be removed from a property while a kept contract of that property names them.
 
 ### Payments
 
@@ -465,7 +504,7 @@ These run in the local Node API and are tested in SQLite; the preferences endpoi
 
 1. The password hashing cost on Workers, which depends on a measurement in a deployed Worker; see [Security](SECURITY.md#passwords).
 2. Exact schemas and validation rules for every request and response, including addresses, contact fields, and account settings.
-3. Contract, payment, and maintenance transition rules and date-boundary behavior not settled in the product requirements.
+3. Payment and maintenance transition rules and date-boundary behavior not settled in the product requirements. Contract transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt/allocation/credit and reduction schemas, correction behavior, and which payment status values are derived.
 5. Upload content verification, malware scanning, content delivery safeguards, storage warning thresholds, and object cleanup behavior across delete and restore.
 6. User-profile deletion and changing a user's email address.

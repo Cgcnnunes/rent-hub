@@ -15,6 +15,10 @@
 | Editor               | A member who can view, add, change, and delete records in an assigned area.                                                                                                                  |
 | Local outbox         | Directory inside `apps/api/.local/` where the local API writes each email as a text file instead of sending it.                                                                              |
 | Rentable room        | A landlord-named space within a property that can have its own contract and shares the property's address.                                                                                   |
+| Scheduled end        | The last day of a contract as agreed: the signed end date, or the end of the last confirmed renewal.                                                                                         |
+| Early end            | The actual last day of a contract that ended before its scheduled end. The signed dates are kept.                                                                                            |
+| Proposed renewal     | The next period of a contract with a renewal length, from the day after the scheduled end. It holds the space until the landlord confirms it or records non-renewal.                         |
+| Unresolved renewal   | A proposed renewal that is neither confirmed nor declined by a recorded non-renewal.                                                                                                         |
 | Contract signer      | A person recorded as signing a rental contract; other household occupants are not signers.                                                                                                   |
 | Rent receipt         | A manually recorded cash payment that may be allocated across expected rent payments for a contract.                                                                                         |
 | Rent reduction       | A recorded non-cash reduction agreed for a specific expected rent payment, distinct from money received.                                                                                     |

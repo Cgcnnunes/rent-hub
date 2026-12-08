@@ -1,4 +1,8 @@
-import type { ErrorResponse, FieldError } from '@rent-hub/contracts';
+import type {
+  ContractConflict,
+  ErrorResponse,
+  FieldError,
+} from '@rent-hub/contracts';
 
 import {
   BAD_REQUEST_STATUS,
@@ -25,6 +29,8 @@ const NOT_FOUND_MESSAGE = 'Resource not found.';
 export class ApiError extends Error {
   readonly code: string;
 
+  readonly conflicts: ContractConflict[] | undefined;
+
   readonly fields: FieldError[] | undefined;
 
   readonly headers: Record<string, string>;
@@ -35,11 +41,17 @@ export class ApiError extends Error {
     status: number,
     code: string,
     message: string,
-    options: { fields?: FieldError[]; headers?: Record<string, string> } = {},
+    options: {
+      conflicts?: ContractConflict[];
+      fields?: FieldError[];
+      headers?: Record<string, string>;
+    } = {},
   ) {
     super(message);
 
     this.code = code;
+
+    this.conflicts = options.conflicts;
 
     this.fields = options.fields;
 
@@ -55,6 +67,13 @@ export function errorResponse(error: ApiError, requestId?: string): Response {
   };
 
   if (error.fields) body.error.details = { fields: error.fields };
+
+  if (error.conflicts) {
+    body.error.details = {
+      conflicts: error.conflicts,
+      fields: error.fields ?? [],
+    };
+  }
 
   if (requestId !== undefined) body.error.requestId = requestId;
 
@@ -130,6 +149,15 @@ export function forbidden(): ApiError {
 
 export function conflict(code: string, message: string): ApiError {
   return new ApiError(CONFLICT_STATUS, code, message);
+}
+
+export function contractConflict(conflicts: ContractConflict[]): ApiError {
+  return new ApiError(
+    CONFLICT_STATUS,
+    'CONTRACT_CONFLICT',
+    'Another signed contract, or its unresolved renewal, holds this space on these dates.',
+    { conflicts },
+  );
 }
 
 export function apiNotFound(): ApiError {
