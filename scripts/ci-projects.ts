@@ -26,6 +26,10 @@ const APP_ROOT_PREFIX = 'apps/';
 
 const BROWSER_TARGET = 'test-e2e';
 
+const ALL_PROJECTS_OPTION = '--all';
+
+const AFFECTED_OPTION = '--affected';
+
 export function splitProjects(projects: Project[]): {
   apps: { name: string; browser: boolean }[];
   packages: string[];
@@ -48,9 +52,7 @@ export function splitProjects(projects: Project[]): {
   return { apps, packages };
 }
 
-export function affectedProjects(
-  args: string[] = [],
-): ReturnType<typeof splitProjects> {
+function selectProjects(args: string[]): ReturnType<typeof splitProjects> {
   const runNx = (command: string[]): string =>
     execFileSync(process.execPath, [NX_BIN, ...command], {
       cwd: WORKSPACE_ROOT,
@@ -59,7 +61,7 @@ export function affectedProjects(
     });
 
   const names: string[] = JSON.parse(
-    runNx(['show', 'projects', '--affected', '--json', ...args]),
+    runNx(['show', 'projects', '--json', ...args]),
   );
 
   const projects: Project[] = names.map((name) => {
@@ -81,17 +83,31 @@ export function affectedProjects(
   return splitProjects(projects);
 }
 
+export function affectedProjects(
+  args: string[] = [],
+): ReturnType<typeof splitProjects> {
+  return selectProjects([AFFECTED_OPTION, ...args]);
+}
+
+export function allProjects(): ReturnType<typeof splitProjects> {
+  return selectProjects([]);
+}
+
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const output = process.env.GITHUB_OUTPUT;
 
-  if (!output || !process.env.NX_BASE || !process.env.NX_HEAD) {
-    throw new Error('GITHUB_OUTPUT, NX_BASE, and NX_HEAD are required.');
+  const all = process.argv.includes(ALL_PROJECTS_OPTION);
+
+  if (!output || (!all && (!process.env.NX_BASE || !process.env.NX_HEAD))) {
+    throw new Error(
+      `GITHUB_OUTPUT is required, and NX_BASE and NX_HEAD unless ${ALL_PROJECTS_OPTION} is given.`,
+    );
   }
 
-  const { apps, packages } = affectedProjects();
+  const { apps, packages } = all ? allProjects() : affectedProjects();
 
   appendFileSync(
     output,

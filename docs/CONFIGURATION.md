@@ -2,7 +2,7 @@
 
 ## Status
 
-One optional safeguard variable is implemented for local work. Names for the deployed environments are reserved below, and the TEST sections of the two `wrangler.json` files set `RENT_HUB_ENV` and the `DB` binding. No Worker is deployed and no code reads these values yet. No secret is recorded as configured. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+One optional safeguard variable is implemented for local work. Names for the deployed environments are reserved below, and the TEST sections of the two `wrangler.json` files set `RENT_HUB_ENV` and the `DB` binding. The TEST Workers are deployed with these values, but no code reads them yet. The `test` GitHub environment holds the deployment token and the account identifier. The TEST addresses are the `API_URL` and `WEB_URL` values at the top of [`deploy-to-test.yml`](../.github/workflows/deploy-to-test.yml). Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
 
 ## Inventory
 
@@ -14,7 +14,7 @@ One optional safeguard variable is implemented for local work. Names for the dep
 
 ### Reserved for TEST and PROD
 
-Only `RENT_HUB_ENV` and `DB` are configured, and only for TEST. The names are fixed now so that the [environment check](../scripts/README.md#check-environmentsts) and later adapters agree. Secret values are never recorded here.
+`RENT_HUB_ENV`, `DB`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` are configured, and only for TEST. The names are fixed now so that the [environment check](../scripts/README.md#check-environmentsts) and later adapters agree. Secret values are never recorded here.
 
 | Name                    | Purpose                                                                                                          | Required                            | Environment scope             | Safe example                 | Configured in                                                          |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------- | ---------------------------- | ---------------------------------------------------------------------- |

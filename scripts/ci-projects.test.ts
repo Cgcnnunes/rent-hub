@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { affectedProjects, splitProjects } from './ci-projects.ts';
+import { affectedProjects, allProjects, splitProjects } from './ci-projects.ts';
+
+test('selects every project when there is no earlier deployment', () => {
+  const selected = allProjects();
+
+  assert.deepEqual(selected.apps.map((app) => app.name).sort(), ['api', 'web']);
+
+  assert.deepEqual(selected.packages.sort(), ['contracts', 'localization']);
+});
 
 test('separates affected apps and packages, including unconsumed packages', () => {
   assert.deepEqual(

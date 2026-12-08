@@ -133,17 +133,22 @@ commit the work you intend to push before relying on affected selection.
 
 ## Other files used by the checks
 
-| File                                                                                      | Purpose                                                                                                                          |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [`scripts/hooks.test.ts`](../scripts/hooks.test.ts)                                       | Tests branch restrictions and Git's staged whitespace/conflict checks.                                                           |
-| [`scripts/validate-commit-messages.test.ts`](../scripts/validate-commit-messages.test.ts) | Runs Commitlint against valid and invalid examples, including the squash-title length limit.                                     |
-| [`scripts/affected-graph.test.ts`](../scripts/affected-graph.test.ts)                     | Checks that Nx selects expected projects and targets for web, API, and shared-package changes. Run it with `npm run test:graph`. |
-| [`scripts/ci-projects.ts`](../scripts/ci-projects.ts)                                     | Uses Nx's affected-project graph to select the PR app matrix and shared-project checks.                                          |
-| [`scripts/ci-projects.test.ts`](../scripts/ci-projects.test.ts)                           | Tests how the PR workflow separates affected apps and shared projects.                                                           |
-| [`scripts/check-environments.ts`](../scripts/check-environments.ts)                       | Checks committed Cloudflare configuration for TEST and PROD separation.                                                          |
-| [`scripts/check-environments.test.ts`](../scripts/check-environments.test.ts)             | Tests the environment check's rules and runs it against this repository.                                                         |
-| [`scripts/tsconfig.json`](../scripts/tsconfig.json)                                       | Configures type-checking for the scripts and Commitlint config.                                                                  |
-| [`scripts/package.json`](../scripts/package.json)                                         | Marks the scripts directory as ES modules so Node can run its TypeScript files.                                                  |
+| File                                                                                                    | Purpose                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [`scripts/hooks.test.ts`](../scripts/hooks.test.ts)                                                     | Tests branch restrictions and Git's staged whitespace/conflict checks.                                                           |
+| [`scripts/validate-commit-messages.test.ts`](../scripts/validate-commit-messages.test.ts)               | Runs Commitlint against valid and invalid examples, including the squash-title length limit.                                     |
+| [`scripts/affected-graph.test.ts`](../scripts/affected-graph.test.ts)                                   | Checks that Nx selects expected projects and targets for web, API, and shared-package changes. Run it with `npm run test:graph`. |
+| [`scripts/ci-projects.ts`](../scripts/ci-projects.ts)                                                   | Uses Nx's affected-project graph to select the PR app matrix and shared-project checks.                                          |
+| [`scripts/ci-projects.test.ts`](../scripts/ci-projects.test.ts)                                         | Tests how the PR workflow separates affected apps and shared projects.                                                           |
+| [`scripts/check-environments.ts`](../scripts/check-environments.ts)                                     | Checks committed Cloudflare configuration for TEST and PROD separation.                                                          |
+| [`scripts/check-environments.test.ts`](../scripts/check-environments.test.ts)                           | Tests the environment check's rules and runs it against this repository.                                                         |
+| [`scripts/deployment-queue.ts`](../scripts/deployment-queue.ts)                                         | Makes TEST deployment runs wait their turn. Used by the deployment workflow, not by a hook.                                      |
+| [`scripts/release-plan.ts`](../scripts/release-plan.ts)                                                 | Calculates the next version and writes release notes for the deployment workflow.                                                |
+| [`scripts/verify-deployment.ts`](../scripts/verify-deployment.ts)                                       | Checks that a deployed environment runs the expected commit and answers as expected.                                             |
+| [`scripts/github-api.ts`](../scripts/github-api.ts)                                                     | Shared GitHub API reader for the two scripts above it that need one.                                                             |
+| `scripts/deployment-queue.test.ts`, `scripts/release-plan.test.ts`, `scripts/verify-deployment.test.ts` | Test the three deployment scripts without contacting GitHub or Cloudflare.                                                       |
+| [`scripts/tsconfig.json`](../scripts/tsconfig.json)                                                     | Configures type-checking for the scripts and Commitlint config.                                                                  |
+| [`scripts/package.json`](../scripts/package.json)                                                       | Marks the scripts directory as ES modules so Node can run its TypeScript files.                                                  |
 
 Node 24 runs these TypeScript files using built-in type stripping; that does
 not check their types, which is why the separate `tsc` command matters.

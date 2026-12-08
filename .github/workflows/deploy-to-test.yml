@@ -1,0 +1,241 @@
+name: Deploy to TEST
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+  ENVIRONMENT: test
+  API_URL: https://rent-hub-api-test.cgcnnunes.workers.dev
+  WEB_URL: https://rent-hub-web-test.cgcnnunes.workers.dev
+
+jobs:
+  queue:
+    name: Wait for earlier TEST deployments
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+
+      - name: Wait until no earlier run is in progress
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/deployment-queue.ts
+
+  plan:
+    name: Plan the TEST release
+    needs: queue
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      superseded: ${{ steps.release.outputs.superseded }}
+      version: ${{ steps.release.outputs.version }}
+      apps: ${{ steps.projects.outputs.apps }}
+      packages: ${{ steps.projects.outputs.packages }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Find the previous version and calculate the next one
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release-plan.ts
+
+      - name: Report a superseded run
+        if: steps.release.outputs.superseded == 'true'
+        run: echo "A later TEST pre-release already contains this commit. Nothing is deployed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Select apps and shared projects changed since the previous version
+        id: projects
+        if: steps.release.outputs.superseded != 'true'
+        env:
+          NX_BASE: ${{ steps.release.outputs.base }}
+          NX_HEAD: ${{ github.sha }}
+        run: |
+          if [ -n "$NX_BASE" ]; then
+            node scripts/ci-projects.ts
+          else
+            node scripts/ci-projects.ts --all
+          fi
+
+  apps:
+    name: Validate app ${{ matrix.app.name }}
+    needs: plan
+    if: needs.plan.outputs.superseded != 'true' && needs.plan.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, type-check, test and build app
+        env:
+          PROJECT: ${{ matrix.app.name }}
+        run: npx nx run-many -t lint typecheck test build --projects="$PROJECT" --output-style=static
+
+      - name: Install Chromium
+        if: matrix.app.browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        if: matrix.app.browser
+        env:
+          PROJECT: ${{ matrix.app.name }}
+        run: npx nx run "$PROJECT:test-e2e" --output-style=static
+
+  packages:
+    name: Validate changed shared projects
+    needs: plan
+    if: needs.plan.outputs.superseded != 'true' && needs.plan.outputs.packages != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, type-check, test and build shared projects
+        env:
+          PROJECTS: ${{ join(fromJSON(needs.plan.outputs.packages), ',') }}
+        run: npx nx run-many -t lint typecheck test build --projects="$PROJECTS" --output-style=static
+
+  deploy:
+    name: Deploy changed apps to TEST and verify
+    needs: [plan, apps, packages]
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.superseded != 'true' &&
+      (needs.apps.result == 'success' || needs.apps.result == 'skipped') &&
+      (needs.packages.result == 'success' || needs.packages.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: test
+    outputs:
+      deployed: ${{ steps.deployed.outputs.names }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check that TEST and PROD configuration stay apart
+        run: node scripts/check-environments.ts
+
+      - name: List the apps to deploy
+        id: deployed
+        env:
+          APPS: ${{ needs.plan.outputs.apps }}
+        run: echo "names=$(printf '%s' "$APPS" | jq -r 'map(.name) | sort | join(",")')" >> "$GITHUB_OUTPUT"
+
+      - name: Build and deploy each changed app
+        env:
+          DEPLOYED: ${{ steps.deployed.outputs.names }}
+        run: |
+          for app in $(printf '%s' "$DEPLOYED" | tr ',' ' '); do
+            npx nx run "$app:build" --output-style=static
+            (cd "apps/$app" && npx wrangler deploy --env "$ENVIRONMENT" --message "$GITHUB_SHA")
+          done
+
+      - name: Verify the deployed versions and run smoke checks
+        env:
+          DEPLOYED: ${{ steps.deployed.outputs.names }}
+        run: >-
+          node scripts/verify-deployment.ts
+          --environment "$ENVIRONMENT"
+          --api-url "$API_URL"
+          --web-url "$WEB_URL"
+          --commit "$GITHUB_SHA"
+          --deployed "$DEPLOYED"
+
+  release:
+    name: Create the TEST pre-release
+    needs: [plan, deploy]
+    if: always() && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+
+      - name: Write the release notes
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ needs.deploy.outputs.deployed }}
+        run: node scripts/release-plan.ts --notes-file "$RUNNER_TEMP/release-notes.md" --deployed "$DEPLOYED"
+
+      - name: Create the pre-release and its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          PLANNED_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          test -n "$VERSION"
+          test "$VERSION" = "$PLANNED_VERSION"
+          gh release create "$VERSION" --prerelease --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

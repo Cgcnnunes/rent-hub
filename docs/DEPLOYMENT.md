@@ -2,7 +2,7 @@
 
 ## Status
 
-No application deployment workflow exists and nothing has been deployed. The TEST database exists on Cloudflare and the Worker configuration has TEST sections; PROD has no resource yet. This document otherwise defines the intended behavior; it is not evidence that deployments are available.
+Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). TEST runs the API health endpoint and the website's static pages; sign-in does not work there, because the deployed API has no database access, secrets, or email delivery yet. PROD has no resource and no workflow. The sections on PROD define intended behavior; they are not evidence that it is available.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass. The `execute-pr-validation.yml` workflow checks release selection, PR commit subjects and title, patch whitespace, formatting and root tooling; it runs lint, type checks, tests and builds for affected apps and shared projects against the PR base and head. The required check aggregates all applicable jobs.
 
@@ -27,7 +27,7 @@ R2 is the one planned service that can create charges: it needs a subscription a
 
 ## Environment resources
 
-Only the TEST database exists so far (created 2026-12-08). These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
+The TEST database and the two TEST Workers exist (created 2026-12-08); nothing exists for PROD. These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
 
 | Resource           | TEST                                              | PROD                  |
 | ------------------ | ------------------------------------------------- | --------------------- |
@@ -40,7 +40,7 @@ Only the TEST database exists so far (created 2026-12-08). These names are reser
 | GitHub environment | `test`                                            | `prod`                |
 | Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | Not chosen            |
 
-Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST address follows from the Worker name and the account's `workers.dev` subdomain; nothing is deployed there yet. The PROD address and custom domains are not chosen.
+Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website does not forward `/api` to the API yet. The PROD address and custom domains are not chosen.
 
 ### Cross-environment safeguards
 
@@ -52,7 +52,7 @@ The check reads committed configuration only. It cannot see which account a cred
 
 ### Provisioning checklist
 
-Partly done for TEST on 2026-12-08: steps 1 to 3 and step 6 are complete, except that two-factor authentication was not yet enabled on the account. Step 5 is the owner's and is not confirmed here. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
+Done for TEST on 2026-12-08 except steps 4 and 7: R2 is not enabled and the Worker does not use its database. The owner enabled two-factor authentication and created the TEST token and GitHub environment; the token is first exercised by the deployment workflow. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against Cloudflare's current pages.
 2. Once, for both environments: confirm the Cloudflare account has two-factor authentication, is on Workers Free, and has a `workers.dev` subdomain.
@@ -74,11 +74,11 @@ The website and API are independently deployable:
 - A shared package change runs checks/builds and publishes every dependent app.
 - Unaffected tasks should be skipped or restored from cache through Nx.
 
-The Nx project graph, task inputs/outputs, changed-file base/head, and deployment filters must be tested so that shared-package changes cannot be missed.
+The TEST workflow compares the merged commit with the previous version's commit, so changes from a failed run are deployed by the next one. [`ci-projects.test.ts`](../scripts/ci-projects.test.ts) and [`affected-graph.test.ts`](../scripts/affected-graph.test.ts) check that shared-package changes select every dependent app.
 
 ## Required workflows
 
-Create exactly three principal GitHub Actions workflows:
+There are exactly three principal GitHub Actions workflows. The first two exist; `deploy-to-prod.yml` does not.
 
 Give workflows, jobs, and steps descriptive names. Separate jobs and logical step groups with blank lines.
 
@@ -91,6 +91,8 @@ Give workflows, jobs, and steps descriptive names. Separate jobs and logical ste
 - Validate the PR title and each PR commit subject against the documented commit convention.
 
 ### `deploy-to-test.yml`
+
+Implemented as follows; see its [guide](workflows/deploy-to-test/README.md) for the jobs, the queue, and retrying.
 
 - Run after changes merge into `main`.
 - Run relevant validation, deploy affected apps to TEST, and run smoke/API/deployment verification.

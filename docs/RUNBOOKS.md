@@ -2,13 +2,23 @@
 
 ## Status
 
-No deployed application exists yet. The [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbook is partly verified; the other runbooks must be completed and tested before production use.
+TEST runs the API health endpoint and the website's static pages; PROD does not exist. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
 
 ## Required runbooks
 
 ### Deploy to TEST
 
-Document how a merge to `main` enters the reliable TEST deployment queue, how affected apps are selected, how the deployment is verified, and how a failed deployment is diagnosed. Do not describe a GitHub Actions concurrency group as a FIFO queue.
+Merging a pull request into `main` starts the [TEST deployment workflow](workflows/deploy-to-test/README.md). Nothing is done by hand.
+
+1. **Follow the run.** Open the repository's Actions tab and the newest **Deploy to TEST** run. Runs deploy one at a time in the order they started; a waiting run names the runs ahead of it in its first job.
+2. **Check the result.** A successful run ends with a new pre-release on the repository's Releases page. Its notes list the included pull requests, their release types, and the apps that were deployed. TEST is at `https://rent-hub-web-test.cgcnnunes.workers.dev` and `https://rent-hub-api-test.cgcnnunes.workers.dev`.
+3. **If a run fails,** open the failed job and its first failing step, and use the [troubleshooting table](workflows/deploy-to-test/README.md#failure-and-troubleshooting). A failed run creates no version.
+4. **Retry.** Either merge a fix, whose run also deploys everything the failed run would have, or choose **Re-run all jobs** on the newest failed run. Do not use "Re-run failed jobs": it skips the queue.
+5. **Check TEST by hand, if needed.** After `npx wrangler login`, run `node scripts/verify-deployment.ts` with the options shown in the [script reference](../scripts/README.md#verify-deploymentts).
+
+The queue is the workflow's own waiting step, not a GitHub concurrency group, which is not first-in, first-out. Which apps are deployed is decided by comparing with the previous version's commit through the Nx project graph.
+
+Verified so far: on 2026-12-08 the deploy commands and the checks were run by hand against TEST. Not yet verified: a complete workflow run, two runs queueing, and a retry after a real failure. Record the first of each here.
 
 ### Deploy to PROD
 
@@ -61,8 +71,9 @@ D1 keeps seven days of history for a database that still exists. It does not bri
 4. **Configuration.** Put the new `database_id` in the environment's section of [`apps/api/wrangler.json`](../apps/api/wrangler.json), run `npm run check:environments`, and commit through a pull request. Done for TEST on 2026-12-08.
 5. **Deployment token.** In the Cloudflare profile, create an API token for this environment only, limited to the account, with Workers Scripts Edit, D1 Edit, Account Settings Read, User Details Read, and Memberships Read. Not confirmed for this project.
 6. **GitHub environment.** Create the `test` or `prod` environment in the repository settings, store the token as the secret `CLOUDFLARE_API_TOKEN` and the account identifier as the variable `CLOUDFLARE_ACCOUNT_ID`, and add required reviewers to `prod`. Not confirmed for this project.
-7. **Database structure, Worker secrets, and deployment.** Not possible yet: no command applies the migrations to D1, the Worker does not use the database, and no deployment workflow exists. Add these steps here when they are built and tested.
-8. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never run for this project.
+7. **Deployment.** For TEST, re-run the newest [Deploy to TEST](#deploy-to-test) run, or merge a pull request. If the version tags still exist but the Workers are gone, deploy by hand instead: after `npm ci` and `npm run build`, run `npx wrangler deploy --env test --message <commit>` in `apps/api` and then in `apps/web`. Run by hand on 2026-12-08. PROD has no deployment yet.
+8. **Database structure and Worker secrets.** Not possible yet: no command applies the migrations to D1, and the Worker neither uses the database nor reads a secret. Add these steps here when they are built and tested.
+9. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never run for this project.
 
 ### Keeping this safe in a public repository
 
