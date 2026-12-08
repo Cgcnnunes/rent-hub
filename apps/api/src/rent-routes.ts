@@ -1,16 +1,22 @@
 import {
   CONTRACT_AMOUNT_MAXIMUM,
+  DEPOSIT_MOVEMENT_KINDS,
   FIRST_DUE_MONTH,
   IDEMPOTENCY_KEY_HEADER,
   IDEMPOTENCY_KEY_PATTERN,
   RECEIPT_ALLOCATIONS_MAXIMUM,
   RENT_NOTE_MAXIMUM_LENGTH,
+  SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
 import type {
   AllocationRequest,
   AllocationSuggestionResponse,
   DatePeriod,
+  DepositMovementFields,
+  DepositMovementKind,
   ExpectedRentFields,
+  RentChangeFields,
+  RentChangePreviewResponse,
   RentGenerationPreviewResponse,
   RentGenerationResponse,
   RentHistoryResponse,
@@ -23,6 +29,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
+import type { DepositChanges } from './application/rent/deposit-operations.ts';
 import { RentError } from './application/rent/rent-service.ts';
 import type {
   RentService,
@@ -34,6 +41,7 @@ import { isPaymentMethod } from './domain/rent.ts';
 import {
   apiNotFound,
   conflict,
+  depositBalanceNegative,
   forbidden,
   malformedRequest,
   validationFailed,
@@ -89,7 +97,38 @@ const CONTRACT_RECEIPTS_PATH = `${ACCOUNT_PATH}/contracts/:contractId/rent-recei
 
 const RECEIPT_PATH = `${ACCOUNT_PATH}/rent-receipts/:receiptId`;
 
+const CONTRACT_DEPOSITS_PATH = `${ACCOUNT_PATH}/contracts/:contractId/deposit-movements`;
+
+const DEPOSIT_PATH = `${ACCOUNT_PATH}/deposit-movements/:movementId`;
+
+const CONTRACT_RENT_CHANGES_PATH = `${ACCOUNT_PATH}/contracts/:contractId/rent-changes`;
+
+const RENT_CHANGE_PATH = `${ACCOUNT_PATH}/rent-changes/:rentChangeId`;
+
+const RENT_CHANGE_PREVIEW_PATH = `${RENT_CHANGE_PATH}/preview`;
+
+const RENT_CHANGE_APPLY_PATH = `${RENT_CHANGE_PATH}/apply`;
+
+const RENT_CHANGE_CANCEL_PATH = `${RENT_CHANGE_PATH}/cancel`;
+
 const AMOUNT_PARAMETER = 'amount';
+
+const CONFIRMED_BALANCE = 'confirmedBalance';
+
+const SIGNED_NUMBER_PATTERN = /^-?[0-9]{1,10}$/;
+
+const DEPOSIT_FIELDS = ['amount', 'date', 'explanation', 'kind'] as const;
+
+const DEPOSIT_CHANGE_FIELDS = ['amount', 'date', 'explanation'];
+
+const RENT_CHANGE_FIELDS = [
+  'effectiveDate',
+  'newAmount',
+  'note',
+  'noticeSentDate',
+] as const;
+
+const EXPECTED_IDS_FIELD = 'expectedRentIds';
 
 const RECEIPT_PARAMETER = 'receiptId';
 
@@ -175,6 +214,10 @@ function toApiError(error: unknown): ApiError | null {
         'IDEMPOTENCY_KEY_REUSED',
         'This request key was already used for a different request.',
       );
+    case 'negative_balance':
+      return error.balances === null
+        ? conflict('DEPOSIT_BALANCE_NEGATIVE', 'Confirm the resulting balance.')
+        : depositBalanceNegative(error.balances);
     case 'no_schedule':
     case 'not_found':
       return apiNotFound();
@@ -192,6 +235,21 @@ function toApiError(error: unknown): ApiError | null {
       return conflict(
         'RENT_PERIOD_TAKEN',
         'This contract already has a rent entry for this period.',
+      );
+    case 'preview_outdated':
+      return conflict(
+        'RENT_CHANGE_PREVIEW_OUTDATED',
+        'The rent entries this change would rewrite are no longer the ones shown. Load the preview again.',
+      );
+    case 'rent_change_date_taken':
+      return conflict(
+        'RENT_CHANGE_DATE_TAKEN',
+        'This contract already has a rent change for this date.',
+      );
+    case 'rent_change_state':
+      return conflict(
+        'RENT_CHANGE_NOT_PROPOSED',
+        'Only a proposed rent change can be changed, applied, or cancelled.',
       );
     case 'receipt_allocated':
       return conflict(
@@ -220,24 +278,28 @@ function isAmount(value: unknown): value is number {
   );
 }
 
-function requiredAmount(reader: Reader): number | undefined {
-  const value = reader.input.amount;
+function amountField(reader: Reader, field: string): number | undefined {
+  const value = reader.input[field];
 
   if (value === undefined || value === null) {
     if (value === null || !reader.partial) {
-      reader.problems.push({ code: REQUIRED_CODE, field: AMOUNT_PARAMETER });
+      reader.problems.push({ code: REQUIRED_CODE, field });
     }
 
     return undefined;
   }
 
   if (!isAmount(value)) {
-    reader.problems.push({ code: INVALID_CODE, field: AMOUNT_PARAMETER });
+    reader.problems.push({ code: INVALID_CODE, field });
 
     return undefined;
   }
 
   return value;
+}
+
+function requiredAmount(reader: Reader): number | undefined {
+  return amountField(reader, AMOUNT_PARAMETER);
 }
 
 function requiredDate(reader: Reader, field: string): string | undefined {
@@ -480,6 +542,157 @@ function parseAutomatic(input: Input): boolean {
   finish(reader);
 
   return automatic;
+}
+
+function isDepositKind(value: unknown): value is DepositMovementKind {
+  return DEPOSIT_MOVEMENT_KINDS.some((kind) => kind === value);
+}
+
+// The negative balance the landlord saw and accepted, or null when none was confirmed.
+function readConfirmedBalance(reader: Reader): number | null {
+  const value = reader.input[CONFIRMED_BALANCE];
+
+  if (value === undefined || value === null) return null;
+
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    reader.problems.push({ code: INVALID_CODE, field: CONFIRMED_BALANCE });
+
+    return null;
+  }
+
+  return value;
+}
+
+function explanation(reader: Reader): string | null | undefined {
+  return optionalText(reader, 'explanation', RENT_NOTE_MAXIMUM_LENGTH);
+}
+
+interface ParsedDeposit<Fields> {
+  confirmedBalance: number | null;
+  fields: Fields;
+}
+
+function parseDeposit(input: Input): ParsedDeposit<DepositMovementFields> {
+  const reader = createReader(
+    input,
+    [...DEPOSIT_FIELDS, CONFIRMED_BALANCE],
+    false,
+  );
+
+  const amount = requiredAmount(reader);
+
+  const date = requiredDate(reader, 'date');
+
+  const { kind } = reader.input;
+
+  if (!isDepositKind(kind)) {
+    reader.problems.push({
+      code: kind === undefined ? REQUIRED_CODE : INVALID_CODE,
+      field: 'kind',
+    });
+  }
+
+  const text = explanation(reader) ?? null;
+
+  const confirmedBalance = readConfirmedBalance(reader);
+
+  finish(reader);
+
+  if (amount === undefined || date === undefined || !isDepositKind(kind)) {
+    throw malformedRequest();
+  }
+
+  return {
+    confirmedBalance,
+    fields: { amount, date, explanation: text, kind },
+  };
+}
+
+function parseDepositChange(input: Input): ParsedDeposit<DepositChanges> {
+  const reader = createReader(
+    input,
+    [...DEPOSIT_CHANGE_FIELDS, CONFIRMED_BALANCE],
+    true,
+  );
+
+  const fields = defined({
+    amount: requiredAmount(reader),
+    date: requiredDate(reader, 'date'),
+    explanation: explanation(reader),
+  });
+
+  const confirmedBalance = readConfirmedBalance(reader);
+
+  finish(reader);
+
+  return { confirmedBalance, fields };
+}
+
+// A deletion carries the accepted balance in the address, because it has no body.
+function confirmedBalanceOf(url: URL): number | null {
+  for (const name of url.searchParams.keys()) {
+    if (
+      name !== CONFIRMED_BALANCE ||
+      url.searchParams.getAll(name).length > 1
+    ) {
+      throw malformedRequest();
+    }
+  }
+
+  const value = url.searchParams.get(CONFIRMED_BALANCE);
+
+  if (value === null) return null;
+
+  if (!SIGNED_NUMBER_PATTERN.test(value)) throw malformedRequest();
+
+  return Number(value);
+}
+
+function parseRentChange(
+  input: Input,
+  partial: boolean,
+): Partial<RentChangeFields> {
+  const reader = createReader(input, RENT_CHANGE_FIELDS, partial);
+
+  const changes = defined({
+    effectiveDate: requiredDate(reader, 'effectiveDate'),
+    newAmount: amountField(reader, 'newAmount'),
+    note: note(reader),
+    noticeSentDate: optionalText(reader, 'noticeSentDate', DATE_LENGTH, isDate),
+  });
+
+  finish(reader);
+
+  return changes;
+}
+
+function isRentChangeFields(
+  value: Partial<RentChangeFields>,
+): value is RentChangeFields {
+  return RENT_CHANGE_FIELDS.every((field) => value[field] !== undefined);
+}
+
+// The entries the landlord saw in the preview and agreed to rewrite.
+function parseConfirmedEntries(input: Input): string[] {
+  const reader = createReader(input, [EXPECTED_IDS_FIELD], false);
+
+  const value = reader.input[EXPECTED_IDS_FIELD];
+
+  const isList =
+    Array.isArray(value) &&
+    value.length <= SCHEDULE_ENTRIES_MAXIMUM &&
+    value.every((id) => typeof id === 'string' && IDENTIFIER_PATTERN.test(id));
+
+  if (!isList) {
+    reader.problems.push({
+      code: value === undefined ? REQUIRED_CODE : INVALID_CODE,
+      field: EXPECTED_IDS_FIELD,
+    });
+  }
+
+  finish(reader);
+
+  return isList ? value.map(String) : [];
 }
 
 // The key a client sends so that a repeated request records money only once.
@@ -812,6 +1025,143 @@ export function createRentRoutes(
       },
       method: DELETE_METHOD,
       pattern: RECEIPT_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        const { confirmedBalance, fields } = parseDeposit(await body(input));
+
+        return ledger(
+          await rent.addDeposit(
+            user,
+            parameters.accountId,
+            parameters.contractId,
+            fields,
+            confirmedBalance,
+            requestKey(input.request),
+          ),
+          CREATED_STATUS,
+        );
+      },
+      method: POST_METHOD,
+      pattern: CONTRACT_DEPOSITS_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        const { confirmedBalance, fields } = parseDepositChange(
+          await body(input),
+        );
+
+        return ledger(
+          await rent.updateDeposit(
+            user,
+            parameters.accountId,
+            parameters.movementId,
+            fields,
+            confirmedBalance,
+          ),
+        );
+      },
+      method: PATCH_METHOD,
+      pattern: DEPOSIT_PATH,
+    },
+    {
+      async handle({ parameters, url, user }) {
+        await rent.removeDeposit(
+          user,
+          parameters.accountId,
+          parameters.movementId,
+          confirmedBalanceOf(url),
+        );
+
+        return noContent();
+      },
+      method: DELETE_METHOD,
+      pattern: DEPOSIT_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        const fields = parseRentChange(await body(input), false);
+
+        if (!isRentChangeFields(fields)) throw malformedRequest();
+
+        return ledger(
+          await rent.proposeRentChange(
+            user,
+            parameters.accountId,
+            parameters.contractId,
+            fields,
+          ),
+          CREATED_STATUS,
+        );
+      },
+      method: POST_METHOD,
+      pattern: CONTRACT_RENT_CHANGES_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        return ledger(
+          await rent.updateRentChange(
+            user,
+            parameters.accountId,
+            parameters.rentChangeId,
+            parseRentChange(await body(input), true),
+          ),
+        );
+      },
+      method: PATCH_METHOD,
+      pattern: RENT_CHANGE_PATH,
+    },
+    {
+      async handle({ parameters, user }) {
+        const response: RentChangePreviewResponse = {
+          data: await rent.previewRentChange(
+            user,
+            parameters.accountId,
+            parameters.rentChangeId,
+          ),
+        };
+
+        return json(response);
+      },
+      method: GET_METHOD,
+      pattern: RENT_CHANGE_PREVIEW_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        return ledger(
+          await rent.applyRentChange(
+            user,
+            parameters.accountId,
+            parameters.rentChangeId,
+            parseConfirmedEntries(await body(input)),
+          ),
+        );
+      },
+      method: POST_METHOD,
+      pattern: RENT_CHANGE_APPLY_PATH,
+    },
+    {
+      async handle({ parameters, user }) {
+        return ledger(
+          await rent.cancelRentChange(
+            user,
+            parameters.accountId,
+            parameters.rentChangeId,
+          ),
+        );
+      },
+      method: POST_METHOD,
+      pattern: RENT_CHANGE_CANCEL_PATH,
     },
   ];
 

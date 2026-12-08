@@ -1,7 +1,9 @@
 import type {
   DatePeriod,
   DeletedRentPeriod,
+  DepositMovement,
   PaymentMethod,
+  RentChange,
   RentHistoryEntry,
   RentSchedule,
 } from '@rent-hub/contracts';
@@ -54,8 +56,11 @@ export interface RequestKeyRecord {
 export interface LedgerRecord {
   allocations: AllocationRecord[];
   deletedPeriods: DeletedRentPeriod[];
+  // Kept deposit movements, oldest first.
+  deposits: DepositMovement[];
   expected: ExpectedRentRecord[];
   receipts: ReceiptRecord[];
+  rentChanges: RentChange[];
   reductions: ReductionRecord[];
   schedule: RentSchedule | null;
   suppressedPeriods: DatePeriod[];
@@ -68,9 +73,11 @@ export type LedgerOperation =
       kind: 'replace_allocations';
       receiptId: string;
     }
+  | { deletedAt: string; id: string; kind: 'delete_deposit' }
   | { deletedAt: string; id: string; kind: 'delete_expected' }
   | { deletedAt: string; id: string; kind: 'delete_receipt' }
   | { id: string; kind: 'delete_reduction' }
+  | { kind: 'insert_deposit'; record: DepositMovement }
   | { kind: 'insert_expected'; record: ExpectedRentRecord }
   | { kind: 'insert_expected_many'; records: ExpectedRentRecord[] }
   | {
@@ -83,12 +90,21 @@ export type LedgerOperation =
     }
   | { kind: 'insert_receipt'; record: ReceiptRecord }
   | { kind: 'insert_reduction'; record: ReductionRecord }
+  | { kind: 'insert_rent_change'; record: RentChange }
   | { kind: 'remove_suppression'; period: DatePeriod }
   | { kind: 'save_schedule'; record: RentSchedule }
   | { automatic: boolean; kind: 'set_schedule_automatic'; updatedAt: string }
+  | { kind: 'update_deposit'; record: DepositMovement }
   | { kind: 'update_expected'; record: ExpectedRentRecord }
+  | {
+      amount: number;
+      ids: string[];
+      kind: 'update_expected_amounts';
+      updatedAt: string;
+    }
   | { kind: 'update_receipt'; record: ReceiptRecord }
-  | { kind: 'update_reduction'; record: ReductionRecord };
+  | { kind: 'update_reduction'; record: ReductionRecord }
+  | { kind: 'update_rent_change'; record: RentChange };
 
 /**
  * One change to a contract's rent records. It is applied only while the ledger
@@ -105,7 +121,8 @@ export interface LedgerChange {
   operations: LedgerOperation[];
 }
 
-export type RentResource = 'expected' | 'receipt' | 'reduction';
+export type RentResource =
+  'deposit' | 'expected' | 'receipt' | 'reduction' | 'rent_change';
 
 export interface RentRepository {
   apply(change: LedgerChange): Promise<boolean>;

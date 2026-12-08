@@ -84,3 +84,11 @@ ON CONFLICT (receipt_id, expected_rent_id) DO NOTHING;
 INSERT INTO rent_schedules (account_id, contract_id, frequency, amount, due_day, due_weekday, due_month, automatic, updated_at) VALUES
   ('synthetic-account-first', 'synthetic-contract-signed', 'monthly', 45000, 8, NULL, 1, 0, '2026-01-01T00:00:00.000Z')
 ON CONFLICT (contract_id) DO NOTHING;
+
+INSERT INTO deposit_movements (id, account_id, contract_id, kind, movement_date, amount, explanation, created_at, updated_at) VALUES
+  ('synthetic-deposit-received', 'synthetic-account-first', 'synthetic-contract-signed', 'received', '2026-01-02', 90000, NULL, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO rent_changes (id, account_id, contract_id, new_amount, effective_date, notice_sent_date, status, created_at, updated_at) VALUES
+  ('synthetic-rent-change-proposed', 'synthetic-account-first', 'synthetic-contract-signed', 47000, '2027-01-01', '2026-10-01', 'proposed', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')
+ON CONFLICT (id) DO NOTHING;

@@ -141,7 +141,17 @@ Rules the schema and the API enforce together:
 - **Generation.** The periods are computed from the calendar and the contract's days, never stored as a plan. All generated entries are inserted by one statement that reads them from a JSON parameter, and their history by another, so a schedule of any allowed length is one small batch under the same version check as every other rent change. Because the check and the unique period index hold, sending a generation twice creates nothing twice.
 - **Request keys.** The key is inserted in the same batch as the record it protects. A key is forgotten 24 hours after it was stored: each keyed request first deletes the account's older keys. Returning a contract to draft, cancelling it, or purging it deletes its keys and its schedule.
 
-Not implemented: deposits, proposed rent changes, and the website pages.
+[`0010_deposits_and_rent_changes.sql`](../apps/api/migrations/0010_deposits_and_rent_changes.sql) adds:
+
+- `deposit_movements`: deposit money received, returned, or deducted for a contract, with its day, an explanation (required for a deduction), and a deletion time.
+- `rent_changes`: a later rent amount with its effective date, the notice date the landlord typed, a note, the status (`proposed`, `applied`, or `cancelled`), and, once applied, the ongoing rent it replaced.
+- A rebuilt `rent_history` with the same rows, whose subject types now include `deposit_movement`. SQLite cannot change a `CHECK` in place.
+
+- **Deposit balance.** The balance is computed when read: received less returned and deducted. It may be negative. A change that would leave it below zero and lower than it is must name the resulting balance; the API compares that number with the balance it computes from the version it read, inside the same version check as every other rent change, so a confirmation given for an older balance is refused.
+- **Deposits and the contract.** Deposit movements share the contract's ledger version with its rent records, follow the same deletion, restore, and purge rules, and stop the contract from returning to draft or being cancelled.
+- **Rent changes.** Applying a change rewrites the chosen expected rent in one statement, adds one history row per entry, and marks the change applied, in one batch. The amounts of applied changes are read when expected rent is generated; the schedule's own amount and the contract's agreed rent are not rewritten. Rent changes are never deleted one by one: they go when the contract returns to draft, is cancelled, or is purged.
+
+Not implemented: the notice document of a rent change, and the website pages.
 
 ## Initial entities
 

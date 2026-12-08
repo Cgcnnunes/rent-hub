@@ -10,9 +10,7 @@ import type {
   RentAllocation,
   RentContract,
   RentGeneration,
-  RentHistoryAction,
   RentHistoryEntry,
-  RentHistorySubject,
   RentLedger,
   RentOverviewEntry,
   RentReceipt,
@@ -69,6 +67,11 @@ import type { ContractRecord, ContractRepository } from '../contracts/ports.ts';
 import { newDeletion } from '../lifecycle/lifecycle-service.ts';
 import type { Deletion } from '../lifecycle/lifecycle-service.ts';
 
+import {
+  createDepositOperations,
+  toDepositLedger,
+} from './deposit-operations.ts';
+import type { DepositOperations } from './deposit-operations.ts';
 import type {
   AllocationRecord,
   ExpectedRentRecord,
@@ -79,6 +82,22 @@ import type {
   RentRepository,
   RentResource,
 } from './ports.ts';
+import {
+  appliedAmounts,
+  createRentChangeOperations,
+} from './rent-change-operations.ts';
+import type { RentChangeOperations } from './rent-change-operations.ts';
+import { RentError } from './rent-kit.ts';
+import type {
+  Commit,
+  Context,
+  HistoryInput,
+  KeyedRequest,
+  LedgerKit,
+} from './rent-kit.ts';
+
+export { RentError } from './rent-kit.ts';
+export type { RentErrorReason } from './rent-kit.ts';
 
 const PAYMENTS_AREA: Area = 'payments';
 
@@ -104,39 +123,6 @@ const LAST = -1;
 
 const NO_PARTIAL_AMOUNTS: PartialAmounts = { first: null, last: null };
 
-export type RentErrorReason =
-  | 'allocation_too_large'
-  | 'allocations_exceed_receipt'
-  | 'below_settled'
-  | 'changed'
-  | 'contract_state'
-  | 'forbidden'
-  | 'has_activity'
-  | 'invalid_field'
-  | 'key_reused'
-  | 'no_schedule'
-  | 'not_found'
-  | 'period_deleted'
-  | 'period_suppressed'
-  | 'period_taken'
-  | 'receipt_allocated'
-  | 'reduction_too_large'
-  | 'schedule_too_long';
-
-export class RentError extends Error {
-  readonly field: string | null;
-
-  readonly reason: RentErrorReason;
-
-  constructor(reason: RentErrorReason, field: string | null = null) {
-    super(reason);
-
-    this.field = field;
-
-    this.reason = reason;
-  }
-}
-
 export interface RentDependencies {
   accounts: AccountService;
   clock: Clock;
@@ -150,7 +136,7 @@ export interface SuggestionQuery {
   receiptId: string | null;
 }
 
-export interface RentService {
+export interface RentService extends DepositOperations, RentChangeOperations {
   addReduction(
     user: AuthenticatedUser,
     accountId: string,
@@ -280,38 +266,6 @@ export interface RentService {
 export interface GenerationResult {
   generation: RentGeneration;
   ledger: RentLedger;
-}
-
-interface KeyedRequest {
-  expiredBefore: string;
-  fingerprint: string;
-  key: string;
-}
-
-interface Context {
-  access: AreaAccess;
-  contract: ContractRecord;
-  ledger: LedgerRecord;
-}
-
-interface Commit {
-  action: string;
-  deletion?: Deletion;
-  history: RentHistoryEntry[];
-  operations: LedgerOperation[];
-  resourceId: string;
-  resourceType: string;
-}
-
-interface HistoryInput {
-  action: RentHistoryAction;
-  amountAfter?: number | null;
-  amountBefore?: number | null;
-  dateAfter?: string | null;
-  dateBefore?: string | null;
-  relatedId?: string | null;
-  subjectId: string;
-  subjectType: RentHistorySubject;
 }
 
 function isSamePeriod(first: DatePeriod, second: DatePeriod): boolean {
@@ -462,10 +416,12 @@ function toLedger(context: Context, today: string): RentLedger {
     contract: toRentContract(contract, access, today),
     currency: CONTRACT_CURRENCY,
     deletedPeriods: ledger.deletedPeriods,
+    deposit: toDepositLedger(contract, ledger.deposits),
     expectedRents: ledger.expected.map((entry) =>
       toExpected(ledger, entry, today),
     ),
     receipts: ledger.receipts.map((receipt) => toReceipt(ledger, receipt)),
+    rentChanges: ledger.rentChanges,
     schedule: ledger.schedule,
     summary: summaryOf(ledger, today),
     suppressedPeriods: ledger.suppressedPeriods,
@@ -710,6 +666,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       rentDays(context.contract),
       partial,
       SCHEDULE_ENTRIES_MAXIMUM,
+      appliedAmounts(context.ledger),
     );
 
     if (periods === null) throw new RentError('schedule_too_long');
@@ -941,7 +898,23 @@ export function createRentService(dependencies: RentDependencies): RentService {
     );
   }
 
+  const kit: LedgerKit = {
+    commit,
+    deletion,
+    entry,
+    keyOperations,
+    keyed,
+    newId: () => secrets.createId(),
+    now: () => clock.now().toISOString(),
+    open,
+    openBy,
+    toLedger: (context) => toLedger(context, today()),
+  };
+
   return {
+    ...createDepositOperations(kit),
+    ...createRentChangeOperations(kit),
+
     async addReduction(user, accountId, expectedRentId, fields, requestKey) {
       const context = await openBy(user, accountId, 'expected', expectedRentId);
 
@@ -1152,6 +1125,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           rentDays(contract),
           NO_PARTIAL_AMOUNTS,
           SCHEDULE_ENTRIES_MAXIMUM,
+          appliedAmounts(ledger),
         );
 
         if (periods === null) return;

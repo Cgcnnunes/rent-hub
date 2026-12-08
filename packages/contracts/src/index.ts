@@ -12,7 +12,11 @@ export interface FieldError {
 export interface ErrorResponse {
   error: {
     code: string;
-    details?: { conflicts?: ContractConflict[]; fields: FieldError[] };
+    details?: {
+      balances?: DepositBalanceDetails;
+      conflicts?: ContractConflict[];
+      fields: FieldError[];
+    };
     message: string;
     requestId?: string;
   };
@@ -521,6 +525,7 @@ export const RENT_HISTORY_SUBJECTS = [
   'rent_receipt',
   'rent_reduction',
   'rent_allocation',
+  'deposit_movement',
 ] as const;
 
 export type RentHistorySubject = (typeof RENT_HISTORY_SUBJECTS)[number];
@@ -622,6 +627,113 @@ export interface RentContract extends DatePeriod {
   room: ContractParty | null;
   signers: ContractParty[];
   status: ContractStatus;
+}
+
+export const DEPOSIT_MOVEMENT_KINDS = [
+  'received',
+  'returned',
+  'deducted',
+] as const;
+
+export type DepositMovementKind = (typeof DEPOSIT_MOVEMENT_KINDS)[number];
+
+export interface DepositMovementFields {
+  amount: number;
+  date: string;
+  // Required for a deduction.
+  explanation: string | null;
+  kind: DepositMovementKind;
+}
+
+export interface DepositMovement extends DepositMovementFields {
+  createdAt: string;
+  id: string;
+  updatedAt: string;
+}
+
+/**
+ * A tracking balance: money recorded as received less what was recorded as
+ * returned and deducted. It can be negative. It does not say that anyone holds
+ * the money or that a deduction is legally valid.
+ */
+export interface DepositLedger {
+  // The deposit agreed in the contract, for comparison only.
+  agreedAmount: number | null;
+  balance: number;
+  deductedAmount: number;
+  movements: DepositMovement[];
+  receivedAmount: number;
+  returnedAmount: number;
+}
+
+export interface DepositBalanceDetails {
+  currentBalance: number;
+  // The negative balance the change would leave. Send it back as confirmedBalance to accept it.
+  resultingBalance: number;
+}
+
+export const RENT_CHANGE_STATUSES = [
+  'proposed',
+  'applied',
+  'cancelled',
+] as const;
+
+export type RentChangeStatus = (typeof RENT_CHANGE_STATUSES)[number];
+
+export interface RentChangeFields {
+  // The first day the new amount applies to.
+  effectiveDate: string;
+  newAmount: number;
+  note: string | null;
+  // The day the landlord says the notice was sent. Nothing is sent or checked.
+  noticeSentDate: string | null;
+}
+
+export interface RentChange extends RentChangeFields {
+  appliedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  id: string;
+  // The ongoing rent the change replaced, known once it is applied.
+  previousAmount: number | null;
+  status: RentChangeStatus;
+  updatedAt: string;
+}
+
+export const RENT_CHANGE_SKIP_REASONS = [
+  'has_activity',
+  'different_amount',
+] as const;
+
+export type RentChangeSkipReason = (typeof RENT_CHANGE_SKIP_REASONS)[number];
+
+export interface RentChangeUpdate {
+  amount: number;
+  expectedRentId: string;
+  newAmount: number;
+  periodEnd: string;
+  periodStart: string;
+}
+
+export interface RentChangeSkip {
+  amount: number;
+  expectedRentId: string;
+  periodEnd: string;
+  periodStart: string;
+  reason: RentChangeSkipReason;
+}
+
+export interface RentChangePreview {
+  // The ongoing rent before the change, or null when none is known.
+  previousAmount: number | null;
+  // Entries left as they are, for the landlord to review.
+  skipped: RentChangeSkip[];
+  // Entries whose amount would change.
+  updates: RentChangeUpdate[];
+}
+
+export interface RentChangePreviewResponse {
+  data: RentChangePreview;
 }
 
 export interface DeletedRentPeriod extends DatePeriod {
@@ -729,8 +841,12 @@ export interface RentLedger {
   currency: typeof CONTRACT_CURRENCY;
   // Periods of deleted entries that can still be restored. A new entry for them is refused.
   deletedPeriods: DeletedRentPeriod[];
+  // Deposit money, tracked apart from rent.
+  deposit: DepositLedger;
   expectedRents: ExpectedRent[];
   receipts: RentReceipt[];
+  // Proposed, applied, and cancelled changes of the rent amount, by effective date.
+  rentChanges: RentChange[];
   // The schedule last used to generate expected rent, or null when none was used.
   schedule: RentSchedule | null;
   summary: RentSummary;
