@@ -1,7 +1,20 @@
 export const LOCALE = 'pt-PT';
 
 export const MESSAGES = {
+  acceptChecking: 'A aceitar o convite…',
+  acceptDone: 'Convite aceite. Já tem acesso à conta.',
+  acceptInvalid:
+    'Este convite é inválido, já foi usado, foi revogado ou expirou. Peça um novo convite ao proprietário da conta.',
+  acceptMismatch:
+    'Este convite foi enviado para outro endereço de email. Inicie sessão com o endereço que recebeu o convite.',
+  acceptOpenAccount: 'Abrir a conta',
+  acceptSignInRequired:
+    'Para aceitar o convite, inicie sessão com o endereço de email que o recebeu. Se ainda não tem utilizador, crie uma conta com esse endereço, confirme o email e volte a abrir a ligação do convite.',
+  acceptSwitchUser: 'Terminar sessão e mudar de utilizador',
+  acceptTitle: 'Aceitar convite',
+  accessByArea: 'Acesso por área',
   accessEditor: 'Editor',
+  accessEveryArea: 'em todas as áreas',
   accessNoAccess: 'Sem acesso',
   accessViewer: 'Leitor',
   accountFallbackName: 'Conta sem nome',
@@ -22,6 +35,7 @@ export const MESSAGES = {
   areaPayments: 'Pagamentos',
   areaProperties: 'Imóveis',
   areaTenants: 'Inquilinos',
+  cancel: 'Cancelar',
   comingSoon: 'Em breve',
   currentPasswordLabel: 'Palavra-passe atual',
   dashboardAccessDescription: 'O que pode ver e alterar nesta conta.',
@@ -64,7 +78,51 @@ export const MESSAGES = {
   forgotSubmit: 'Enviar ligação',
   forgotTitle: 'Recuperar a palavra-passe',
   homeSignInLink: 'Entrar',
+  invitationExpired: 'Expirado',
+  invitationExpires: 'Expira a',
+  invitationResend: 'Reenviar',
+  invitationResent: 'Convite reenviado.',
+  invitationRevoke: 'Revogar',
+  invitationRevokeConfirm:
+    'deixa de poder aceitar este convite. Pode enviar um novo mais tarde.',
+  invitationRevokeTitle: 'Revogar convite',
+  invitationRevoked: 'Convite revogado.',
+  invitationsDescription:
+    'Um convite é válido durante 7 dias e só pode ser aceite pelo endereço convidado.',
+  invitationsEmpty: 'Não há convites pendentes.',
+  invitationsPendingTitle: 'Convites pendentes',
+  invitationsTitle: 'Convites',
+  inviteAccessLabel: 'Acesso que vai ser concedido',
+  inviteAlreadyMember: 'Esta pessoa já é membro da conta.',
+  inviteDefaultNotice:
+    'A pessoa convidada fica com acesso de Leitor em todas as áreas que não alterar aqui, o que lhe permite ver os dados dessas áreas. Escolha «Sem acesso» nas áreas que não deve ver.',
+  inviteEmailInvalid: 'Indique um endereço de email válido que não seja o seu.',
+  invitePending:
+    'Já existe um convite pendente para este endereço. Reenvie-o na lista abaixo.',
+  inviteSent: 'Convite enviado.',
+  inviteSubmit: 'Enviar convite',
+  inviteTitle: 'Convidar uma pessoa',
+  leaveConfirm:
+    'Perde de imediato o acesso a esta conta. Para voltar, o proprietário terá de o convidar de novo.',
+  leaveDescription: 'Pode deixar de ser membro desta conta.',
+  leaveSubmit: 'Sair da conta',
+  leaveTitle: 'Sair da conta',
   loading: 'A carregar…',
+  memberAccessSaved: 'Acesso atualizado.',
+  memberAccessTitle: 'Acesso de',
+  memberEditAccess: 'Alterar acesso',
+  memberOwnerFixed:
+    'O proprietário não pode ser removido nem ter o acesso alterado.',
+  memberRemove: 'Remover',
+  memberRemoveConfirm: 'perde de imediato o acesso a esta conta.',
+  memberRemoveTitle: 'Remover membro',
+  memberRemoved: 'Membro removido.',
+  memberUnknownEmail: 'Utilizador sem email',
+  membersDescription:
+    'Pessoas com acesso a esta conta e o que podem ver e alterar em cada área.',
+  membersOwnerOnly:
+    'Apenas o proprietário pode gerir os membros e os convites desta conta.',
+  membersTitle: 'Membros',
   navDeletedItems: 'Itens eliminados',
   navMain: 'Navegação principal',
   navMore: 'Mais',

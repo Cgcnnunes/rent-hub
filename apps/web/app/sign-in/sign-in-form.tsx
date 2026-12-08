@@ -18,10 +18,13 @@ import { VALIDATION_FAILED_CODE, resendVerification } from '../_lib/auth-api';
 import { useLocationHash } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
 import {
+  ACCEPT_INVITATION_PATH,
   FORGOT_PASSWORD_PATH,
   PASSWORD_CHANGED_HASH,
   REGISTER_PATH,
+  TOKEN_HASH_PREFIX,
 } from '../_lib/paths';
+import { takeInvitation } from '../_lib/storage';
 
 const POST_METHOD = 'POST';
 
@@ -83,7 +86,14 @@ export function SignInForm(): ReactNode {
       password,
     }).then((result) => {
       if (result.ok) {
-        router.replace(DASHBOARD_PATH);
+        // An invitation link opened before signing in is resumed here.
+        const invitation = takeInvitation();
+
+        router.replace(
+          invitation
+            ? `${ACCEPT_INVITATION_PATH}${TOKEN_HASH_PREFIX}${invitation}`
+            : DASHBOARD_PATH,
+        );
 
         return;
       }

@@ -52,7 +52,18 @@ The pages a visitor uses without a session share one layout: a narrow centered c
 - **Passwords:** a new password must have 12 to 128 characters, checked in the page before sending and again by the API. Each new-password field has a "Mostrar" checkbox instead of a second confirmation field.
 - **Failures:** validation, rate-limit, and network failures appear as an alert above the form, and what was typed is kept.
 
-There are no pages yet for invitations or member management.
+## Implemented member pages
+
+Member administration is the Membros tab of Definições (`/settings/members`), built as lists with an editing panel. The owner chose the layout and the location, each of four variants, on 2026-12-08.
+
+- **Owner, members:** each member is listed with email address, role, a one-line access summary such as "Editor: 1 · Leitor: 7 · Sem acesso: 1", and a disclosure with the level in every area. "Alterar acesso" replaces the summary with one row per area and the three levels as radio buttons; "Remover" asks for confirmation first. The owner's own entry has neither action.
+- **Owner, invitations:** the form asks for an address and shows the same per-area editor, preset to Leitor everywhere. A notice above it states that the invited person gets Leitor in every area left unchanged, and a line below it repeats the access that will be granted. The form always sends the full access shown. Pending and expired invitations are listed with their access and expiry date, each with "Reenviar" and "Revogar"; revoking asks for confirmation.
+- **Member who is not the owner:** the tab explains that only the owner manages members and requests no list. It offers "Sair da conta", which asks for confirmation, then reloads the account list so the account selector and navigation no longer show that account.
+- **Aceitar convite** (`/accept-invitation`): accepts the emailed link when it opens. Without a session it asks the person to sign in or register with the invited address and returns to the invitation after sign-in. With a session for another address it says so without showing the invited address and offers to sign out and switch user. On success it selects the new account and links to it.
+- **Confirmations** use a modal dialog that Escape and "Cancelar" close; a failure is shown inside the dialog and nothing is removed.
+- **Conflicts** (already a member, invitation already pending, the owner cannot change, inviting oneself) and rate limits have their own localized messages.
+
+Ownership transfer and account closure have no pages.
 
 ## Implemented themes
 

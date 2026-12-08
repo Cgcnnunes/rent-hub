@@ -52,7 +52,7 @@ type Parser<Data> = (value: unknown) => Data | null;
 
 type JsonObject = Record<string, unknown>;
 
-function isObject(value: unknown): value is JsonObject {
+export function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -63,11 +63,11 @@ function oneOf<Value extends string>(
   return values.find((candidate) => candidate === value) ?? null;
 }
 
-function dataOf(value: unknown): unknown {
+export function dataOf(value: unknown): unknown {
   return isObject(value) ? value.data : undefined;
 }
 
-function parseAccess(value: unknown): AreaAccess | null {
+export function parseAccess(value: unknown): AreaAccess | null {
   if (!isObject(value)) return null;
 
   const levels = AREAS.map((area) => oneOf(ACCESS_LEVELS, value[area]));
