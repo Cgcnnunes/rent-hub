@@ -2,7 +2,7 @@
 
 ## Status
 
-TEST runs the API health endpoint and the website's static pages. PROD has a database and a deployment workflow, but nothing has been deployed to it. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
+TEST and PROD run the API health endpoint and the website's static pages. The first PROD release, `v0.2.3`, was deployed on 2026-12-08. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
 
 ## Required runbooks
 
@@ -22,7 +22,9 @@ Verified so far: on 2026-12-08 the first complete run deployed both apps, verifi
 
 ### Deploy to PROD
 
-Written from the [PROD deployment workflow](workflows/deploy-to-prod/README.md). It has never run: record the first real release here and correct anything that differs.
+Written from the [PROD deployment workflow](workflows/deploy-to-prod/README.md).
+
+Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps. The check passed, the run waited for the owner's approval, both apps were deployed and verified, the pre-release became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed: api,web". The run took about six minutes, five of them waiting for approval. Not yet observed: a release that deploys only one app, a failed run, a retry, and a rollback.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST workflow. It must be newer than the latest release.
 2. **Start the workflow.** In the Actions tab open **Deploy to PROD**, choose **Run workflow**, select the version tag under "Use workflow from" (not a branch), and leave the operation as `release`. From a terminal: `gh workflow run deploy-to-prod.yml --ref <tag> -f operation=release`.
@@ -31,6 +33,8 @@ Written from the [PROD deployment workflow](workflows/deploy-to-prod/README.md).
 5. **If it fails,** use the [troubleshooting table](workflows/deploy-to-prod/README.md#failure-and-troubleshooting). Nothing is promoted by a failed run, so run it again when the cause is fixed. If PROD is left running a version that failed verification, either retry or roll back.
 
 Versions older than the workflow itself (`v0.1.0` and `v0.1.1`) cannot be deployed: their tags do not contain the workflow file.
+
+A run started from a branch cannot reach PROD. The workflow's first job rejects anything that is not a version tag, and the `prod` environment independently accepts deployments only from tags matching `v*`, so a branch whose copy of the workflow was changed is rejected by GitHub as well. Only a repository administrator can bypass the environment rules.
 
 ### Roll back PROD
 
@@ -86,7 +90,7 @@ D1 keeps seven days of history for a database that still exists. It does not bri
 3. **Database.** Run `npx wrangler d1 create rent-hub-<environment> --jurisdiction=eu`. The jurisdiction cannot be added later. Confirm it with `npx wrangler d1 info rent-hub-<environment>`. Run for TEST on 2026-12-08.
 4. **Configuration.** Put the new `database_id` in the environment's section of [`apps/api/wrangler.json`](../apps/api/wrangler.json), run `npm run check:environments`, and commit through a pull request. Done for TEST on 2026-12-08.
 5. **Deployment token.** In the Cloudflare profile, create an API token for this environment only, limited to the account, with Workers Scripts Edit, D1 Edit, Account Settings Read, User Details Read, and Memberships Read. Not confirmed for this project.
-6. **GitHub environment.** Create the `test` or `prod` environment in the repository settings, store the token as the secret `CLOUDFLARE_API_TOKEN` and the account identifier as the variable `CLOUDFLARE_ACCOUNT_ID`, and add required reviewers to `prod`. Not confirmed for this project.
+6. **GitHub environment.** Create the `test` or `prod` environment in the repository settings, store the token as the secret `CLOUDFLARE_API_TOKEN` and the account identifier as the variable `CLOUDFLARE_ACCOUNT_ID`, and add required reviewers to `prod`. On `prod`, also restrict deployments to selected tags with the pattern `v*` (Deployment branches and tags). Confirmed for this project on 2026-12-08: both environments exist, `prod` has the owner as required reviewer and the `v*` tag rule, and administrators may bypass the rules.
 7. **Deployment.** For TEST, re-run the newest [Deploy to TEST](#deploy-to-test) run, or merge a pull request. If the version tags still exist but the Workers are gone, deploy by hand instead: after `npm ci` and `npm run build`, run `npx wrangler deploy --env test --message <commit>` in `apps/api` and then in `apps/web`. Run by hand on 2026-12-08. For PROD, run the [Deploy to PROD](#deploy-to-prod) workflow for the latest release with the operation `rollback`; if no Worker exists, the plan deploys both apps.
 8. **Database structure and Worker secrets.** Not possible yet: no command applies the migrations to D1, and the Worker neither uses the database nor reads a secret. Add these steps here when they are built and tested.
 9. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never run for this project.
