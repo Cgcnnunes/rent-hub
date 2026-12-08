@@ -12,7 +12,6 @@ import type {
 import { AccountError } from './application/accounts/account-service.ts';
 import type { AccountService } from './application/accounts/account-service.ts';
 import { EMAIL_MAXIMUM_LENGTH } from './application/auth/auth-policy.ts';
-import type { AuthenticatedUser } from './application/auth/auth-service.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isAccessLevel, isArea } from './domain/access.ts';
 import type { AreaAccess } from './domain/access.ts';
@@ -23,24 +22,18 @@ import {
   conflict,
   forbidden,
   invitationEmailMismatch,
-  originNotAllowed,
   rateLimited,
   validationFailed,
 } from './errors.ts';
 import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
 import {
-  CACHE_CONTROL_HEADER,
   CREATED_STATUS,
   DELETE_METHOD,
   GET_METHOD,
-  NO_CONTENT_STATUS,
-  NO_STORE,
-  ORIGIN_HEADER,
   PATCH_METHOD,
   POST_METHOD,
 } from './http.ts';
-import type { RequestContext } from './http.ts';
 import {
   INVALID_CODE,
   REQUIRED_CODE,
@@ -49,8 +42,8 @@ import {
   readFields,
   readJsonObject,
 } from './request-body.ts';
-import { matchPath } from './route-path.ts';
-import type { PathParameters } from './route-path.ts';
+import { createUserRoutes, json, noContent } from './user-routes.ts';
+import type { RouteDefinition } from './user-routes.ts';
 
 const ACCOUNTS_PATH = `${API_BASE_PATH}/accounts`;
 
@@ -80,35 +73,11 @@ const ACCESS_FIELD = 'access';
 
 const FIELD_SEPARATOR = '.';
 
-const NO_STORE_HEADERS = { [CACHE_CONTROL_HEADER]: NO_STORE };
-
 const LAST_PAGE = { nextCursor: null };
 
-interface RouteInput {
-  context: RequestContext;
-  parameters: PathParameters;
-  request: Request;
-  user: AuthenticatedUser;
-}
+export function accountApiError(error: unknown): ApiError | null {
+  if (!(error instanceof AccountError)) return null;
 
-interface RouteDefinition {
-  handle(input: RouteInput): Promise<Response>;
-  method: string;
-  pattern: string;
-}
-
-function json(body: unknown, status?: number): Response {
-  return Response.json(body, { headers: NO_STORE_HEADERS, status });
-}
-
-function noContent(): Response {
-  return new Response(null, {
-    headers: NO_STORE_HEADERS,
-    status: NO_CONTENT_STATUS,
-  });
-}
-
-function toApiError(error: AccountError): ApiError {
   switch (error.reason) {
     case 'already_member':
       return conflict(
@@ -364,32 +333,5 @@ export function createAccountRoutes(
     },
   ];
 
-  return async (request, url, context) => {
-    for (const route of routes) {
-      if (route.method !== request.method) continue;
-
-      const parameters = matchPath(route.pattern, url.pathname);
-
-      if (!parameters) continue;
-
-      if (
-        request.method !== GET_METHOD &&
-        request.headers.get(ORIGIN_HEADER) !== appOrigin
-      ) {
-        throw originNotAllowed();
-      }
-
-      const user = await requireUser(request);
-
-      try {
-        return await route.handle({ context, parameters, request, user });
-      } catch (error) {
-        if (error instanceof AccountError) throw toApiError(error);
-
-        throw error;
-      }
-    }
-
-    return null;
-  };
+  return createUserRoutes(routes, requireUser, appOrigin, accountApiError);
 }

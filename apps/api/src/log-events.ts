@@ -6,4 +6,6 @@ export const NODE_SERVER_FAILED_EVENT = 'api.node.server.failed';
 
 export const NODE_SERVER_STARTED_EVENT = 'api.node.server.started';
 
+export const PURGE_FAILED_EVENT = 'api.lifecycle.purge.failed';
+
 export const REQUEST_FAILED_EVENT = 'api.request.failed';

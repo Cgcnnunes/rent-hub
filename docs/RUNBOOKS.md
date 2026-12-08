@@ -26,6 +26,8 @@ Document migration review, TEST application and verification, production backup/
 
 Document how an authorized user restores a record within the 30-day retention window and how to verify related documents and child records. After the retention period, the record is permanently deleted and cannot be restored through the application.
 
+Implemented so far: restore exists only as an [API endpoint](API.md#implemented-deleted-items-and-activity-endpoints); there is no page for it, and no business record can be deleted yet. The purge logs `api.lifecycle.purge.completed` after each run and `api.lifecycle.purge.item_failed` for each record it could not remove; a failed record is retried on the next run. A record that keeps failing needs investigation of its file objects, because it holds a place in every run of 25.
+
 ### Authentication and account access
 
 Document registration/email verification, password recovery, account invitations, membership/access changes, token revocation, and incident response. Test the normal authentication flow; never use an authentication bypass.

@@ -1,4 +1,5 @@
-import { createWorkerApi } from '../infrastructure/cloudflare/worker-api.ts';
+import type { Application } from '../create-api.ts';
+import { createWorkerApplication } from '../infrastructure/cloudflare/worker-api.ts';
 import { workerRequestContext } from '../infrastructure/cloudflare/worker-api.ts';
 import type { D1DatabaseLike } from '../infrastructure/sql/d1-database.ts';
 
@@ -12,26 +13,43 @@ interface FixtureEnvironment {
   PASSWORD_ITERATIONS: string;
 }
 
+function application(environment: FixtureEnvironment): Application {
+  return createWorkerApplication({
+    appOrigin: environment.APP_ORIGIN,
+    database: environment.DB,
+    emailSender: {
+      async send(message) {
+        await environment.DB.batch([
+          environment.DB.prepare(INSERT_OUTBOX_SQL).bind(
+            message.to,
+            message.subject,
+            message.text,
+          ),
+        ]);
+      },
+    },
+    fileStorage: {
+      delete: () => Promise.resolve(),
+      get: () => Promise.resolve(null),
+      put: () => Promise.resolve(),
+    },
+    identifierKey: environment.IDENTIFIER_KEY,
+    passwordIterations: Number(environment.PASSWORD_ITERATIONS),
+  });
+}
+
 export default {
   fetch(request: Request, environment: FixtureEnvironment): Promise<Response> {
-    const api = createWorkerApi({
-      appOrigin: environment.APP_ORIGIN,
-      database: environment.DB,
-      emailSender: {
-        async send(message) {
-          await environment.DB.batch([
-            environment.DB.prepare(INSERT_OUTBOX_SQL).bind(
-              message.to,
-              message.subject,
-              message.text,
-            ),
-          ]);
-        },
-      },
-      identifierKey: environment.IDENTIFIER_KEY,
-      passwordIterations: Number(environment.PASSWORD_ITERATIONS),
-    });
+    return application(environment).handler(
+      request,
+      workerRequestContext(request),
+    );
+  },
 
-    return api(request, workerRequestContext(request));
+  async scheduled(
+    _controller: unknown,
+    environment: FixtureEnvironment,
+  ): Promise<void> {
+    await application(environment).purgeExpired();
   },
 };

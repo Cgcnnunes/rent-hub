@@ -162,3 +162,38 @@ export interface InvitationAcceptedResponse {
     accountId: string;
   };
 }
+
+export interface ResourceReference {
+  resourceId: string;
+  resourceType: string;
+}
+
+export interface DeletedItem extends ResourceReference {
+  area: Area;
+  associatedArea: Area | null;
+  deletedAt: string;
+  deletedByUserId: string;
+  label: string;
+  parent: ResourceReference | null;
+  purgeAfter: string;
+}
+
+export interface DeletedItemListResponse {
+  data: DeletedItem[];
+  page: Page;
+}
+
+export interface ActivityEntry {
+  action: string;
+  actorUserId: string | null;
+  area: Area | null;
+  id: string;
+  occurredAt: string;
+  resourceId: string;
+  resourceType: string;
+}
+
+export interface ActivityListResponse {
+  data: ActivityEntry[];
+  page: Page;
+}
