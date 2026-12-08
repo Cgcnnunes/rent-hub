@@ -165,7 +165,7 @@ The remaining scripts use TypeScript with Node 24's built-in type stripping, and
 - `push-policy.ts` validates each branch ref passed by Git and reports whether a branch needs checks.
 - `commitlint.config.ts` defines the subject rules used for commits and PR validation; locally it reads the current branch, while CI supplies `COMMIT_BRANCH` from the PR head. The PR workflow adds the squash-title suffix before checking the title.
 - `ci-projects.ts` selects the app matrix and shared-project checks for PR validation and for TEST deployment.
-- `deployment-queue.ts`, `release-plan.ts`, and `verify-deployment.ts` serve the [TEST deployment workflow](workflows/deploy-to-test/README.md): they order runs, calculate the version and notes, and check the deployed environment. Each has a test file, run by PR validation.
+- `release-plan.ts` and `verify-deployment.ts` serve the [TEST deployment workflow](workflows/deploy-to-test/README.md): they calculate the version and notes, and check the deployed environment. Each has a test file, run by PR validation.
 - `check-environments.ts` rejects Cloudflare configuration that would let TEST and PROD share resources; run it with `npm run check:environments`.
 - `hooks.test.ts`, `validate-commit-messages.test.ts`, `affected-graph.test.ts`, `ci-projects.test.ts`, and `check-environments.test.ts` test hook policy, subject rules, Nx selection, and the environment check.
 

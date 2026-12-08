@@ -11,17 +11,16 @@ version tag. It never deploys to PROD.
 
 Runs for every push to `main`, which the branch rules limit to merged pull
 requests. It cannot be started by hand; a failed run is retried with GitHub's
-**Re-run** button.
+**Re-run** buttons.
 
-Runs deploy one at a time, in the order they started. The workflow does not
-use a GitHub concurrency group, because a group may replace a waiting run
-with a newer one. Instead its first job runs
-[`deployment-queue.ts`](../../../scripts/deployment-queue.ts), which asks
-GitHub for the unfinished runs of this workflow and waits until none started
-earlier. GitHub's own list of runs is the queue, so nothing is lost when a
-runner stops. The job gives up after 60 minutes of waiting.
+All runs share the concurrency group `deploy-to-test`, so only one runs at a
+time. The group sets `queue: max`, which keeps up to 100 runs waiting; without
+it GitHub keeps one waiting run and cancels older ones. A running deployment
+is never cancelled by a newer one.
 
-A re-run takes a new place at the back of the queue.
+GitHub starts waiting runs in the order they began waiting but states that
+this order is not guaranteed. The workflow does not depend on it: a run whose
+commit is already inside a later version deploys nothing.
 
 ## Inputs and outputs
 
@@ -44,21 +43,20 @@ A re-run takes a new place at the back of the queue.
 
 ```mermaid
 flowchart TD
-    Push[Push to main] --> Queue[Wait for earlier TEST deployments]
-    Queue --> Plan[Plan the TEST release]
+    Push[Push to main] --> Group[Wait in the concurrency group]
+    Group --> Plan[Plan the TEST release]
     Plan -->|A later version contains this commit| Done[Finish without deploying]
     Plan -->|Apps changed| Apps[Validate each changed app]
     Plan -->|Shared projects changed| Packages[Validate changed shared projects]
     Plan -->|Nothing changed in a project| Deploy
     Apps --> Deploy[Deploy changed apps to TEST and verify]
     Packages --> Deploy
+    Deploy -->|Plan out of date| Stop
     Deploy -->|Verified| Release[Create the TEST pre-release]
     Deploy -->|Failed| Stop[No tag and no pre-release]
 ```
 
-1. **Wait for earlier TEST deployments** holds the run until every run of
-   this workflow that started earlier has finished.
-2. **Plan the TEST release** runs
+1. **Plan the TEST release** runs
    [`release-plan.ts`](../../../scripts/release-plan.ts) to find the previous
    version and calculate the next one, then
    [`ci-projects.ts`](../../../scripts/ci-projects.ts) to select the apps and
@@ -66,18 +64,21 @@ flowchart TD
    version exists yet, every project is selected. Comparing with the previous
    version, not with the previous commit, means a run also deploys changes
    from earlier runs that failed.
-3. **Validate app** and **Validate changed shared projects** run the same
+2. **Validate app** and **Validate changed shared projects** run the same
    lint, type-check, test, build, and browser-test targets as PR validation,
    on the merged commit.
-4. **Deploy changed apps to TEST and verify** runs the
+3. **Deploy changed apps to TEST and verify** first calculates the plan
+   again and stops if a later version now contains the commit or the version
+   number has changed; this protects a re-run that reuses an old plan. It
+   then runs the
    [environment check](../../../scripts/README.md#check-environmentsts),
-   builds and deploys each changed app with
-   `wrangler deploy --env test`, recording the commit as the version message.
-   It then runs [`verify-deployment.ts`](../../../scripts/verify-deployment.ts),
-   which confirms that each deployed Worker's live version is this commit and
-   that the API and the website answer as expected. The checks run against
-   both apps even when only one was deployed.
-5. **Create the TEST pre-release** writes the release notes and creates the
+   builds and deploys each changed app with `wrangler deploy --env test`,
+   recording the commit as the version message, and runs
+   [`verify-deployment.ts`](../../../scripts/verify-deployment.ts). That
+   script confirms that each deployed Worker's live version is this commit
+   and that the API and the website answer as expected. The checks run
+   against both apps even when only one was deployed.
+4. **Create the TEST pre-release** writes the release notes and creates the
    pre-release and its tag on the deployed commit. It runs only after a
    verified deployment.
 
@@ -93,24 +94,25 @@ those do not exist for a deployed Worker yet.
 
 Open the failed job and its first failing step.
 
-| Failed job                        | Likely cause                                                                | What to do                                                       |
-| --------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Wait for earlier TEST deployments | An earlier run is stuck, or GitHub's API did not answer                     | Cancel or finish the earlier run, then re-run this one           |
-| Plan the TEST release             | GitHub's API did not answer, or a tag is malformed                          | Re-run; inspect the tags if it repeats                           |
-| Validate app or shared projects   | A test or build fails on the merged commit                                  | Fix it in a new pull request; its run deploys both changes       |
-| Deploy changed apps to TEST       | Wrangler was refused (token or account), or the Worker configuration is bad | Check the `test` environment's token and variable, then re-run   |
-| Verify step of the deploy job     | TEST does not answer as expected, or the live version is not this commit    | Read the listed problems; re-run if TEST was only slow to update |
-| Create the TEST pre-release       | The tag already exists, or the token may not write                          | Check the tags and releases; re-run                              |
+| Failed job or step               | Likely cause                                                                | What to do                                                       |
+| -------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Plan the TEST release            | GitHub's API did not answer, or a tag is malformed                          | Re-run; inspect the tags if it repeats                           |
+| Validate app or shared projects  | A test or build fails on the merged commit                                  | Fix it in a new pull request; its run deploys both changes       |
+| Stop if the plan is out of date  | Another run created a version after this run was planned                    | Nothing if a later version contains the commit; else re-run all  |
+| Build and deploy                 | Wrangler was refused (token or account), or the Worker configuration is bad | Check the `test` environment's token and variable, then re-run   |
+| Verify the deployed versions     | TEST does not answer as expected, or the live version is not this commit    | Read the listed problems; re-run if TEST was only slow to update |
+| Create the TEST pre-release      | The tag already exists, or the token may not write                          | Check the tags and releases; re-run                              |
+| The run was cancelled in waiting | More than 100 runs were waiting                                             | Re-run it                                                        |
 
 Rules for retrying:
 
 - A failed run creates no tag, so the next run compares with the same
   previous version and deploys everything the failed run would have.
   Merging a fix is therefore enough; the failed run needs no retry.
-- **Re-run all jobs**, not only the failed ones, so the run takes its place in
-  the queue again and plans with current tags.
-- When a later version already contains the run's commit, a re-run finishes
-  without deploying and says so in its summary.
+- A re-run waits in the concurrency group like any other run.
+- When a later version already contains the run's commit, a re-run deploys
+  nothing: re-running all jobs finishes with a note in the summary, and
+  re-running only the failed jobs stops at the plan check.
 - Re-running an older failed run while a newer one has also failed deploys
   the older commit. Re-run the newest failed run instead.
 - If the deployment succeeded but verification failed, TEST already runs the
@@ -122,18 +124,19 @@ Rules for retrying:
 Run the tooling tests locally:
 
 ```
-node --test scripts/deployment-queue.test.ts scripts/release-plan.test.ts scripts/verify-deployment.test.ts scripts/ci-projects.test.ts
+node --test scripts/release-plan.test.ts scripts/verify-deployment.test.ts scripts/ci-projects.test.ts
 ```
 
-They cover queue order (including re-runs and the timeout), version
-calculation, release-note content, detection of a superseded commit, project
-selection, and the deployment checks against a simulated environment.
+They cover version calculation, release-note content, detection of a
+superseded commit, project selection, and the deployment checks against a
+simulated environment.
 
 On 2026-12-08 the deploy commands, the release plan, and the deployment
 checks were each run by hand against TEST from a developer machine. The
-workflow as a whole, its queue against real concurrent runs, the `test`
-environment's token, and pre-release creation can only be verified by Actions
-runs on `main`: inspect the first runs after any change to the workflow.
+workflow as a whole, the concurrency group with several waiting runs, the
+`test` environment's token, and pre-release creation can only be verified by
+Actions runs on `main`: inspect the first runs after any change to the
+workflow.
 
 ## Related documentation
 
@@ -142,4 +145,5 @@ runs on `main`: inspect the first runs after any change to the workflow.
 - [Runbooks](../../RUNBOOKS.md#deploy-to-test)
 - [Script reference](../../../scripts/README.md)
 - [PR validation workflow](../execute-pr-validation/README.md)
+- [GitHub's concurrency documentation](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs)
 - [Workflow and script documentation standard](../../DOCUMENTATION.md)

@@ -10,13 +10,13 @@ TEST runs the API health endpoint and the website's static pages; PROD does not 
 
 Merging a pull request into `main` starts the [TEST deployment workflow](workflows/deploy-to-test/README.md). Nothing is done by hand.
 
-1. **Follow the run.** Open the repository's Actions tab and the newest **Deploy to TEST** run. Runs deploy one at a time in the order they started; a waiting run names the runs ahead of it in its first job.
+1. **Follow the run.** Open the repository's Actions tab and the newest **Deploy to TEST** run. Runs deploy one at a time; a waiting run is shown as pending.
 2. **Check the result.** A successful run ends with a new pre-release on the repository's Releases page. Its notes list the included pull requests, their release types, and the apps that were deployed. TEST is at `https://rent-hub-web-test.cgcnnunes.workers.dev` and `https://rent-hub-api-test.cgcnnunes.workers.dev`.
 3. **If a run fails,** open the failed job and its first failing step, and use the [troubleshooting table](workflows/deploy-to-test/README.md#failure-and-troubleshooting). A failed run creates no version.
-4. **Retry.** Either merge a fix, whose run also deploys everything the failed run would have, or choose **Re-run all jobs** on the newest failed run. Do not use "Re-run failed jobs": it skips the queue.
+4. **Retry.** Either merge a fix, whose run also deploys everything the failed run would have, or re-run the newest failed run. Before deploying, a re-run checks that its plan is still current and stops if a later version exists.
 5. **Check TEST by hand, if needed.** After `npx wrangler login`, run `node scripts/verify-deployment.ts` with the options shown in the [script reference](../scripts/README.md#verify-deploymentts).
 
-The queue is the workflow's own waiting step, not a GitHub concurrency group, which is not first-in, first-out. Which apps are deployed is decided by comparing with the previous version's commit through the Nx project graph.
+The queue is a GitHub concurrency group with `queue: max`. Which apps are deployed is decided by comparing with the previous version's commit through the Nx project graph.
 
 Verified so far: on 2026-12-08 the deploy commands and the checks were run by hand against TEST. Not yet verified: a complete workflow run, two runs queueing, and a retry after a real failure. Record the first of each here.
 

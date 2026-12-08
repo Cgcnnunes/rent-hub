@@ -340,79 +340,6 @@ test fails when a configuration file in the repository breaks a rule.
 
 [Cross-environment safeguards](../docs/DEPLOYMENT.md#cross-environment-safeguards).
 
-## deployment-queue.ts
-
-### Purpose
-
-[`deployment-queue.ts`](deployment-queue.ts) makes deployment runs wait their
-turn, so two runs never deploy to the same environment at once.
-
-### Invocation
-
-Called by the first job of the
-[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md) with
-`node scripts/deployment-queue.ts`. It is not meant to be run by hand.
-
-### Inputs and outputs
-
-Requires `GITHUB_TOKEN` (with `actions: read`), `GITHUB_REPOSITORY`, and
-`GITHUB_RUN_ID`; `GITHUB_API_URL` is optional. It reads workflow runs through
-the GitHub API with [`github-api.ts`](github-api.ts), prints the runs it is
-waiting for, and changes nothing.
-
-### Behavior
-
-Looks up its own run, then every 15 seconds lists the 100 most recent runs
-of the same workflow. It waits while any unfinished run started earlier; runs
-that started at the same moment are ordered by identifier. A re-run has a new
-start time and therefore queues behind runs already in progress. It gives up
-after 60 minutes.
-
-### Failure and verification
-
-A missing variable, a failed GitHub request, unexpected run data, or the
-timeout fails the script and the workflow job. Run
-`node --test scripts/deployment-queue.test.ts`. The tests do not contact
-GitHub.
-
-### Related documentation
-
-[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md) and
-[deployment guide](../docs/DEPLOYMENT.md).
-
-## deployment-queue.test.ts
-
-### Purpose
-
-[`deployment-queue.test.ts`](deployment-queue.test.ts) tests the order in
-which deployment runs wait for each other.
-
-### Invocation
-
-Run `node --test scripts/deployment-queue.test.ts`. PR validation also runs
-it.
-
-### Inputs and outputs
-
-Imports `deployment-queue.ts` and gives it invented runs, a simulated clock,
-and a simulated sleep. Node's test runner reports results.
-
-### Behavior
-
-Checks that a run waits for earlier unfinished runs only, that equal start
-times are ordered by identifier, that a re-run queues behind a newer run in
-progress, that waiting polls until the earlier runs finish, that the timeout
-fails, and that malformed run data is rejected.
-
-### Failure and verification
-
-A wrong order or a missing failure fails the test. It does not test GitHub's
-API or real concurrent runs.
-
-### Related documentation
-
-[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md).
-
 ## release-plan.ts
 
 ### Purpose
@@ -423,10 +350,10 @@ the release notes.
 
 ### Invocation
 
-Called twice by the
+Called three times by the
 [TEST deployment workflow](../docs/workflows/deploy-to-test/README.md): with
-`node scripts/release-plan.ts` to plan, and with `--notes-file <path>` and
-`--deployed <apps>` to write the notes. The repository must be checked out
+`node scripts/release-plan.ts` to plan and again just before deploying, and
+with `--notes-file <path>` and `--deployed <apps>` to write the notes. The repository must be checked out
 with its full history and tags.
 
 ### Inputs and outputs
@@ -576,8 +503,8 @@ or Wrangler itself.
 ### Purpose
 
 [`github-api.ts`](github-api.ts) is a small shared module, not an executable:
-it sends authenticated read requests to the GitHub API for
-`deployment-queue.ts` and `release-plan.ts`.
+it sends authenticated read requests to the GitHub API for `release-plan.ts`
+and holds a small type check that `verify-deployment.ts` also uses.
 
 ### Invocation
 
@@ -596,9 +523,8 @@ successful.
 ### Failure and verification
 
 Throws when a variable is missing or GitHub refuses the request. It has no
-test of its own; its callers' tests replace it.
+test of its own, and the tests of `release-plan.ts` do not call it.
 
 ### Related documentation
 
-[`deployment-queue.ts`](#deployment-queuets) and
 [`release-plan.ts`](#release-plants).

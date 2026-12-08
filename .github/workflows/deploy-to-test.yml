@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-to-test
+  queue: max
+  cancel-in-progress: false
+
 env:
   HUSKY: 0
   ENVIRONMENT: test
@@ -15,30 +20,8 @@ env:
   WEB_URL: https://rent-hub-web-test.cgcnnunes.workers.dev
 
 jobs:
-  queue:
-    name: Wait for earlier TEST deployments
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.22.3
-
-      - name: Wait until no earlier run is in progress
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/deployment-queue.ts
-
   plan:
     name: Plan the TEST release
-    needs: queue
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -157,6 +140,9 @@ jobs:
       (needs.packages.result == 'success' || needs.packages.result == 'skipped')
     runs-on: ubuntu-latest
     environment: test
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       deployed: ${{ steps.deployed.outputs.names }}
     env:
@@ -165,6 +151,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -174,6 +162,21 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Calculate the plan again
+        id: current
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release-plan.ts
+
+      - name: Stop if the plan is out of date
+        env:
+          SUPERSEDED: ${{ steps.current.outputs.superseded }}
+          VERSION: ${{ steps.current.outputs.version }}
+          PLANNED_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          test "$SUPERSEDED" = false
+          test "$VERSION" = "$PLANNED_VERSION"
 
       - name: Check that TEST and PROD configuration stay apart
         run: node scripts/check-environments.ts

@@ -97,7 +97,7 @@ Implemented as follows; see its [guide](workflows/deploy-to-test/README.md) for 
 - Run after changes merge into `main`.
 - Run relevant validation, deploy affected apps to TEST, and run smoke/API/deployment verification.
 - Queue deployments so two runs cannot deploy concurrently to the same TEST resources.
-- GitHub Actions concurrency is not guaranteed FIFO and may replace a pending run. A concurrency group alone does not satisfy the queue requirement; implement and test a durable serialization mechanism.
+- A default GitHub concurrency group keeps only one waiting run and replaces older ones, so the workflow sets `queue: max` on its group, which keeps up to 100 waiting. GitHub describes the order as first-in, first-out but does not guarantee it; a run whose commit a later version already contains therefore deploys nothing.
 - Generate release notes and create a GitHub pre-release tag only after successful deployment and required verification.
 
 ### `deploy-to-prod.yml`
