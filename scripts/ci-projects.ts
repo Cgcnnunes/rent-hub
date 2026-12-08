@@ -52,6 +52,12 @@ export function splitProjects(projects: Project[]): {
   return { apps, packages };
 }
 
+export function browserAppNames(
+  apps: { name: string; browser: boolean }[],
+): string[] {
+  return apps.filter((app) => app.browser).map((app) => app.name);
+}
+
 function selectProjects(args: string[]): ReturnType<typeof splitProjects> {
   const runNx = (command: string[]): string =>
     execFileSync(process.execPath, [NX_BIN, ...command], {
@@ -111,6 +117,11 @@ if (
 
   appendFileSync(
     output,
-    `apps=${JSON.stringify(apps)}\npackages=${JSON.stringify(packages)}\n`,
+    [
+      `apps=${JSON.stringify(apps)}`,
+      `browser_apps=${JSON.stringify(browserAppNames(apps))}`,
+      `packages=${JSON.stringify(packages)}`,
+      '',
+    ].join('\n'),
   );
 }

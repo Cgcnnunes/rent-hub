@@ -81,6 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.projects.outputs.apps }}
+      browser_apps: ${{ steps.projects.outputs.browser_apps }}
       packages: ${{ steps.projects.outputs.packages }}
     steps:
       - name: Check out repository
@@ -110,19 +111,33 @@ jobs:
 
       - name: Set up Node.js and dependencies
         uses: ./.github/actions/setup-workspace
-        with:
-          browser: ${{ matrix.app.browser }}
 
       - name: Lint, type-check, test and build app
         env:
           PROJECT: ${{ matrix.app.name }}
         run: npx nx run-many -t lint typecheck test build --projects="$PROJECT" --output-style=static
 
-      - name: Run browser tests
-        if: matrix.app.browser
+  browser:
+    name: Run browser tests for ${{ matrix.app }}
+    needs: affected
+    if: needs.affected.outputs.browser_apps != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.affected.outputs.browser_apps) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js, dependencies and Chromium
+        uses: ./.github/actions/setup-workspace
+        with:
+          browser: 'true'
+
+      - name: Build the app and run its browser tests
         env:
-          PROJECT: ${{ matrix.app.name }}
-          WEB_EXPORT_PREBUILT: 'true'
+          PROJECT: ${{ matrix.app }}
         run: npx nx run "$PROJECT:test-e2e" --output-style=static
 
   packages:
@@ -145,7 +160,7 @@ jobs:
   validate:
     name: PR validation
     if: always()
-    needs: [repository, affected, apps, packages]
+    needs: [repository, affected, apps, browser, packages]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable check to pass
@@ -153,11 +168,14 @@ jobs:
           REPOSITORY: ${{ needs.repository.result }}
           AFFECTED: ${{ needs.affected.result }}
           APPS: ${{ needs.apps.result }}
+          BROWSER: ${{ needs.browser.result }}
           PACKAGES: ${{ needs.packages.result }}
           APP_LIST: ${{ needs.affected.outputs.apps }}
+          BROWSER_LIST: ${{ needs.affected.outputs.browser_apps }}
           PACKAGE_LIST: ${{ needs.affected.outputs.packages }}
         run: |
           test "$REPOSITORY" = success
           test "$AFFECTED" = success
           if [ "$APP_LIST" = '[]' ]; then test "$APPS" = skipped; else test "$APPS" = success; fi
+          if [ "$BROWSER_LIST" = '[]' ]; then test "$BROWSER" = skipped; else test "$BROWSER" = success; fi
           if [ "$PACKAGE_LIST" = '[]' ]; then test "$PACKAGES" = skipped; else test "$PACKAGES" = success; fi
