@@ -35,7 +35,7 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Desktop, 1024 pixels and wider:** labelled side navigation, a top bar with the account selector, the user's email address and sign-out, and the page content.
 - **Tablet, 640 to 1023 pixels:** the side navigation becomes an icon rail. Each item keeps its name for assistive technology and as a tooltip.
 - **Phone, below 640 pixels:** a bottom bar holds Painel, Imóveis, Contratos, Pagamentos, and "Mais", which opens a sheet with the remaining areas.
-- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis is the only business area with pages.
+- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis and Contratos are the business areas with pages.
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
@@ -79,6 +79,24 @@ Properties are a table that leads to one page per property. The owner chose this
 - **Results** are announced in a status line at the top of the property page.
 
 There is no separate tenants page yet; "Inquilinos" stays "Em breve" in the navigation. Archiving a tenant and restoring deleted records have no pages.
+
+## Implemented contract pages
+
+Contracts are a list, a set of questions asked one per page to create or change a contract, and one page per contract that starts with what to do next. The owner chose this of four variants on 2026-12-08 as the easiest for older people and people with little experience of websites.
+
+- **Contratos** (`/contracts`, `/contracts/past`): a table with the property and room, the signers, the dates, and the state. "Em curso" lists drafts, signed contracts, and any contract with a renewal to decide, which is marked "Renovação por decidir". "Terminados" lists ended, ended early, and cancelled contracts. On a phone the signers and dates are hidden. An Editor sees "Novo contrato".
+- **Novo contrato** (`/contracts/new`): six questions, each on its own step with "Passo n de 6": the space (property, then the whole property or one room), the dates, the signers, the rent and deposit, the other occupants, and the renewal. "Continuar" checks only the current step, "Voltar atrás" keeps the answers, and moving to a step puts the focus on its question. Rent, deposit, occupants, and renewal can be left blank. The last step saves a draft; nothing is signed there.
+- **Dates already taken:** the dates step lists the periods that signed contracts already hold on the chosen space, counting a renewal still to decide, and says that the draft can be saved but not signed for those dates. The API still decides at signing.
+- **Signers:** tenants of the account are ticked from a list. An Editor of tenants can add a new tenant inside the step; the tenant is linked to the chosen property and ticked.
+- **Contract page** (`/contracts/view?id=`): a highlighted "A seguir" box says what the contract is waiting for: review and sign a draft, decide a renewal, or nothing, with the relevant dates. Below it are the contract's data, the confirmed renewals, and "Outras ações".
+- **Signing:** "Assinar contrato" is in the box of a draft. When another signed contract holds the space, the page says so and lists the occupied dates.
+- **Renewal:** "Confirmar renovação" shows the proposed period and asks whether to propose the same renewal afterwards or to stop renewing, with an optional notice deadline for the new period. "Registar não renovação" asks for the date the notice was sent and the last day of the contract.
+- **Other actions:** only the ones the contract's state allows are shown: record or remove an early end, remove a non-renewal, undo the last renewal, return to draft to correct, cancel before the start date, and delete a draft or a cancelled contract. Cancelling and deleting ask for confirmation.
+- **Alterar contrato** (`/contracts/edit?id=`): a draft goes through the same six questions with its answers filled in. A signed contract offers only the occupants and renewal steps and says how to correct the rest.
+- **Access:** a Viewer of contracts sees the list and the contract page without any button that changes data. Creating or changing a contract also needs access to Imóveis and Inquilinos; without it the page explains why. A property, room, or signer the member may not read is shown as "Nome reservado".
+- **Dates and amounts:** dates use the browser's date field and are shown in the user's date format; amounts are typed in euros with an optional comma. "Today" for these pages is the calendar day in Portugal, as in the API.
+
+The property page does not list its contracts yet, and the non-renewal document and notice reminders have no pages.
 
 ## Implemented themes
 

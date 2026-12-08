@@ -1091,3 +1091,39 @@ a.nav__item:hover,
     transition: transform 0.15s;
   }
 }
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--focus-width) solid var(--color-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-accent-soft);
+}
+
+.steps {
+  color: var(--color-muted);
+  font-size: var(--font-size-s);
+  font-weight: 600;
+}
+
+.subform {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-s);
+}
+
+.table__note {
+  color: var(--color-muted);
+  font-size: var(--font-size-s);
+}
+
+.panel__title:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
