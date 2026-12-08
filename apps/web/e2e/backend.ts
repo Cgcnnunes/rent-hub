@@ -1,6 +1,20 @@
 import type { Page, Route } from '@playwright/test';
 
 const EDITOR = 'editor';
+
+export const PASSWORD = 'correct horse battery';
+export const UNVERIFIED_PASSWORD = 'not verified yet';
+export const GOOD_TOKEN = 'good-token';
+
+const ACCEPTED_PATHS = [
+  '/auth/register',
+  '/auth/email-verification/resend',
+  '/auth/password-reset/request',
+];
+const CONFIRM_PATHS = [
+  '/auth/email-verification/confirm',
+  '/auth/password-reset/confirm',
+];
 const AREAS = [
   'properties',
   'tenants',
@@ -27,6 +41,8 @@ export interface Backend {
     name: string | null;
     role: string;
   }[];
+  // Forces the next requests to a path to fail with this status and code.
+  failures: Record<string, { code: string; status: number }>;
   failPreferences: boolean;
   preferences: Record<string, string>;
   requests: { body: unknown; method: string; path: string }[];
@@ -44,6 +60,7 @@ export function createBackend(): Backend {
         role: 'member',
       },
     ],
+    failures: {},
     failPreferences: false,
     preferences: {
       dateFormat: 'DD/MM/YYYY',
@@ -60,8 +77,20 @@ export function error(
   route: Route,
   status: number,
   code: string,
+  fields: string[] = [],
 ): Promise<void> {
-  return route.fulfill({ json: { error: { code, message: code } }, status });
+  return route.fulfill({
+    json: {
+      error: {
+        code,
+        details: {
+          fields: fields.map((field) => ({ code: 'INVALID', field })),
+        },
+        message: code,
+      },
+    },
+    status,
+  });
 }
 
 export async function mockApi(page: Page, backend: Backend): Promise<void> {
@@ -73,10 +102,33 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
 
     backend.requests.push({ body, method, path });
 
+    const forced = backend.failures[path];
+
+    if (forced) return error(route, forced.status, forced.code);
+
+    if (ACCEPTED_PATHS.includes(path)) {
+      return route.fulfill({
+        json: { data: { status: 'accepted' } },
+        status: 202,
+      });
+    }
+
+    if (CONFIRM_PATHS.includes(path)) {
+      const { token } = body as { token: string };
+
+      return token === GOOD_TOKEN
+        ? route.fulfill({ status: 204 })
+        : error(route, 400, 'CHALLENGE_INVALID');
+    }
+
     if (path === '/auth/login') {
       const credentials = body as { password: string };
 
-      if (credentials.password !== 'correct horse battery') {
+      if (credentials.password === UNVERIFIED_PASSWORD) {
+        return error(route, 403, 'EMAIL_NOT_VERIFIED');
+      }
+
+      if (credentials.password !== PASSWORD) {
         return error(route, 401, 'INVALID_CREDENTIALS');
       }
 
@@ -90,6 +142,18 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
     if (!backend.signedIn) return error(route, 401, 'UNAUTHENTICATED');
 
     if (path === '/auth/logout') {
+      backend.signedIn = false;
+
+      return route.fulfill({ status: 204 });
+    }
+
+    if (path === '/auth/password-change') {
+      const { currentPassword } = body as { currentPassword: string };
+
+      if (currentPassword !== PASSWORD) {
+        return error(route, 422, 'VALIDATION_FAILED', ['currentPassword']);
+      }
+
       backend.signedIn = false;
 
       return route.fulfill({ status: 204 });

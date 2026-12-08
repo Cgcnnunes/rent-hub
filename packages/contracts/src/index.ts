@@ -216,6 +216,10 @@ export interface AccountSettingsRequest {
   name: string;
 }
 
+export const PASSWORD_MINIMUM_LENGTH = 12;
+
+export const PASSWORD_MAXIMUM_LENGTH = 128;
+
 export const THEMES = ['ledger', 'atlantic', 'bento', 'casa', 'dark'] as const;
 
 export type Theme = (typeof THEMES)[number];

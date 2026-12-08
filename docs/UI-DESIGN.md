@@ -39,6 +39,21 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
+## Implemented identity pages
+
+The pages a visitor uses without a session share one layout: a narrow centered card with the product name, the page title, one form, and text links to the related pages underneath. The owner chose this of four variants on 2026-12-08.
+
+- **Criar conta** (`/register`): email and password. The result is always the same message, whether or not the address already has a user.
+- **Confirmar o email** (`/verify-email`): confirms the link from the verification email as soon as it opens and reports success, an invalid or expired link, or a failure that can be retried. An invalid link offers a form to send a new one.
+- **Recuperar a palavra-passe** (`/forgot-password`): asks for an address and always shows the same result.
+- **Definir nova palavra-passe** (`/reset-password`): sets a new password with the link from the recovery email. An invalid, expired, or missing link leads back to the request page.
+- **Iniciar sessão** (`/sign-in`): links to registration and recovery. When the address is not verified it offers to send the verification email again.
+- **Definições → Segurança** (`/settings/security`): changes the password of the signed-in user, in its own tab (chosen of four placements on 2026-12-08). It states beforehand that every session ends; afterwards the browser returns to the sign-in page with a confirmation.
+- **Passwords:** a new password must have 12 to 128 characters, checked in the page before sending and again by the API. Each new-password field has a "Mostrar" checkbox instead of a second confirmation field.
+- **Failures:** validation, rate-limit, and network failures appear as an alert above the form, and what was typed is kept.
+
+There are no pages yet for invitations or member management.
+
 ## Implemented themes
 
 All five themes have token values in `apps/web/app/globals.css`. A theme changes colors, radii, and shadows only; the browser tests confirm that the navigation and the position and size of the page regions are identical in every theme.
