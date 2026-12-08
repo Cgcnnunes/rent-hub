@@ -2,7 +2,11 @@ import {
   RENT_HISTORY_ACTIONS,
   RENT_HISTORY_SUBJECTS,
 } from '@rent-hub/contracts';
-import type { DatePeriod, RentHistoryEntry } from '@rent-hub/contracts';
+import type {
+  DatePeriod,
+  RentHistoryEntry,
+  RentSchedule,
+} from '@rent-hub/contracts';
 
 import {
   EXPECTED_RENT_RESOURCE,
@@ -19,6 +23,7 @@ import type {
   RentRepository,
   RentResource,
 } from '../../application/rent/ports.ts';
+import { isRentFrequency } from '../../domain/contracts.ts';
 import { isPaymentMethod } from '../../domain/rent.ts';
 
 import { activityInsert } from './sql-activity.ts';
@@ -92,6 +97,22 @@ const SELECT_SUPPRESSIONS_SQL = `
 `;
 
 const SUPPRESSION_ORDER_SQL = 'ORDER BY period_start, period_end';
+
+const SELECT_SCHEDULES_SQL = `
+  SELECT contract_id, frequency, amount, due_day, due_weekday, due_month, automatic, updated_at
+  FROM rent_schedules
+  WHERE account_id = ?
+`;
+
+const SELECT_REQUEST_KEY_SQL = `
+  SELECT contract_id, fingerprint, created_at
+  FROM rent_request_keys
+  WHERE account_id = ? AND request_key = ?
+`;
+
+const AUTOMATIC = 1;
+
+const MANUAL = 0;
 
 const SELECT_HISTORY_SQL = `
   SELECT id, subject_type, subject_id, related_id, action, amount_before, amount_after,
@@ -192,11 +213,55 @@ const DELETE_SUPPRESSION_SQL = `
   WHERE account_id = ? AND contract_id = ? AND period_start = ? AND period_end = ? AND
 `;
 
+// One statement for any number of rows keeps a generated schedule within one small batch.
+const INSERT_EXPECTED_MANY_SQL = `
+  INSERT INTO expected_rents
+    (id, account_id, contract_id, period_start, period_end, due_date, amount, note,
+     created_at, updated_at)
+  SELECT json_extract(value, '$.id'), ?, ?, json_extract(value, '$.startDate'),
+    json_extract(value, '$.endDate'), json_extract(value, '$.dueDate'),
+    json_extract(value, '$.amount'), json_extract(value, '$.note'),
+    json_extract(value, '$.createdAt'), json_extract(value, '$.updatedAt')
+  FROM json_each(?)
+  WHERE
+`;
+
 const INSERT_HISTORY_SQL = `
   INSERT INTO rent_history
     (id, account_id, contract_id, subject_type, subject_id, related_id, action,
      amount_before, amount_after, date_before, date_after, actor_user_id, occurred_at)
-  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  SELECT json_extract(value, '$.id'), ?, ?, json_extract(value, '$.subjectType'),
+    json_extract(value, '$.subjectId'), json_extract(value, '$.relatedId'),
+    json_extract(value, '$.action'), json_extract(value, '$.amountBefore'),
+    json_extract(value, '$.amountAfter'), json_extract(value, '$.dateBefore'),
+    json_extract(value, '$.dateAfter'), json_extract(value, '$.actorUserId'),
+    json_extract(value, '$.occurredAt')
+  FROM json_each(?)
+  WHERE
+`;
+
+const DELETE_SCHEDULE_SQL =
+  'DELETE FROM rent_schedules WHERE account_id = ? AND contract_id = ? AND';
+
+const INSERT_SCHEDULE_SQL = `
+  INSERT INTO rent_schedules
+    (account_id, contract_id, frequency, amount, due_day, due_weekday, due_month, automatic,
+     updated_at)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+  WHERE
+`;
+
+const SET_AUTOMATIC_SQL = `
+  UPDATE rent_schedules SET automatic = ?, updated_at = ?
+  WHERE account_id = ? AND contract_id = ? AND
+`;
+
+const DELETE_EXPIRED_KEYS_SQL =
+  'DELETE FROM rent_request_keys WHERE account_id = ? AND created_at < ? AND';
+
+const INSERT_REQUEST_KEY_SQL = `
+  INSERT INTO rent_request_keys (account_id, request_key, contract_id, fingerprint, created_at)
+  SELECT ?, ?, ?, ?, ?
   WHERE
 `;
 
@@ -229,6 +294,22 @@ function conditional(
   return {
     sql: `${sql} ${condition.sql}`,
     values: [...values, ...condition.values],
+  };
+}
+
+function toSchedule(row: SqlRow): RentSchedule | null {
+  const frequency = textColumn(row, 'frequency');
+
+  if (!isRentFrequency(frequency)) return null;
+
+  return {
+    amount: numberColumn(row, 'amount'),
+    automatic: numberColumn(row, 'automatic') === AUTOMATIC,
+    dueDay: optionalNumberColumn(row, 'due_day'),
+    dueMonth: numberColumn(row, 'due_month'),
+    dueWeekday: optionalNumberColumn(row, 'due_weekday'),
+    frequency,
+    updatedAt: textColumn(row, 'updated_at'),
   };
 }
 
@@ -319,6 +400,7 @@ function emptyLedger(): LedgerRecord {
     expected: [],
     receipts: [],
     reductions: [],
+    schedule: null,
     suppressedPeriods: [],
     version: FIRST_VERSION,
   };
@@ -367,6 +449,33 @@ function operationStatements(
         ),
       ];
     }
+    case 'insert_expected_many':
+      return [
+        conditional(
+          INSERT_EXPECTED_MANY_SQL,
+          [accountId, contractId, JSON.stringify(operation.records)],
+          condition,
+        ),
+      ];
+    case 'insert_request_key':
+      return [
+        conditional(
+          DELETE_EXPIRED_KEYS_SQL,
+          [accountId, operation.expiredBefore],
+          condition,
+        ),
+        conditional(
+          INSERT_REQUEST_KEY_SQL,
+          [
+            accountId,
+            operation.key,
+            contractId,
+            operation.fingerprint,
+            operation.createdAt,
+          ],
+          condition,
+        ),
+      ];
     case 'insert_receipt': {
       const { record } = operation;
 
@@ -416,6 +525,41 @@ function operationStatements(
             contractId,
             operation.period.startDate,
             operation.period.endDate,
+          ],
+          condition,
+        ),
+      ];
+    case 'save_schedule': {
+      const { record } = operation;
+
+      return [
+        conditional(DELETE_SCHEDULE_SQL, [accountId, contractId], condition),
+        conditional(
+          INSERT_SCHEDULE_SQL,
+          [
+            accountId,
+            contractId,
+            record.frequency,
+            record.amount,
+            record.dueDay,
+            record.dueWeekday,
+            record.dueMonth,
+            record.automatic ? AUTOMATIC : MANUAL,
+            record.updatedAt,
+          ],
+          condition,
+        ),
+      ];
+    }
+    case 'set_schedule_automatic':
+      return [
+        conditional(
+          SET_AUTOMATIC_SQL,
+          [
+            operation.automatic ? AUTOMATIC : MANUAL,
+            operation.updatedAt,
+            accountId,
+            contractId,
           ],
           condition,
         ),
@@ -566,6 +710,7 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
       allocations,
       reductions,
       suppressions,
+      schedules,
     ] = await Promise.all(
       [
         `${SELECT_VERSIONS_SQL} ${filter(ONE_CONTRACT_SQL)}`,
@@ -574,6 +719,7 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
         `${SELECT_ALLOCATIONS_SQL} ${filter(ONE_RECEIPT_CONTRACT_SQL)} ${ALLOCATION_ORDER_SQL}`,
         `${SELECT_REDUCTIONS_SQL} ${filter(ONE_EXPECTED_CONTRACT_SQL)} ${REDUCTION_ORDER_SQL}`,
         `${SELECT_SUPPRESSIONS_SQL} ${filter(ONE_CONTRACT_SQL)} ${SUPPRESSION_ORDER_SQL}`,
+        `${SELECT_SCHEDULES_SQL} ${filter(ONE_CONTRACT_SQL)}`,
       ].map((sql) => database.query({ sql, values })),
     );
 
@@ -594,8 +740,14 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
     }
 
     for (const row of expected) {
-      if (row.deleted_at === null) ledgerOf(row).expected.push(toExpected(row));
-      else ledgerOf(row).deletedPeriods.push(toPeriod(row));
+      if (row.deleted_at === null) {
+        ledgerOf(row).expected.push(toExpected(row));
+      } else {
+        ledgerOf(row).deletedPeriods.push({
+          ...toPeriod(row),
+          expectedRentId: textColumn(row, 'id'),
+        });
+      }
     }
 
     for (const row of receipts) ledgerOf(row).receipts.push(toReceipt(row));
@@ -611,6 +763,8 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
     for (const row of suppressions) {
       ledgerOf(row).suppressedPeriods.push(toPeriod(row));
     }
+
+    for (const row of schedules) ledgerOf(row).schedule = toSchedule(row);
 
     return ledgers;
   }
@@ -637,26 +791,15 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
               condition,
             )
           : [activityInsert(change.activity, condition)]),
-        ...change.history.map((entry) =>
-          conditional(
-            INSERT_HISTORY_SQL,
-            [
-              entry.id,
-              ...key,
-              entry.subjectType,
-              entry.subjectId,
-              entry.relatedId,
-              entry.action,
-              entry.amountBefore,
-              entry.amountAfter,
-              entry.dateBefore,
-              entry.dateAfter,
-              entry.actorUserId,
-              entry.occurredAt,
-            ],
-            condition,
-          ),
-        ),
+        ...(change.history.length > 0
+          ? [
+              conditional(
+                INSERT_HISTORY_SQL,
+                [...key, JSON.stringify(change.history)],
+                condition,
+              ),
+            ]
+          : []),
         ...change.operations.flatMap((operation) =>
           operationStatements(change, operation, condition),
         ),
@@ -692,6 +835,21 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
 
     ledgers(accountId) {
       return load(accountId, null);
+    },
+
+    async requestKey(accountId, key) {
+      const rows = await database.query({
+        sql: SELECT_REQUEST_KEY_SQL,
+        values: [accountId, key],
+      });
+
+      if (rows.length === 0) return null;
+
+      return {
+        contractId: textColumn(rows[0], 'contract_id'),
+        createdAt: textColumn(rows[0], 'created_at'),
+        fingerprint: textColumn(rows[0], 'fingerprint'),
+      };
     },
   };
 }

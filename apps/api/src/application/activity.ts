@@ -85,3 +85,7 @@ export const REDUCTION_CHANGED_ACTION = 'reduction_changed';
 export const REDUCTION_REMOVED_ACTION = 'reduction_removed';
 
 export const RENT_PERIOD_REENABLED_ACTION = 'rent_period_reenabled';
+
+export const RENT_GENERATED_ACTION = 'rent_generated';
+
+export const RENT_SCHEDULE_CHANGED_ACTION = 'rent_schedule_changed';

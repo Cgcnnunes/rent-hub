@@ -1,4 +1,7 @@
-import { CONTRACT_CURRENCY } from '@rent-hub/contracts';
+import {
+  CONTRACT_CURRENCY,
+  SCHEDULE_ENTRIES_MAXIMUM,
+} from '@rent-hub/contracts';
 import type {
   AllocationRequest,
   DatePeriod,
@@ -6,6 +9,7 @@ import type {
   ExpectedRentFields,
   RentAllocation,
   RentContract,
+  RentGeneration,
   RentHistoryAction,
   RentHistoryEntry,
   RentHistorySubject,
@@ -14,6 +18,8 @@ import type {
   RentReceipt,
   RentReceiptFields,
   RentReductionFields,
+  RentSchedule,
+  RentScheduleRequest,
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
@@ -22,7 +28,19 @@ import {
   SIGNED_STATUS,
   businessDate,
   contractStatus,
+  effectiveEnd,
 } from '../../domain/contracts.ts';
+import {
+  invalidScheduleField,
+  planSchedule,
+  scheduledPeriods,
+} from '../../domain/rent-schedule.ts';
+import type {
+  PartialAmounts,
+  PeriodsHeld,
+  SchedulePlan,
+  ScheduleTerms,
+} from '../../domain/rent-schedule.ts';
 import {
   remaining,
   rentStatus,
@@ -39,8 +57,10 @@ import {
   REDUCTION_ADDED_ACTION,
   REDUCTION_CHANGED_ACTION,
   REDUCTION_REMOVED_ACTION,
+  RENT_GENERATED_ACTION,
   RENT_PERIOD_REENABLED_ACTION,
   RENT_RECEIPT_RESOURCE,
+  RENT_SCHEDULE_CHANGED_ACTION,
   UPDATED_ACTION,
 } from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
@@ -72,6 +92,18 @@ const WRITE: Operation = 'write';
 
 const LABEL_SEPARATOR = ' – ';
 
+const MILLISECONDS_PER_HOUR = 3_600_000;
+
+// How long a request key keeps a repeated request from recording money again.
+const REQUEST_KEY_RETENTION_HOURS = 24;
+
+// Another change to the same rent records can overtake the generation for a renewal this many times.
+const RENEWAL_GENERATION_ATTEMPTS = 3;
+
+const LAST = -1;
+
+const NO_PARTIAL_AMOUNTS: PartialAmounts = { first: null, last: null };
+
 export type RentErrorReason =
   | 'allocation_too_large'
   | 'allocations_exceed_receipt'
@@ -81,12 +113,15 @@ export type RentErrorReason =
   | 'forbidden'
   | 'has_activity'
   | 'invalid_field'
+  | 'key_reused'
+  | 'no_schedule'
   | 'not_found'
   | 'period_deleted'
   | 'period_suppressed'
   | 'period_taken'
   | 'receipt_allocated'
-  | 'reduction_too_large';
+  | 'reduction_too_large'
+  | 'schedule_too_long';
 
 export class RentError extends Error {
   readonly field: string | null;
@@ -121,6 +156,7 @@ export interface RentService {
     accountId: string,
     expectedRentId: string,
     fields: RentReductionFields,
+    requestKey: string | null,
   ): Promise<RentLedger>;
 
   createExpected(
@@ -136,7 +172,23 @@ export interface RentService {
     contractId: string,
     fields: RentReceiptFields,
     allocations: AllocationRequest[],
+    requestKey: string | null,
   ): Promise<RentLedger>;
+
+  // Creates the missing expected rent of the schedule and remembers the schedule.
+  generate(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    request: RentScheduleRequest,
+  ): Promise<GenerationResult>;
+
+  // Generates the entries of a renewal that was just confirmed, when the schedule asks for it.
+  generateForRenewal(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+  ): Promise<void>;
 
   get(
     user: AuthenticatedUser,
@@ -154,6 +206,14 @@ export interface RentService {
     user: AuthenticatedUser,
     accountId: string,
   ): Promise<RentOverviewEntry[]>;
+
+  // What generation would create and skip, without changing anything.
+  previewGeneration(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    request: RentScheduleRequest,
+  ): Promise<RentGeneration>;
 
   reenablePeriod(
     user: AuthenticatedUser,
@@ -178,6 +238,13 @@ export interface RentService {
     user: AuthenticatedUser,
     accountId: string,
     reductionId: string,
+  ): Promise<RentLedger>;
+
+  setScheduleAutomatic(
+    user: AuthenticatedUser,
+    accountId: string,
+    contractId: string,
+    automatic: boolean,
   ): Promise<RentLedger>;
 
   suggest(
@@ -208,6 +275,17 @@ export interface RentService {
     reductionId: string,
     changes: Partial<RentReductionFields>,
   ): Promise<RentLedger>;
+}
+
+export interface GenerationResult {
+  generation: RentGeneration;
+  ledger: RentLedger;
+}
+
+interface KeyedRequest {
+  expiredBefore: string;
+  fingerprint: string;
+  key: string;
 }
 
 interface Context {
@@ -388,8 +466,47 @@ function toLedger(context: Context, today: string): RentLedger {
       toExpected(ledger, entry, today),
     ),
     receipts: ledger.receipts.map((receipt) => toReceipt(ledger, receipt)),
+    schedule: ledger.schedule,
     summary: summaryOf(ledger, today),
     suppressedPeriods: ledger.suppressedPeriods,
+  };
+}
+
+function heldBy(ledger: LedgerRecord): PeriodsHeld {
+  return {
+    deleted: ledger.deletedPeriods,
+    kept: ledger.expected.map((entry) => ({
+      endDate: entry.endDate,
+      expectedRentId: entry.id,
+      startDate: entry.startDate,
+    })),
+    suppressed: ledger.suppressedPeriods.map((period) => ({
+      ...period,
+      expectedRentId: null,
+    })),
+  };
+}
+
+// Rent is scheduled for the days the contract really runs: to its early end when it has one.
+function rentDays(contract: ContractRecord): DatePeriod {
+  return { endDate: effectiveEnd(contract), startDate: contract.startDate };
+}
+
+function toGeneration(plan: SchedulePlan): RentGeneration {
+  return {
+    entries: plan.entries.map((period) => ({
+      amount: period.amount,
+      dueDate: period.dueDate,
+      isPartial: period.isPartial,
+      periodEnd: period.endDate,
+      periodStart: period.startDate,
+    })),
+    skipped: plan.skipped.map((period) => ({
+      expectedRentId: period.expectedRentId,
+      periodEnd: period.endDate,
+      periodStart: period.startDate,
+      reason: period.reason,
+    })),
   };
 }
 
@@ -466,15 +583,14 @@ export function createRentService(dependencies: RentDependencies): RentService {
     };
   }
 
-  async function commit(
+  function apply(
     user: AuthenticatedUser,
-    context: Context,
+    contract: ContractRecord,
+    ledger: LedgerRecord,
     now: string,
     step: Commit,
-  ): Promise<RentLedger> {
-    const { contract, ledger } = context;
-
-    const applied = await repository.apply({
+  ): Promise<boolean> {
+    return repository.apply({
       accountId: contract.accountId,
       activity: {
         accountId: contract.accountId,
@@ -493,6 +609,17 @@ export function createRentService(dependencies: RentDependencies): RentService {
       history: step.history,
       operations: step.operations,
     });
+  }
+
+  async function commit(
+    user: AuthenticatedUser,
+    context: Context,
+    now: string,
+    step: Commit,
+  ): Promise<RentLedger> {
+    const { contract, ledger } = context;
+
+    const applied = await apply(user, contract, ledger, now, step);
 
     if (!applied) {
       const current = await contracts.find(contract.accountId, contract.id);
@@ -513,6 +640,136 @@ export function createRentService(dependencies: RentDependencies): RentService {
       },
       today(),
     );
+  }
+
+  /**
+   * Looks up the key a request came with. A request already recorded under the
+   * key is 'replayed' and must record nothing; the same key with another
+   * request is refused.
+   */
+  async function keyed(
+    context: Context,
+    key: string | null,
+    content: unknown,
+  ): Promise<KeyedRequest | 'replayed' | null> {
+    if (key === null) return null;
+
+    const { contract } = context;
+
+    const expiredBefore = new Date(
+      clock.now().getTime() -
+        REQUEST_KEY_RETENTION_HOURS * MILLISECONDS_PER_HOUR,
+    ).toISOString();
+
+    const fingerprint = await secrets.hashToken(JSON.stringify(content));
+
+    const known = await repository.requestKey(contract.accountId, key);
+
+    if (known && known.createdAt >= expiredBefore) {
+      if (
+        known.contractId !== contract.id ||
+        known.fingerprint !== fingerprint
+      ) {
+        throw new RentError('key_reused');
+      }
+
+      return 'replayed';
+    }
+
+    return { expiredBefore, fingerprint, key };
+  }
+
+  function keyOperations(
+    request: KeyedRequest | null,
+    now: string,
+  ): LedgerOperation[] {
+    return request === null
+      ? []
+      : [
+          {
+            createdAt: now,
+            expiredBefore: request.expiredBefore,
+            fingerprint: request.fingerprint,
+            key: request.key,
+            kind: 'insert_request_key',
+          },
+        ];
+  }
+
+  function plan(
+    context: Context,
+    terms: ScheduleTerms,
+    partial: PartialAmounts,
+  ): SchedulePlan {
+    const field = invalidScheduleField(terms);
+
+    if (field !== null) throw new RentError('invalid_field', field);
+
+    const periods = scheduledPeriods(
+      terms,
+      rentDays(context.contract),
+      partial,
+      SCHEDULE_ENTRIES_MAXIMUM,
+    );
+
+    if (periods === null) throw new RentError('schedule_too_long');
+
+    // A separately agreed amount belongs to a partial period; a full one has the ongoing rent.
+    if (partial.first !== null && periods.at(0)?.isPartial !== true) {
+      throw new RentError('invalid_field', 'firstPeriodAmount');
+    }
+
+    if (partial.last !== null && periods.at(LAST)?.isPartial !== true) {
+      throw new RentError('invalid_field', 'lastPeriodAmount');
+    }
+
+    return planSchedule(periods, heldBy(context.ledger));
+  }
+
+  function generation(
+    user: AuthenticatedUser,
+    contractId: string,
+    now: string,
+    planned: SchedulePlan,
+    schedule: RentSchedule | null,
+  ): Commit {
+    const records: ExpectedRentRecord[] = planned.entries.map((period) => ({
+      amount: period.amount,
+      createdAt: now,
+      dueDate: period.dueDate,
+      endDate: period.endDate,
+      id: secrets.createId(),
+      note: null,
+      startDate: period.startDate,
+      updatedAt: now,
+    }));
+
+    return {
+      action: RENT_GENERATED_ACTION,
+      history: records.map((record) =>
+        entry(user, now, {
+          action: 'added',
+          amountAfter: record.amount,
+          dateAfter: record.dueDate,
+          subjectId: record.id,
+          subjectType: 'expected_rent',
+        }),
+      ),
+      operations: [
+        ...(records.length > 0
+          ? [{ kind: 'insert_expected_many' as const, records }]
+          : []),
+        ...(schedule === null
+          ? []
+          : [{ kind: 'save_schedule' as const, record: schedule }]),
+      ],
+      resourceId: contractId,
+      resourceType: CONTRACT_RESOURCE,
+    };
+  }
+
+  function partialAmounts(request: RentScheduleRequest): PartialAmounts {
+    return { first: request.firstPeriodAmount, last: request.lastPeriodAmount };
   }
 
   function requirePeriod(
@@ -685,10 +942,19 @@ export function createRentService(dependencies: RentDependencies): RentService {
   }
 
   return {
-    async addReduction(user, accountId, expectedRentId, fields) {
+    async addReduction(user, accountId, expectedRentId, fields, requestKey) {
       const context = await openBy(user, accountId, 'expected', expectedRentId);
 
       const target = expectedIn(context, expectedRentId);
+
+      const request = await keyed(context, requestKey, [
+        'reduction',
+        expectedRentId,
+        fields.amount,
+        fields.explanation,
+      ]);
+
+      if (request === 'replayed') return toLedger(context, today());
 
       if (fields.amount > remaining(toBalance(context.ledger, target))) {
         throw new RentError('reduction_too_large');
@@ -716,7 +982,10 @@ export function createRentService(dependencies: RentDependencies): RentService {
             subjectType: 'rent_reduction',
           }),
         ],
-        operations: [{ kind: 'insert_reduction', record }],
+        operations: [
+          { kind: 'insert_reduction', record },
+          ...keyOperations(request, now),
+        ],
         resourceId: expectedRentId,
         resourceType: EXPECTED_RENT_RESOURCE,
       });
@@ -761,8 +1030,29 @@ export function createRentService(dependencies: RentDependencies): RentService {
       });
     },
 
-    async createReceipt(user, accountId, contractId, fields, allocations) {
+    async createReceipt(
+      user,
+      accountId,
+      contractId,
+      fields,
+      allocations,
+      requestKey,
+    ) {
       const context = await open(user, accountId, contractId, WRITE);
+
+      const request = await keyed(context, requestKey, [
+        'receipt',
+        fields.amount,
+        fields.method,
+        fields.note,
+        fields.receivedDate,
+        allocations.map((allocation) => [
+          allocation.expectedRentId,
+          allocation.amount,
+        ]),
+      ]);
+
+      if (request === 'replayed') return toLedger(context, today());
 
       const now = clock.now().toISOString();
 
@@ -806,10 +1096,76 @@ export function createRentService(dependencies: RentDependencies): RentService {
                 },
               ]
             : []),
+          ...keyOperations(request, now),
         ],
         resourceId: record.id,
         resourceType: RENT_RECEIPT_RESOURCE,
       });
+    },
+
+    async generate(user, accountId, contractId, request) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      const planned = plan(context, request, partialAmounts(request));
+
+      const now = clock.now().toISOString();
+
+      const schedule: RentSchedule = {
+        amount: request.amount,
+        automatic: request.automatic,
+        dueDay: request.dueDay,
+        dueMonth: request.dueMonth,
+        dueWeekday: request.dueWeekday,
+        frequency: request.frequency,
+        updatedAt: now,
+      };
+
+      return {
+        generation: toGeneration(planned),
+        ledger: await commit(
+          user,
+          context,
+          now,
+          generation(user, contractId, now, planned, schedule),
+        ),
+      };
+    },
+
+    async generateForRenewal(user, accountId, contractId) {
+      for (
+        let attempt = 0;
+        attempt < RENEWAL_GENERATION_ATTEMPTS;
+        attempt += 1
+      ) {
+        const contract = await contracts.find(accountId, contractId);
+
+        if (!contract || contract.status !== SIGNED_STATUS) return;
+
+        const ledger = await repository.ledger(accountId, contractId);
+
+        const { schedule } = ledger;
+
+        if (!schedule?.automatic) return;
+
+        const periods = scheduledPeriods(
+          schedule,
+          rentDays(contract),
+          NO_PARTIAL_AMOUNTS,
+          SCHEDULE_ENTRIES_MAXIMUM,
+        );
+
+        if (periods === null) return;
+
+        const planned = planSchedule(periods, heldBy(ledger));
+
+        if (planned.entries.length === 0) return;
+
+        const now = clock.now().toISOString();
+
+        const step = generation(user, contractId, now, planned, null);
+
+        if (await apply(user, contract, ledger, now, step)) return;
+      }
     },
 
     async get(user, accountId, contractId) {
@@ -845,6 +1201,12 @@ export function createRentService(dependencies: RentDependencies): RentService {
             summary: ledger ? summaryOf(ledger, day) : summarize([], [], day),
           };
         });
+    },
+
+    async previewGeneration(user, accountId, contractId, request) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      return toGeneration(plan(context, request, partialAmounts(request)));
     },
 
     async reenablePeriod(user, accountId, contractId, period) {
@@ -957,6 +1319,24 @@ export function createRentService(dependencies: RentDependencies): RentService {
         operations: [{ id: reductionId, kind: 'delete_reduction' }],
         resourceId: target.expectedRentId,
         resourceType: EXPECTED_RENT_RESOURCE,
+      });
+    },
+
+    async setScheduleAutomatic(user, accountId, contractId, automatic) {
+      const context = await open(user, accountId, contractId, WRITE);
+
+      if (context.ledger.schedule === null) throw new RentError('no_schedule');
+
+      const now = clock.now().toISOString();
+
+      return commit(user, context, now, {
+        action: RENT_SCHEDULE_CHANGED_ACTION,
+        history: [],
+        operations: [
+          { automatic, kind: 'set_schedule_automatic', updatedAt: now },
+        ],
+        resourceId: contractId,
+        resourceType: CONTRACT_RESOURCE,
       });
     },
 

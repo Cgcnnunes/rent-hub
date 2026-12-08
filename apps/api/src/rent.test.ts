@@ -894,7 +894,11 @@ describe('rent payments', () => {
 
       expect(after.expectedRents).toEqual([]);
       expect(after.deletedPeriods).toEqual([
-        { endDate: '2026-03-31', startDate: '2026-03-01' },
+        {
+          endDate: '2026-03-31',
+          expectedRentId: march,
+          startDate: '2026-03-01',
+        },
       ]);
       expect(await code(addExpected(MARCH))).toBe('RENT_PERIOD_DELETED');
       expect(

@@ -1,5 +1,8 @@
 import {
   CONTRACT_AMOUNT_MAXIMUM,
+  FIRST_DUE_MONTH,
+  IDEMPOTENCY_KEY_HEADER,
+  IDEMPOTENCY_KEY_PATTERN,
   RECEIPT_ALLOCATIONS_MAXIMUM,
   RENT_NOTE_MAXIMUM_LENGTH,
 } from '@rent-hub/contracts';
@@ -8,12 +11,15 @@ import type {
   AllocationSuggestionResponse,
   DatePeriod,
   ExpectedRentFields,
+  RentGenerationPreviewResponse,
+  RentGenerationResponse,
   RentHistoryResponse,
   RentLedger,
   RentLedgerResponse,
   RentOverviewResponse,
   RentReceiptFields,
   RentReductionFields,
+  RentScheduleRequest,
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
@@ -23,7 +29,7 @@ import type {
   SuggestionQuery,
 } from './application/rent/rent-service.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isDate } from './domain/contracts.ts';
+import { isDate, isRentFrequency } from './domain/contracts.ts';
 import { isPaymentMethod } from './domain/rent.ts';
 import {
   apiNotFound,
@@ -67,6 +73,10 @@ const SUGGESTION_PATH = `${LEDGER_PATH}/allocation-suggestion`;
 
 const REENABLE_PATH = `${LEDGER_PATH}/suppressed-periods/re-enable`;
 
+const SCHEDULE_PATH = `${LEDGER_PATH}/schedule`;
+
+const SCHEDULE_PREVIEW_PATH = `${SCHEDULE_PATH}/preview`;
+
 const CONTRACT_EXPECTED_PATH = `${ACCOUNT_PATH}/contracts/:contractId/expected-rents`;
 
 const EXPECTED_PATH = `${ACCOUNT_PATH}/expected-rents/:expectedRentId`;
@@ -106,6 +116,19 @@ const ALLOCATION_FIELDS = ['amount', 'expectedRentId'];
 const REDUCTION_FIELDS = ['amount', 'explanation'] as const;
 
 const PERIOD_FIELDS = ['periodEnd', 'periodStart'];
+
+const SCHEDULE_FIELDS = [
+  'amount',
+  'automatic',
+  'dueDay',
+  'dueMonth',
+  'dueWeekday',
+  'firstPeriodAmount',
+  'frequency',
+  'lastPeriodAmount',
+];
+
+const AUTOMATIC_FIELD = 'automatic';
 
 function toApiError(error: unknown): ApiError | null {
   if (!(error instanceof RentError)) return accountApiError(error);
@@ -147,6 +170,12 @@ function toApiError(error: unknown): ApiError | null {
       return validationFailed([
         { code: INVALID_CODE, field: error.field ?? '' },
       ]);
+    case 'key_reused':
+      return conflict(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This request key was already used for a different request.',
+      );
+    case 'no_schedule':
     case 'not_found':
       return apiNotFound();
     case 'period_deleted':
@@ -173,6 +202,11 @@ function toApiError(error: unknown): ApiError | null {
       return conflict(
         'REDUCTION_TOO_LARGE',
         'The reduction is greater than what this rent still owes.',
+      );
+    case 'schedule_too_long':
+      return conflict(
+        'RENT_SCHEDULE_TOO_LONG',
+        'This schedule has too many periods for the contract. Choose a longer frequency.',
       );
   }
 }
@@ -362,6 +396,103 @@ function parsePeriod(input: Input): DatePeriod {
   return { endDate, startDate };
 }
 
+// A whole number, or null when the field is absent. The schedule rules check its range.
+function optionalWhole(reader: Reader, field: string): number | null {
+  const value = reader.input[field];
+
+  if (value === undefined || value === null) return null;
+
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    reader.problems.push({ code: INVALID_CODE, field });
+
+    return null;
+  }
+
+  return value;
+}
+
+function optionalAmount(reader: Reader, field: string): number | null {
+  const value = reader.input[field];
+
+  if (value === undefined || value === null) return null;
+
+  if (!isAmount(value)) {
+    reader.problems.push({ code: INVALID_CODE, field });
+
+    return null;
+  }
+
+  return value;
+}
+
+function readAutomatic(reader: Reader, isRequired: boolean): boolean {
+  const value = reader.input[AUTOMATIC_FIELD];
+
+  if (typeof value === 'boolean') return value;
+
+  if (value !== undefined || isRequired) {
+    reader.problems.push({
+      code: value === undefined ? REQUIRED_CODE : INVALID_CODE,
+      field: AUTOMATIC_FIELD,
+    });
+  }
+
+  return false;
+}
+
+function parseSchedule(input: Input): RentScheduleRequest {
+  const reader = createReader(input, SCHEDULE_FIELDS, false);
+
+  const amount = requiredAmount(reader);
+
+  const { frequency } = reader.input;
+
+  if (!isRentFrequency(frequency)) {
+    reader.problems.push({
+      code: frequency === undefined ? REQUIRED_CODE : INVALID_CODE,
+      field: 'frequency',
+    });
+  }
+
+  const request = {
+    automatic: readAutomatic(reader, false),
+    dueDay: optionalWhole(reader, 'dueDay'),
+    dueMonth: optionalWhole(reader, 'dueMonth') ?? FIRST_DUE_MONTH,
+    dueWeekday: optionalWhole(reader, 'dueWeekday'),
+    firstPeriodAmount: optionalAmount(reader, 'firstPeriodAmount'),
+    lastPeriodAmount: optionalAmount(reader, 'lastPeriodAmount'),
+  };
+
+  finish(reader);
+
+  if (amount === undefined || !isRentFrequency(frequency)) {
+    throw malformedRequest();
+  }
+
+  return { ...request, amount, frequency };
+}
+
+function parseAutomatic(input: Input): boolean {
+  const reader = createReader(input, [AUTOMATIC_FIELD], false);
+
+  const automatic = readAutomatic(reader, true);
+
+  finish(reader);
+
+  return automatic;
+}
+
+// The key a client sends so that a repeated request records money only once.
+function requestKey(request: Request): string | null {
+  const key = request.headers.get(IDEMPOTENCY_KEY_HEADER);
+
+  if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key)) {
+    throw malformedRequest();
+  }
+
+  return key;
+}
+
 // Either the amount to place, or the receipt whose amount is to be placed again.
 function readSuggestion(url: URL): SuggestionQuery {
   for (const name of url.searchParams.keys()) {
@@ -478,6 +609,58 @@ export function createRentRoutes(
       async handle(input) {
         const { parameters, user } = input;
 
+        const response: RentGenerationPreviewResponse = {
+          data: await rent.previewGeneration(
+            user,
+            parameters.accountId,
+            parameters.contractId,
+            parseSchedule(await body(input)),
+          ),
+        };
+
+        return json(response);
+      },
+      method: POST_METHOD,
+      pattern: SCHEDULE_PREVIEW_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        const response: RentGenerationResponse = {
+          data: await rent.generate(
+            user,
+            parameters.accountId,
+            parameters.contractId,
+            parseSchedule(await body(input)),
+          ),
+        };
+
+        return json(response);
+      },
+      method: POST_METHOD,
+      pattern: SCHEDULE_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
+        return ledger(
+          await rent.setScheduleAutomatic(
+            user,
+            parameters.accountId,
+            parameters.contractId,
+            parseAutomatic(await body(input)),
+          ),
+        );
+      },
+      method: PATCH_METHOD,
+      pattern: SCHEDULE_PATH,
+    },
+    {
+      async handle(input) {
+        const { parameters, user } = input;
+
         const fields = parseExpected(await body(input), false);
 
         if (!isExpectedFields(fields)) throw malformedRequest();
@@ -538,6 +721,7 @@ export function createRentRoutes(
             parameters.accountId,
             parameters.expectedRentId,
             fields,
+            requestKey(input.request),
           ),
           CREATED_STATUS,
         );
@@ -589,6 +773,7 @@ export function createRentRoutes(
             parameters.contractId,
             fields,
             allocations ?? [],
+            requestKey(input.request),
           ),
           CREATED_STATUS,
         );

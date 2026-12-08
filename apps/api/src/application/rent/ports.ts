@@ -1,7 +1,9 @@
 import type {
   DatePeriod,
+  DeletedRentPeriod,
   PaymentMethod,
   RentHistoryEntry,
+  RentSchedule,
 } from '@rent-hub/contracts';
 
 import type { ActivityRecord } from '../activity.ts';
@@ -41,13 +43,21 @@ export interface ReductionRecord {
   updatedAt: string;
 }
 
+// A request that recorded money, remembered so that sending it again records nothing new.
+export interface RequestKeyRecord {
+  contractId: string;
+  createdAt: string;
+  fingerprint: string;
+}
+
 // Every rent record of one contract, read together, with the version they were read at.
 export interface LedgerRecord {
   allocations: AllocationRecord[];
-  deletedPeriods: DatePeriod[];
+  deletedPeriods: DeletedRentPeriod[];
   expected: ExpectedRentRecord[];
   receipts: ReceiptRecord[];
   reductions: ReductionRecord[];
+  schedule: RentSchedule | null;
   suppressedPeriods: DatePeriod[];
   version: number;
 }
@@ -62,9 +72,20 @@ export type LedgerOperation =
   | { deletedAt: string; id: string; kind: 'delete_receipt' }
   | { id: string; kind: 'delete_reduction' }
   | { kind: 'insert_expected'; record: ExpectedRentRecord }
+  | { kind: 'insert_expected_many'; records: ExpectedRentRecord[] }
+  | {
+      createdAt: string;
+      // Keys created before this moment are forgotten in the same step.
+      expiredBefore: string;
+      fingerprint: string;
+      key: string;
+      kind: 'insert_request_key';
+    }
   | { kind: 'insert_receipt'; record: ReceiptRecord }
   | { kind: 'insert_reduction'; record: ReductionRecord }
   | { kind: 'remove_suppression'; period: DatePeriod }
+  | { kind: 'save_schedule'; record: RentSchedule }
+  | { automatic: boolean; kind: 'set_schedule_automatic'; updatedAt: string }
   | { kind: 'update_expected'; record: ExpectedRentRecord }
   | { kind: 'update_receipt'; record: ReceiptRecord }
   | { kind: 'update_reduction'; record: ReductionRecord };
@@ -101,4 +122,6 @@ export interface RentRepository {
   ledger(accountId: string, contractId: string): Promise<LedgerRecord>;
 
   ledgers(accountId: string): Promise<Map<string, LedgerRecord>>;
+
+  requestKey(accountId: string, key: string): Promise<RequestKeyRecord | null>;
 }

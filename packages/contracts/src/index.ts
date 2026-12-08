@@ -624,13 +624,115 @@ export interface RentContract extends DatePeriod {
   status: ContractStatus;
 }
 
+export interface DeletedRentPeriod extends DatePeriod {
+  expectedRentId: string;
+}
+
+export const WEEKDAY_MINIMUM = 1;
+
+// Monday is 1 and Sunday is 7.
+export const WEEKDAY_MAXIMUM = 7;
+
+export const DUE_DAY_MINIMUM = 1;
+
+export const DUE_DAY_MAXIMUM = 31;
+
+export const FIRST_DUE_MONTH = 1;
+
+const MONTHS_PER_QUARTER = 3;
+
+const MONTHS_PER_HALF_YEAR = 6;
+
+const MONTHS_PER_YEAR = 12;
+
+// Calendar months covered by one period of each month-based frequency.
+export const RENT_PERIOD_MONTHS: Record<
+  Exclude<RentFrequency, 'weekly'>,
+  number
+> = {
+  monthly: 1,
+  quarterly: MONTHS_PER_QUARTER,
+  semiannual: MONTHS_PER_HALF_YEAR,
+  yearly: MONTHS_PER_YEAR,
+};
+
+export const SCHEDULE_ENTRIES_MAXIMUM = 600;
+
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+
+export interface RentScheduleFields {
+  amount: number;
+  // Whether the entries of a renewal are generated when the renewal is confirmed.
+  automatic: boolean;
+  // Day of the month, for every frequency except weekly. A month without it uses its last day.
+  dueDay: number | null;
+  // Month of the calendar period in which the rent is due, counted from 1.
+  dueMonth: number;
+  // Day of the week, Monday being 1, for the weekly frequency only.
+  dueWeekday: number | null;
+  frequency: RentFrequency;
+}
+
+export interface RentSchedule extends RentScheduleFields {
+  updatedAt: string;
+}
+
+export interface RentScheduleRequest extends RentScheduleFields {
+  // The separately agreed amount of a partial first or last period; null keeps the full amount.
+  firstPeriodAmount: number | null;
+  lastPeriodAmount: number | null;
+}
+
+export interface ScheduledRent {
+  amount: number;
+  dueDate: string;
+  // Whether the contract covers only part of the calendar period.
+  isPartial: boolean;
+  periodEnd: string;
+  periodStart: string;
+}
+
+export const RENT_SKIP_REASONS = [
+  'existing',
+  'overlapping',
+  'deleted',
+  'suppressed',
+] as const;
+
+export type RentSkipReason = (typeof RENT_SKIP_REASONS)[number];
+
+export interface SkippedRentPeriod {
+  // The entry that holds the period; null for a suppressed period.
+  expectedRentId: string | null;
+  periodEnd: string;
+  periodStart: string;
+  reason: RentSkipReason;
+}
+
+export interface RentGeneration {
+  entries: ScheduledRent[];
+  skipped: SkippedRentPeriod[];
+}
+
+export interface RentGenerationPreviewResponse {
+  data: RentGeneration;
+}
+
+export interface RentGenerationResponse {
+  data: { generation: RentGeneration; ledger: RentLedger };
+}
+
 export interface RentLedger {
   contract: RentContract;
   currency: typeof CONTRACT_CURRENCY;
   // Periods of deleted entries that can still be restored. A new entry for them is refused.
-  deletedPeriods: DatePeriod[];
+  deletedPeriods: DeletedRentPeriod[];
   expectedRents: ExpectedRent[];
   receipts: RentReceipt[];
+  // The schedule last used to generate expected rent, or null when none was used.
+  schedule: RentSchedule | null;
   summary: RentSummary;
   // Periods of purged entries. A new entry for them is refused until the period is re-enabled.
   suppressedPeriods: DatePeriod[];

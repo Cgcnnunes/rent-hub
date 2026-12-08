@@ -128,8 +128,16 @@ export interface ContractFilter {
   status: ContractStatus | null;
 }
 
+// Runs after a renewal is confirmed, so that rent for the new period can follow.
+export type RenewalConfirmed = (
+  user: AuthenticatedUser,
+  accountId: string,
+  contractId: string,
+) => Promise<void>;
+
 export interface ContractDependencies {
   accounts: AccountService;
+  afterRenewal?: RenewalConfirmed;
   clock: Clock;
   portfolio: PortfolioRepository;
   repository: ContractRepository;
@@ -562,8 +570,8 @@ export function createContractService(
       });
     },
 
-    confirmRenewal(user, accountId, contractId, terms) {
-      return change(user, accountId, contractId, (record) => {
+    async confirmRenewal(user, accountId, contractId, terms) {
+      const confirmed = await change(user, accountId, contractId, (record) => {
         if (!isRenewalPending(record) || record.renewalMonths === null) {
           throw new ContractError('no_renewal');
         }
@@ -592,6 +600,10 @@ export function createContractService(
           },
         };
       });
+
+      await dependencies.afterRenewal?.(user, accountId, contractId);
+
+      return confirmed;
     },
 
     async create(user, accountId, fields) {

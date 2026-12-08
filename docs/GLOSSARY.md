@@ -27,6 +27,9 @@
 | Allocation           | The part of one rent receipt that settles one expected rent.                                                                                                                                 |
 | Contract credit      | Received rent money that is not allocated. It lowers no balance until the landlord allocates it.                                                                                             |
 | Rent ledger          | All rent records of one contract with their derived balances and totals.                                                                                                                     |
+| Rent schedule        | The frequency, amount, and due day a landlord chose to generate expected rent for a contract. It is remembered with the contract.                                                            |
+| Calendar period      | The week (Monday to Sunday), month, quarter, half-year, or year that a generated expected rent follows. The first and last may be partial.                                                   |
+| Request key          | A random value a client sends in the `Idempotency-Key` header so that a request sent twice records money only once.                                                                          |
 | Suppressed period    | A coverage period whose expected rent was purged. Only the contract and the period are kept, and the period cannot be entered again until the landlord re-enables it.                        |
 | Application area     | One of the nine parts of an account for which a member has a separate access level: properties, tenants, contracts, payments, expenses, maintenance, documents, notifications, and activity. |
 | Tenant               | A person recorded in an account as a contract signer. One tenant record can be linked to several properties of the same account, never to another account.                                   |

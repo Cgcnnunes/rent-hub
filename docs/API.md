@@ -92,7 +92,7 @@ Error rules:
 - Every changeable resource has an integer `version` that increases with each change. Responses for a single resource include it in the body and as an `ETag` header.
 - `PATCH` and `DELETE` on a business record must send that version in `If-Match`. A missing header returns `428`; a stale version returns `412` and changes nothing, so one user's edit cannot silently overwrite another's.
 - The authentication and account-access endpoints need no idempotency key: unique email addresses, one pending invitation per address, and single-use challenges make a repeated request safe.
-- Endpoints that create financial records must define an `Idempotency-Key` header with their feature, so a retried request cannot record money twice.
+- Endpoints that create financial records must define an `Idempotency-Key` header with their feature, so a retried request cannot record money twice. Rent receipts and reductions define it; see [repeated requests](#implemented-rent-endpoints).
 
 ### Authentication, account context, and authorization
 
@@ -386,22 +386,25 @@ Expected rent and cash receipts must be linked to a contract. Support multiple r
 
 These run in the local Node API and are tested in SQLite. Every one requires a session; changes also require the application origin. Paths are relative to `/accounts/{accountId}`. "Payments: Editor" is needed for every change and "Payments: Viewer" for reading.
 
-| Method and path                                                  | Request body                                    | Success                                        |
-| ---------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| `GET /rent`                                                      | none                                            | `200` with each signed contract and its totals |
-| `GET /contracts/{contractId}/rent`                               | none                                            | `200` with the rent ledger of the contract     |
-| `GET /contracts/{contractId}/rent/history`                       | none                                            | `200` with the corrections, newest first       |
-| `GET /contracts/{contractId}/rent/allocation-suggestion`         | none; `?amount=` or `?receiptId=`               | `200` with suggested allocations               |
-| `POST /contracts/{contractId}/rent/suppressed-periods/re-enable` | `periodStart`, `periodEnd`                      | `200` with the ledger                          |
-| `POST /contracts/{contractId}/expected-rents`                    | expected-rent fields                            | `201` with the ledger                          |
-| `PATCH /expected-rents/{expectedRentId}`                         | one or more expected-rent fields                | `200` with the ledger                          |
-| `DELETE /expected-rents/{expectedRentId}`                        | none                                            | `204`                                          |
-| `POST /expected-rents/{expectedRentId}/reductions`               | `amount`, `explanation`                         | `201` with the ledger                          |
-| `PATCH /rent-reductions/{reductionId}`                           | `amount` and/or `explanation`                   | `200` with the ledger                          |
-| `DELETE /rent-reductions/{reductionId}`                          | none                                            | `200` with the ledger                          |
-| `POST /contracts/{contractId}/rent-receipts`                     | receipt fields, optional `allocations`          | `201` with the ledger                          |
-| `PATCH /rent-receipts/{receiptId}`                               | one or more receipt fields and/or `allocations` | `200` with the ledger                          |
-| `DELETE /rent-receipts/{receiptId}`                              | none                                            | `204`                                          |
+| Method and path                                                  | Request body                                    | Success                                          |
+| ---------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
+| `GET /rent`                                                      | none                                            | `200` with each signed contract and its totals   |
+| `GET /contracts/{contractId}/rent`                               | none                                            | `200` with the rent ledger of the contract       |
+| `GET /contracts/{contractId}/rent/history`                       | none                                            | `200` with the corrections, newest first         |
+| `GET /contracts/{contractId}/rent/allocation-suggestion`         | none; `?amount=` or `?receiptId=`               | `200` with suggested allocations                 |
+| `POST /contracts/{contractId}/rent/suppressed-periods/re-enable` | `periodStart`, `periodEnd`                      | `200` with the ledger                            |
+| `POST /contracts/{contractId}/rent/schedule/preview`             | schedule fields                                 | `200` with what generation would create and skip |
+| `POST /contracts/{contractId}/rent/schedule`                     | schedule fields                                 | `200` with the generation summary and the ledger |
+| `PATCH /contracts/{contractId}/rent/schedule`                    | `automatic`                                     | `200` with the ledger                            |
+| `POST /contracts/{contractId}/expected-rents`                    | expected-rent fields                            | `201` with the ledger                            |
+| `PATCH /expected-rents/{expectedRentId}`                         | one or more expected-rent fields                | `200` with the ledger                            |
+| `DELETE /expected-rents/{expectedRentId}`                        | none                                            | `204`                                            |
+| `POST /expected-rents/{expectedRentId}/reductions`               | `amount`, `explanation`                         | `201` with the ledger                            |
+| `PATCH /rent-reductions/{reductionId}`                           | `amount` and/or `explanation`                   | `200` with the ledger                            |
+| `DELETE /rent-reductions/{reductionId}`                          | none                                            | `200` with the ledger                            |
+| `POST /contracts/{contractId}/rent-receipts`                     | receipt fields, optional `allocations`          | `201` with the ledger                            |
+| `PATCH /rent-receipts/{receiptId}`                               | one or more receipt fields and/or `allocations` | `200` with the ledger                            |
+| `DELETE /rent-receipts/{receiptId}`                              | none                                            | `204`                                            |
 
 - **The ledger.** Every change answers with the whole ledger of the contract, so a page can show the effect on credit, outstanding balances, and overdue status at once. It holds `contract` (dates, status, agreed rent and frequency, property, room, and signers), `currency`, `expectedRents`, `receipts`, `summary`, `deletedPeriods`, and `suppressedPeriods`. Names in `contract` are `null` without Properties: Viewer or Tenants: Viewer.
 - **Expected-rent fields.** `periodStart` and `periodEnd` (the days the rent covers, both inclusive), `dueDate`, and `amount` are required; `note` (up to 500 characters) is optional. The period must share at least one day with the contract, so a partial first or last period can be written as the full calendar period. Dates are `YYYY-MM-DD`; amounts are whole euro cents from 1 to 100000000.
@@ -419,7 +422,13 @@ These run in the local Node API and are tested in SQLite. Every one requires a s
 - **Suppressed periods.** After the 30 days the expected rent is purged and only its contract and period remain, listed in `suppressedPeriods`. `re-enable` removes that marker so the period can be entered again; it creates nothing. An unknown period returns `404`.
 - **Contract state.** Rent is recorded only on a signed contract, including one that has ended; otherwise `409 CONTRACT_NOT_SIGNED`. While a contract has any rent record, even a deleted one that can still be restored, `/return-to-draft` and `/cancel` return `409 CONTRACT_HAS_PAYMENTS`. An archived property does not stop recording rent for its contracts.
 - **Simultaneous changes.** Each change is one atomic batch that applies only if no other change to the same contract's rent was saved since it was read; otherwise `409 RENT_CHANGED`, and the request can be sent again.
-- **Not implemented.** Generating expected rent from a schedule, deposits, proposed rent changes, and the `Idempotency-Key` header: a `POST /rent-receipts` that is sent twice records two receipts.
+- **Schedule fields.** `frequency` (`weekly`, `monthly`, `quarterly`, `semiannual`, or `yearly`) and `amount` are required. Weekly rent needs `dueWeekday` (1 for Monday to 7 for Sunday). Every other frequency needs `dueDay` (1 to 31; a month without that day uses its last day) and may set `dueMonth`, the month of the calendar period in which the rent is due, counted from 1 (the default). `automatic` (default `false`) asks for the entries of a renewal to be generated when it is confirmed. `firstPeriodAmount` and `lastPeriodAmount` give the separately agreed amount of a partial first or last period; sending one for a complete period returns `422`.
+- **Generated periods.** Periods follow the calendar: weeks from Monday to Sunday, months, quarters, January to June and July to December, and years. Generation covers the contract from its start date to its scheduled end, or to its early end. A first or last period is cut to the days of the contract and marked `isPartial`; its due date stays where the full calendar period puts it, even before the contract starts or after it ends. A partial period gets the full amount unless its agreed amount is sent.
+- **Preview and generation.** `/schedule/preview` returns `entries` (what would be created) and `skipped`, and changes nothing. `/schedule` creates the entries, remembers the schedule in `ledger.schedule`, and returns the same summary as `generation` next to the `ledger`. Both need Payments: Editor and a signed contract. A schedule of more than 600 periods returns `409 RENT_SCHEDULE_TOO_LONG`.
+- **Skipped periods.** Generation never changes or replaces an entry. Each skipped period has a `reason`: `existing` (an entry already has exactly this period), `overlapping` (an entry with other dates covers some of the same days; review it), `deleted` (a deleted entry that can still be restored touches the period), or `suppressed` (a purged entry's period touches it; re-enable it first). `expectedRentId` names the entry, and is `null` for a suppressed period. Sending the same generation again, or twice at once, creates nothing twice.
+- **Renewals.** When a renewal is confirmed and the remembered schedule has `automatic: true`, the missing entries up to the new end are generated with the schedule's amount, in the name of the member who confirmed. Skipped periods are not reported there; a preview shows them. `PATCH /schedule` turns `automatic` on or off without generating, and returns `404` when no schedule is remembered. Undoing a renewal or recording an early end deletes no entry: entries after the new end stay until the landlord deletes them. Returning a contract to draft or cancelling it forgets its schedule.
+- **Repeated requests.** `POST /rent-receipts` and `POST /reductions` accept an `Idempotency-Key` header of 16 to 128 letters, digits, `-`, or `_`, chosen at random by the client for each new record. A second request with the same key and the same body within 24 hours records nothing and answers `201` with the current ledger. The same key with a different body or contract returns `409 IDEMPOTENCY_KEY_REUSED`; a malformed key returns `400`. Without the header, a request sent twice records two receipts. Creating expected rent and generating need no key, because a period can hold only one entry.
+- **Not implemented.** Deposits and proposed rent changes.
 
 ### Expenses and maintenance
 
@@ -544,8 +553,8 @@ These run in the local Node API and are tested in SQLite; the preferences endpoi
 1. The password hashing cost on Workers, which depends on a measurement in a deployed Worker; see [Security](SECURITY.md#passwords).
 2. Exact schemas and validation rules for every request and response, including addresses, contact fields, and account settings.
 3. Payment and maintenance transition rules and date-boundary behavior not settled in the product requirements. Contract transitions are decided; see the [decision log](DECISIONS.md).
-4. Deposit and rent-change schemas and the schedule-generation request. Receipt, allocation, credit, and reduction schemas are decided; see the [implemented rent endpoints](#implemented-rent-endpoints).
+4. Deposit and rent-change schemas. Receipt, allocation, credit, and reduction schemas are decided; see the [implemented rent endpoints](#implemented-rent-endpoints).
 5. Upload content verification, malware scanning, content delivery safeguards, storage warning thresholds, and object cleanup behavior across delete and restore.
 6. User-profile deletion and changing a user's email address.
 7. Dashboard/report aggregation windows, behavior with partial area access, and any future export requirements.
-8. Idempotency-key details for each endpoint that creates a financial record, and whether signed-in business endpoints need a rate limit.
+8. Idempotency-key details for the financial records that do not exist yet (deposits and expenses), and whether signed-in business endpoints need a rate limit.

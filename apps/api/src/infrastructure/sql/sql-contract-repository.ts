@@ -99,6 +99,13 @@ const UPDATE_CONTRACT_SQL = `
   WHERE account_id = ? AND id = ? AND
 `;
 
+// A contract that leaves the signed state keeps no rent schedule and no remembered requests.
+const DELETE_SCHEDULE_SQL =
+  'DELETE FROM rent_schedules WHERE account_id = ? AND contract_id = ? AND';
+
+const DELETE_REQUEST_KEYS_SQL =
+  'DELETE FROM rent_request_keys WHERE account_id = ? AND contract_id = ? AND';
+
 const DELETE_SIGNERS_SQL = `
   DELETE FROM contract_tenants WHERE account_id = ? AND contract_id = ? AND
 `;
@@ -426,6 +433,8 @@ function purgeStatement(
 
 // The rent tables hold nothing else by then: rent records stop a contract from leaving the signed state.
 const PURGE_STATEMENTS = [
+  purgeStatement('rent_request_keys', 'contract_id'),
+  purgeStatement('rent_schedules', 'contract_id'),
   purgeStatement('rent_period_suppressions', 'contract_id'),
   purgeStatement('rent_history', 'contract_id'),
   purgeStatement('rent_ledgers', 'contract_id'),
@@ -631,6 +640,12 @@ export function createSqlContractRepository(
 
       return changedLast([
         activityInsert(change.activity, condition),
+        ...(change.requireNoPayments
+          ? [
+              conditional(DELETE_SCHEDULE_SQL, key, condition),
+              conditional(DELETE_REQUEST_KEYS_SQL, key, condition),
+            ]
+          : []),
         ...(change.replaceSigners
           ? [
               conditional(DELETE_SIGNERS_SQL, key, condition),
