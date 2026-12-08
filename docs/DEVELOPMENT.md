@@ -123,7 +123,7 @@ GitHub Actions caches npm's download cache using the lockfile through `setup-nod
 
 The remaining foundation work includes:
 
-- Cloudflare accounts and TEST and PROD resources, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
+- The remaining TEST steps and all PROD resources on Cloudflare, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
 - Deployment workflows and Nx project/task configuration for affected deployments.
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.

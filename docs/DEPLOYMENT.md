@@ -2,7 +2,7 @@
 
 ## Status
 
-No application deployment workflows or Cloudflare resources have been created yet. This document defines the intended behavior; it is not evidence that deployments are available.
+No application deployment workflow exists and nothing has been deployed. The TEST database exists on Cloudflare and the Worker configuration has TEST sections; PROD has no resource yet. This document otherwise defines the intended behavior; it is not evidence that deployments are available.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass. The `execute-pr-validation.yml` workflow checks release selection, PR commit subjects and title, patch whitespace, formatting and root tooling; it runs lint, type checks, tests and builds for affected apps and shared projects against the PR base and head. The required check aggregates all applicable jobs.
 
@@ -10,16 +10,16 @@ See the [PR validation workflow guide](workflows/execute-pr-validation/README.md
 
 ## Environments
 
-| Environment | Purpose                                                                        | Isolation                                                         |
-| ----------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| TEST        | Integration, acceptance, authentication, API, smoke, and deployment validation | Dedicated provider account, users, database, storage, and secrets |
-| PROD        | Live application and controlled production verification                        | Separate provider account, users, database, storage, and secrets  |
+| Environment | Purpose                                                                        | Isolation                                                |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| TEST        | Integration, acceptance, authentication, API, smoke, and deployment validation | Dedicated Workers, users, database, storage, and secrets |
+| PROD        | Live application and controlled production verification                        | Separate Workers, users, database, storage, and secrets  |
 
-Do not share databases, buckets, authentication secrets, API credentials, email credentials, production configuration, or customer data across TEST and PROD. Synthetic users must use normal authentication and be clearly controlled.
+Both environments live in one Cloudflare account; the owner decided this on 2026-12-08, see the [decision](DECISIONS.md#decided). Do not share databases, buckets, authentication secrets, API credentials, email credentials, production configuration, or customer data across TEST and PROD. Synthetic users must use normal authentication and be clearly controlled.
 
 ## Hosting and data location
 
-Cloudflare Free is the initial preference for both the website and API. D1 is the initial relational database and R2 the initial private object store. The current limits, prices, and location controls were read from Cloudflare's documentation and are recorded in the [plan verification](DECISIONS.md#cloudflare-free-plan-verification). Nothing has been checked on a real account. Recheck that record before provisioning.
+Cloudflare Free is the initial preference for both the website and API. D1 is the initial relational database and R2 the initial private object store. The current limits, prices, and location controls were read from Cloudflare's documentation and are recorded in the [plan verification](DECISIONS.md#cloudflare-free-plan-verification), together with what the account showed on 2026-12-08. Recheck that record before provisioning.
 
 Choose EU storage options where supported: create D1 databases and R2 buckets with the `eu` jurisdiction, which cannot be added later. The project does not promise that requests are processed only in the EU. Cloudflare Worker code may execute globally on the selected plan. Do not describe this preference as a legal-compliance guarantee.
 
@@ -27,22 +27,24 @@ R2 is the one planned service that can create charges: it needs a subscription a
 
 ## Environment resources
 
-No resource exists yet. These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
+Only the TEST database exists so far (created 2026-12-08). These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
 
-| Resource           | TEST                   | PROD                   |
-| ------------------ | ---------------------- | ---------------------- |
-| Cloudflare account | Dedicated TEST account | Dedicated PROD account |
-| API Worker         | `rent-hub-api-test`    | `rent-hub-api-prod`    |
-| Web Worker         | `rent-hub-web-test`    | `rent-hub-web-prod`    |
-| D1 database        | `rent-hub-test`        | `rent-hub-prod`        |
-| R2 bucket          | `rent-hub-files-test`  | `rent-hub-files-prod`  |
-| GitHub environment | `test`                 | `prod`                 |
+| Resource           | TEST                                              | PROD                  |
+| ------------------ | ------------------------------------------------- | --------------------- |
+| Cloudflare account | Shared with PROD                                  | Shared with TEST      |
+| Deployment token   | Its own API token                                 | Its own API token     |
+| API Worker         | `rent-hub-api-test`                               | `rent-hub-api-prod`   |
+| Web Worker         | `rent-hub-web-test`                               | `rent-hub-web-prod`   |
+| D1 database        | `rent-hub-test`                                   | `rent-hub-prod`       |
+| R2 bucket          | `rent-hub-files-test`                             | `rent-hub-files-prod` |
+| GitHub environment | `test`                                            | `prod`                |
+| Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | Not chosen            |
 
-Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. URLs and custom domains are not chosen.
+Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST address follows from the Worker name and the account's `workers.dev` subdomain; nothing is deployed there yet. The PROD address and custom domains are not chosen.
 
 ### Cross-environment safeguards
 
-- Each environment uses its own Cloudflare account, and its deployment credentials live only in the matching GitHub environment. A token for one account cannot reach the other account's resources.
+- Both environments share one Cloudflare account. Each has its own API token, stored only in the matching GitHub environment, so the tokens can be rotated and revoked separately. Cloudflare scopes Workers and D1 permissions to the account, not to one Worker or database, so the TEST token can also change PROD resources. The separation therefore rests on the resource names, the check below, and the required reviewers on the `prod` GitHub environment, not on the credentials.
 - `node scripts/check-environments.ts` runs before every push and in PR validation. In each `wrangler.json` it requires that resources and variables are declared only inside `env.test` or `env.prod`, that `RENT_HUB_ENV` matches the section, that database and bucket names end in the environment name, and that no database, bucket, or route appears in both environments.
 - Local commands and API tests stop when `RENT_HUB_ENV` names another environment.
 
@@ -50,15 +52,15 @@ The check reads committed configuration only. It cannot see which account a cred
 
 ### Provisioning checklist
 
-Not done. The owner performs these steps on Cloudflare and GitHub; the commands come from Cloudflare's documentation and have not been run for this project. Complete TEST and verify it before creating anything in PROD.
+Partly done for TEST on 2026-12-08: steps 1 to 3 and step 6 are complete, except that two-factor authentication was not yet enabled on the account. Step 5 is the owner's and is not confirmed here. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against Cloudflare's current pages.
-2. Create the environment's Cloudflare account with its own login and two-factor authentication. Confirm it is on Workers Free.
+2. Once, for both environments: confirm the Cloudflare account has two-factor authentication, is on Workers Free, and has a `workers.dev` subdomain.
 3. Create the database with `npx wrangler d1 create rent-hub-<environment> --jurisdiction=eu`. If the plan rejects the jurisdiction, stop and record it; a `weur` location hint is only best effort.
 4. If the owner accepts R2 billing, add the R2 subscription, set a budget alert at the lowest amount, and create the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`.
-5. Create an API token limited to that account and store it, with the account identifier, in the matching GitHub environment. Protect the `prod` environment with required reviewers.
+5. Create an API token for the environment, limited to the account, and store it, with the account identifier, in the matching GitHub environment. Do not reuse one token for both environments. Protect the `prod` environment with required reviewers.
 6. Add the environment's section to the Worker configuration, run the environment check, and update the [configuration inventory](CONFIGURATION.md).
-7. When the API Worker gets its database binding, add a `scheduled` handler that runs the purge and a Cron Trigger for it. Confirm the Free plan's Cron Trigger allowance first, and allow the trigger setting in the environment check.
+7. When the API Worker gets its database binding, add a `scheduled` handler that runs the purge and a Cron Trigger for it. The Free plan allows five Cron Triggers per account. Allow the trigger setting in the environment check.
 8. Record what the account actually showed for jurisdiction, limits, and billing in the plan verification.
 
 The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior. Sign-in requires the API to be reachable under `/api` on the website's host; how that is arranged on a Cloudflare-provided address and on the owner's domain is in the [authentication decision](DECISIONS.md#one-origin-for-website-and-api) and is not built.

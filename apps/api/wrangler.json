@@ -1,0 +1,19 @@
+{
+  "name": "rent-hub-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-07-30",
+  "env": {
+    "test": {
+      "vars": {
+        "RENT_HUB_ENV": "test"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "rent-hub-test",
+          "database_id": "fee6341b-2c64-47e1-bd43-6e52bd487248"
+        }
+      ]
+    }
+  }
+}
