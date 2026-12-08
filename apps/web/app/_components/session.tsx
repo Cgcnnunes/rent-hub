@@ -1,9 +1,11 @@
 'use client';
 
+import { DEFAULT_PREFERENCES } from '@rent-hub/contracts';
 import type {
   AccountSettings,
   AccountSummary,
   Preferences,
+  Theme,
   UserSummary,
 } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
@@ -29,10 +31,9 @@ import {
 } from '../_lib/api';
 import type { ApiFailure, ApiResult } from '../_lib/api';
 import { failureMessage } from '../_lib/messages';
+import { ACCOUNT_STORAGE_KEY, THEME_STORAGE_KEY } from '../_lib/storage';
 
 export const SIGN_IN_PATH = '/sign-in';
-
-export const ACCOUNT_STORAGE_KEY = 'rent-hub.account';
 
 const GET_METHOD = 'GET';
 
@@ -56,6 +57,7 @@ export interface Session {
   account: AccountSummary;
   accounts: AccountSummary[];
   preferences: Preferences;
+  previewTheme(theme: Theme | null): void;
   renameAccount(name: string): Promise<ApiResult<AccountSettings>>;
   savePreferences(
     changes: Partial<Preferences>,
@@ -68,6 +70,12 @@ export interface Session {
 const SessionContext = createContext<Session | null>(null);
 
 const LOADING: SessionState = { status: 'loading' };
+
+function forgetTheme(): void {
+  window.localStorage.removeItem(THEME_STORAGE_KEY);
+
+  document.documentElement.dataset.theme = DEFAULT_PREFERENCES.theme;
+}
 
 async function loadSession(): Promise<ApiResult<SessionData>> {
   const [user, accounts, preferences] = await Promise.all([
@@ -126,6 +134,8 @@ export function SessionProvider({
       if (result.ok) {
         setState({ data: result.data, status: 'ready' });
       } else if (result.status === UNAUTHORIZED_STATUS) {
+        forgetTheme();
+
         router.replace(SIGN_IN_PATH);
       } else {
         setState({ failure: result, status: 'failed' });
@@ -139,11 +149,19 @@ export function SessionProvider({
 
   const data = state.status === 'ready' ? state.data : null;
 
-  const theme = data?.preferences.theme;
+  const [preview, setPreview] = useState<Theme | null>(null);
+
+  const savedTheme = data?.preferences.theme;
+
+  const shownTheme = preview ?? savedTheme;
 
   useEffect(() => {
-    if (theme) document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (savedTheme) window.localStorage.setItem(THEME_STORAGE_KEY, savedTheme);
+  }, [savedTheme]);
+
+  useEffect(() => {
+    if (shownTheme) document.documentElement.dataset.theme = shownTheme;
+  }, [shownTheme]);
 
   const update = useCallback((change: (data: SessionData) => SessionData) => {
     setState((previous) =>
@@ -166,6 +184,7 @@ export function SessionProvider({
       account,
       accounts: data.accounts,
       preferences: data.preferences,
+      previewTheme: setPreview,
 
       async renameAccount(name) {
         const result = await apiRequest(
@@ -214,6 +233,10 @@ export function SessionProvider({
         await apiRequest(POST_METHOD, '/auth/logout', parseNothing, {});
 
         window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+
+        setPreview(null);
+
+        forgetTheme();
 
         router.replace(SIGN_IN_PATH);
       },

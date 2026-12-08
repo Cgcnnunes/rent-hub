@@ -1,6 +1,7 @@
 /*
  * Semantic tokens. Components use only these names; a theme changes values, never structure.
- * Ledger is the default. The other themes are added with the theme selector.
+ * Ledger is the default. Every theme defines every color token, so a theme can be nested
+ * inside another, as the theme selector does for its previews.
  */
 :root,
 [data-theme='ledger'] {
@@ -19,7 +20,7 @@
   --color-danger: #9b1c23;
   --color-danger-soft: #fbe9ea;
   --color-focus: #1a5fd0;
-  --color-disabled-ink: #6b7682;
+  --color-disabled-ink: #5e6975;
 
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-size-s: 0.8125rem;
@@ -43,6 +44,91 @@
   --side-width: 15rem;
   --rail-width: 4.25rem;
   --bottom-height: 4rem;
+}
+
+[data-theme='atlantic'] {
+  --color-canvas: #f1f7f6;
+  --color-surface: #ffffff;
+  --color-ink: #14292b;
+  --color-muted: #4a6260;
+  --color-line: #cddedb;
+  --color-accent: #0e665c;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #d9eee9;
+  --color-nav: #123b3c;
+  --color-nav-ink: #eef8f5;
+  --color-nav-muted: #abcbc5;
+  --color-nav-active: #1e5556;
+  --color-danger: #9b1c23;
+  --color-danger-soft: #fbe9ea;
+  --color-focus: #0b5cad;
+  --color-disabled-ink: #5f726e;
+  --radius-s: 6px;
+  --radius-m: 12px;
+}
+
+[data-theme='bento'] {
+  --color-canvas: #f4f4fb;
+  --color-surface: #ffffff;
+  --color-ink: #1c1b33;
+  --color-muted: #55547a;
+  --color-line: #d8d7ee;
+  --color-accent: #4a3fc9;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e6e4fb;
+  --color-nav: #24225a;
+  --color-nav-ink: #f1f0fd;
+  --color-nav-muted: #bcbae8;
+  --color-nav-active: #3b3894;
+  --color-danger: #9b1c23;
+  --color-danger-soft: #fbe9ea;
+  --color-focus: #1a5fd0;
+  --color-disabled-ink: #67668c;
+  --radius-s: 10px;
+  --radius-m: 16px;
+}
+
+[data-theme='casa'] {
+  --color-canvas: #fbf5ec;
+  --color-surface: #fffdf9;
+  --color-ink: #33241c;
+  --color-muted: #66524a;
+  --color-line: #e5d6c3;
+  --color-accent: #a83c25;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #fbe2d7;
+  --color-nav: #5a2d20;
+  --color-nav-ink: #fff4ec;
+  --color-nav-muted: #e6c3b3;
+  --color-nav-active: #7b402e;
+  --color-danger: #8f1d2c;
+  --color-danger-soft: #fbe6e6;
+  --color-focus: #1a5fd0;
+  --color-disabled-ink: #75635a;
+  --radius-s: 10px;
+  --radius-m: 16px;
+}
+
+[data-theme='dark'] {
+  --color-canvas: #0f1620;
+  --color-surface: #18212e;
+  --color-ink: #e8eef5;
+  --color-muted: #a8b4c3;
+  --color-line: #334052;
+  --color-accent: #53d3c2;
+  --color-accent-ink: #06201d;
+  --color-accent-soft: #1d3b3b;
+  --color-nav: #0a1018;
+  --color-nav-ink: #e8eef5;
+  --color-nav-muted: #94a2b4;
+  --color-nav-active: #1d2b3c;
+  --color-danger: #ffb4b4;
+  --color-danger-soft: #3b1a1f;
+  --color-focus: #7ab8ff;
+  --color-disabled-ink: #8a97a6;
+  --radius-s: 3px;
+  --radius-m: 6px;
+  color-scheme: dark;
 }
 
 *,
@@ -377,6 +463,11 @@ a.nav__item:hover,
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.form > .field,
+.form > .preview {
   max-width: 28rem;
 }
 
@@ -417,6 +508,121 @@ a.nav__item:hover,
 
 .field--inline .select {
   max-width: 20rem;
+}
+
+.theme-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-picker legend {
+  padding: 0;
+}
+
+.theme-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--focus-width) solid var(--color-line);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.theme-card:has(:checked) {
+  border-color: var(--color-accent);
+}
+
+.theme-card:has(:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.theme-card__preview {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  height: 4.5rem;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-m);
+  background: var(--color-canvas);
+  color-scheme: light;
+}
+
+.theme-card__nav {
+  background: var(--color-nav);
+}
+
+.theme-card__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+.theme-card__bar {
+  width: 60%;
+  height: 0.375rem;
+  border-radius: var(--radius-s);
+  background: var(--color-ink);
+}
+
+.theme-card__block {
+  flex: 1;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+}
+
+.theme-card__button {
+  width: 40%;
+  height: 0.5rem;
+  border-radius: var(--radius-s);
+  background: var(--color-accent);
+}
+
+.theme-card__choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+.theme-card__choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.theme-card__name {
+  font-weight: 600;
+}
+
+.theme-card__saved {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-s);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.theme-card__description {
+  color: var(--color-muted);
+  font-size: var(--font-size-s);
 }
 
 .form__actions {
