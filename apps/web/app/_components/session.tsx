@@ -60,6 +60,8 @@ export interface Session {
   changePassword(current: string, next: string): Promise<Outcome>;
   preferences: Preferences;
   previewTheme(theme: Theme | null): void;
+  // Reads the account list again after memberships changed, keeping the selection when it still exists.
+  reloadAccounts(): Promise<void>;
   renameAccount(name: string): Promise<ApiResult<AccountSettings>>;
   savePreferences(
     changes: Partial<Preferences>,
@@ -205,6 +207,25 @@ export function SessionProvider({
 
       preferences: data.preferences,
       previewTheme: setPreview,
+
+      async reloadAccounts() {
+        const result = await apiRequest(GET_METHOD, '/accounts', parseAccounts);
+
+        if (!result.ok) return;
+
+        update((previous) => {
+          const selected =
+            result.data.find(
+              (candidate) => candidate.id === previous.selectedId,
+            ) ?? result.data[0];
+
+          const selectedId = selected?.id ?? '';
+
+          window.localStorage.setItem(ACCOUNT_STORAGE_KEY, selectedId);
+
+          return { ...previous, accounts: result.data, selectedId };
+        });
+      },
 
       async renameAccount(name) {
         const result = await apiRequest(

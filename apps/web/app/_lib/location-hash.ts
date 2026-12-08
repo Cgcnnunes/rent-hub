@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 
-const HASH_EVENT = 'hashchange';
+import { TOKEN_HASH_PREFIX } from './paths';
 
-const TOKEN_PREFIX = '#token=';
+const HASH_EVENT = 'hashchange';
 
 function subscribe(notify: () => void): () => void {
   window.addEventListener(HASH_EVENT, notify);
@@ -38,8 +38,8 @@ export function useLinkToken(): LinkToken {
 
   if (hash === null) return { ready: false, token: null };
 
-  const token = hash.startsWith(TOKEN_PREFIX)
-    ? hash.slice(TOKEN_PREFIX.length)
+  const token = hash.startsWith(TOKEN_HASH_PREFIX)
+    ? hash.slice(TOKEN_HASH_PREFIX.length)
     : '';
 
   return { ready: true, token: token.length > 0 ? token : null };

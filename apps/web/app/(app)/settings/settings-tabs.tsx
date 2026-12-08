@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 
 import {
   ACCOUNT_SETTINGS_PATH,
+  MEMBERS_SETTINGS_PATH,
   SECURITY_SETTINGS_PATH,
   SETTINGS_PATH,
 } from '../../_components/navigation';
@@ -14,6 +15,7 @@ import {
 const TABS = [
   { href: SETTINGS_PATH, label: MESSAGES.preferencesTitle },
   { href: ACCOUNT_SETTINGS_PATH, label: MESSAGES.accountSettingsTitle },
+  { href: MEMBERS_SETTINGS_PATH, label: MESSAGES.membersTitle },
   { href: SECURITY_SETTINGS_PATH, label: MESSAGES.securityTitle },
 ];
 

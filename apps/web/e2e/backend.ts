@@ -5,6 +5,11 @@ const EDITOR = 'editor';
 export const PASSWORD = 'correct horse battery';
 export const UNVERIFIED_PASSWORD = 'not verified yet';
 export const GOOD_TOKEN = 'good-token';
+export const OTHER_ADDRESS_TOKEN = 'other-address-token';
+export const USER_ID = 'user-1';
+export const USER_EMAIL = 'ana@example.test';
+export const MEMBER_EMAIL = 'rui@example.test';
+export const EXPIRES_AT = '2026-12-20T12:00:00.000Z';
 
 const ACCEPTED_PATHS = [
   '/auth/register',
@@ -27,7 +32,7 @@ const AREAS = [
   'activity',
 ];
 
-function access(level: string, overrides: Record<string, string> = {}) {
+export function access(level: string, overrides: Record<string, string> = {}) {
   return {
     ...Object.fromEntries(AREAS.map((area) => [area, level])),
     ...overrides,
@@ -44,6 +49,21 @@ export interface Backend {
   // Forces the next requests to a path to fail with this status and code.
   failures: Record<string, { code: string; status: number }>;
   failPreferences: boolean;
+  invitations: {
+    access: Record<string, string>;
+    createdAt: string;
+    email: string;
+    expired: boolean;
+    expiresAt: string;
+    id: string;
+  }[];
+  members: {
+    access: Record<string, string>;
+    email: string;
+    joinedAt: string;
+    role: string;
+    userId: string;
+  }[];
   preferences: Record<string, string>;
   requests: { body: unknown; method: string; path: string }[];
   signedIn: boolean;
@@ -62,6 +82,32 @@ export function createBackend(): Backend {
     ],
     failures: {},
     failPreferences: false,
+    invitations: [
+      {
+        access: access('viewer'),
+        createdAt: '2026-11-01T12:00:00.000Z',
+        email: 'old@example.test',
+        expired: true,
+        expiresAt: '2026-11-08T12:00:00.000Z',
+        id: 'inv-old',
+      },
+    ],
+    members: [
+      {
+        access: access(EDITOR),
+        email: USER_EMAIL,
+        joinedAt: '2026-01-01T12:00:00.000Z',
+        role: 'owner',
+        userId: USER_ID,
+      },
+      {
+        access: access('viewer', { payments: 'no_access', tenants: EDITOR }),
+        email: MEMBER_EMAIL,
+        joinedAt: '2026-02-01T12:00:00.000Z',
+        role: 'member',
+        userId: 'user-2',
+      },
+    ],
     preferences: {
       dateFormat: 'DD/MM/YYYY',
       locale: 'pt-PT',
@@ -183,6 +229,143 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
       }
 
       return route.fulfill({ json: { data: backend.preferences } });
+    }
+
+    if (path === '/invitations/accept') {
+      const { token } = body as { token: string };
+
+      if (token === OTHER_ADDRESS_TOKEN) {
+        return error(route, 403, 'INVITATION_EMAIL_MISMATCH');
+      }
+
+      if (token !== GOOD_TOKEN) return error(route, 400, 'CHALLENGE_INVALID');
+
+      backend.accounts.push({
+        access: access('viewer'),
+        id: 'invited',
+        name: 'Casas do Rui',
+        role: 'member',
+      });
+
+      return route.fulfill({ json: { data: { accountId: 'invited' } } });
+    }
+
+    const [, accountId, collection, itemId, action] =
+      /^\/accounts\/([^/]+)\/(members|invitations)(?:\/([^/]+))?(?:\/(resend))?$/.exec(
+        path,
+      ) ?? [];
+
+    if (collection && accountId !== 'own') {
+      if (
+        collection === 'members' &&
+        itemId === USER_ID &&
+        method === 'DELETE'
+      ) {
+        backend.accounts = backend.accounts.filter(
+          (account) => account.id !== accountId,
+        );
+
+        return route.fulfill({ status: 204 });
+      }
+
+      return error(route, 403, 'FORBIDDEN');
+    }
+
+    if (collection === 'members') {
+      const member = backend.members.find((entry) => entry.userId === itemId);
+
+      if (!itemId) {
+        return route.fulfill({
+          json: { data: backend.members, page: { nextCursor: null } },
+        });
+      }
+
+      if (!member) return error(route, 404, 'NOT_FOUND');
+
+      if (member.role === 'owner') {
+        return error(route, 409, 'OWNER_CANNOT_CHANGE');
+      }
+
+      if (method === 'DELETE') {
+        backend.members = backend.members.filter((entry) => entry !== member);
+
+        return route.fulfill({ status: 204 });
+      }
+
+      Object.assign(
+        member.access,
+        (body as { access: Record<string, string> }).access,
+      );
+
+      return route.fulfill({ json: { data: member } });
+    }
+
+    if (collection === 'invitations') {
+      const invitation = backend.invitations.find(
+        (entry) => entry.id === itemId,
+      );
+
+      if (!itemId && method === 'GET') {
+        return route.fulfill({
+          json: { data: backend.invitations, page: { nextCursor: null } },
+        });
+      }
+
+      if (!itemId) {
+        const request = body as {
+          access: Record<string, string>;
+          email: string;
+        };
+
+        if (request.email === USER_EMAIL) {
+          return error(route, 422, 'VALIDATION_FAILED', ['email']);
+        }
+
+        if (backend.members.some((entry) => entry.email === request.email)) {
+          return error(route, 409, 'ALREADY_MEMBER');
+        }
+
+        if (
+          backend.invitations.some(
+            (entry) => entry.email === request.email && !entry.expired,
+          )
+        ) {
+          return error(route, 409, 'INVITATION_PENDING');
+        }
+
+        const created = {
+          access: { ...access('viewer'), ...request.access },
+          createdAt: '2026-12-08T12:00:00.000Z',
+          email: request.email,
+          expired: false,
+          expiresAt: EXPIRES_AT,
+          id: `inv-${backend.requests.length}`,
+        };
+
+        backend.invitations = [
+          created,
+          ...backend.invitations.filter(
+            (entry) => entry.email !== request.email,
+          ),
+        ];
+
+        return route.fulfill({ json: { data: created }, status: 201 });
+      }
+
+      if (!invitation) return error(route, 404, 'NOT_FOUND');
+
+      if (action === 'resend') {
+        invitation.expired = false;
+        invitation.expiresAt = EXPIRES_AT;
+
+        return route.fulfill({ json: { data: invitation } });
+      }
+
+      backend.invitations = backend.invitations.filter(
+        (entry) => entry !== invitation,
+      );
+
+      return route.fulfill({ status: 204 });
     }
 
     if (path === '/accounts/own/settings' && method === 'PATCH') {
