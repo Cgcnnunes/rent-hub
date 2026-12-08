@@ -1,5 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
+import { IDEMPOTENCY_KEY_HEADER } from '@rent-hub/contracts';
+
 import type { EmailMessage } from '../application/auth/ports.ts';
 import type { FileStorage } from '../application/file-storage.ts';
 import type { PurgeSummary } from '../application/lifecycle/lifecycle-service.ts';
@@ -39,6 +41,7 @@ export interface PostOptions {
   clientAddress?: string;
   contentType?: string | null;
   cookie?: string;
+  idempotencyKey?: string;
   origin?: string | null;
   rawBody?: string;
 }
@@ -142,6 +145,10 @@ export function createHarness(
     }
 
     if (options.cookie) headers.set('cookie', options.cookie);
+
+    if (options.idempotencyKey !== undefined) {
+      headers.set(IDEMPOTENCY_KEY_HEADER, options.idempotencyKey);
+    }
 
     return handler(
       new Request(`${TEST_BASE_URL}${path}`, { body: text, headers, method }),

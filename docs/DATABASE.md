@@ -133,7 +133,15 @@ Rules the schema and the API enforce together:
 - **Purge and suppression.** Purging an expected rent removes the row and its history and leaves a row in `rent_period_suppressions`, so the period is not filled again by accident. Re-enabling the period deletes that row. Purging a receipt removes the row and its history. Purging a contract removes its suppression rows, history, and ledger.
 - **Activity.** Every change records an activity entry in the area `payments`, in the same batch.
 
-Not implemented: generating expected rent from a schedule, deposits, proposed rent changes, the `Idempotency-Key` header for requests that record money, and the website pages.
+[`0009_rent_schedules.sql`](../apps/api/migrations/0009_rent_schedules.sql) adds:
+
+- `rent_schedules`: the schedule last used to generate expected rent for a contract (frequency, amount, due day or weekday, due month) and whether renewals are generated automatically. One row per contract.
+- `rent_request_keys`: the `Idempotency-Key` of a request that recorded a receipt or a reduction, with its contract and a hash of the request. It holds no amount, date, or note.
+
+- **Generation.** The periods are computed from the calendar and the contract's days, never stored as a plan. All generated entries are inserted by one statement that reads them from a JSON parameter, and their history by another, so a schedule of any allowed length is one small batch under the same version check as every other rent change. Because the check and the unique period index hold, sending a generation twice creates nothing twice.
+- **Request keys.** The key is inserted in the same batch as the record it protects. A key is forgotten 24 hours after it was stored: each keyed request first deletes the account's older keys. Returning a contract to draft, cancelling it, or purging it deletes its keys and its schedule.
+
+Not implemented: deposits, proposed rent changes, and the website pages.
 
 ## Initial entities
 

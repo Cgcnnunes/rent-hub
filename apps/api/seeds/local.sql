@@ -80,3 +80,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO rent_allocations (account_id, receipt_id, expected_rent_id, amount, created_at) VALUES
   ('synthetic-account-first', 'synthetic-rent-receipt-first', 'synthetic-expected-rent-january', 45000, '2026-01-01T00:00:00.000Z')
 ON CONFLICT (receipt_id, expected_rent_id) DO NOTHING;
+
+INSERT INTO rent_schedules (account_id, contract_id, frequency, amount, due_day, due_weekday, due_month, automatic, updated_at) VALUES
+  ('synthetic-account-first', 'synthetic-contract-signed', 'monthly', 45000, 8, NULL, 1, 0, '2026-01-01T00:00:00.000Z')
+ON CONFLICT (contract_id) DO NOTHING;

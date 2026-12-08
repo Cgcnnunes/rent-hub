@@ -117,19 +117,20 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
-  const contracts = createContractService({
-    accounts,
-    clock,
-    portfolio: portfolioRepository,
-    repository: contractRepository,
-    secrets,
-  });
-
   const rent = createRentService({
     accounts,
     clock,
     contracts: contractRepository,
     repository: createSqlRentRepository(options.database),
+    secrets,
+  });
+
+  const contracts = createContractService({
+    accounts,
+    afterRenewal: rent.generateForRenewal,
+    clock,
+    portfolio: portfolioRepository,
+    repository: contractRepository,
     secrets,
   });
 
