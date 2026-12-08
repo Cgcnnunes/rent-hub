@@ -134,7 +134,6 @@ Each figure is one run, and runner speed varies by several seconds. In the uncha
 
 The remaining foundation work includes:
 
-- The PROD deployment token and a first PROD deployment, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, an email provider, and wiring authentication into the Worker entry point.

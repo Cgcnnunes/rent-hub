@@ -27,7 +27,7 @@ R2 is the one planned service that can create charges: it needs a subscription a
 
 ## Environment resources
 
-The TEST database, the two TEST Workers, and the PROD database exist (created 2026-12-08). The PROD Workers are created by the first PROD deployment. These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
+The TEST and PROD databases and the two Workers of each environment exist (created 2026-12-08; the PROD Workers by the first PROD deployment, `v0.2.3`). These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
 
 | Resource           | TEST                                              | PROD                                                             |
 | ------------------ | ------------------------------------------------- | ---------------------------------------------------------------- |
