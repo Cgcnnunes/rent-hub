@@ -35,7 +35,7 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Desktop, 1024 pixels and wider:** labelled side navigation, a top bar with the account selector, the user's email address and sign-out, and the page content.
 - **Tablet, 640 to 1023 pixels:** the side navigation becomes an icon rail. Each item keeps its name for assistive technology and as a tooltip.
 - **Phone, below 640 pixels:** a bottom bar holds Painel, Imóveis, Contratos, Pagamentos, and "Mais", which opens a sheet with the remaining areas.
-- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis and Contratos are the business areas with pages.
+- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis, Contratos, and Pagamentos are the business areas with pages.
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
@@ -97,6 +97,26 @@ Contracts are a list, a set of questions asked one per page to create or change 
 - **Dates and amounts:** dates use the browser's date field and are shown in the user's date format; amounts are typed in euros with an optional comma. "Today" for these pages is the calendar day in Portugal, as in the API.
 
 The property page does not list its contracts yet, and the non-renewal document and notice reminders have no pages.
+
+## Implemented rent pages
+
+Pagamentos is a list of the signed contracts and one page per contract that starts with what to do next. Recording money and creating rents ask one question per step. The owner chose this of four variants on 2026-12-08, again as the easiest for older people and people with little experience of websites.
+
+- **Pagamentos** (`/payments`): a box says whether any rent is late and how much in total. Below it a table lists each contract with its property and room, its signers, the amount late, and the amount still to receive, with late contracts first. On a phone the signers and the amount to receive are hidden.
+- **Rent page of a contract** (`/payments/view?id=`): an "A seguir" box names the most pressing thing: no rents yet, a late rent with the amount missing and since when, the next rent and its due date, or everything paid. Money received and not yet given to a rent is mentioned there. The box holds the main button, "Registar um recebimento", or the two ways of creating rents when there are none.
+- **Rents:** unpaid rents come first, oldest at the top, then paid ones. A whole calendar month is named ("Novembro de 2026"); any other period shows its two dates. Each line is one sentence, and "Ver" opens the amount, due date, period, receipts, and discounts of that rent, with "Alterar renda", "Registar um desconto", and "Apagar renda".
+- **Recording a receipt:** three steps. How much, when, and optionally how; which rents it pays, with the oldest unpaid rent suggested first and every amount editable, and what is left over shown as it changes; and a summary to confirm. Nothing is saved before the last step. The request carries a request key, so pressing twice or trying again records one receipt.
+- **Correcting a receipt:** the same steps with the answers filled in. The rents it already pays are kept as they are for the landlord to adjust; when they add up to more than the corrected amount the step refuses to continue. "Retirar das rendas" removes its allocations after a confirmation, and only a receipt that pays no rent offers "Apagar recebimento".
+- **Creating the rents in one go:** three steps: the amount and how often, the due day (or weekday, and the due month for periods longer than a month) with the choice of also creating rents when a renewal is confirmed, and the list of rents that will be created. That list marks partial periods, offers a separately agreed amount for a partial first or last period, and lists the periods left as they are with the reason. Nothing is created before "Criar as rendas".
+- **One rent by hand:** a form with the period, the due date, the amount, and a note. A period that already has a rent, or whose rent was deleted, is refused with the reason.
+- **Discounts:** a discount needs an amount no greater than what the rent still owes and an explanation. The page says that the original rent stays and that a discount is not money received.
+- **Deposit:** the panel shows the agreed deposit, what was recorded as received, returned, and deducted, and the tracked balance, and says that the app holds no money and does not judge a deduction. A deduction needs an explanation. A record, or the deletion of one, that would leave the balance below zero is refused first; the page then shows the current and the resulting balance and asks to confirm, and sends that resulting balance with the confirmation. A different balance in the meantime asks again.
+- **Rent changes:** "Propor nova renda" stores a proposal and says that no rent changed. "Ver o que muda e aplicar" lists the rents that would change, with old and new amounts, and the rents left alone because they have receipts or discounts or a different amount. Applying sends exactly the listed rents; when they changed in the meantime the list is loaded again. An applied change cannot be undone and a proposal can be cancelled.
+- **Periods with a deleted rent:** shown only when there are any. A rent that can still be recovered blocks its period; a period whose rent was purged offers "Voltar a permitir o período" after explaining that the deleted rent does not come back.
+- **History:** "Ver o histórico de alterações" loads the recorded additions, changes, and removals with their amounts.
+- **Access:** a Viewer of payments sees everything without any button that changes data. A contract that is not signed has no rent page.
+
+Recovering a deleted rent or receipt has no page yet, and neither do changing a discount, a deposit record, or a proposal in place (they are removed or cancelled and added again), the notice document of a rent change, the 90-day forecast, and the reports.
 
 ## Implemented themes
 

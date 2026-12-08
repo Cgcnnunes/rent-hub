@@ -80,6 +80,7 @@ test.describe('application shell', () => {
       'Painel',
       'Imóveis',
       'Contratos',
+      'Pagamentos',
       'Definições',
     ]);
     await expect(navigation.getByText('Em breve').first()).toBeVisible();

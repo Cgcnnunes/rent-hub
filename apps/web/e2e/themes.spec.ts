@@ -346,6 +346,7 @@ test.describe('themes', () => {
         'Painel',
         'Imóveis',
         'Contratos',
+        'Pagamentos',
         'Definições',
       ]);
 

@@ -2,6 +2,7 @@ import {
   ACCESS_LEVELS,
   AREAS,
   DATE_FORMATS,
+  IDEMPOTENCY_KEY_HEADER,
   LOCALES,
   THEMES,
 } from '@rent-hub/contracts';
@@ -10,6 +11,7 @@ import type {
   AccountSummary,
   AreaAccess,
   DatePeriod,
+  DepositBalanceDetails,
   Preferences,
   UserSummary,
 } from '@rent-hub/contracts';
@@ -36,6 +38,8 @@ export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 
 export interface ApiFailure {
   code: string;
+  // The deposit balances behind a refused change that needs confirmation; null otherwise.
+  balances: DepositBalanceDetails | null;
   // Periods that other signed contracts hold on the same space; empty unless signing was refused for them.
   conflicts: readonly DatePeriod[];
   // Names of the fields a validation failure rejected; empty otherwise.
@@ -206,8 +210,9 @@ function failure(
   code: string,
   fields: readonly string[] = [],
   conflicts: readonly DatePeriod[] = [],
+  balances: DepositBalanceDetails | null = null,
 ): ApiFailure {
-  return { code, conflicts, fields, ok: false, status };
+  return { balances, code, conflicts, fields, ok: false, status };
 }
 
 function errorDetails(value: unknown): unknown {
@@ -230,6 +235,21 @@ function errorConflicts(value: unknown): DatePeriod[] {
       ? [{ endDate: entry.endDate, startDate: entry.startDate }]
       : [],
   );
+}
+
+function errorBalances(value: unknown): DepositBalanceDetails | null {
+  const details = errorDetails(value);
+
+  const balances = isObject(details) ? details.balances : undefined;
+
+  return isObject(balances) &&
+    typeof balances.currentBalance === 'number' &&
+    typeof balances.resultingBalance === 'number'
+    ? {
+        currentBalance: balances.currentBalance,
+        resultingBalance: balances.resultingBalance,
+      }
+    : null;
 }
 
 function errorFields(value: unknown): string[] {
@@ -257,15 +277,24 @@ export async function apiRequest<Data>(
   path: string,
   parse: Parser<Data>,
   body?: unknown,
+  // Sent with a request that records money, so that sending it again records nothing new.
+  idempotencyKey?: string,
 ): Promise<ApiResult<Data>> {
   let response: Response;
+
+  const headers: Record<string, string> = {};
+
+  if (body !== undefined) headers['content-type'] = JSON_MEDIA_TYPE;
+
+  if (idempotencyKey !== undefined) {
+    headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
+  }
 
   try {
     response = await fetch(`${API_BASE_PATH}${path}`, {
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
-      headers:
-        body === undefined ? undefined : { 'content-type': JSON_MEDIA_TYPE },
+      headers,
       method,
     });
   } catch {
@@ -288,6 +317,7 @@ export async function apiRequest<Data>(
       errorCode(payload),
       errorFields(payload),
       errorConflicts(payload),
+      errorBalances(payload),
     );
   }
 
