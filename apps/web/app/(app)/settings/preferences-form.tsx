@@ -3,7 +3,7 @@
 import { DATE_FORMATS, LOCALES } from '@rent-hub/contracts';
 import type { Locale, Preferences } from '@rent-hub/contracts';
 import { MESSAGES, formatDate, formatMoney } from '@rent-hub/localization';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import { Panel } from '../../_components/page-header';
@@ -12,6 +12,7 @@ import { failureMessage } from '../../_lib/messages';
 
 import { IDLE, SAVED, SAVING, SaveStatus } from './save-status';
 import type { SaveState } from './save-status';
+import { ThemePicker } from './theme-picker';
 
 const LOCALE_LABELS: Record<Locale, string> = {
   'pt-PT': MESSAGES.preferencesLocalePortuguese,
@@ -28,7 +29,7 @@ function timeZones(current: string): string[] {
 }
 
 export function PreferencesForm(): ReactNode {
-  const { preferences, savePreferences } = useSession();
+  const { preferences, previewTheme, savePreferences } = useSession();
 
   const [draft, setDraft] = useState<Preferences>(preferences);
 
@@ -45,6 +46,8 @@ export function PreferencesForm(): ReactNode {
     [preferences.timeZone],
   );
 
+  useEffect(() => () => previewTheme(null), [previewTheme]);
+
   const change = (changes: Partial<Preferences>): void => {
     setDraft((previous) => ({ ...previous, ...changes }));
 
@@ -59,8 +62,11 @@ export function PreferencesForm(): ReactNode {
     void savePreferences({
       dateFormat: draft.dateFormat,
       locale: draft.locale,
+      theme: draft.theme,
       timeZone: draft.timeZone,
     }).then((result) => {
+      if (result.ok) previewTheme(null);
+
       setState(
         result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) },
       );
@@ -73,6 +79,15 @@ export function PreferencesForm(): ReactNode {
       title={MESSAGES.preferencesTitle}
     >
       <form className="form" onSubmit={submit}>
+        <ThemePicker
+          onChange={(theme) => {
+            change({ theme });
+
+            previewTheme(theme);
+          }}
+          saved={preferences.theme}
+          value={draft.theme}
+        />
         <div className="field">
           <label className="field__label" htmlFor={localeId}>
             {MESSAGES.preferencesLocaleLabel}

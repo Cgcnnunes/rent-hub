@@ -101,6 +101,15 @@ export const MESSAGES = {
     'Confirme o seu endereço de email antes de iniciar sessão. Verifique a mensagem que lhe enviámos.',
   signOut: 'Terminar sessão',
   skipToContent: 'Saltar para o conteúdo',
+  themeAtlanticDescription: 'Navegação verde-azulada e superfícies claras.',
+  themeBentoDescription: 'Azul e violeta, com cantos arredondados.',
+  themeCasaDescription: 'Creme e coral, com um tom acolhedor.',
+  themeDarkDescription: 'Fundo escuro com texto claro.',
+  themeHelp:
+    'A pré-visualização é imediata. O tema só fica guardado depois de escolher «Guardar».',
+  themeLabel: 'Tema',
+  themeLedgerDescription: 'Neutros frios e azul-marinho.',
+  themeSaved: 'Guardado',
   userMenuLabel: 'Sessão iniciada como',
 } as const;
 
