@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The local Node API also implements the [authentication endpoints listed below](#implemented-authentication-endpoints); the Worker entry point still serves only the health route. The remaining conventions, such as pagination and `If-Match` versions, are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
+This is the proposed HTTP contract for the first usable release. The initial workspace implements `GET /api/v1/health`, returning `{"data":{"status":"ok"}}`, with a `404` error envelope for unknown routes and a safe `500` envelope for unexpected failures. Business API endpoints and production runtime deployment are not implemented. Routes and shared conventions below are design proposals to guide implementation; they are not a claim that a public API is available. The local Node API also implements the [authentication](#implemented-authentication-endpoints), [account access](#implemented-account-access-endpoints), and [deleted-items and activity](#implemented-deleted-items-and-activity-endpoints) endpoints listed below; the Worker entry point still serves only the health route. The remaining conventions, such as pagination and `If-Match` versions, are decided but not implemented. Finalize field-level schemas and the open decisions at the end of this document with each feature before release.
 
 The API serves the modules in [Product Requirements](PRODUCT.md). It uses the native Web `Request` and `Response` APIs and has no HTTP framework, as specified in [Architecture](ARCHITECTURE.md).
 
@@ -152,7 +152,7 @@ Signed-in business endpoints have no application rate limit in the first release
 - Sort order must be deterministic, including a unique tie-breaker, so clients can page reliably.
 - Business-record deletion is a soft delete. Deleted records are excluded from normal reads and lists and remain recoverable for 30 days.
 - `GET /accounts/{accountId}/deleted-items` lists deleted records in the selected account for which the caller has at least Viewer access to the relevant application area. `POST /accounts/{accountId}/deleted-items/{resourceType}/{resourceId}/restore` restores an eligible record before its recovery period expires and requires Editor access to its application area. Both operations require account membership and must not expose records from other accounts. Expired records cannot be restored; permanent cleanup is an internal scheduled operation, not a public endpoint.
-- Child records, attached documents, and activity history must follow the deletion and restoration rules in [Database Model](DATABASE.md). Define cascade behavior for each resource before implementing its delete operation.
+- Child records, attached documents, and activity history must follow the deletion and restoration rules in [Database Model](DATABASE.md#implemented-data-lifecycle-slice). Define the blocking and cascade behavior for each resource before implementing its delete operation.
 
 ## Proposed endpoint inventory
 
@@ -231,7 +231,7 @@ These run in the local Node API and are tested in SQLite and local D1. Every one
 - A member has `no_access` to any area with no recorded level. The owner always has `editor` everywhere.
 - The caller must be a member of the account, otherwise the answer is `404`. A member who is not the owner gets `403` on owner-only operations. Changing or removing the owner returns `409 OWNER_CANNOT_CHANGE`.
 - An expired invitation stays listed until it is revoked or the address is invited again, which replaces it.
-- Lists return every item with `page.nextCursor` set to `null`; `limit` and `cursor` are not implemented. Accounts the caller owns and the owner of an account are listed first.
+- Lists return every item with `page.nextCursor` set to `null`; `limit` and `cursor` are implemented only for the [activity list](#implemented-deleted-items-and-activity-endpoints). Accounts the caller owns and the owner of an account are listed first.
 - The two extra read endpoints, `GET .../access` and `GET .../invitations`, were added to the proposed inventory because the web app needs them.
 
 Registration creates an account owned by the registering user. An unverified user cannot use business endpoints. Invitations default to Viewer for every business area, adjustable by the owner; member administration remains owner-only and document access retains associated-record checks. Invitation acceptance never bypasses registration, verification, or login requirements.
@@ -366,7 +366,31 @@ The UI defaults reports to the current calendar year and allows a different peri
 | `PATCH /me/preferences`                | Update the current user's theme, locale, formatting, and notification preferences | Authenticated |
 | `GET /accounts/{accountId}/activity`   | List relevant account activity with filters and pagination                        | Activity      |
 
-Activity entries are read-only through this API. Record enough context to explain relevant actions without retaining unnecessary personal data, secrets, or full document contents. Define which actions are recorded and the retention policy before implementation.
+Activity entries are read-only through this API. Record enough context to explain relevant actions without retaining unnecessary personal data, secrets, or full document contents. Each feature defines the actions it records when it is built.
+
+#### Implemented deleted-items and activity endpoints
+
+These run in the local Node API and are tested in SQLite and local D1. Every one requires a session; restoring also requires the application origin.
+
+| Method and path                                                                | Request                                        | Success                                                                                     |
+| ------------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /accounts/{accountId}/deleted-items`                                      | none                                           | `200` with the recoverable deleted records the caller may view, most recently deleted first |
+| `POST /accounts/{accountId}/deleted-items/{resourceType}/{resourceId}/restore` | none                                           | `204`                                                                                       |
+| `GET /accounts/{accountId}/activity`                                           | optional `limit` and `cursor` query parameters | `200` with entries, newest first, and `page.nextCursor`                                     |
+
+- No business record can be deleted yet, because none exists. The list is therefore always empty in a running API, and restore always answers `404`. The behavior below is tested with a record type that exists only in the tests; each business feature registers its own type when it adds a delete operation.
+- A deleted item has `resourceType`, `resourceId`, `label`, `area`, `associatedArea`, `parent` (a `resourceType` and `resourceId`, or `null`), `deletedAt`, `deletedByUserId`, and `purgeAfter`, which is 30 days after `deletedAt`.
+- Listing needs Viewer access to the item's area, and restoring needs Editor access. A deleted document also needs Viewer access to the area of the record it belongs to. The access the member holds at the time of the request applies, not the access held when the record was deleted.
+- An item the caller may not view, an unknown item or type, another account's item, and an item whose 30 days have passed all return `404`, so the answer does not reveal that a record exists. A Viewer who tries to restore gets `403`.
+- An item stops being listed and restorable at `purgeAfter`, even if the scheduled purge has not removed it yet.
+- A child item cannot be restored while the record it belongs to is itself deleted: the answer is `409 PARENT_DELETED`. Restoring a record never restores its deleted children.
+- Restoring twice is safe: the second request returns `404`.
+- An activity entry has `id`, `action`, `resourceType`, `resourceId`, `area`, `actorUserId`, and `occurredAt`. It holds identifiers only: no names, email addresses, amounts, or file contents. `actorUserId` is `null` for the scheduled purge.
+- Recorded actions: `deleted`, `restored`, and `purged` for records, and `invitation_created`, `invitation_resent`, `invitation_revoked`, `invitation_accepted`, `member_access_changed`, and `member_removed` for account administration. An entry is written in the same atomic batch as the change, so a rejected or failed request records nothing.
+- Reading activity needs Viewer access to the Activity area. A member then sees only entries for areas in which they hold Viewer access. Account administration entries have `area` `null` and are returned to the owner only.
+- `limit` is 1 to 100 and defaults to 25. `cursor` is the `page.nextCursor` of the previous page. An invalid `limit`, a cursor the API did not issue, a repeated parameter, or an unknown parameter returns `400 MALFORMED_REQUEST`. Filters are not implemented.
+- Entries created in the same millisecond are ordered by identifier, so their relative order is stable but not chronological.
+- Activity entries are removed 365 days after they occur. This period is a proposal awaiting the owner's confirmation; see [Decisions](DECISIONS.md#pending-validation-or-implementation-choice).
 
 ## Cross-cutting behavior
 

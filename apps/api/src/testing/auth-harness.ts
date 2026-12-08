@@ -1,10 +1,14 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import type { EmailMessage } from '../application/auth/ports.ts';
-import { createApi } from '../create-api.ts';
+import type { FileStorage } from '../application/file-storage.ts';
+import type { PurgeSummary } from '../application/lifecycle/lifecycle-service.ts';
+import type { Logger } from '../application/logger.ts';
+import { createApplication } from '../create-api.ts';
 import type { RequestHandler } from '../handler.ts';
 import { createSqliteDatabase } from '../infrastructure/sql/sqlite-database.ts';
 import type { SqlDatabase } from '../infrastructure/sql/sql-database.ts';
+import type { SqlResourceLifecycle } from '../infrastructure/sql/sql-lifecycle-repository.ts';
 import {
   applyMigrations,
   loadMigrations,
@@ -38,6 +42,18 @@ export interface PostOptions {
   rawBody?: string;
 }
 
+export interface HarnessExtras {
+  fileStorage?: FileStorage;
+  logger?: Logger;
+  resources?: SqlResourceLifecycle[];
+}
+
+const NO_FILE_STORAGE: FileStorage = {
+  delete: () => Promise.resolve(),
+  get: () => Promise.resolve(null),
+  put: () => Promise.resolve(),
+};
+
 export interface Harness {
   advance(seconds: number): void;
 
@@ -49,7 +65,11 @@ export interface Harness {
 
   lastToken(): string;
 
+  now(): Date;
+
   post(path: string, body: unknown, options?: PostOptions): Promise<Response>;
+
+  purgeExpired(): Promise<PurgeSummary>;
 
   send(
     method: string,
@@ -70,12 +90,13 @@ export function createMemoryDatabase(): SqlDatabase {
 export function createHarness(
   database: SqlDatabase,
   passwordIterations: number = TEST_ITERATIONS,
+  extras: HarnessExtras = {},
 ): Harness {
   let now = new Date(TEST_START);
 
   const emails: EmailMessage[] = [];
 
-  const handler = createApi({
+  const application = createApplication({
     appOrigin: TEST_APP_ORIGIN,
     clock: { now: () => now },
     database,
@@ -86,10 +107,14 @@ export function createHarness(
         return Promise.resolve();
       },
     },
+    fileStorage: extras.fileStorage ?? NO_FILE_STORAGE,
     identifierKey: TEST_IDENTIFIER_KEY,
-    logger: { error() {}, info() {} },
+    logger: extras.logger ?? { error() {}, info() {} },
     passwordIterations,
+    resources: extras.resources,
   });
+
+  const { handler } = application;
 
   function send(
     method: string,
@@ -148,9 +173,13 @@ export function createHarness(
       return match[1];
     },
 
+    now: () => now,
+
     post(path, body, options) {
       return send(POST_METHOD, path, body, options);
     },
+
+    purgeExpired: () => application.purgeExpired(),
 
     send,
   };

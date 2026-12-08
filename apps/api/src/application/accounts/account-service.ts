@@ -5,6 +5,17 @@ import {
   uniformAccess,
 } from '../../domain/access.ts';
 import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
+import {
+  INVITATION_ACCEPTED_ACTION,
+  INVITATION_CREATED_ACTION,
+  INVITATION_RESENT_ACTION,
+  INVITATION_RESOURCE,
+  INVITATION_REVOKED_ACTION,
+  MEMBER_ACCESS_CHANGED_ACTION,
+  MEMBER_REMOVED_ACTION,
+  MEMBER_RESOURCE,
+} from '../activity.ts';
+import type { ActivityRecord } from '../activity.ts';
 import { invitationEmail } from '../auth/auth-emails.ts';
 import {
   CONFIRM_CLIENT_LIMIT,
@@ -182,6 +193,26 @@ export function createAccountService(
     }
   }
 
+  function activity(
+    user: AuthenticatedUser,
+    accountId: string,
+    action: string,
+    resource: { id: string; type: string },
+    now: Date,
+  ): ActivityRecord {
+    return {
+      accountId,
+      action,
+      actorUserId: user.userId,
+      area: null,
+      associatedArea: null,
+      id: secrets.createId(),
+      occurredAt: now.toISOString(),
+      resourceId: resource.id,
+      resourceType: resource.type,
+    };
+  }
+
   async function requireMember(
     user: AuthenticatedUser,
     accountId: string,
@@ -276,6 +307,13 @@ export function createAccountService(
         user.userId,
         user.email,
         now.toISOString(),
+        activity(
+          user,
+          invitation.accountId,
+          INVITATION_ACCEPTED_ACTION,
+          { id: invitation.id, type: INVITATION_RESOURCE },
+          now,
+        ),
       );
 
       if (!accepted) throw new AccountError('challenge_invalid');
@@ -325,12 +363,21 @@ export function createAccountService(
         id: secrets.createId(),
       };
 
-      const created = await repository.createInvitation({
-        ...record,
-        invitedByUserId: user.userId,
-        replacesId: existing?.id ?? null,
-        tokenHash: await secrets.hashToken(token),
-      });
+      const created = await repository.createInvitation(
+        {
+          ...record,
+          invitedByUserId: user.userId,
+          replacesId: existing?.id ?? null,
+          tokenHash: await secrets.hashToken(token),
+        },
+        activity(
+          user,
+          accountId,
+          INVITATION_CREATED_ACTION,
+          { id: record.id, type: INVITATION_RESOURCE },
+          now,
+        ),
+      );
 
       if (!created) throw new AccountError('invitation_pending');
 
@@ -382,9 +429,19 @@ export function createAccountService(
         throw new AccountError('owner_fixed');
       }
 
-      if (!(await repository.removeMember(accountId, targetUserId))) {
-        throw new AccountError('not_found');
-      }
+      const removed = await repository.removeMember(
+        accountId,
+        targetUserId,
+        activity(
+          user,
+          accountId,
+          MEMBER_REMOVED_ACTION,
+          { id: targetUserId, type: MEMBER_RESOURCE },
+          clock.now(),
+        ),
+      );
+
+      if (!removed) throw new AccountError('not_found');
     },
 
     async resendInvitation(user, accountId, invitationId) {
@@ -409,6 +466,13 @@ export function createAccountService(
         invitationId,
         await secrets.hashToken(token),
         expiresAt,
+        activity(
+          user,
+          accountId,
+          INVITATION_RESENT_ACTION,
+          { id: invitationId, type: INVITATION_RESOURCE },
+          now,
+        ),
       );
 
       await emailSender.send(
@@ -421,9 +485,19 @@ export function createAccountService(
     async revokeInvitation(user, accountId, invitationId) {
       await requireOwner(user, accountId);
 
-      if (!(await repository.deleteInvitation(accountId, invitationId))) {
-        throw new AccountError('not_found');
-      }
+      const revoked = await repository.deleteInvitation(
+        accountId,
+        invitationId,
+        activity(
+          user,
+          accountId,
+          INVITATION_REVOKED_ACTION,
+          { id: invitationId, type: INVITATION_RESOURCE },
+          clock.now(),
+        ),
+      );
+
+      if (!revoked) throw new AccountError('not_found');
     },
 
     async updateMemberAccess(user, accountId, targetUserId, changes) {
@@ -435,6 +509,13 @@ export function createAccountService(
         accountId,
         targetUserId,
         toEntries(changes),
+        activity(
+          user,
+          accountId,
+          MEMBER_ACCESS_CHANGED_ACTION,
+          { id: targetUserId, type: MEMBER_RESOURCE },
+          clock.now(),
+        ),
       );
 
       const updated = await requireTarget(accountId, user.userId, targetUserId);

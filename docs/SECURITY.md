@@ -62,6 +62,8 @@ Implemented for the account access endpoints: membership is read from the databa
 - Keep deletions recoverable for 30 days; permanently remove expired deleted records.
 - Log relevant access and mutation activity without putting unnecessary personal or secret data in logs.
 
+Implemented for deleted records and activity: the deleted-items list, restore, and the activity list check membership and the caller's current per-area access on every request. A record the caller may not view is answered exactly like one that does not exist. Activity entries hold identifiers only, and account administration entries are shown to the owner alone. The scheduled purge removes expired records and their private objects, and keeps a record whose cleanup failed so that the next run retries it. See the [API specification](API.md#implemented-deleted-items-and-activity-endpoints) and the [database model](DATABASE.md#implemented-data-lifecycle-slice).
+
 ## Environment and secret isolation
 
 - Use separate TEST and PROD provider accounts/resources where supported.

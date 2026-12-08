@@ -25,6 +25,21 @@ function text(value: unknown, key: string): string {
   return found;
 }
 
+export async function signIn(
+  harness: Harness,
+  user: Pick<TestUser, 'clientAddress' | 'email'>,
+): Promise<string> {
+  const signedIn = await harness.post(
+    '/auth/login',
+    { email: user.email, password: TEST_PASSWORD },
+    { clientAddress: user.clientAddress },
+  );
+
+  if (signedIn.status !== OK_STATUS) throw new Error('Test sign-in failed');
+
+  return sessionCookieFrom(signedIn);
+}
+
 export async function createUser(
   harness: Harness,
   email: string,

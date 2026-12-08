@@ -58,7 +58,8 @@ Not done. The owner performs these steps on Cloudflare and GitHub; the commands 
 4. If the owner accepts R2 billing, add the R2 subscription, set a budget alert at the lowest amount, and create the bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`.
 5. Create an API token limited to that account and store it, with the account identifier, in the matching GitHub environment. Protect the `prod` environment with required reviewers.
 6. Add the environment's section to the Worker configuration, run the environment check, and update the [configuration inventory](CONFIGURATION.md).
-7. Record what the account actually showed for jurisdiction, limits, and billing in the plan verification.
+7. When the API Worker gets its database binding, add a `scheduled` handler that runs the purge and a Cron Trigger for it. Confirm the Free plan's Cron Trigger allowance first, and allow the trigger setting in the environment check.
+8. Record what the account actually showed for jurisdiction, limits, and billing in the plan verification.
 
 The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior. Sign-in requires the API to be reachable under `/api` on the website's host; how that is arranged on a Cloudflare-provided address and on the owner's domain is in the [authentication decision](DECISIONS.md#one-origin-for-website-and-api) and is not built.
 

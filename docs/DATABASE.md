@@ -2,7 +2,7 @@
 
 ## Status
 
-Three migrations implement users, accounts, memberships, per-area access, the authentication records, and invitations. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication and account access endpoints are the only API routes that read or write the database.
+Four migrations implement users, accounts, memberships, per-area access, the authentication records, invitations, the deleted-items registry, and the activity log. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication, account access, deleted-items, and activity endpoints are the only API routes that read or write the database.
 
 ## Implemented account slice
 
@@ -38,6 +38,27 @@ Create an account and its owner's membership in the same transaction. Foreign ke
 Local migrations are applied by the Node SQLite adapter in a transaction, with a SHA-256 checksum ledger. Line endings are normalized before checksumming. Applied migrations must not be changed, removed, or reordered; add a new migration instead. Local SQLite and the first schema's constraints are tested, including in an isolated Miniflare D1 database. There is no remote D1 migration or deployment command yet. See [Development](DEVELOPMENT.md#local-environment) for the local commands.
 
 A deterministic, fictional seed for these tables is applied to the local database only. It adds missing records in one transaction without changing existing rows, and is tested in SQLite and an isolated Miniflare D1 database. Extend it with each new feature migration.
+
+## Implemented data lifecycle slice
+
+[`0004_data_lifecycle.sql`](../apps/api/migrations/0004_data_lifecycle.sql) adds:
+
+- `deleted_items`: one row for each soft-deleted record, keyed by account, resource type, and resource identifier. It stores the application area, the associated area for a document, a display label of at most 200 characters, an optional parent record, who deleted it, when, and the time after which it is purged.
+- `activity_logs`: one row per recorded action, with the account, the acting user (empty for the scheduled purge), the action, the area, the resource type and identifier, and the time. It stores identifiers only.
+
+No business table exists yet, so nothing writes `deleted_items` outside the tests. The rules below are the contract for the features that will:
+
+- **Delete.** In one atomic batch, the feature marks its own row as deleted, inserts the `deleted_items` row, and inserts the `deleted` activity entry. Ordinary reads exclude rows marked as deleted. The feature decides what blocks a deletion, such as allocations, attached documents, or retained contract history.
+- **Restore.** One atomic batch clears the feature's deletion mark, removes the `deleted_items` row, and records `restored`. Every statement only takes effect while the item exists, its deadline has not passed, and its parent is not deleted, so a restore that races with the purge changes nothing.
+- **Parent and child.** A deleted child, such as a document, names its parent record. It cannot be restored while the parent is deleted, and restoring the parent does not restore it. Each item keeps its own 30-day deadline.
+- **Purge.** A scheduled run takes expired items, children first and oldest first, at most 25 per run. For each it removes the private objects from file storage, then in one atomic batch removes the feature's rows and the `deleted_items` row and records `purged`. A parent is not purged while a deleted child remains.
+- **Failures.** If removing an object or a row fails, that item is kept, an error is logged, the run continues with the others, and the next run retries it. Removing an object that is already gone succeeds, so a retry is safe. Running the purge twice purges nothing twice.
+- **Activity history.** Entries for a purged record are kept, since they hold only identifiers, and are removed 365 days after they occur by the same scheduled run.
+- **Label.** The label is personal data when it names a person. It is removed with the item on restore and on purge and is never copied into the activity log.
+
+Not implemented, because the records do not exist yet: the suppression marker for purged expected-rent periods, the deletion blocks for receipts, expected rent, and records with attached documents, and the archive rules for properties, rooms, and signers. Personal-data erasure on request remains a separately reviewed process.
+
+The local Node server runs the purge when it starts and then every hour. The Worker entry point has no scheduled handler yet; see [Deployment](DEPLOYMENT.md#provisioning-checklist).
 
 ## Initial entities
 
@@ -110,7 +131,7 @@ User preferences include the user's selected visual theme; the database is the a
 
 Membership access must represent the built-in No access, Viewer, and Editor levels independently for each application area. The account owner alone can manage memberships and permissions.
 
-Deletion must support a 30-day recovery period, followed by permanent deletion. The implementation must define how parent/child records, file objects, and activity history behave during deletion and restoration before migrations are finalized.
+Deletion must support a 30-day recovery period, followed by permanent deletion. The [implemented data lifecycle slice](#implemented-data-lifecycle-slice) defines how parent and child records, file objects, and activity history behave during deletion, restoration, and purge; each feature adds its own blocking rules.
 
 An otherwise deletable record cannot be deleted while active documents remain attached. A deleted document can only be restored after its deleted associated record is restored; neither restoration automatically restores the other. The record and each document have independent 30-day recovery deadlines. Design purge ordering, concurrency safeguards, and failure handling to honor those deadlines and preserve association integrity.
 

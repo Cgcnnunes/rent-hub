@@ -46,6 +46,7 @@ describe('authentication in workerd with D1', () => {
       d1Databases: ['DB'],
       modules: true,
       script: result.outputFiles[0].text,
+      unsafeTriggerHandlers: true,
     });
 
     const database = await worker.getD1Database('DB');
@@ -102,6 +103,29 @@ describe('authentication in workerd with D1', () => {
       (await worker.dispatchFetch(`${BASE_URL}/me`, { headers: { cookie } }))
         .status,
     ).toBe(401);
+  }, 30_000);
+
+  it('runs the scheduled purge in the Worker runtime', async () => {
+    const database = await worker.getD1Database('DB');
+
+    await database
+      .prepare(
+        `INSERT INTO activity_logs (id, account_id, action, resource_type, resource_id, occurred_at)
+         SELECT 'old-entry', id, 'deleted', 'test', 'x', '2020-01-01T00:00:00.000Z' FROM accounts LIMIT 1`,
+      )
+      .run();
+
+    const triggered = await worker.dispatchFetch(
+      'http://localhost/cdn-cgi/handler/scheduled',
+    );
+
+    expect(triggered.status).toBe(200);
+
+    const remaining = await database
+      .prepare("SELECT id FROM activity_logs WHERE id = 'old-entry'")
+      .all();
+
+    expect(remaining.results).toEqual([]);
   }, 30_000);
 
   it('rejects a request from another origin in the Worker runtime', async () => {

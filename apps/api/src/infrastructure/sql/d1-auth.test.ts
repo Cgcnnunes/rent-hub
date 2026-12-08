@@ -1,12 +1,18 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createUser } from '../../testing/account-helpers.ts';
+import { createUser, signIn } from '../../testing/account-helpers.ts';
 import {
   createHarness,
   sessionCookieFrom,
 } from '../../testing/auth-harness.ts';
 import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import {
+  CREATE_TEST_NOTES_SQL,
+  TEST_NOTE_LIFECYCLE,
+  TEST_NOTE_TYPE,
+  deleteTestNote,
+} from '../../testing/test-notes.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
@@ -189,5 +195,67 @@ describe('authentication persistence in local D1', () => {
     });
 
     expect(blocked.status).toBe(429);
+  }, 30_000);
+
+  it('deletes, restores, and purges records against D1', async () => {
+    await database.batch([{ sql: CREATE_TEST_NOTES_SQL, values: [] }]);
+
+    const harness = createHarness(database, undefined, {
+      resources: [TEST_NOTE_LIFECYCLE],
+    });
+    const owner = await createUser(
+      harness,
+      'lifecycle@example.test',
+      '198.51.100.40',
+    );
+    const parent = { resourceId: 'parent', resourceType: TEST_NOTE_TYPE };
+    const base = {
+      accountId: owner.accountId,
+      area: 'properties' as const,
+      deletedAt: harness.now(),
+      deletedByUserId: owner.userId,
+    };
+    const path = `/accounts/${owner.accountId}/deleted-items`;
+
+    await deleteTestNote(database, { ...base, id: 'child', parent });
+    await deleteTestNote(database, { ...base, id: 'parent' });
+    await deleteTestNote(database, { ...base, id: 'kept' });
+
+    let cookie = owner.cookie;
+
+    const restore = (id: string): Promise<Response> =>
+      harness.post(`${path}/${TEST_NOTE_TYPE}/${id}/restore`, undefined, {
+        cookie,
+      });
+
+    expect((await restore('child')).status).toBe(409);
+    expect((await restore('kept')).status).toBe(204);
+    expect((await restore('kept')).status).toBe(404);
+
+    harness.advance(30 * 86_400);
+
+    cookie = await signIn(harness, owner);
+
+    expect((await restore('parent')).status).toBe(404);
+    expect(await harness.purgeExpired()).toMatchObject({
+      failed: 0,
+      purged: 2,
+      waiting: 0,
+    });
+    expect(
+      await database.query({ sql: 'SELECT id FROM test_notes', values: [] }),
+    ).toEqual([{ id: 'kept' }]);
+
+    const activity = await harness.get(
+      `/accounts/${owner.accountId}/activity?limit=2`,
+      cookie,
+    );
+    const page = await activity.json();
+
+    expect(page.data.map((entry: { action: string }) => entry.action)).toEqual([
+      'purged',
+      'purged',
+    ]);
+    expect(page.page.nextCursor).not.toBeNull();
   }, 30_000);
 });

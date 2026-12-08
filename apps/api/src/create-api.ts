@@ -1,7 +1,10 @@
 import { createAccountService } from './application/accounts/account-service.ts';
 import { createAuthService } from './application/auth/auth-service.ts';
 import type { Clock, EmailSender } from './application/auth/ports.ts';
+import type { FileStorage } from './application/file-storage.ts';
 import { getHealth } from './application/health.ts';
+import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
+import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
 import type { Logger } from './application/logger.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
@@ -12,26 +15,41 @@ import { createWebSecrets } from './infrastructure/crypto/web-secrets.ts';
 import { createSqlAccountRepository } from './infrastructure/sql/sql-account-repository.ts';
 import { createSqlAuthRepository } from './infrastructure/sql/sql-auth-repository.ts';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
+import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
+import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import { createSqlRateLimiter } from './infrastructure/sql/sql-rate-limiter.ts';
 import { systemClock } from './infrastructure/system-clock.ts';
+import { createLifecycleRoutes } from './lifecycle-routes.ts';
 
 export interface ApiOptions {
   appOrigin: string;
   clock?: Clock;
   database: SqlDatabase;
   emailSender: EmailSender;
+  fileStorage: FileStorage;
   identifierKey: string;
   logger: Logger;
   passwordIterations: number;
+  resources?: SqlResourceLifecycle[];
 }
 
-export function createApi(options: ApiOptions): RequestHandler {
+export interface Application {
+  handler: RequestHandler;
+
+  purgeExpired(): Promise<PurgeSummary>;
+}
+
+export function createApplication(options: ApiOptions): Application {
+  const clock = options.clock ?? systemClock;
+
+  const secrets = createWebSecrets(options.identifierKey);
+
   const shared = {
     appOrigin: options.appOrigin,
-    clock: options.clock ?? systemClock,
+    clock,
     emailSender: options.emailSender,
     rateLimiter: createSqlRateLimiter(options.database),
-    secrets: createWebSecrets(options.identifierKey),
+    secrets,
   };
 
   const auth = createAuthService({
@@ -45,8 +63,31 @@ export function createApi(options: ApiOptions): RequestHandler {
     repository: createSqlAccountRepository(options.database),
   });
 
-  return createHandler(getHealth, options.logger, [
-    createAuthRoutes(auth, options.appOrigin),
-    createAccountRoutes(accounts, createRequireUser(auth), options.appOrigin),
-  ]);
+  const lifecycle = createLifecycleService({
+    accounts,
+    clock,
+    fileStorage: options.fileStorage,
+    logger: options.logger,
+    repository: createSqlLifecycleRepository(
+      options.database,
+      options.resources ?? [],
+    ),
+    secrets,
+  });
+
+  const requireUser = createRequireUser(auth);
+
+  return {
+    handler: createHandler(getHealth, options.logger, [
+      createAuthRoutes(auth, options.appOrigin),
+      createAccountRoutes(accounts, requireUser, options.appOrigin),
+      createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
+    ]),
+
+    purgeExpired: () => lifecycle.purgeExpired(),
+  };
+}
+
+export function createApi(options: ApiOptions): RequestHandler {
+  return createApplication(options).handler;
 }

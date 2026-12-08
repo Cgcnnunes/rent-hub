@@ -23,6 +23,10 @@
 | Static export        | Next.js build output of plain HTML, JavaScript, and other files with no Next.js server; the form in which the web app is served.                                                             |
 | Session              | A signed-in period recorded in the database and identified by a random secret in a browser cookie; it can be ended at any time.                                                              |
 | Challenge            | A single-use secret sent by email to confirm an address, reset a password, accept an invitation, or accept ownership.                                                                        |
+| Deleted item         | A soft-deleted record that is hidden from ordinary reads and can be restored until its recovery period ends.                                                                                 |
+| Recovery period      | The 30 days after deletion during which a deleted item can be restored.                                                                                                                      |
+| Purge                | The scheduled, permanent removal of a deleted item and its private files after its recovery period.                                                                                          |
+| Activity entry       | A record of who did what to which record and when, holding identifiers only.                                                                                                                 |
 | TEST                 | Isolated environment for integration, acceptance, and deployment verification.                                                                                                               |
 | PROD                 | Live production environment.                                                                                                                                                                 |
 | Synthetic user       | Controlled test identity that uses the normal authentication flow and is not an authentication bypass.                                                                                       |

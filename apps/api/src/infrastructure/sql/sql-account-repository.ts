@@ -5,6 +5,7 @@ import type {
   MemberRecord,
 } from '../../application/accounts/ports.ts';
 
+import { activityInsert } from './sql-activity.ts';
 import { optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 
@@ -115,6 +116,14 @@ const DELETE_MEMBER_ACCESS_SQL =
 const DELETE_MEMBERSHIP_SQL =
   'DELETE FROM account_memberships WHERE account_id = ? AND user_id = ?';
 
+const VALID_INVITATION_EXISTS_SQL = `EXISTS (SELECT 1 FROM invitations WHERE ${VALID_INVITATION_SQL})`;
+
+const INVITATION_EXISTS_SQL =
+  'EXISTS (SELECT 1 FROM invitations WHERE account_id = ? AND id = ?)';
+
+const MEMBERSHIP_EXISTS_SQL =
+  'EXISTS (SELECT 1 FROM account_memberships WHERE account_id = ? AND user_id = ?)';
+
 function groupEntries(
   rows: SqlRow[],
   keyColumn: string,
@@ -214,10 +223,14 @@ export function createSqlAccountRepository(
   }
 
   return {
-    async acceptInvitation(tokenHash, userId, email, now) {
+    async acceptInvitation(tokenHash, userId, email, now, activity) {
       const valid = [tokenHash, now, email];
 
       const changes = await database.batch([
+        activityInsert(activity, {
+          sql: VALID_INVITATION_EXISTS_SQL,
+          values: valid,
+        }),
         { sql: ACCEPT_MEMBERSHIP_SQL, values: [userId, now, ...valid] },
         { sql: ACCEPT_ACCESS_SQL, values: [userId, ...valid] },
         { sql: ACCEPT_DELETE_ACCESS_SQL, values: valid },
@@ -227,7 +240,7 @@ export function createSqlAccountRepository(
       return changes[changes.length - 1] === 1;
     },
 
-    async createInvitation(invitation) {
+    async createInvitation(invitation, activity) {
       const statements: SqlStatement[] = [
         ...(invitation.replacesId === null
           ? []
@@ -251,6 +264,7 @@ export function createSqlAccountRepository(
           sql: INSERT_INVITATION_ACCESS_SQL,
           values: [invitation.id, entry.area, entry.level],
         })),
+        activityInsert(activity),
       ];
 
       try {
@@ -269,10 +283,14 @@ export function createSqlAccountRepository(
       }
     },
 
-    async deleteInvitation(accountId, id) {
-      const changes = await database.batch(
-        deleteInvitationStatements(accountId, id),
-      );
+    async deleteInvitation(accountId, id, activity) {
+      const changes = await database.batch([
+        activityInsert(activity, {
+          sql: INVITATION_EXISTS_SQL,
+          values: [accountId, id],
+        }),
+        ...deleteInvitationStatements(accountId, id),
+      ]);
 
       return changes[changes.length - 1] === 1;
     },
@@ -363,8 +381,12 @@ export function createSqlAccountRepository(
       });
     },
 
-    async removeMember(accountId, userId) {
+    async removeMember(accountId, userId, activity) {
       const changes = await database.batch([
+        activityInsert(activity, {
+          sql: MEMBERSHIP_EXISTS_SQL,
+          values: [accountId, userId],
+        }),
         { sql: DELETE_MEMBER_ACCESS_SQL, values: [accountId, userId] },
         { sql: DELETE_MEMBERSHIP_SQL, values: [accountId, userId] },
       ]);
@@ -372,21 +394,23 @@ export function createSqlAccountRepository(
       return changes[changes.length - 1] === 1;
     },
 
-    async renewInvitation(id, tokenHash, expiresAt) {
+    async renewInvitation(id, tokenHash, expiresAt, activity) {
       await database.batch([
         { sql: RENEW_INVITATION_SQL, values: [tokenHash, expiresAt, id] },
+        activityInsert(activity),
       ]);
     },
 
-    async setMemberAccess(accountId, userId, entries) {
+    async setMemberAccess(accountId, userId, entries, activity) {
       if (entries.length === 0) return;
 
-      await database.batch(
-        entries.map((entry) => ({
+      await database.batch([
+        ...entries.map((entry) => ({
           sql: UPSERT_MEMBER_ACCESS_SQL,
           values: [accountId, userId, entry.area, entry.level],
         })),
-      );
+        activityInsert(activity),
+      ]);
     },
   };
 }

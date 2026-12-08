@@ -1,3 +1,5 @@
+import type { ActivityRecord } from '../activity.ts';
+
 export interface AccessEntry {
   area: string;
   level: string;
@@ -47,11 +49,19 @@ export interface AccountRepository {
     userId: string,
     email: string,
     now: string,
+    activity: ActivityRecord,
   ): Promise<boolean>;
 
-  createInvitation(invitation: NewInvitation): Promise<boolean>;
+  createInvitation(
+    invitation: NewInvitation,
+    activity: ActivityRecord,
+  ): Promise<boolean>;
 
-  deleteInvitation(accountId: string, id: string): Promise<boolean>;
+  deleteInvitation(
+    accountId: string,
+    id: string,
+    activity: ActivityRecord,
+  ): Promise<boolean>;
 
   findInvitation(
     accountId: string,
@@ -80,17 +90,23 @@ export interface AccountRepository {
 
   listMembers(accountId: string): Promise<MemberRecord[]>;
 
-  removeMember(accountId: string, userId: string): Promise<boolean>;
+  removeMember(
+    accountId: string,
+    userId: string,
+    activity: ActivityRecord,
+  ): Promise<boolean>;
 
   renewInvitation(
     id: string,
     tokenHash: string,
     expiresAt: string,
+    activity: ActivityRecord,
   ): Promise<void>;
 
   setMemberAccess(
     accountId: string,
     userId: string,
     entries: AccessEntry[],
+    activity: ActivityRecord,
   ): Promise<void>;
 }

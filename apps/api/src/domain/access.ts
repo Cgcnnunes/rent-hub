@@ -73,6 +73,19 @@ export function allows(level: AccessLevel, operation: Operation): boolean {
   return operation === 'read' ? level !== NO_ACCESS : level === EDITOR;
 }
 
+export function allowsRecord(
+  access: AreaAccess,
+  area: string,
+  associatedArea: string | null,
+  operation: Operation,
+): boolean {
+  if (!isArea(area) || !allows(access[area], operation)) return false;
+
+  if (associatedArea === null) return true;
+
+  return isArea(associatedArea) && allows(access[associatedArea], 'read');
+}
+
 export function allowsDocument(
   access: AreaAccess,
   associatedArea: Area,
