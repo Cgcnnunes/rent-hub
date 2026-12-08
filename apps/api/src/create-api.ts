@@ -6,6 +6,11 @@ import { getHealth } from './application/health.ts';
 import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
 import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
 import type { Logger } from './application/logger.ts';
+import type { PortfolioGuards } from './application/portfolio/ports.ts';
+import {
+  NO_PORTFOLIO_GUARDS,
+  createPortfolioService,
+} from './application/portfolio/portfolio-service.ts';
 import { createPreferencesService } from './application/preferences/preferences-service.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
@@ -18,10 +23,15 @@ import { createSqlAuthRepository } from './infrastructure/sql/sql-auth-repositor
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
+import {
+  PORTFOLIO_LIFECYCLES,
+  createSqlPortfolioRepository,
+} from './infrastructure/sql/sql-portfolio-repository.ts';
 import { createSqlPreferencesRepository } from './infrastructure/sql/sql-preferences-repository.ts';
 import { createSqlRateLimiter } from './infrastructure/sql/sql-rate-limiter.ts';
 import { systemClock } from './infrastructure/system-clock.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
+import { createPortfolioRoutes } from './portfolio-routes.ts';
 import { createPreferencesRoutes } from './preferences-routes.ts';
 
 export interface ApiOptions {
@@ -33,6 +43,7 @@ export interface ApiOptions {
   identifierKey: string;
   logger: Logger;
   passwordIterations: number;
+  portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
 }
 
@@ -71,10 +82,18 @@ export function createApplication(options: ApiOptions): Application {
     clock,
     fileStorage: options.fileStorage,
     logger: options.logger,
-    repository: createSqlLifecycleRepository(
-      options.database,
-      options.resources ?? [],
-    ),
+    repository: createSqlLifecycleRepository(options.database, [
+      ...PORTFOLIO_LIFECYCLES,
+      ...(options.resources ?? []),
+    ]),
+    secrets,
+  });
+
+  const portfolio = createPortfolioService({
+    accounts,
+    clock,
+    guards: options.portfolioGuards ?? NO_PORTFOLIO_GUARDS,
+    repository: createSqlPortfolioRepository(options.database),
     secrets,
   });
 
@@ -90,6 +109,7 @@ export function createApplication(options: ApiOptions): Application {
       createAuthRoutes(auth, options.appOrigin),
       createAccountRoutes(accounts, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
+      createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),
     ]),
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Five migrations implement users, accounts, memberships, per-area access, the authentication records, invitations, the deleted-items registry, the activity log, account names, and user preferences. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication, account access, deleted-items, activity, preferences, and account settings endpoints are the only API routes that read or write the database.
+Six migrations implement users, accounts, memberships, per-area access, the authentication records, invitations, the deleted-items registry, the activity log, account names, user preferences, properties, rentable rooms, tenants, and the links between properties and tenants. The remaining entities and their fields, lifecycle rules, and migrations are conceptual and must be designed in reviewed feature slices. The authentication, account access, deleted-items, activity, preferences, account settings, property, room, and tenant endpoints are the only API routes that read or write the database.
 
 ## Implemented account slice
 
@@ -46,7 +46,7 @@ A deterministic, fictional seed for these tables is applied to the local databas
 - `deleted_items`: one row for each soft-deleted record, keyed by account, resource type, and resource identifier. It stores the application area, the associated area for a document, a display label of at most 200 characters, an optional parent record, who deleted it, when, and the time after which it is purged.
 - `activity_logs`: one row per recorded action, with the account, the acting user (empty for the scheduled purge), the action, the area, the resource type and identifier, and the time. It stores identifiers only.
 
-No business table exists yet, so nothing writes `deleted_items` outside the tests. The rules below are the contract for the features that will:
+Properties, rooms, and tenants are the first records that use it. The rules below are the contract for every feature:
 
 - **Delete.** In one atomic batch, the feature marks its own row as deleted, inserts the `deleted_items` row, and inserts the `deleted` activity entry. Ordinary reads exclude rows marked as deleted. The feature decides what blocks a deletion, such as allocations, attached documents, or retained contract history.
 - **Restore.** One atomic batch clears the feature's deletion mark, removes the `deleted_items` row, and records `restored`. Every statement only takes effect while the item exists, its deadline has not passed, and its parent is not deleted, so a restore that races with the purge changes nothing.
@@ -56,7 +56,7 @@ No business table exists yet, so nothing writes `deleted_items` outside the test
 - **Activity history.** Entries for a purged record are kept, since they hold only identifiers, and are removed 365 days after they occur by the same scheduled run.
 - **Label.** The label is personal data when it names a person. It is removed with the item on restore and on purge and is never copied into the activity log.
 
-Not implemented, because the records do not exist yet: the suppression marker for purged expected-rent periods, the deletion blocks for receipts, expected rent, and records with attached documents, and the archive rules for properties, rooms, and signers. Personal-data erasure on request remains a separately reviewed process.
+Not implemented, because the records do not exist yet: the suppression marker for purged expected-rent periods, and the deletion blocks for receipts and expected rent. The archive and deletion blocks for properties, rooms, and tenants are implemented as rules, but the contracts, financial history, and documents they depend on do not exist yet; see the [portfolio slice](#implemented-portfolio-slice). Personal-data erasure on request remains a separately reviewed process.
 
 The local Node server runs the purge when it starts and then every hour. The Worker entry point has no scheduled handler yet; see [Deployment](DEPLOYMENT.md#provisioning-checklist).
 
@@ -66,6 +66,26 @@ The local Node server runs the purge when it starts and then every hour. The Wor
 
 - `accounts.name`: an optional trimmed name of 1 to 100 characters, set by the owner. Registration creates the account without a name.
 - `user_preferences`: one row per user with the theme, locale, date format, time zone, and the time of the last change. A user with no row has the defaults, so nothing is written at registration. Saving replaces the row in a single statement.
+
+## Implemented portfolio slice
+
+[`0006_portfolio.sql`](../apps/api/migrations/0006_portfolio.sql) adds:
+
+- `properties`: name, address, optional building number and floor/door, postal code in the `1234-567` format, locality, and the optional type, number of bedrooms, area in square metres, and notes. The type is one of `apartment`, `house`, `commercial`, `garage`, `land`, or `other`.
+- `rentable_rooms`: a named room of one property. It has no address of its own.
+- `tenants`: name and the optional email address, telephone number, and tax number (NIF). No identity-document number or date of birth is stored.
+- `property_tenants`: one row for each tenant linked to a property. Contracts do not exist yet, so this link is what the "Add Tenant" action records; contracts will choose their signers from the account's tenants.
+
+Rules the schema and the API enforce together:
+
+- **Account ownership.** Every row carries its account. A room and a tenant link reference their property and tenant together with the account, so a row can never point at a record of another account.
+- **Text.** Stored text is trimmed and has a maximum length; an optional field that is left empty is stored as `NULL`.
+- **Tax number.** The database checks for nine digits; the API also checks the control digit.
+- **Room names.** The API rejects a second room with the same name in a property, ignoring letter case. The database has no unique constraint, because a deleted room keeps its name and may be restored next to a newer room of the same name; two simultaneous requests can also create a duplicate.
+- **Archive.** `archived_at` marks an archived property, room, or tenant. It is separate from `deleted_at`: an archived record stays readable, leaves the active lists, and rejects every change until it is restored from the archive.
+- **Deletion.** Deleting follows the [data lifecycle slice](#implemented-data-lifecycle-slice). A deleted room names its property as parent. Deleting a property hides its rooms and tenant links without deleting them one by one; restoring it brings them back, and purging it removes them. Deleting a tenant hides it from its properties; purging it removes its links.
+- **Blocks.** Before archiving or deleting, the API asks what stops it: an active or future contract or unresolved renewal stops both; retained contract or financial history stops deletion; attached documents stop deletion. Contracts, payments, and documents do not exist yet, so the built-in answer is always "nothing". The rules and their order are tested with substitute answers, and the contract and document features must supply the real ones.
+- **Activity.** Creating, changing, archiving, restoring from the archive, deleting, and linking or unlinking a tenant each record an activity entry in the same atomic batch as the change.
 
 ## Initial entities
 

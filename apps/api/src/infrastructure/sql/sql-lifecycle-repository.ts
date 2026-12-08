@@ -4,7 +4,7 @@ import type {
   LifecycleRepository,
 } from '../../application/lifecycle/ports.ts';
 
-import { activityInsert } from './sql-activity.ts';
+import { ALWAYS, activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import { optionalTextColumn, textColumn } from './sql-database.ts';
 import type {
@@ -49,7 +49,8 @@ const INSERT_ITEM_SQL = `
   INSERT INTO deleted_items
     (account_id, resource_type, resource_id, area, associated_area, label,
      parent_resource_type, parent_resource_id, deleted_by_user_id, deleted_at, purge_after)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  WHERE
 `;
 
 const NO_DELETED_CHILD_SQL = `
@@ -153,10 +154,11 @@ function placeholders(count: number): string {
 export function softDeleteStatements(
   item: DeletedItemRecord,
   activity: ActivityRecord,
+  condition: SqlCondition = ALWAYS,
 ): SqlStatement[] {
   return [
     {
-      sql: INSERT_ITEM_SQL,
+      sql: `${INSERT_ITEM_SQL} ${condition.sql}`,
       values: [
         item.accountId,
         item.resourceType,
@@ -169,9 +171,10 @@ export function softDeleteStatements(
         item.deletedByUserId,
         item.deletedAt,
         item.purgeAfter,
+        ...condition.values,
       ],
     },
-    activityInsert(activity),
+    activityInsert(activity, condition),
   ];
 }
 

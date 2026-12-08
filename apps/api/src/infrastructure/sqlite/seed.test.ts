@@ -13,6 +13,10 @@ function snapshot(database: DatabaseSync): unknown {
     'SELECT * FROM membership_area_access ORDER BY account_id, user_id, area',
     'SELECT * FROM invitations ORDER BY id',
     'SELECT * FROM invitation_area_access ORDER BY invitation_id, area',
+    'SELECT * FROM properties ORDER BY id',
+    'SELECT * FROM rentable_rooms ORDER BY id',
+    'SELECT * FROM tenants ORDER BY id',
+    'SELECT * FROM property_tenants ORDER BY property_id, tenant_id',
   ].map((sql) => database.prepare(sql).all());
 }
 

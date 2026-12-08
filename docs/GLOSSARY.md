@@ -19,6 +19,8 @@
 | Rent receipt         | A manually recorded cash payment that may be allocated across expected rent payments for a contract.                                                                                         |
 | Rent reduction       | A recorded non-cash reduction agreed for a specific expected rent payment, distinct from money received.                                                                                     |
 | Application area     | One of the nine parts of an account for which a member has a separate access level: properties, tenants, contracts, payments, expenses, maintenance, documents, notifications, and activity. |
+| Tenant               | A person recorded in an account as a contract signer. One tenant record can be linked to several properties of the same account, never to another account.                                   |
+| Archived record      | A property, room, or tenant taken out of the active lists and made read-only until it is restored from the archive. Archiving keeps history and is not a deletion.                           |
 | Archived property    | An inactive, read-only property whose history is retained until restored, distinct from a soft-deleted property.                                                                             |
 | Static export        | Next.js build output of plain HTML, JavaScript, and other files with no Next.js server; the form in which the web app is served.                                                             |
 | Session              | A signed-in period recorded in the database and identified by a random secret in a browser cookie; it can be ended at any time.                                                              |

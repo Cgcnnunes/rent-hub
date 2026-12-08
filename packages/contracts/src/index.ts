@@ -251,3 +251,114 @@ export interface PreferencesResponse {
 }
 
 export type PreferencesRequest = Partial<Preferences>;
+
+export const PROPERTY_TYPES = [
+  'apartment',
+  'house',
+  'commercial',
+  'garage',
+  'land',
+  'other',
+] as const;
+
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+
+export const PROPERTY_NAME_MAXIMUM_LENGTH = 100;
+
+export const PROPERTY_ADDRESS_MAXIMUM_LENGTH = 200;
+
+export const BUILDING_NUMBER_MAXIMUM_LENGTH = 20;
+
+export const FLOOR_DOOR_MAXIMUM_LENGTH = 40;
+
+export const LOCALITY_MAXIMUM_LENGTH = 100;
+
+export const PROPERTY_NOTES_MAXIMUM_LENGTH = 2000;
+
+export const BEDROOMS_MAXIMUM = 99;
+
+export const AREA_MAXIMUM_SQUARE_METERS = 100_000;
+
+export const ROOM_NAME_MAXIMUM_LENGTH = 100;
+
+export const TENANT_NAME_MAXIMUM_LENGTH = 150;
+
+export interface PropertyFields {
+  address: string;
+  areaSquareMeters: number | null;
+  bedrooms: number | null;
+  buildingNumber: string | null;
+  floorDoor: string | null;
+  locality: string;
+  name: string;
+  notes: string | null;
+  postalCode: string;
+  type: PropertyType | null;
+}
+
+export interface Property extends PropertyFields {
+  archivedAt: string | null;
+  createdAt: string;
+  id: string;
+  roomCount: number;
+  updatedAt: string;
+}
+
+export interface Room {
+  archivedAt: string | null;
+  createdAt: string;
+  id: string;
+  name: string;
+  propertyId: string;
+  updatedAt: string;
+}
+
+export interface PropertyDetail extends Property {
+  rooms: Room[];
+}
+
+export interface TenantFields {
+  email: string | null;
+  name: string;
+  nif: string | null;
+  phone: string | null;
+}
+
+export interface Tenant extends TenantFields {
+  archivedAt: string | null;
+  createdAt: string;
+  id: string;
+  updatedAt: string;
+}
+
+export type PropertyRequest = Partial<PropertyFields>;
+
+export interface RoomRequest {
+  name: string;
+}
+
+export type TenantRequest = Partial<TenantFields>;
+
+export type PropertyTenantRequest = TenantRequest | { tenantId: string };
+
+export interface PropertyListResponse {
+  data: Property[];
+  page: Page;
+}
+
+export interface PropertyResponse {
+  data: PropertyDetail;
+}
+
+export interface RoomResponse {
+  data: Room;
+}
+
+export interface TenantListResponse {
+  data: Tenant[];
+  page: Page;
+}
+
+export interface TenantResponse {
+  data: Tenant;
+}
