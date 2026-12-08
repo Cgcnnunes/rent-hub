@@ -50,9 +50,11 @@ flowchart TD
     Group --> Plan[Plan the TEST release]
     Plan -->|A later version contains this commit| Done[Finish without deploying]
     Plan -->|Apps changed| Apps[Validate each changed app]
+    Plan -->|Apps with browser tests changed| Browser[Run browser tests]
     Plan -->|Shared projects changed| Packages[Validate changed shared projects]
     Plan -->|Nothing changed in a project| Deploy
     Apps --> Deploy[Deploy changed apps to TEST and verify]
+    Browser --> Deploy
     Packages --> Deploy
     Deploy -->|Plan out of date| Stop
     Deploy -->|Verified| Release[Create the TEST pre-release]
@@ -67,9 +69,9 @@ flowchart TD
    version exists yet, every project is selected. Comparing with the previous
    version, not with the previous commit, means a run also deploys changes
    from earlier runs that failed.
-2. **Validate app** and **Validate changed shared projects** run the same
-   lint, type-check, test, build, and browser-test targets as PR validation,
-   on the merged commit.
+2. **Validate app**, **Run browser tests**, and **Validate changed shared
+   projects** run in parallel and use the same targets as PR validation, on
+   the merged commit.
 3. **Deploy changed apps to TEST and verify** first calculates the plan
    again and stops if a later version now contains the commit or the version
    number has changed; this protects a re-run that reuses an old plan. It
@@ -97,15 +99,15 @@ those do not exist for a deployed Worker yet.
 
 Open the failed job and its first failing step.
 
-| Failed job or step               | Likely cause                                                                | What to do                                                       |
-| -------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Plan the TEST release            | GitHub's API did not answer, or a tag is malformed                          | Re-run; inspect the tags if it repeats                           |
-| Validate app or shared projects  | A test or build fails on the merged commit                                  | Fix it in a new pull request; its run deploys both changes       |
-| Stop if the plan is out of date  | Another run created a version after this run was planned                    | Nothing if a later version contains the commit; else re-run all  |
-| Build and deploy                 | Wrangler was refused (token or account), or the Worker configuration is bad | Check the `test` environment's token and variable, then re-run   |
-| Verify the deployed versions     | TEST does not answer as expected, or the live version is not this commit    | Read the listed problems; re-run if TEST was only slow to update |
-| Create the TEST pre-release      | The tag already exists, or the token may not write                          | Check the tags and releases; re-run                              |
-| The run was cancelled in waiting | More than 100 runs were waiting                                             | Re-run it                                                        |
+| Failed job or step                              | Likely cause                                                                | What to do                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Plan the TEST release                           | GitHub's API did not answer, or a tag is malformed                          | Re-run; inspect the tags if it repeats                           |
+| Validate app, browser tests, or shared projects | A test or build fails on the merged commit                                  | Fix it in a new pull request; its run deploys both changes       |
+| Stop if the plan is out of date                 | Another run created a version after this run was planned                    | Nothing if a later version contains the commit; else re-run all  |
+| Build and deploy                                | Wrangler was refused (token or account), or the Worker configuration is bad | Check the `test` environment's token and variable, then re-run   |
+| Verify the deployed versions                    | TEST does not answer as expected, or the live version is not this commit    | Read the listed problems; re-run if TEST was only slow to update |
+| Create the TEST pre-release                     | The tag already exists, or the token may not write                          | Check the tags and releases; re-run                              |
+| The run was cancelled in waiting                | More than 100 runs were waiting                                             | Re-run it                                                        |
 
 Rules for retrying:
 
@@ -136,10 +138,11 @@ simulated environment.
 
 On 2026-12-08 the deploy commands, the release plan, and the deployment
 checks were each run by hand against TEST from a developer machine. The
-workflow as a whole, the concurrency group with several waiting runs, the
-`test` environment's token, and pre-release creation can only be verified by
-Actions runs on `main`: inspect the first runs after any change to the
-workflow.
+first complete run, on 2026-12-08, deployed both apps with the `test`
+environment's token, verified them, and created the pre-release `v0.1.0`.
+Several runs waiting in the concurrency group and a retry after a real
+failure have not been observed yet. Changes to the workflow can only be
+verified by Actions runs on `main`: inspect the first runs after any change.
 
 ## Related documentation
 

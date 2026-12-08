@@ -52,7 +52,7 @@ The check reads committed configuration only. It cannot see which account a cred
 
 ### Provisioning checklist
 
-Done for TEST on 2026-12-08 except steps 4 and 7: R2 is not enabled and the Worker does not use its database. The owner enabled two-factor authentication and created the TEST token and GitHub environment; the token is first exercised by the deployment workflow. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
+Done for TEST on 2026-12-08 except steps 4 and 7: R2 is not enabled and the Worker does not use its database. The owner enabled two-factor authentication and created the TEST token and GitHub environment; the deployment workflow has since used the token successfully. Nothing is done for PROD. The owner performs the Cloudflare and GitHub steps. Complete TEST and verify it before creating anything in PROD. The same steps, written for starting again from nothing, are in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against Cloudflare's current pages.
 2. Once, for both environments: confirm the Cloudflare account has two-factor authentication, is on Workers Free, and has a `workers.dev` subdomain.

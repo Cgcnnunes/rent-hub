@@ -119,16 +119,16 @@ Miniflare is a development-only Workerd test harness; it does not connect to Clo
 
 Every job that needs dependencies uses the shared [`setup-workspace`](../.github/actions/setup-workspace/action.yml) action, so PR validation and TEST deployment set up the same way. It installs Node.js, then restores `node_modules` from a GitHub cache whose key is the runner system, the Node.js version, and the hash of `package-lock.json`. Only on a miss does it run `npm ci`, helped by a cache of npm's downloads, and save the result. With `browser: true` it restores Playwright's Chromium the same way, keyed on the Playwright version, and installs it on a miss. A changed lockfile or Playwright version changes the key, so a stale cache cannot be used. A cache saved by a pull request is visible only to that pull request; runs on `main` save the caches that all pull requests share. Nx's task cache is not kept between runners: results from a pull request would not be visible on `main`, and affected selection already skips unchanged projects.
 
-The browser-test step sets `WEB_EXPORT_PREBUILT=true`, which makes [`playwright.config.ts`](../playwright.config.ts) serve the export built by the previous step without building it again. Without the variable, as on a developer machine, the tests build first.
+Browser tests run in their own job, in parallel with the app's lint, type-check, unit-test, and build job, so the slower of the two decides the time instead of their sum. The browser job builds the website itself, which costs runner time but not waiting time.
 
 Measured on 2026-12-08 for a pull request that affects every project, from the start of the run to the end of its last job:
 
-| Case                              | Before | After |
-| --------------------------------- | ------ | ----- |
-| Lockfile unchanged                | 133 s  | 98 s  |
-| First run after a lockfile change | 192 s  | 152 s |
+| Case                              | Before | With caches | With caches and a separate browser job |
+| --------------------------------- | ------ | ----------- | -------------------------------------- |
+| Lockfile unchanged                | 133 s  | 98 s        | 77 s                                   |
+| First run after a lockfile change | 192 s  | 152 s       | Not measured                           |
 
-Each figure is one run, and runner speed varies by several seconds. In the unchanged case the setup of a job fell from 14–27 s to 7–15 s, and the Chromium installation (19–34 s) and the second website build disappeared.
+Each figure is one run, and runner speed varies by several seconds. In the unchanged case the setup of a job fell from 14–27 s to 6–15 s and the Chromium installation (19–34 s) disappeared. The first TEST deployment run, before these changes, took 249 s; it has not been measured since.
 
 ## Planned foundation
 

@@ -101,8 +101,9 @@ functions.
 
 Requires `GITHUB_OUTPUT` when run directly, and `NX_BASE` and `NX_HEAD`
 unless `--all` is given. It
-queries Nx's project graph, then appends `apps` and `packages` JSON outputs
-to the file named by `GITHUB_OUTPUT`. Each app has `name` and `browser`
+queries Nx's project graph, then appends `apps`, `browser_apps`, and `packages`
+JSON outputs to the file named by `GITHUB_OUTPUT`. `browser_apps` holds the
+names of the apps that have a `test-e2e` target. Each app has `name` and `browser`
 fields; `browser` indicates a `test-e2e` target. `packages` contains names of
 affected non-app projects.
 
