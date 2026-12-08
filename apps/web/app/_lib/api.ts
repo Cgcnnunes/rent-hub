@@ -35,6 +35,8 @@ export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 
 export interface ApiFailure {
   code: string;
+  // Names of the fields a validation failure rejected; empty otherwise.
+  fields: readonly string[];
   ok: false;
   status: number;
 }
@@ -196,8 +198,26 @@ export function parseNothing(): true {
   return true;
 }
 
-function failure(status: number, code: string): ApiFailure {
-  return { code, ok: false, status };
+function failure(
+  status: number,
+  code: string,
+  fields: readonly string[] = [],
+): ApiFailure {
+  return { code, fields, ok: false, status };
+}
+
+function errorFields(value: unknown): string[] {
+  const error = isObject(value) ? value.error : undefined;
+
+  const details = isObject(error) ? error.details : undefined;
+
+  const fields = isObject(details) ? details.fields : undefined;
+
+  if (!Array.isArray(fields)) return [];
+
+  return fields.flatMap((entry: unknown) =>
+    isObject(entry) && typeof entry.field === 'string' ? [entry.field] : [],
+  );
 }
 
 function errorCode(value: unknown): string {
@@ -238,7 +258,9 @@ export async function apiRequest<Data>(
     }
   }
 
-  if (!response.ok) return failure(response.status, errorCode(payload));
+  if (!response.ok) {
+    return failure(response.status, errorCode(payload), errorFields(payload));
+  }
 
   const data = parse(payload);
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { MESSAGES } from '@rent-hub/localization';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -13,11 +14,18 @@ import {
   parseNothing,
 } from '../_lib/api';
 import type { ApiFailure } from '../_lib/api';
+import { VALIDATION_FAILED_CODE, resendVerification } from '../_lib/auth-api';
+import { useLocationHash } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
+import {
+  FORGOT_PASSWORD_PATH,
+  PASSWORD_CHANGED_HASH,
+  REGISTER_PATH,
+} from '../_lib/paths';
 
 const POST_METHOD = 'POST';
 
-const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
+type Resend = 'failed' | 'hidden' | 'offered' | 'sending' | 'sent';
 
 function signInMessage(failure: ApiFailure): string {
   if (
@@ -45,6 +53,12 @@ export function SignInForm(): ReactNode {
 
   const [busy, setBusy] = useState(false);
 
+  const [resend, setResend] = useState<Resend>('hidden');
+
+  const [resendError, setResendError] = useState<string | null>(null);
+
+  const passwordChanged = useLocationHash() === PASSWORD_CHANGED_HASH;
+
   const emailId = useId();
 
   const passwordId = useId();
@@ -62,6 +76,8 @@ export function SignInForm(): ReactNode {
 
     setError(null);
 
+    setResend('hidden');
+
     void apiRequest(POST_METHOD, '/auth/login', parseNothing, {
       email: email.trim(),
       password,
@@ -75,52 +91,103 @@ export function SignInForm(): ReactNode {
       setBusy(false);
 
       setError(signInMessage(result));
+
+      if (result.code === EMAIL_NOT_VERIFIED_CODE) setResend('offered');
+    });
+  };
+
+  const sendAgain = (): void => {
+    setResend('sending');
+
+    void resendVerification(email.trim()).then((result) => {
+      if (result.ok) {
+        setError(null);
+
+        setResend('sent');
+      } else {
+        setResendError(failureMessage(result));
+
+        setResend('failed');
+      }
     });
   };
 
   return (
-    <form className="form" noValidate onSubmit={submit}>
-      {error ? (
-        <p className="notice notice--danger" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className="field">
-        <label className="field__label" htmlFor={emailId}>
-          {MESSAGES.signInEmailLabel}
-        </label>
-        <input
-          autoComplete="username"
-          className="input"
-          id={emailId}
-          inputMode="email"
-          onChange={(event) => setEmail(event.target.value)}
-          type="email"
-          value={email}
-        />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={passwordId}>
-          {MESSAGES.signInPasswordLabel}
-        </label>
-        <input
-          autoComplete="current-password"
-          className="input"
-          id={passwordId}
-          onChange={(event) => setPassword(event.target.value)}
-          type="password"
-          value={password}
-        />
-      </div>
-      <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={busy}
-          type="submit"
-        >
-          {MESSAGES.signInSubmit}
-        </button>
-      </div>
-    </form>
+    <>
+      <form className="form" noValidate onSubmit={submit}>
+        {passwordChanged && !error ? (
+          <p className="notice" role="status">
+            {MESSAGES.signInPasswordChanged}
+          </p>
+        ) : null}
+        {error ? (
+          <p className="notice notice--danger" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {resend === 'failed' ? (
+          <p className="notice notice--danger" role="alert">
+            {resendError}
+          </p>
+        ) : null}
+        {resend === 'sent' ? (
+          <p className="notice" role="status">
+            {MESSAGES.verifyResendDone}
+          </p>
+        ) : null}
+        {resend === 'offered' || resend === 'sending' || resend === 'failed' ? (
+          <div className="form__actions">
+            <button
+              className="button"
+              disabled={resend === 'sending'}
+              onClick={sendAgain}
+              type="button"
+            >
+              {MESSAGES.verifyResendSubmit}
+            </button>
+          </div>
+        ) : null}
+        <div className="field">
+          <label className="field__label" htmlFor={emailId}>
+            {MESSAGES.signInEmailLabel}
+          </label>
+          <input
+            autoComplete="username"
+            className="input"
+            id={emailId}
+            inputMode="email"
+            onChange={(event) => setEmail(event.target.value)}
+            type="email"
+            value={email}
+          />
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor={passwordId}>
+            {MESSAGES.signInPasswordLabel}
+          </label>
+          <input
+            autoComplete="current-password"
+            className="input"
+            id={passwordId}
+            onChange={(event) => setPassword(event.target.value)}
+            type="password"
+            value={password}
+          />
+        </div>
+        <div className="form__actions">
+          <button
+            className="button button--primary"
+            disabled={busy}
+            type="submit"
+          >
+            {MESSAGES.signInSubmit}
+          </button>
+        </div>
+      </form>
+      <p className="form__links">
+        <Link href={FORGOT_PASSWORD_PATH}>{MESSAGES.signInForgotLink}</Link>
+        <Link href={REGISTER_PATH}>{MESSAGES.signInRegisterLink}</Link>
+      </p>
+    </>
   );
 }

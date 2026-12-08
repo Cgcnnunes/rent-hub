@@ -7,12 +7,14 @@ import type { ReactNode } from 'react';
 
 import {
   ACCOUNT_SETTINGS_PATH,
+  SECURITY_SETTINGS_PATH,
   SETTINGS_PATH,
 } from '../../_components/navigation';
 
 const TABS = [
   { href: SETTINGS_PATH, label: MESSAGES.preferencesTitle },
   { href: ACCOUNT_SETTINGS_PATH, label: MESSAGES.accountSettingsTitle },
+  { href: SECURITY_SETTINGS_PATH, label: MESSAGES.securityTitle },
 ];
 
 export function SettingsTabs(): ReactNode {

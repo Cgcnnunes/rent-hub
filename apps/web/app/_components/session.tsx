@@ -30,10 +30,11 @@ import {
   parseUser,
 } from '../_lib/api';
 import type { ApiFailure, ApiResult } from '../_lib/api';
+import { changePassword } from '../_lib/auth-api';
+import type { Outcome } from '../_lib/auth-api';
 import { failureMessage } from '../_lib/messages';
+import { PASSWORD_CHANGED_HASH, SIGN_IN_PATH } from '../_lib/paths';
 import { ACCOUNT_STORAGE_KEY, THEME_STORAGE_KEY } from '../_lib/storage';
-
-export const SIGN_IN_PATH = '/sign-in';
 
 const GET_METHOD = 'GET';
 
@@ -56,6 +57,7 @@ type SessionState =
 export interface Session {
   account: AccountSummary;
   accounts: AccountSummary[];
+  changePassword(current: string, next: string): Promise<Outcome>;
   preferences: Preferences;
   previewTheme(theme: Theme | null): void;
   renameAccount(name: string): Promise<ApiResult<AccountSettings>>;
@@ -183,6 +185,24 @@ export function SessionProvider({
     return {
       account,
       accounts: data.accounts,
+
+      async changePassword(current, next) {
+        const result = await changePassword(current, next);
+
+        // The API ended every session, so nothing of this one may stay in the browser.
+        if (result.ok) {
+          window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+
+          setPreview(null);
+
+          forgetTheme();
+
+          router.replace(`${SIGN_IN_PATH}${PASSWORD_CHANGED_HASH}`);
+        }
+
+        return result;
+      },
+
       preferences: data.preferences,
       previewTheme: setPreview,
 

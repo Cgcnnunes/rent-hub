@@ -9,6 +9,8 @@ export const SETTINGS_PATH = '/settings';
 
 export const ACCOUNT_SETTINGS_PATH = '/settings/account';
 
+export const SECURITY_SETTINGS_PATH = '/settings/security';
+
 export type IconName =
   | 'activity'
   | 'contracts'

@@ -35,6 +35,7 @@
 | Theme                | One of five named sets of semantic token values (Ledger, Atlantic, Bento, Casa, Dark) that changes appearance without changing structure or features.                                        |
 | Theme preview        | A theme applied to the page while it is selected in the preferences but not yet saved.                                                                                                       |
 | Theme cache          | The saved theme name kept in the browser's local storage so the page can apply it before the session loads; the database value replaces it.                                                  |
+| Identity pages       | The pages for registration, email verification, sign-in, password recovery, and password reset, which work without a session.                                                                |
 | TEST                 | Isolated environment for integration, acceptance, and deployment verification.                                                                                                               |
 | PROD                 | Live production environment.                                                                                                                                                                 |
 | Synthetic user       | Controlled test identity that uses the normal authentication flow and is not an authentication bypass.                                                                                       |
