@@ -529,3 +529,97 @@ test of its own, and the tests of `release-plan.ts` do not call it.
 ### Related documentation
 
 [`release-plan.ts`](#release-plants).
+
+## prod-deployment.ts
+
+### Purpose
+
+[`prod-deployment.ts`](prod-deployment.ts) decides whether a version may be
+released to PROD or rolled back to, and which apps a deployment needs.
+
+### Invocation
+
+Called by the
+[PROD deployment workflow](../docs/workflows/deploy-to-prod/README.md) as
+`node scripts/prod-deployment.ts check` and
+`node scripts/prod-deployment.ts plan`. Both can be run by hand to see what a
+run would decide; neither deploys anything.
+
+### Inputs and outputs
+
+Both commands require `OPERATION` (`release` or `rollback`).
+
+- `check` also requires `GITHUB_REF_TYPE`, `GITHUB_REF_NAME`,
+  `GITHUB_REPOSITORY`, and `GITHUB_TOKEN`. It reads the repository's 100 most
+  recent GitHub releases.
+- `plan` also requires `GITHUB_SHA`, `ENVIRONMENT`, and `GITHUB_OUTPUT`, a
+  checkout with full history, and Wrangler credentials. It reads each
+  Worker's live version through Wrangler and appends `apps`, a
+  comma-separated list, to the file named by `GITHUB_OUTPUT`.
+
+Problems are printed on standard error. Neither command changes anything
+outside that output file.
+
+### Behavior
+
+`check` accepts only a version tag that has a GitHub release. For `release`
+the release must still be a pre-release and be newer than every promoted
+release. For `rollback` it must already be promoted.
+
+`plan` selects an app when the environment has no known version of it, or
+when the app is affected between the commit the environment runs and the
+selected commit; an app already at the selected commit is left out. For
+`rollback` it first stops when the environment already runs the version, or
+when the files in `apps/api/migrations/` differ between the selected commit
+and the commit the API runs, or when that commit is unknown.
+
+A Worker whose status cannot be read counts as having no known version.
+
+### Failure and verification
+
+Any refusal exits with status 1 and a message saying why. Run
+`node --test scripts/prod-deployment.test.ts`. The tests do not contact
+GitHub or Cloudflare.
+
+### Related documentation
+
+[PROD deployment workflow](../docs/workflows/deploy-to-prod/README.md),
+[deployment guide](../docs/DEPLOYMENT.md#production-history-and-rollback), and
+[`verify-deployment.ts`](#verify-deploymentts).
+
+## prod-deployment.test.ts
+
+### Purpose
+
+[`prod-deployment.test.ts`](prod-deployment.test.ts) tests the rules for
+releasing to PROD and rolling back.
+
+### Invocation
+
+Run `node --test scripts/prod-deployment.test.ts`. PR validation also runs
+it.
+
+### Inputs and outputs
+
+Imports `prod-deployment.ts` and gives it invented releases and live
+versions. One test creates a temporary Git repository in the system's
+temporary directory and removes it afterwards. Node's test runner reports
+results.
+
+### Behavior
+
+Checks that a verified, unreleased version is accepted; that branches,
+non-version tags, versions without a pre-release, versions that already
+succeeded, and pre-releases older than the released version are refused for
+a release; that a retry deploys only the missing app; that a rollback needs
+a released version, stops when it is already running, and stops for
+different or unknown migrations; and how apps are selected.
+
+### Failure and verification
+
+A wrong decision or message fails the test. Git must be installed. It does
+not test GitHub, Cloudflare, the approval step, or release promotion.
+
+### Related documentation
+
+[PROD deployment workflow](../docs/workflows/deploy-to-prod/README.md).

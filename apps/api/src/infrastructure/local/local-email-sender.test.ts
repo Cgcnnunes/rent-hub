@@ -25,11 +25,16 @@ describe('local email sender', () => {
     await sender.send({ subject: 'One', text: 'First', to: 'a@example.test' });
     await sender.send({ subject: 'Two', text: 'Second', to: 'b@example.test' });
 
-    const files = readdirSync(outbox).sort();
+    // Two messages sent in the same millisecond share a time stamp, and the
+    // random part of the name then decides their order, so compare contents
+    // without relying on it.
+    const contents = readdirSync(outbox)
+      .map((file) => readFileSync(path.join(outbox, file), 'utf8'))
+      .sort();
 
-    expect(files).toHaveLength(2);
-    expect(readFileSync(path.join(outbox, files[0]), 'utf8')).toBe(
+    expect(contents).toEqual([
       'To: a@example.test\nSubject: One\n\nFirst\n',
-    );
+      'To: b@example.test\nSubject: Two\n\nSecond\n',
+    ]);
   });
 });

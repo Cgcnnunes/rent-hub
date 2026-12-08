@@ -1,0 +1,121 @@
+name: Deploy to PROD
+
+run-name: PROD ${{ inputs.operation }} of ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: release deploys a new TEST-verified version; rollback deploys a version that PROD ran successfully before.
+        type: choice
+        required: true
+        default: release
+        options:
+          - release
+          - rollback
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-to-prod
+  queue: max
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  ENVIRONMENT: prod
+  OPERATION: ${{ inputs.operation }}
+  API_URL: https://rent-hub-api-prod.cgcnnunes.workers.dev
+  WEB_URL: https://rent-hub-web-prod.cgcnnunes.workers.dev
+
+jobs:
+  check:
+    name: Check that the selected version may be deployed
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
+
+      - name: Require an eligible version tag
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prod-deployment.ts check
+
+  deploy:
+    name: Deploy changed apps to PROD and verify
+    needs: check
+    runs-on: ubuntu-latest
+    environment: prod
+    outputs:
+      deployed: ${{ steps.plan.outputs.apps }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
+
+      - name: Check the version again after approval
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/prod-deployment.ts check
+
+      - name: Check that TEST and PROD configuration stay apart
+        run: node scripts/check-environments.ts
+
+      - name: Compare with what PROD runs and select the apps to deploy
+        id: plan
+        run: node scripts/prod-deployment.ts plan
+
+      - name: Build and deploy each selected app
+        env:
+          DEPLOYED: ${{ steps.plan.outputs.apps }}
+        run: |
+          for app in $(printf '%s' "$DEPLOYED" | tr ',' ' '); do
+            npx nx run "$app:build" --output-style=static
+            (cd "apps/$app" && npx wrangler deploy --env "$ENVIRONMENT" --message "$GITHUB_SHA")
+          done
+
+      - name: Verify the deployed versions and run smoke checks
+        env:
+          DEPLOYED: ${{ steps.plan.outputs.apps }}
+        run: >-
+          node scripts/verify-deployment.ts
+          --environment "$ENVIRONMENT"
+          --api-url "$API_URL"
+          --web-url "$WEB_URL"
+          --commit "$GITHUB_SHA"
+          --deployed "$DEPLOYED"
+
+  record:
+    name: Record the successful deployment
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ github.ref_name }}
+      DEPLOYED: ${{ needs.deploy.outputs.deployed }}
+    steps:
+      - name: Promote the pre-release to a release
+        if: inputs.operation == 'release'
+        run: gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+
+      - name: Describe the deployment in the PROD deployment history
+        run: |
+          deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=$ENVIRONMENT&sha=$GITHUB_SHA&per_page=1" --jq '.[0].id')
+          test -n "$deployment"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$deployment/statuses" \
+            -f state=success \
+            -f description="$OPERATION of $VERSION; apps deployed: ${DEPLOYED:-none}" > /dev/null

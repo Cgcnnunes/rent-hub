@@ -134,8 +134,7 @@ Each figure is one run, and runner speed varies by several seconds. In the uncha
 
 The remaining foundation work includes:
 
-- All PROD resources on Cloudflare, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
-- The PROD deployment workflow.
+- The PROD deployment token and a first PROD deployment, following the [provisioning checklist](DEPLOYMENT.md#provisioning-checklist).
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, an email provider, and wiring authentication into the Worker entry point.
@@ -176,7 +175,7 @@ The remaining scripts use TypeScript with Node 24's built-in type stripping, and
 - `push-policy.ts` validates each branch ref passed by Git and reports whether a branch needs checks.
 - `commitlint.config.ts` defines the subject rules used for commits and PR validation; locally it reads the current branch, while CI supplies `COMMIT_BRANCH` from the PR head. The PR workflow adds the squash-title suffix before checking the title.
 - `ci-projects.ts` selects the app matrix and shared-project checks for PR validation and for TEST deployment.
-- `release-plan.ts` and `verify-deployment.ts` serve the [TEST deployment workflow](workflows/deploy-to-test/README.md): they calculate the version and notes, and check the deployed environment. Each has a test file, run by PR validation.
+- `release-plan.ts` and `verify-deployment.ts` serve the [TEST deployment workflow](workflows/deploy-to-test/README.md): they calculate the version and notes, and check the deployed environment. `prod-deployment.ts` decides for the [PROD deployment workflow](workflows/deploy-to-prod/README.md) whether a version may be released or rolled back to and which apps to deploy. Each has a test file, run by PR validation.
 - `check-environments.ts` rejects Cloudflare configuration that would let TEST and PROD share resources; run it with `npm run check:environments`.
 - `hooks.test.ts`, `validate-commit-messages.test.ts`, `affected-graph.test.ts`, `ci-projects.test.ts`, and `check-environments.test.ts` test hook policy, subject rules, Nx selection, and the environment check.
 

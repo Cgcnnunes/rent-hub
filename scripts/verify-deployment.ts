@@ -195,7 +195,7 @@ function readOptions(): Record<string, string> {
   return values;
 }
 
-function deploymentStatus(app: string, environment: string): unknown {
+export function deploymentStatus(app: string, environment: string): unknown {
   const wrangler = path.resolve(
     path.dirname(require.resolve('wrangler/package.json')),
     require('wrangler/package.json').bin.wrangler,

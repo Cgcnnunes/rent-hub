@@ -2,7 +2,7 @@
 
 ## Status
 
-One optional safeguard variable is implemented for local work. Names for the deployed environments are reserved below, and the TEST sections of the two `wrangler.json` files set `RENT_HUB_ENV` and the `DB` binding. The TEST Workers are deployed with these values, but no code reads them yet. The `test` GitHub environment holds the deployment token and the account identifier. The TEST addresses are the `API_URL` and `WEB_URL` values at the top of [`deploy-to-test.yml`](../.github/workflows/deploy-to-test.yml). Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+One optional safeguard variable is implemented for local work. Names for the deployed environments are reserved below, and the TEST and PROD sections of the two `wrangler.json` files set `RENT_HUB_ENV` and the `DB` binding. The TEST Workers are deployed with these values, but no code reads them yet. The `test` GitHub environment holds the deployment token and the account identifier. Each environment's addresses are the `API_URL` and `WEB_URL` values at the top of its workflow file, [`deploy-to-test.yml`](../.github/workflows/deploy-to-test.yml) and [`deploy-to-prod.yml`](../.github/workflows/deploy-to-prod.yml). The `prod` GitHub environment requires the owner's approval. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
 
 ## Inventory
 
@@ -14,7 +14,7 @@ One optional safeguard variable is implemented for local work. Names for the dep
 
 ### Reserved for TEST and PROD
 
-`RENT_HUB_ENV`, `DB`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` are configured, and only for TEST. The names are fixed now so that the [environment check](../scripts/README.md#check-environmentsts) and later adapters agree. Secret values are never recorded here.
+`RENT_HUB_ENV`, `DB`, and `CLOUDFLARE_ACCOUNT_ID` are configured for TEST and PROD. `CLOUDFLARE_API_TOKEN` is configured for TEST; the PROD token is the owner's step and is not confirmed here. The names are fixed now so that the [environment check](../scripts/README.md#check-environmentsts) and later adapters agree. Secret values are never recorded here.
 
 | Name                    | Purpose                                                                                                          | Required                            | Environment scope             | Safe example                 | Configured in                                                          |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
