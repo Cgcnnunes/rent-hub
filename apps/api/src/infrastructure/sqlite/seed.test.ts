@@ -24,6 +24,8 @@ function snapshot(database: DatabaseSync): unknown {
     'SELECT * FROM rent_receipts ORDER BY id',
     'SELECT * FROM rent_allocations ORDER BY receipt_id, expected_rent_id',
     'SELECT * FROM rent_schedules ORDER BY contract_id',
+    'SELECT * FROM deposit_movements ORDER BY id',
+    'SELECT * FROM rent_changes ORDER BY id',
   ].map((sql) => database.prepare(sql).all());
 }
 

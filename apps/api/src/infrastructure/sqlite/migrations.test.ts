@@ -2,7 +2,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { sqlStatements } from '../../testing/d1.ts';
+
 import { applyMigrations, loadMigrations } from './migrations.ts';
+import { loadSeed } from './seed.ts';
+
+const NEWER_TABLES = ['deposit_movements', 'rent_changes'];
 
 describe('local account migrations', () => {
   let database: DatabaseSync;
@@ -119,5 +124,62 @@ describe('local account migrations', () => {
         "INSERT INTO account_memberships (account_id, user_id) VALUES ('first', 'owner')",
       ),
     ).toThrow();
+  });
+
+  it('keeps the rent history when its table is rebuilt for deposit movements', () => {
+    const migrations = loadMigrations();
+
+    const rebuild = migrations.findIndex((migration) =>
+      migration.name.startsWith('0010_'),
+    );
+
+    applyMigrations(database, migrations.slice(0, rebuild));
+
+    // The seed gives the history a real contract; its rows for the newer tables wait for them.
+    database.exec('BEGIN');
+
+    for (const statement of sqlStatements(loadSeed())) {
+      if (!NEWER_TABLES.some((table) => statement.includes(table))) {
+        database.exec(statement);
+      }
+    }
+
+    database.exec('COMMIT');
+
+    database.exec(`
+      INSERT INTO rent_history
+        (id, account_id, contract_id, subject_type, subject_id, action, amount_after, occurred_at)
+      VALUES ('kept', 'synthetic-account-first', 'synthetic-contract-signed', 'rent_receipt', 'receipt', 'added', 500,
+        '2026-01-01T00:00:00.000Z')
+    `);
+    applyMigrations(database, migrations);
+    database.exec(`
+      INSERT INTO rent_history
+        (id, account_id, contract_id, subject_type, subject_id, action, occurred_at)
+      VALUES ('new', 'synthetic-account-first', 'synthetic-contract-signed', 'deposit_movement', 'movement', 'added',
+        '2026-01-02T00:00:00.000Z')
+    `);
+
+    expect(
+      database
+        .prepare(
+          'SELECT id, subject_type, amount_after FROM rent_history ORDER BY occurred_at',
+        )
+        .all(),
+    ).toEqual([
+      { amount_after: 500, id: 'kept', subject_type: 'rent_receipt' },
+      { amount_after: null, id: 'new', subject_type: 'deposit_movement' },
+    ]);
+    expect(
+      database
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'rent_history' AND name LIKE 'rent_history_%' ORDER BY name",
+        )
+        .all(),
+    ).toEqual([
+      { name: 'rent_history_contract_idx' },
+      { name: 'rent_history_related_idx' },
+      { name: 'rent_history_subject_idx' },
+    ]);
   });
 });

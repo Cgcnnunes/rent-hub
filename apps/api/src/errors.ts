@@ -1,5 +1,6 @@
 import type {
   ContractConflict,
+  DepositBalanceDetails,
   ErrorResponse,
   FieldError,
 } from '@rent-hub/contracts';
@@ -27,6 +28,8 @@ const NOT_FOUND_CODE = 'NOT_FOUND';
 const NOT_FOUND_MESSAGE = 'Resource not found.';
 
 export class ApiError extends Error {
+  readonly balances: DepositBalanceDetails | undefined;
+
   readonly code: string;
 
   readonly conflicts: ContractConflict[] | undefined;
@@ -42,12 +45,15 @@ export class ApiError extends Error {
     code: string,
     message: string,
     options: {
+      balances?: DepositBalanceDetails;
       conflicts?: ContractConflict[];
       fields?: FieldError[];
       headers?: Record<string, string>;
     } = {},
   ) {
     super(message);
+
+    this.balances = options.balances;
 
     this.code = code;
 
@@ -71,6 +77,13 @@ export function errorResponse(error: ApiError, requestId?: string): Response {
   if (error.conflicts) {
     body.error.details = {
       conflicts: error.conflicts,
+      fields: error.fields ?? [],
+    };
+  }
+
+  if (error.balances) {
+    body.error.details = {
+      balances: error.balances,
       fields: error.fields ?? [],
     };
   }
@@ -157,6 +170,17 @@ export function contractConflict(conflicts: ContractConflict[]): ApiError {
     'CONTRACT_CONFLICT',
     'Another signed contract, or its unresolved renewal, holds this space on these dates.',
     { conflicts },
+  );
+}
+
+export function depositBalanceNegative(
+  details: DepositBalanceDetails,
+): ApiError {
+  return new ApiError(
+    CONFLICT_STATUS,
+    'DEPOSIT_BALANCE_NEGATIVE',
+    'This change leaves the tracked deposit balance below zero. Confirm the resulting balance to save it.',
+    { balances: details },
   );
 }
 

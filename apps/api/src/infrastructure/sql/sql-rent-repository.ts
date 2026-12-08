@@ -1,14 +1,19 @@
 import {
+  DEPOSIT_MOVEMENT_KINDS,
+  RENT_CHANGE_STATUSES,
   RENT_HISTORY_ACTIONS,
   RENT_HISTORY_SUBJECTS,
 } from '@rent-hub/contracts';
 import type {
   DatePeriod,
+  DepositMovement,
+  RentChange,
   RentHistoryEntry,
   RentSchedule,
 } from '@rent-hub/contracts';
 
 import {
+  DEPOSIT_MOVEMENT_RESOURCE,
   EXPECTED_RENT_RESOURCE,
   RENT_RECEIPT_RESOURCE,
 } from '../../application/activity.ts';
@@ -104,6 +109,23 @@ const SELECT_SCHEDULES_SQL = `
   WHERE account_id = ?
 `;
 
+const SELECT_DEPOSITS_SQL = `
+  SELECT id, contract_id, kind, movement_date, amount, explanation, created_at, updated_at
+  FROM deposit_movements
+  WHERE account_id = ? AND deleted_at IS NULL
+`;
+
+const DEPOSIT_ORDER_SQL = 'ORDER BY movement_date, created_at, id';
+
+const SELECT_RENT_CHANGES_SQL = `
+  SELECT id, contract_id, new_amount, effective_date, notice_sent_date, note, status,
+    previous_amount, applied_at, cancelled_at, created_at, updated_at
+  FROM rent_changes
+  WHERE account_id = ?
+`;
+
+const RENT_CHANGE_ORDER_SQL = 'ORDER BY effective_date, created_at, id';
+
 const SELECT_REQUEST_KEY_SQL = `
   SELECT contract_id, fingerprint, created_at
   FROM rent_request_keys
@@ -127,6 +149,10 @@ const CONTRACT_OF_SQL: Record<RentResource, string> = {
     'SELECT contract_id FROM expected_rents WHERE account_id = ? AND id = ? AND deleted_at IS NULL',
   receipt:
     'SELECT contract_id FROM rent_receipts WHERE account_id = ? AND id = ? AND deleted_at IS NULL',
+  deposit:
+    'SELECT contract_id FROM deposit_movements WHERE account_id = ? AND id = ? AND deleted_at IS NULL',
+  rent_change:
+    'SELECT contract_id FROM rent_changes WHERE account_id = ? AND id = ?',
   reduction: `
     SELECT e.contract_id
     FROM rent_reductions d
@@ -240,6 +266,41 @@ const INSERT_HISTORY_SQL = `
   WHERE
 `;
 
+const INSERT_DEPOSIT_SQL = `
+  INSERT INTO deposit_movements
+    (id, account_id, contract_id, kind, movement_date, amount, explanation, created_at,
+     updated_at)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+  WHERE
+`;
+
+const UPDATE_DEPOSIT_SQL = `
+  UPDATE deposit_movements SET movement_date = ?, amount = ?, explanation = ?, updated_at = ?
+  WHERE account_id = ? AND id = ? AND deleted_at IS NULL AND
+`;
+
+const INSERT_RENT_CHANGE_SQL = `
+  INSERT INTO rent_changes
+    (id, account_id, contract_id, new_amount, effective_date, notice_sent_date, note, status,
+     previous_amount, applied_at, cancelled_at, created_at, updated_at)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  WHERE
+`;
+
+const UPDATE_RENT_CHANGE_SQL = `
+  UPDATE rent_changes
+  SET new_amount = ?, effective_date = ?, notice_sent_date = ?, note = ?, status = ?,
+    previous_amount = ?, applied_at = ?, cancelled_at = ?, updated_at = ?
+  WHERE account_id = ? AND id = ? AND
+`;
+
+// One statement for every entry a rent change touches.
+const UPDATE_EXPECTED_AMOUNTS_SQL = `
+  UPDATE expected_rents SET amount = ?, updated_at = ?
+  WHERE account_id = ? AND contract_id = ? AND deleted_at IS NULL
+    AND id IN (SELECT value FROM json_each(?)) AND
+`;
+
 const DELETE_SCHEDULE_SQL =
   'DELETE FROM rent_schedules WHERE account_id = ? AND contract_id = ? AND';
 
@@ -265,7 +326,12 @@ const INSERT_REQUEST_KEY_SQL = `
   WHERE
 `;
 
-const SOFT_DELETE_SQL: Record<'delete_expected' | 'delete_receipt', string> = {
+const SOFT_DELETE_SQL: Record<
+  'delete_deposit' | 'delete_expected' | 'delete_receipt',
+  string
+> = {
+  delete_deposit:
+    'UPDATE deposit_movements SET deleted_at = ? WHERE account_id = ? AND id = ? AND deleted_at IS NULL AND',
   delete_expected:
     'UPDATE expected_rents SET deleted_at = ? WHERE account_id = ? AND id = ? AND deleted_at IS NULL AND',
   delete_receipt:
@@ -311,6 +377,50 @@ function toSchedule(row: SqlRow): RentSchedule | null {
     frequency,
     updatedAt: textColumn(row, 'updated_at'),
   };
+}
+
+function toDeposit(row: SqlRow): DepositMovement[] {
+  const kind = DEPOSIT_MOVEMENT_KINDS.find(
+    (candidate) => candidate === row.kind,
+  );
+
+  if (!kind) return [];
+
+  return [
+    {
+      amount: numberColumn(row, 'amount'),
+      createdAt: textColumn(row, 'created_at'),
+      date: textColumn(row, 'movement_date'),
+      explanation: optionalTextColumn(row, 'explanation'),
+      id: textColumn(row, 'id'),
+      kind,
+      updatedAt: textColumn(row, 'updated_at'),
+    },
+  ];
+}
+
+function toRentChange(row: SqlRow): RentChange[] {
+  const status = RENT_CHANGE_STATUSES.find(
+    (candidate) => candidate === row.status,
+  );
+
+  if (!status) return [];
+
+  return [
+    {
+      appliedAt: optionalTextColumn(row, 'applied_at'),
+      cancelledAt: optionalTextColumn(row, 'cancelled_at'),
+      createdAt: textColumn(row, 'created_at'),
+      effectiveDate: textColumn(row, 'effective_date'),
+      id: textColumn(row, 'id'),
+      newAmount: numberColumn(row, 'new_amount'),
+      note: optionalTextColumn(row, 'note'),
+      noticeSentDate: optionalTextColumn(row, 'notice_sent_date'),
+      previousAmount: optionalNumberColumn(row, 'previous_amount'),
+      status,
+      updatedAt: textColumn(row, 'updated_at'),
+    },
+  ];
 }
 
 function toPeriod(row: SqlRow): DatePeriod {
@@ -397,8 +507,10 @@ function emptyLedger(): LedgerRecord {
   return {
     allocations: [],
     deletedPeriods: [],
+    deposits: [],
     expected: [],
     receipts: [],
+    rentChanges: [],
     reductions: [],
     schedule: null,
     suppressedPeriods: [],
@@ -414,6 +526,7 @@ function operationStatements(
   const { accountId, contractId } = change;
 
   switch (operation.kind) {
+    case 'delete_deposit':
     case 'delete_expected':
     case 'delete_receipt':
       return [
@@ -427,6 +540,107 @@ function operationStatements(
       return [
         conditional(DELETE_REDUCTION_SQL, [accountId, operation.id], condition),
       ];
+    case 'insert_deposit': {
+      const { record } = operation;
+
+      return [
+        conditional(
+          INSERT_DEPOSIT_SQL,
+          [
+            record.id,
+            accountId,
+            contractId,
+            record.kind,
+            record.date,
+            record.amount,
+            record.explanation,
+            record.createdAt,
+            record.updatedAt,
+          ],
+          condition,
+        ),
+      ];
+    }
+    case 'insert_rent_change': {
+      const { record } = operation;
+
+      return [
+        conditional(
+          INSERT_RENT_CHANGE_SQL,
+          [
+            record.id,
+            accountId,
+            contractId,
+            record.newAmount,
+            record.effectiveDate,
+            record.noticeSentDate,
+            record.note,
+            record.status,
+            record.previousAmount,
+            record.appliedAt,
+            record.cancelledAt,
+            record.createdAt,
+            record.updatedAt,
+          ],
+          condition,
+        ),
+      ];
+    }
+    case 'update_deposit': {
+      const { record } = operation;
+
+      return [
+        conditional(
+          UPDATE_DEPOSIT_SQL,
+          [
+            record.date,
+            record.amount,
+            record.explanation,
+            record.updatedAt,
+            accountId,
+            record.id,
+          ],
+          condition,
+        ),
+      ];
+    }
+    case 'update_expected_amounts':
+      return [
+        conditional(
+          UPDATE_EXPECTED_AMOUNTS_SQL,
+          [
+            operation.amount,
+            operation.updatedAt,
+            accountId,
+            contractId,
+            JSON.stringify(operation.ids),
+          ],
+          condition,
+        ),
+      ];
+    case 'update_rent_change': {
+      const { record } = operation;
+
+      return [
+        conditional(
+          UPDATE_RENT_CHANGE_SQL,
+          [
+            record.newAmount,
+            record.effectiveDate,
+            record.noticeSentDate,
+            record.note,
+            record.status,
+            record.previousAmount,
+            record.appliedAt,
+            record.cancelledAt,
+            record.updatedAt,
+            accountId,
+            record.id,
+          ],
+          condition,
+        ),
+      ];
+    }
     case 'insert_expected': {
       const { record } = operation;
 
@@ -692,6 +906,18 @@ export const RENT_LIFECYCLES: SqlResourceLifecycle[] = [
     resourceType: RENT_RECEIPT_RESOURCE,
     restore: restoreStatement('rent_receipts'),
   },
+  {
+    purge: (item, condition) => [
+      purgeHistory(item.accountId, item.resourceId, condition),
+      conditional(
+        'DELETE FROM deposit_movements WHERE account_id = ? AND id = ? AND',
+        [item.accountId, item.resourceId],
+        condition,
+      ),
+    ],
+    resourceType: DEPOSIT_MOVEMENT_RESOURCE,
+    restore: restoreStatement('deposit_movements'),
+  },
 ];
 
 export function createSqlRentRepository(database: SqlDatabase): RentRepository {
@@ -711,6 +937,8 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
       reductions,
       suppressions,
       schedules,
+      deposits,
+      rentChanges,
     ] = await Promise.all(
       [
         `${SELECT_VERSIONS_SQL} ${filter(ONE_CONTRACT_SQL)}`,
@@ -720,6 +948,8 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
         `${SELECT_REDUCTIONS_SQL} ${filter(ONE_EXPECTED_CONTRACT_SQL)} ${REDUCTION_ORDER_SQL}`,
         `${SELECT_SUPPRESSIONS_SQL} ${filter(ONE_CONTRACT_SQL)} ${SUPPRESSION_ORDER_SQL}`,
         `${SELECT_SCHEDULES_SQL} ${filter(ONE_CONTRACT_SQL)}`,
+        `${SELECT_DEPOSITS_SQL} ${filter(ONE_CONTRACT_SQL)} ${DEPOSIT_ORDER_SQL}`,
+        `${SELECT_RENT_CHANGES_SQL} ${filter(ONE_CONTRACT_SQL)} ${RENT_CHANGE_ORDER_SQL}`,
       ].map((sql) => database.query({ sql, values })),
     );
 
@@ -765,6 +995,12 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
     }
 
     for (const row of schedules) ledgerOf(row).schedule = toSchedule(row);
+
+    for (const row of deposits) ledgerOf(row).deposits.push(...toDeposit(row));
+
+    for (const row of rentChanges) {
+      ledgerOf(row).rentChanges.push(...toRentChange(row));
+    }
 
     return ledgers;
   }

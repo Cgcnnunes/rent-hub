@@ -103,6 +103,9 @@ const UPDATE_CONTRACT_SQL = `
 const DELETE_SCHEDULE_SQL =
   'DELETE FROM rent_schedules WHERE account_id = ? AND contract_id = ? AND';
 
+const DELETE_RENT_CHANGES_SQL =
+  'DELETE FROM rent_changes WHERE account_id = ? AND contract_id = ? AND';
+
 const DELETE_REQUEST_KEYS_SQL =
   'DELETE FROM rent_request_keys WHERE account_id = ? AND contract_id = ? AND';
 
@@ -214,6 +217,8 @@ const PAYMENTS_SQL = `
   SELECT 1 FROM expected_rents WHERE account_id = ? AND contract_id = ?
   UNION ALL
   SELECT 1 FROM rent_receipts WHERE account_id = ? AND contract_id = ?
+  UNION ALL
+  SELECT 1 FROM deposit_movements WHERE account_id = ? AND contract_id = ?
 `;
 
 const NO_PAYMENTS_SQL = `NOT EXISTS (${PAYMENTS_SQL})`;
@@ -435,6 +440,7 @@ function purgeStatement(
 const PURGE_STATEMENTS = [
   purgeStatement('rent_request_keys', 'contract_id'),
   purgeStatement('rent_schedules', 'contract_id'),
+  purgeStatement('rent_changes', 'contract_id'),
   purgeStatement('rent_period_suppressions', 'contract_id'),
   purgeStatement('rent_history', 'contract_id'),
   purgeStatement('rent_ledgers', 'contract_id'),
@@ -560,7 +566,7 @@ export function createSqlContractRepository(
     async hasPayments(accountId, id) {
       const rows = await database.query({
         sql: `SELECT EXISTS (${PAYMENTS_SQL}) AS found`,
-        values: [accountId, id, accountId, id],
+        values: [accountId, id, accountId, id, accountId, id],
       });
 
       return numberColumn(rows[0], 'found') === TRUE_FLAG;
@@ -634,7 +640,7 @@ export function createSqlContractRepository(
           : []),
         ...(change.requireActiveParties ? [activeParties(record)] : []),
         ...(change.requireNoPayments
-          ? [{ sql: NO_PAYMENTS_SQL, values: [...key, ...key] }]
+          ? [{ sql: NO_PAYMENTS_SQL, values: [...key, ...key, ...key] }]
           : []),
       ]);
 
@@ -644,6 +650,7 @@ export function createSqlContractRepository(
           ? [
               conditional(DELETE_SCHEDULE_SQL, key, condition),
               conditional(DELETE_REQUEST_KEYS_SQL, key, condition),
+              conditional(DELETE_RENT_CHANGES_SQL, key, condition),
             ]
           : []),
         ...(change.replaceSigners

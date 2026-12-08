@@ -13,6 +13,8 @@ import type {
 } from '@rent-hub/contracts';
 
 import { addDays, addMonths } from './contracts.ts';
+import { amountOn } from './rent-changes.ts';
+import type { AmountChange } from './rent-changes.ts';
 
 const WEEKLY = 'weekly';
 
@@ -191,13 +193,15 @@ function calendarPeriod(terms: ScheduleTerms, date: string): CalendarPeriod {
  * The rent periods of a schedule over the given days, or null when there are
  * more than the limit. Each period is the part of a calendar period that the
  * days cover; its due date stays where the full calendar period puts it, even
- * outside the covered days.
+ * outside the covered days. A period that starts once a rent change is in
+ * effect has the amount of that change.
  */
 export function scheduledPeriods(
   terms: ScheduleTerms,
   range: DatePeriod,
   partial: PartialAmounts,
   limit: number,
+  changes: AmountChange[] = [],
 ): ScheduledPeriod[] | null {
   const periods: ScheduledPeriod[] = [];
 
@@ -217,7 +221,7 @@ export function scheduledPeriods(
       calendar.endDate > range.endDate ? range.endDate : calendar.endDate;
 
     periods.push({
-      amount: terms.amount,
+      amount: amountOn(terms.amount, changes, startDate) ?? terms.amount,
       dueDate: calendar.dueDate,
       endDate,
       isPartial:

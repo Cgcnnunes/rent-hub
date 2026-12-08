@@ -78,6 +78,12 @@ export const EXPECTED_RENT_RESOURCE = 'expected_rent';
 
 export const RENT_RECEIPT_RESOURCE = 'rent_receipt';
 
+export const DEPOSIT_MOVEMENT_RESOURCE = 'deposit_movement';
+
+export const RENT_CHANGE_RESOURCE = 'rent_change';
+
+export const RENT_CHANGE_APPLIED_ACTION = 'rent_change_applied';
+
 export const REDUCTION_ADDED_ACTION = 'reduction_added';
 
 export const REDUCTION_CHANGED_ACTION = 'reduction_changed';
