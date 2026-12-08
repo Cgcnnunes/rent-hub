@@ -2,7 +2,7 @@
 
 ## Status
 
-Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). TEST runs the API health endpoint and the website's static pages; sign-in does not work there, because the deployed API has no database access, secrets, or email delivery yet. PROD has its database, its Worker configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), but nothing has been deployed to it and the workflow has never run.
+Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). TEST runs the API health endpoint and the website's static pages; sign-in does not work there, because the deployed API has no database access, secrets, or email delivery yet. PROD has its database, its Worker configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), and has run the same two apps since its first release, `v0.2.3`, on 2026-12-08.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass. The `execute-pr-validation.yml` workflow checks release selection, PR commit subjects and title, patch whitespace, formatting and root tooling; it runs lint, type checks, tests and builds for affected apps and shared projects against the PR base and head. The required check aggregates all applicable jobs.
 

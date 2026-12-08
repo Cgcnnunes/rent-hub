@@ -148,7 +148,7 @@ The installed Next.js static-export guide also lists request-dependent Route Han
 
 ### Build and deployment flow
 
-`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web` serves an existing export in local workerd. A deployment would upload that directory as the static assets of a Worker that has no script. The [TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; nothing has been deployed to PROD, and production deployment stays blocked on the items below.
+`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web` serves an existing export in local workerd. A deployment would upload that directory as the static assets of a Worker that has no script. The [TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; the [PROD deployment workflow](workflows/deploy-to-prod/README.md) does the same for PROD, first on 2026-12-08. Production use of the product stays blocked on the items below.
 
 ### Not yet verified
 
