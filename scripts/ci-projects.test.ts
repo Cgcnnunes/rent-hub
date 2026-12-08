@@ -1,7 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { affectedProjects, allProjects, splitProjects } from './ci-projects.ts';
+import {
+  affectedProjects,
+  allProjects,
+  browserAppNames,
+  splitProjects,
+} from './ci-projects.ts';
+
+test('lists only the apps that have browser tests', () => {
+  assert.deepEqual(
+    browserAppNames([
+      { name: 'web', browser: true },
+      { name: 'api', browser: false },
+    ]),
+    ['web'],
+  );
+
+  assert.deepEqual(browserAppNames([]), []);
+});
 
 test('selects every project when there is no earlier deployment', () => {
   const selected = allProjects();

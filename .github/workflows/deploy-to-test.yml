@@ -30,6 +30,7 @@ jobs:
       superseded: ${{ steps.release.outputs.superseded }}
       version: ${{ steps.release.outputs.version }}
       apps: ${{ steps.projects.outputs.apps }}
+      browser_apps: ${{ steps.projects.outputs.browser_apps }}
       packages: ${{ steps.projects.outputs.packages }}
     steps:
       - name: Check out repository
@@ -37,14 +38,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.22.3
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
 
       - name: Find the previous version and calculate the next one
         id: release
@@ -82,28 +77,35 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.22.3
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
 
       - name: Lint, type-check, test and build app
         env:
           PROJECT: ${{ matrix.app.name }}
         run: npx nx run-many -t lint typecheck test build --projects="$PROJECT" --output-style=static
 
-      - name: Install Chromium
-        if: matrix.app.browser
-        run: npx playwright install --with-deps chromium
+  browser:
+    name: Run browser tests for ${{ matrix.app }}
+    needs: plan
+    if: needs.plan.outputs.superseded != 'true' && needs.plan.outputs.browser_apps != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.browser_apps) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
 
-      - name: Run browser tests
-        if: matrix.app.browser
+      - name: Set up Node.js, dependencies and Chromium
+        uses: ./.github/actions/setup-workspace
+        with:
+          browser: 'true'
+
+      - name: Build the app and run its browser tests
         env:
-          PROJECT: ${{ matrix.app.name }}
+          PROJECT: ${{ matrix.app }}
         run: npx nx run "$PROJECT:test-e2e" --output-style=static
 
   packages:
@@ -115,14 +117,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.22.3
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
 
       - name: Lint, type-check, test and build shared projects
         env:
@@ -131,12 +127,13 @@ jobs:
 
   deploy:
     name: Deploy changed apps to TEST and verify
-    needs: [plan, apps, packages]
+    needs: [plan, apps, browser, packages]
     if: >-
       always() &&
       needs.plan.result == 'success' &&
       needs.plan.outputs.superseded != 'true' &&
       (needs.apps.result == 'success' || needs.apps.result == 'skipped') &&
+      (needs.browser.result == 'success' || needs.browser.result == 'skipped') &&
       (needs.packages.result == 'success' || needs.packages.result == 'skipped')
     runs-on: ubuntu-latest
     environment: test
@@ -154,14 +151,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24.22.3
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
 
       - name: Calculate the plan again
         id: current

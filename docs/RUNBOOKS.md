@@ -18,7 +18,7 @@ Merging a pull request into `main` starts the [TEST deployment workflow](workflo
 
 The queue is a GitHub concurrency group with `queue: max`. Which apps are deployed is decided by comparing with the previous version's commit through the Nx project graph.
 
-Verified so far: on 2026-12-08 the deploy commands and the checks were run by hand against TEST. Not yet verified: a complete workflow run, two runs queueing, and a retry after a real failure. Record the first of each here.
+Verified so far: on 2026-12-08 the first complete run deployed both apps, verified them, and created the pre-release `v0.1.0`. Not yet observed: two runs waiting on each other, and a retry after a real failure. Record the first of each here.
 
 ### Deploy to PROD
 
