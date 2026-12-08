@@ -6,6 +6,8 @@ export const POST_METHOD = 'POST';
 
 export const PATCH_METHOD = 'PATCH';
 
+export const PUT_METHOD = 'PUT';
+
 export const DELETE_METHOD = 'DELETE';
 
 export const OK_STATUS = 200;

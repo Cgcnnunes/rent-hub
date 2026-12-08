@@ -8,18 +8,24 @@ import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts'
 import type { Logger } from './application/logger.ts';
 import type { PortfolioGuards } from './application/portfolio/ports.ts';
 import {
-  NO_PORTFOLIO_GUARDS,
-  createPortfolioService,
-} from './application/portfolio/portfolio-service.ts';
+  createContractGuards,
+  createContractService,
+} from './application/contracts/contract-service.ts';
+import { createPortfolioService } from './application/portfolio/portfolio-service.ts';
 import { createPreferencesService } from './application/preferences/preferences-service.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
+import { createContractRoutes } from './contract-routes.ts';
 import { createHandler } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
 import { createPbkdf2PasswordHasher } from './infrastructure/crypto/pbkdf2-password-hasher.ts';
 import { createWebSecrets } from './infrastructure/crypto/web-secrets.ts';
 import { createSqlAccountRepository } from './infrastructure/sql/sql-account-repository.ts';
 import { createSqlAuthRepository } from './infrastructure/sql/sql-auth-repository.ts';
+import {
+  CONTRACT_LIFECYCLES,
+  createSqlContractRepository,
+} from './infrastructure/sql/sql-contract-repository.ts';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
@@ -84,16 +90,31 @@ export function createApplication(options: ApiOptions): Application {
     logger: options.logger,
     repository: createSqlLifecycleRepository(options.database, [
       ...PORTFOLIO_LIFECYCLES,
+      ...CONTRACT_LIFECYCLES,
       ...(options.resources ?? []),
     ]),
     secrets,
   });
 
+  const portfolioRepository = createSqlPortfolioRepository(options.database);
+
+  const contractRepository = createSqlContractRepository(options.database);
+
   const portfolio = createPortfolioService({
     accounts,
     clock,
-    guards: options.portfolioGuards ?? NO_PORTFOLIO_GUARDS,
-    repository: createSqlPortfolioRepository(options.database),
+    guards:
+      options.portfolioGuards ??
+      createContractGuards(contractRepository, clock),
+    repository: portfolioRepository,
+    secrets,
+  });
+
+  const contracts = createContractService({
+    accounts,
+    clock,
+    portfolio: portfolioRepository,
+    repository: contractRepository,
     secrets,
   });
 
@@ -108,6 +129,7 @@ export function createApplication(options: ApiOptions): Application {
     handler: createHandler(getHealth, options.logger, [
       createAuthRoutes(auth, options.appOrigin),
       createAccountRoutes(accounts, requireUser, options.appOrigin),
+      createContractRoutes(contracts, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),

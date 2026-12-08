@@ -9,11 +9,7 @@ import type {
 
 import { allows } from '../../domain/access.ts';
 import type { Area, Operation } from '../../domain/access.ts';
-import {
-  NO_BLOCKS,
-  archiveBlock,
-  deletionBlock,
-} from '../../domain/portfolio.ts';
+import { archiveBlock, deletionBlock } from '../../domain/portfolio.ts';
 import type { BlockReason, Blocks } from '../../domain/portfolio.ts';
 import type { AccountService } from '../accounts/account-service.ts';
 import {
@@ -69,12 +65,6 @@ export class PortfolioError extends Error {
     this.reason = reason;
   }
 }
-
-export const NO_PORTFOLIO_GUARDS: PortfolioGuards = {
-  propertyBlocks: () => Promise.resolve(NO_BLOCKS),
-  roomBlocks: () => Promise.resolve(NO_BLOCKS),
-  tenantBlocks: () => Promise.resolve(NO_BLOCKS),
-};
 
 export type NewPropertyTenant = { fields: TenantFields } | { tenantId: string };
 
@@ -724,6 +714,12 @@ export function createPortfolioService(
       await authorize(user, accountId, [READ_PROPERTIES, WRITE_TENANTS]);
 
       await activeProperty(accountId, propertyId);
+
+      const reason = deletionBlock(
+        await guards.linkBlocks(accountId, propertyId, tenantId),
+      );
+
+      if (reason) throw new PortfolioError(reason);
 
       const now = clock.now().toISOString();
 

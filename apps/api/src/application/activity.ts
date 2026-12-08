@@ -53,3 +53,23 @@ export const PROPERTY_RESOURCE = 'property';
 export const ROOM_RESOURCE = 'room';
 
 export const TENANT_RESOURCE = 'tenant';
+
+export const CONTRACT_RESOURCE = 'contract';
+
+export const SIGNED_ACTION = 'signed';
+
+export const RETURNED_TO_DRAFT_ACTION = 'returned_to_draft';
+
+export const CANCELLED_ACTION = 'cancelled';
+
+export const ENDED_EARLY_ACTION = 'ended_early';
+
+export const EARLY_END_REMOVED_ACTION = 'early_end_removed';
+
+export const RENEWAL_CONFIRMED_ACTION = 'renewal_confirmed';
+
+export const RENEWAL_UNDONE_ACTION = 'renewal_undone';
+
+export const NON_RENEWAL_RECORDED_ACTION = 'non_renewal_recorded';
+
+export const NON_RENEWAL_REMOVED_ACTION = 'non_renewal_removed';

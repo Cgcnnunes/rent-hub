@@ -12,7 +12,7 @@ export interface FieldError {
 export interface ErrorResponse {
   error: {
     code: string;
-    details?: { fields: FieldError[] };
+    details?: { conflicts?: ContractConflict[]; fields: FieldError[] };
     message: string;
     requestId?: string;
   };
@@ -361,4 +361,140 @@ export interface TenantListResponse {
 
 export interface TenantResponse {
   data: Tenant;
+}
+
+export const CONTRACT_STATUSES = [
+  'draft',
+  'signed',
+  'ended',
+  'ended_early',
+  'cancelled',
+] as const;
+
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
+
+export const PET_ANSWERS = ['yes', 'no', 'unknown'] as const;
+
+export type PetAnswer = (typeof PET_ANSWERS)[number];
+
+export const RENT_FREQUENCIES = [
+  'weekly',
+  'monthly',
+  'quarterly',
+  'semiannual',
+  'yearly',
+] as const;
+
+export type RentFrequency = (typeof RENT_FREQUENCIES)[number];
+
+export const RENEWAL_STATES = [
+  'none',
+  'upcoming',
+  'non_renewal_recorded',
+] as const;
+
+export type RenewalState = (typeof RENEWAL_STATES)[number];
+
+export const CONTRACT_CURRENCY = 'EUR';
+
+export const OCCUPANTS_MAXIMUM = 99;
+
+export const CONTRACT_AMOUNT_MAXIMUM = 100_000_000;
+
+export const RENEWAL_MONTHS_MAXIMUM = 120;
+
+export const CONTRACT_SIGNERS_MAXIMUM = 20;
+
+// Dates are calendar days as YYYY-MM-DD, and both ends of a period are inclusive. Amounts are euro cents.
+export interface ContractFields {
+  children: number | null;
+  depositAmount: number | null;
+  endDate: string;
+  noticeDeadline: string | null;
+  otherAdults: number | null;
+  pets: PetAnswer;
+  propertyId: string;
+  renewalMonths: number | null;
+  rentAmount: number | null;
+  rentFrequency: RentFrequency | null;
+  roomId: string | null;
+  startDate: string;
+  tenantIds: string[];
+}
+
+export type ContractRequest = Partial<ContractFields>;
+
+export interface DatePeriod {
+  endDate: string;
+  startDate: string;
+}
+
+// The name is null when the caller may not read the area the record belongs to.
+export interface ContractParty {
+  id: string;
+  name: string | null;
+}
+
+export interface ContractPeriod extends DatePeriod {
+  confirmedAt: string;
+  sequence: number;
+}
+
+export interface NonRenewal {
+  intendedEndDate: string;
+  noticeSentDate: string;
+}
+
+export interface ContractRenewal {
+  nonRenewal: NonRenewal | null;
+  proposed: DatePeriod | null;
+  state: RenewalState;
+}
+
+export interface Contract extends Omit<
+  ContractFields,
+  'propertyId' | 'roomId' | 'tenantIds'
+> {
+  cancelledAt: string | null;
+  createdAt: string;
+  currency: typeof CONTRACT_CURRENCY;
+  // The scheduled end: the signed end date, or the end of the last confirmed renewal.
+  currentEndDate: string;
+  earlyEndDate: string | null;
+  // The day the space is occupied until: the early end when recorded, otherwise the scheduled end.
+  effectiveEndDate: string;
+  id: string;
+  periods: ContractPeriod[];
+  property: ContractParty;
+  renewal: ContractRenewal;
+  room: ContractParty | null;
+  signedAt: string | null;
+  signers: ContractParty[];
+  status: ContractStatus;
+  updatedAt: string;
+}
+
+export interface ContractListResponse {
+  data: Contract[];
+  page: Page;
+}
+
+export interface ContractResponse {
+  data: Contract;
+}
+
+export interface EarlyEndRequest {
+  date: string;
+}
+
+export interface RenewalConfirmationRequest {
+  noticeDeadline?: string | null;
+  renewalMonths?: number | null;
+}
+
+// Another signed contract, or its unresolved renewal, that holds the same space on overlapping days.
+export interface ContractConflict extends DatePeriod {
+  contractId: string;
+  pendingRenewal: boolean;
+  roomId: string | null;
 }

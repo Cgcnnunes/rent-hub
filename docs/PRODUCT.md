@@ -67,7 +67,8 @@ The exact table names, relationships, and constraints are implementation decisio
 - Contract start and end dates are inclusive. Signed contracts for the same room must not overlap. A signed whole-property contract must not overlap a signed contract for any of its rooms. Contracts for different rooms may overlap.
 - Drafts and newly created contracts do not reserve dates. The landlord manually marks an already signed contract as signed; electronic signing is not part of the initial release. Refuse signing when it conflicts and explain the conflict in the UI.
 - A signed contract can have a future start date. Show it as ended automatically after its scheduled end date. For an early ending, the landlord records the actual end date; retain the originally signed dates and use the actual end for availability. A space becomes available after its inclusive effective end date, subject to other contracts and unresolved renewals.
-- Distinguish draft, signed, ended, ended early, and cancelled lifecycle states. Detailed transitions and treatment of corrections remain to be defined before implementation.
+- Distinguish draft, signed, ended, ended early, and cancelled lifecycle states. A draft can be signed or cancelled. A signed contract is locked: to correct its dates, space, signers, or amounts, the landlord returns it to draft and signs it again; the household details, the renewal length, and the notice deadline stay open to change. A signed contract can be cancelled until its start date; from its first day it can only end early. Only drafts and cancelled contracts can be deleted.
+- A contract can record the agreed rent with its frequency and the agreed deposit. They are optional and informative; they schedule nothing.
 
 ## Contract renewal and notice
 
