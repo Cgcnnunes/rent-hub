@@ -11,7 +11,9 @@
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",
+    "app/**/*.ts",
     "app/**/*.tsx",
+    "next.config.ts",
     "workerd-preview.ts"
   ],
   "exclude": ["node_modules"]

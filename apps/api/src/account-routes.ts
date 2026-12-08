@@ -1,6 +1,7 @@
 import type {
   AccountAccessResponse,
   AccountListResponse,
+  AccountSettingsResponse,
   FieldError,
   InvitationAcceptedResponse,
   InvitationListResponse,
@@ -14,6 +15,7 @@ import type { AccountService } from './application/accounts/account-service.ts';
 import { EMAIL_MAXIMUM_LENGTH } from './application/auth/auth-policy.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isAccessLevel, isArea } from './domain/access.ts';
+import { ACCOUNT_NAME_MAXIMUM_LENGTH } from './domain/preferences.ts';
 import type { AreaAccess } from './domain/access.ts';
 import {
   ApiError,
@@ -51,6 +53,8 @@ const ACCOUNT_PATH = `${ACCOUNTS_PATH}/:accountId`;
 
 const ACCESS_PATH = `${ACCOUNT_PATH}/access`;
 
+const SETTINGS_PATH = `${ACCOUNT_PATH}/settings`;
+
 const MEMBERS_PATH = `${ACCOUNT_PATH}/members`;
 
 const MEMBER_PATH = `${MEMBERS_PATH}/:userId`;
@@ -70,6 +74,8 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 const EMAIL_FIELD = 'email';
 
 const ACCESS_FIELD = 'access';
+
+const NAME_FIELD = 'name';
 
 const FIELD_SEPARATOR = '.';
 
@@ -180,6 +186,49 @@ export function createAccountRoutes(
       },
       method: GET_METHOD,
       pattern: ACCESS_PATH,
+    },
+    {
+      async handle({ parameters, user }) {
+        const body: AccountSettingsResponse = {
+          data: await accounts.getSettings(user, parameters.accountId),
+        };
+
+        return json(body);
+      },
+      method: GET_METHOD,
+      pattern: SETTINGS_PATH,
+    },
+    {
+      async handle({ parameters, request, user }) {
+        const input = await readJsonObject(request);
+
+        const problems: FieldError[] = [];
+
+        rejectUnknownFields(input, [NAME_FIELD], problems);
+
+        const rawName = input[NAME_FIELD];
+
+        const name = typeof rawName === 'string' ? rawName.trim() : '';
+
+        if (rawName === undefined) {
+          problems.push({ code: REQUIRED_CODE, field: NAME_FIELD });
+        } else if (
+          name.length === 0 ||
+          [...name].length > ACCOUNT_NAME_MAXIMUM_LENGTH
+        ) {
+          problems.push({ code: INVALID_CODE, field: NAME_FIELD });
+        }
+
+        if (problems.length > 0) throw validationFailed(problems);
+
+        const body: AccountSettingsResponse = {
+          data: await accounts.updateSettings(user, parameters.accountId, name),
+        };
+
+        return json(body);
+      },
+      method: PATCH_METHOD,
+      pattern: SETTINGS_PATH,
     },
     {
       async handle({ parameters, user }) {

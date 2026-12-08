@@ -22,7 +22,10 @@ const NX_BIN = path.resolve(
 const CASES = [
   { file: 'apps/web/app/page.tsx', projects: ['web'] },
   { file: 'apps/api/src/handler.ts', projects: ['api'] },
-  { file: 'packages/contracts/src/index.ts', projects: ['api', 'contracts'] },
+  {
+    file: 'packages/contracts/src/index.ts',
+    projects: ['api', 'contracts', 'web'],
+  },
   {
     file: 'packages/localization/src/index.ts',
     projects: ['api', 'localization', 'web'],
@@ -55,7 +58,7 @@ for (const { file, projects, target } of [
   },
   {
     file: 'packages/contracts/src/index.ts',
-    projects: ['api', 'contracts'],
+    projects: ['api', 'contracts', 'web'],
     target: 'typecheck',
   },
 ]) {

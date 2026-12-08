@@ -1,0 +1,260 @@
+'use client';
+
+import type {
+  AccountSettings,
+  AccountSummary,
+  Preferences,
+  UserSummary,
+} from '@rent-hub/contracts';
+import { MESSAGES } from '@rent-hub/localization';
+import { useRouter } from 'next/navigation';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { ReactNode } from 'react';
+
+import {
+  UNAUTHORIZED_STATUS,
+  apiRequest,
+  parseAccounts,
+  parseNothing,
+  parsePreferences,
+  parseSettings,
+  parseUser,
+} from '../_lib/api';
+import type { ApiFailure, ApiResult } from '../_lib/api';
+import { failureMessage } from '../_lib/messages';
+
+export const SIGN_IN_PATH = '/sign-in';
+
+export const ACCOUNT_STORAGE_KEY = 'rent-hub.account';
+
+const GET_METHOD = 'GET';
+
+const PATCH_METHOD = 'PATCH';
+
+const POST_METHOD = 'POST';
+
+interface SessionData {
+  accounts: AccountSummary[];
+  preferences: Preferences;
+  selectedId: string;
+  user: UserSummary;
+}
+
+type SessionState =
+  | { failure: ApiFailure; status: 'failed' }
+  | { data: SessionData; status: 'ready' }
+  | { status: 'loading' };
+
+export interface Session {
+  account: AccountSummary;
+  accounts: AccountSummary[];
+  preferences: Preferences;
+  renameAccount(name: string): Promise<ApiResult<AccountSettings>>;
+  savePreferences(
+    changes: Partial<Preferences>,
+  ): Promise<ApiResult<Preferences>>;
+  selectAccount(id: string): void;
+  signOut(): Promise<void>;
+  user: UserSummary;
+}
+
+const SessionContext = createContext<Session | null>(null);
+
+const LOADING: SessionState = { status: 'loading' };
+
+async function loadSession(): Promise<ApiResult<SessionData>> {
+  const [user, accounts, preferences] = await Promise.all([
+    apiRequest(GET_METHOD, '/me', parseUser),
+    apiRequest(GET_METHOD, '/accounts', parseAccounts),
+    apiRequest(GET_METHOD, '/me/preferences', parsePreferences),
+  ]);
+
+  if (!user.ok) return user;
+
+  if (!accounts.ok) return accounts;
+
+  if (!preferences.ok) return preferences;
+
+  const stored = window.localStorage.getItem(ACCOUNT_STORAGE_KEY);
+
+  const selected =
+    accounts.data.find((account) => account.id === stored) ?? accounts.data[0];
+
+  return {
+    data: {
+      accounts: accounts.data,
+      preferences: preferences.data,
+      selectedId: selected?.id ?? '',
+      user: user.data,
+    },
+    ok: true,
+  };
+}
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+
+  if (!session) throw new Error('The session is not available here');
+
+  return session;
+}
+
+export function SessionProvider({
+  children,
+}: {
+  children: ReactNode;
+}): ReactNode {
+  const router = useRouter();
+
+  const [state, setState] = useState<SessionState>(LOADING);
+
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+
+    void loadSession().then((result) => {
+      if (!current) return;
+
+      if (result.ok) {
+        setState({ data: result.data, status: 'ready' });
+      } else if (result.status === UNAUTHORIZED_STATUS) {
+        router.replace(SIGN_IN_PATH);
+      } else {
+        setState({ failure: result, status: 'failed' });
+      }
+    });
+
+    return () => {
+      current = false;
+    };
+  }, [attempt, router]);
+
+  const data = state.status === 'ready' ? state.data : null;
+
+  const theme = data?.preferences.theme;
+
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  const update = useCallback((change: (data: SessionData) => SessionData) => {
+    setState((previous) =>
+      previous.status === 'ready'
+        ? { data: change(previous.data), status: 'ready' }
+        : previous,
+    );
+  }, []);
+
+  const session = useMemo<Session | null>(() => {
+    if (!data) return null;
+
+    const account = data.accounts.find(
+      (candidate) => candidate.id === data.selectedId,
+    );
+
+    if (!account) return null;
+
+    return {
+      account,
+      accounts: data.accounts,
+      preferences: data.preferences,
+
+      async renameAccount(name) {
+        const result = await apiRequest(
+          PATCH_METHOD,
+          `/accounts/${account.id}/settings`,
+          parseSettings,
+          { name },
+        );
+
+        if (result.ok) {
+          update((previous) => ({
+            ...previous,
+            accounts: previous.accounts.map((candidate) =>
+              candidate.id === account.id
+                ? { ...candidate, name: result.data.name }
+                : candidate,
+            ),
+          }));
+        }
+
+        return result;
+      },
+
+      async savePreferences(changes) {
+        const result = await apiRequest(
+          PATCH_METHOD,
+          '/me/preferences',
+          parsePreferences,
+          changes,
+        );
+
+        if (result.ok) {
+          update((previous) => ({ ...previous, preferences: result.data }));
+        }
+
+        return result;
+      },
+
+      selectAccount(id) {
+        window.localStorage.setItem(ACCOUNT_STORAGE_KEY, id);
+
+        update((previous) => ({ ...previous, selectedId: id }));
+      },
+
+      async signOut() {
+        await apiRequest(POST_METHOD, '/auth/logout', parseNothing, {});
+
+        window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+
+        router.replace(SIGN_IN_PATH);
+      },
+
+      user: data.user,
+    };
+  }, [data, router, update]);
+
+  if (state.status === 'failed') {
+    return (
+      <main className="centered">
+        <div className="notice notice--danger" role="alert">
+          <p>{MESSAGES.sessionLoadFailed}</p>
+          <p>{failureMessage(state.failure)}</p>
+        </div>
+        <button
+          className="button"
+          onClick={() => {
+            setState(LOADING);
+
+            setAttempt((previous) => previous + 1);
+          }}
+          type="button"
+        >
+          {MESSAGES.retry}
+        </button>
+      </main>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main className="centered">
+        <p role="status">{MESSAGES.loading}</p>
+      </main>
+    );
+  }
+
+  return (
+    <SessionContext.Provider value={session}>
+      {children}
+    </SessionContext.Provider>
+  );
+}

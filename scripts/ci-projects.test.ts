@@ -35,7 +35,7 @@ for (const { file, apps, packages } of [
   },
   {
     file: 'packages/contracts/src/index.ts',
-    apps: ['api'],
+    apps: ['api', 'web'],
     packages: ['contracts'],
   },
   {

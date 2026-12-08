@@ -5,9 +5,9 @@ INSERT INTO users (id, created_at) VALUES
   ('synthetic-user-second-owner', '2026-01-01T00:00:00.000Z')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO accounts (id, owner_user_id, created_at) VALUES
-  ('synthetic-account-first', 'synthetic-user-owner', '2026-01-01T00:00:00.000Z'),
-  ('synthetic-account-second', 'synthetic-user-second-owner', '2026-01-01T00:00:00.000Z')
+INSERT INTO accounts (id, owner_user_id, created_at, name) VALUES
+  ('synthetic-account-first', 'synthetic-user-owner', '2026-01-01T00:00:00.000Z', 'Conta sintética A'),
+  ('synthetic-account-second', 'synthetic-user-second-owner', '2026-01-01T00:00:00.000Z', 'Conta sintética B')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO account_memberships (account_id, user_id, created_at) VALUES

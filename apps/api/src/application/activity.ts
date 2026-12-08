@@ -16,6 +16,10 @@ export const MEMBER_ACCESS_CHANGED_ACTION = 'member_access_changed';
 
 export const MEMBER_REMOVED_ACTION = 'member_removed';
 
+export const ACCOUNT_SETTINGS_CHANGED_ACTION = 'account_settings_changed';
+
+export const ACCOUNT_RESOURCE = 'account';
+
 export const INVITATION_RESOURCE = 'invitation';
 
 export const MEMBER_RESOURCE = 'member';

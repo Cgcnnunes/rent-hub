@@ -64,6 +64,8 @@ Implemented for the account access endpoints: membership is read from the databa
 
 Implemented for deleted records and activity: the deleted-items list, restore, and the activity list check membership and the caller's current per-area access on every request. A record the caller may not view is answered exactly like one that does not exist. Activity entries hold identifiers only, and account administration entries are shown to the owner alone. The scheduled purge removes expired records and their private objects, and keeps a record whose cleanup failed so that the next run retries it. See the [API specification](API.md#implemented-deleted-items-and-activity-endpoints) and the [database model](DATABASE.md#implemented-data-lifecycle-slice).
 
+The website keeps no credential in script-readable storage: the session lives only in the `HttpOnly` cookie. It stores the identifier of the selected account in local storage and removes it at sign-out. Hiding a navigation entry or a form in the website is a convenience; the API enforces membership, ownership, and per-area access on every request.
+
 ## Environment and secret isolation
 
 - Use separate TEST and PROD provider accounts/resources where supported.

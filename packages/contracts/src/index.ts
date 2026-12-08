@@ -74,18 +74,23 @@ export interface ProfileResponse {
   };
 }
 
-export type AccessLevel = 'editor' | 'no_access' | 'viewer';
+export const ACCESS_LEVELS = ['no_access', 'viewer', 'editor'] as const;
 
-export type Area =
-  | 'activity'
-  | 'contracts'
-  | 'documents'
-  | 'expenses'
-  | 'maintenance'
-  | 'notifications'
-  | 'payments'
-  | 'properties'
-  | 'tenants';
+export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+
+export const AREAS = [
+  'properties',
+  'tenants',
+  'contracts',
+  'payments',
+  'expenses',
+  'maintenance',
+  'documents',
+  'notifications',
+  'activity',
+] as const;
+
+export type Area = (typeof AREAS)[number];
 
 export type AreaAccess = Record<Area, AccessLevel>;
 
@@ -105,6 +110,7 @@ export interface AccountAccessResponse {
 export interface AccountSummary {
   access: AreaAccess;
   id: string;
+  name: string | null;
   role: AccountRole;
 }
 
@@ -197,3 +203,47 @@ export interface ActivityListResponse {
   data: ActivityEntry[];
   page: Page;
 }
+
+export interface AccountSettings {
+  name: string | null;
+}
+
+export interface AccountSettingsResponse {
+  data: AccountSettings;
+}
+
+export interface AccountSettingsRequest {
+  name: string;
+}
+
+export const THEMES = ['ledger', 'atlantic', 'bento', 'casa', 'dark'] as const;
+
+export type Theme = (typeof THEMES)[number];
+
+export const LOCALES = ['pt-PT'] as const;
+
+export type Locale = (typeof LOCALES)[number];
+
+export const DATE_FORMATS = ['DD/MM/YYYY', 'YYYY-MM-DD'] as const;
+
+export type DateFormat = (typeof DATE_FORMATS)[number];
+
+export interface Preferences {
+  dateFormat: DateFormat;
+  locale: Locale;
+  theme: Theme;
+  timeZone: string;
+}
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  dateFormat: 'DD/MM/YYYY',
+  locale: 'pt-PT',
+  theme: 'ledger',
+  timeZone: 'Europe/Lisbon',
+};
+
+export interface PreferencesResponse {
+  data: Preferences;
+}
+
+export type PreferencesRequest = Partial<Preferences>;
