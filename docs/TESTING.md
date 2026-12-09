@@ -44,6 +44,8 @@ Test document size/type boundaries and content validation, required malware scan
 
 Test that attached active documents block record deletion until moved or deleted separately, including permission checks and non-leaking error responses. Test record-before-document restoration, no automatic document restoration, independent recovery deadlines, expiry boundaries, authorization changes, and purge/restore concurrency.
 
+Implemented for expenses, in SQLite with one journey in local D1: required and invalid values with each field named, the amount limits, an expense date far from the entry date, the property being missing, deleted, or archived, request keys (repeat, reuse with other content, expiry after a day, repeat after deletion, and separation between accounts), filters by property, category, and expense dates with their totals, partial changes, deletion, restore, and purge, the deletion block on a property and the property-before-expense restore, documents of an expense with their access rules and the deletion block, every access level, another account, and the activity entries. Not tested: the expense report, and anything in a deployed Worker.
+
 Test maintenance estimates and linked expenses without double-counting, built-in expense categories, and reopening completed or cancelled maintenance items.
 
 Test the 90-day dashboard prediction with signed and unsigned contracts, pending and confirmed renewals, missing schedule data, filtering, and already-recorded entries. Exclude recoverably deleted and suppressed periods and warn that the forecast may be incomplete; predictions and warnings must not create duplicate payments or leak inaccessible account data.

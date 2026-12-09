@@ -5,6 +5,10 @@ import {
   createDocumentService,
   withDocumentBlocks,
 } from './application/documents/document-service.ts';
+import {
+  createExpenseService,
+  withExpenseBlocks,
+} from './application/expenses/expense-service.ts';
 import type { FileStorage } from './application/file-storage.ts';
 import { getHealth } from './application/health.ts';
 import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
@@ -23,6 +27,7 @@ import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createContractRoutes } from './contract-routes.ts';
 import { createDocumentRoutes } from './document-routes.ts';
+import { createExpenseRoutes } from './expense-routes.ts';
 import { createHandler } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
 import { createPbkdf2PasswordHasher } from './infrastructure/crypto/pbkdf2-password-hasher.ts';
@@ -38,6 +43,10 @@ import {
   DOCUMENT_LIFECYCLES,
   createSqlDocumentRepository,
 } from './infrastructure/sql/sql-document-repository.ts';
+import {
+  EXPENSE_LIFECYCLES,
+  createSqlExpenseRepository,
+} from './infrastructure/sql/sql-expense-repository.ts';
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import {
@@ -111,6 +120,7 @@ export function createApplication(options: ApiOptions): Application {
       ...CONTRACT_LIFECYCLES,
       ...RENT_LIFECYCLES,
       ...DOCUMENT_LIFECYCLES,
+      ...EXPENSE_LIFECYCLES,
       ...(options.resources ?? []),
     ]),
     secrets,
@@ -122,14 +132,19 @@ export function createApplication(options: ApiOptions): Application {
 
   const documentRepository = createSqlDocumentRepository(options.database);
 
+  const expenseRepository = createSqlExpenseRepository(options.database);
+
   const portfolio = createPortfolioService({
     accounts,
     clock,
     guards:
       options.portfolioGuards ??
-      withDocumentBlocks(
-        createContractGuards(contractRepository, clock),
-        documentRepository,
+      withExpenseBlocks(
+        withDocumentBlocks(
+          createContractGuards(contractRepository, clock),
+          documentRepository,
+        ),
+        expenseRepository,
       ),
     repository: portfolioRepository,
     secrets,
@@ -162,6 +177,15 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
+  const expenses = createExpenseService({
+    accounts,
+    clock,
+    documents: documentRepository,
+    properties: portfolioRepository,
+    repository: expenseRepository,
+    secrets,
+  });
+
   const preferences = createPreferencesService(
     createSqlPreferencesRepository(options.database),
     clock,
@@ -175,6 +199,7 @@ export function createApplication(options: ApiOptions): Application {
       createAccountRoutes(accounts, requireUser, options.appOrigin),
       createContractRoutes(contracts, requireUser, options.appOrigin),
       createDocumentRoutes(documents, requireUser, options.appOrigin),
+      createExpenseRoutes(expenses, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),

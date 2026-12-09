@@ -21,6 +21,7 @@ import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
 const RECORD_TABLES: Record<DocumentRecordType, string> = {
   contract: 'contracts',
+  expense: 'expenses',
   property: 'properties',
   tenant: 'tenants',
 };
