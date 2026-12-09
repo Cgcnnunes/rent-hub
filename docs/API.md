@@ -485,7 +485,7 @@ Implemented under `/accounts/{accountId}`, with the expense paths in the table a
 
 #### Implemented maintenance endpoints
 
-Implemented under `/accounts/{accountId}`, with the maintenance paths in the table above. The website has no maintenance pages yet.
+Implemented under `/accounts/{accountId}`, with the maintenance paths in the table above. The website pages are described in the [maintenance pages](UI-DESIGN.md#implemented-maintenance-pages).
 
 - **Maintenance record.** `id`, `propertyId`, `title`, `description`, `status`, `reportedDate`, `plannedDate`, `completedDate`, `estimatedAmount`, `actualAmount`, `expenses`, `currency`, `createdAt`, and `updatedAt`. `title` has at most 120 characters and `description`, which is optional, at most 2,000. `currency` is always `EUR`; a request may send it, and any other value is refused.
 - **Statuses.** `open`, `in_progress`, `completed`, and `cancelled`. `open` and `in_progress` change into each other freely, and either can become `completed` or `cancelled`. A `completed` or `cancelled` record can only be reopened, which makes it `open`; any other change from those two returns `409 INVALID_STATUS_CHANGE`. Sending the status a record already has is accepted.

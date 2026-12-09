@@ -14,6 +14,7 @@ export const EXPIRES_AT = '2026-12-20T12:00:00.000Z';
 const DOCUMENT_LIST_PATH = /^\/accounts\/[^/]+\/documents$/;
 const DOCUMENT_STATUS_PATH = /^\/accounts\/[^/]+\/documents\/status$/;
 const EXPENSE_LIST_PATH = /^\/accounts\/[^/]+\/expenses$/;
+const MAINTENANCE_LIST_PATH = /^\/accounts\/[^/]+\/maintenance$/;
 
 const ACCEPTED_PATHS = [
   '/auth/register',
@@ -391,6 +392,14 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
     }
 
     if (method === 'GET' && DOCUMENT_LIST_PATH.test(path)) {
+      return route.fulfill({
+        json: { data: [], page: { nextCursor: null } },
+      });
+    }
+
+    // The property page and the document pages list maintenance records;
+    // without the maintenance mock there are none.
+    if (method === 'GET' && MAINTENANCE_LIST_PATH.test(path)) {
       return route.fulfill({
         json: { data: [], page: { nextCursor: null } },
       });

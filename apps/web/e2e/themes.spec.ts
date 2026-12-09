@@ -348,6 +348,7 @@ test.describe('themes', () => {
         'Contratos',
         'Pagamentos',
         'Despesas',
+        'Manutenção',
         'Documentos',
         'Definições',
       ]);

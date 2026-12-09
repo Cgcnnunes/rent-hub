@@ -55,7 +55,7 @@ export function categoryOf(value: unknown): ExpenseCategory | null {
   return EXPENSE_CATEGORIES.find((category) => category === value) ?? null;
 }
 
-function expenseOf(value: unknown): Expense | null {
+export function expenseOf(value: unknown): Expense | null {
   if (!isObject(value)) return null;
 
   const category = categoryOf(value.category);
