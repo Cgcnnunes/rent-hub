@@ -10,6 +10,7 @@ import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import type { ApiResult } from '../../_lib/api';
 import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
+import { useDay } from '../contracts/contracts-shared';
 import { EDITOR_LEVEL, useLoad } from '../properties/portfolio-shared';
 
 import { DocumentRows } from './document-rows';
@@ -41,11 +42,12 @@ interface Group {
 async function loadOverview(
   accountId: string,
   access: Parameters<typeof loadRecords>[1],
+  day: Parameters<typeof loadRecords>[2],
 ): Promise<ApiResult<Overview>> {
   const [documents, status, records] = await Promise.all([
     listDocuments(accountId),
     getDocumentStatus(accountId),
-    loadRecords(accountId, access),
+    loadRecords(accountId, access, day),
   ]);
 
   if (!documents.ok) return documents;
@@ -119,8 +121,10 @@ function Next({
 export function DocumentsOverview(): ReactNode {
   const { account } = useSession();
 
+  const day = useDay();
+
   const { retry, state } = useLoad(account.id, () =>
-    loadOverview(account.id, account.access),
+    loadOverview(account.id, account.access, day),
   );
 
   const [message, setMessage] = useState<string | null>(null);

@@ -115,7 +115,7 @@ function List({ record }: { record: RecordReference }): ReactNode {
   );
 }
 
-// The documents of one property, tenant, or contract, shown on that record's own page.
+// The documents of one property, contract, or expense, shown on that record's own page.
 export function RecordDocuments({
   record,
 }: {

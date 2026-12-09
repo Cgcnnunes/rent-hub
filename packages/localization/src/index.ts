@@ -343,6 +343,77 @@ export const MESSAGES = {
   errorGeneric: 'Não foi possível concluir o pedido. Tente novamente.',
   errorNetwork: 'Sem ligação ao servidor. Verifique a rede e tente novamente.',
   errorRateLimited: 'Demasiados pedidos. Aguarde um pouco e tente novamente.',
+  expenseAdd: 'Registar uma despesa',
+  expenseAddHere: 'Registar uma despesa aqui',
+  expenseAllCategories: 'Todos os tipos',
+  expenseAllPeriods: 'Desde sempre',
+  expenseAllProperties: 'Todos os imóveis',
+  expenseAmountLabel: 'Valor da despesa',
+  expenseAmountTooLarge: 'O valor é demasiado alto. O máximo é',
+  expenseBackToList: 'Voltar às despesas',
+  expenseCategoryCondominium: 'Condomínio',
+  expenseCategoryInsurance: 'Seguros',
+  expenseCategoryLabel: 'Tipo de despesa',
+  expenseCategoryMaintenance: 'Manutenção e reparações',
+  expenseCategoryOther: 'Outras despesas',
+  expenseCategoryTaxes: 'Impostos e taxas',
+  expenseCategoryUtilities: 'Água, luz, gás e comunicações',
+  expenseChange: 'Alterar',
+  expenseChangeDescription:
+    'Corrija o tipo, o valor, a data ou a descrição da despesa.',
+  expenseChangeTitle: 'Alterar despesa',
+  expenseChanged: 'A despesa foi alterada.',
+  expenseCountMany: 'despesas',
+  expenseCountOne: 'despesa',
+  expenseDateHelp:
+    'A data que quer dar à despesa, por exemplo a da fatura. Os totais usam esta data.',
+  expenseDateLabel: 'Data da despesa',
+  expenseDelete: 'Apagar despesa',
+  expenseDeleteConfirm:
+    'A despesa deixa de aparecer e de contar para os totais. Tem 30 dias para a recuperar; depois é apagada definitivamente.',
+  expenseDeleteDescription:
+    'Se esta despesa foi registada por engano, pode apagá-la.',
+  expenseDeleted: 'A despesa foi apagada.',
+  expenseDescriptionHelp:
+    'Por exemplo, o que foi feito ou quem passou a fatura.',
+  expenseDescriptionLabel: 'Descrição (opcional)',
+  expenseEmpty: 'Ainda não há despesas registadas.',
+  expenseEmptyFiltered:
+    'Não há despesas com estas escolhas. Experimente outro período.',
+  expenseErrorArchived:
+    'Este imóvel está arquivado e não aceita novas despesas.',
+  expenseErrorDocuments:
+    'Não é possível apagar: esta despesa tem documentos guardados. Apague-os ou mude-os para outro registo primeiro.',
+  expenseErrorMissing: 'Esta despesa já não existe ou não tem acesso a ela.',
+  expenseErrorRepeated:
+    'Este pedido já tinha sido enviado com outros valores. Carregue a página de novo e repita.',
+  expenseFilterTitle: 'O que quer ver?',
+  expenseListDescription:
+    'O que gastou com os seus imóveis, pela data que deu a cada despesa.',
+  expenseListTitle: 'Despesas registadas',
+  expenseMoveHelp:
+    'Uma despesa não muda de imóvel. Se o imóvel está errado, apague-a e registe-a de novo.',
+  expenseNeedsProperties:
+    'Para registar uma despesa precisa de ser editor em Despesas e de ter acesso a Imóveis.',
+  expenseNewDescription:
+    'Perguntamos uma coisa de cada vez. Nada fica registado antes do último passo.',
+  expenseNextText:
+    'Registe-a aqui, com o valor e a data. Depois pode guardar a fatura ou o recibo.',
+  expenseNextTitle: 'Teve uma despesa com um imóvel?',
+  expenseNoProperties:
+    'Ainda não tem imóveis ativos. Adicione um imóvel antes de registar despesas.',
+  expensePeriodLabel: 'Período',
+  expensePropertyLabel: 'Imóvel',
+  expenseRecordEmpty: 'Ainda não há despesas registadas neste imóvel.',
+  expenseSaveDocument: 'Guardar a fatura ou o recibo',
+  expenseSaved: 'A despesa foi registada.',
+  expenseStepCategory: 'Que tipo de despesa foi?',
+  expenseStepDetails: 'Quanto foi e em que data?',
+  expenseStepProperty: 'Com que imóvel foi a despesa?',
+  expenseSummaryCategory: 'Tipo:',
+  expenseSummaryProperty: 'Imóvel:',
+  expenseTotalAmount: 'no total de',
+  expenseTotalStart: 'Registou',
   forgotDescription:
     'Indique o seu endereço de email para receber uma ligação que permite definir uma nova palavra-passe.',
   forgotDone:

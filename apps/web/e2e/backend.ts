@@ -13,6 +13,7 @@ export const EXPIRES_AT = '2026-12-20T12:00:00.000Z';
 
 const DOCUMENT_LIST_PATH = /^\/accounts\/[^/]+\/documents$/;
 const DOCUMENT_STATUS_PATH = /^\/accounts\/[^/]+\/documents\/status$/;
+const EXPENSE_LIST_PATH = /^\/accounts\/[^/]+\/expenses$/;
 
 const ACCEPTED_PATHS = [
   '/auth/register',
@@ -392,6 +393,29 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
     if (method === 'GET' && DOCUMENT_LIST_PATH.test(path)) {
       return route.fulfill({
         json: { data: [], page: { nextCursor: null } },
+      });
+    }
+
+    // The property page and the document pages list expenses; without the
+    // expenses mock there are none.
+    if (method === 'GET' && EXPENSE_LIST_PATH.test(path)) {
+      return route.fulfill({
+        json: {
+          data: [],
+          page: { nextCursor: null },
+          totals: {
+            amount: 0,
+            byCategory: {
+              condominium: 0,
+              insurance: 0,
+              maintenance: 0,
+              other: 0,
+              taxes: 0,
+              utilities: 0,
+            },
+            count: 0,
+          },
+        },
       });
     }
 

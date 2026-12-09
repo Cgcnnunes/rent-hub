@@ -467,7 +467,7 @@ Expenses require a landlord-entered expense date and may reference a document; d
 
 #### Implemented expense endpoints
 
-Implemented under `/accounts/{accountId}`, with the expense paths in the table above plus `GET /expenses`, which lists the expenses of every property of the account. The website has no expense pages yet.
+Implemented under `/accounts/{accountId}`, with the expense paths in the table above plus `GET /expenses`, which lists the expenses of every property of the account. The website pages are described in the [expense pages](UI-DESIGN.md#implemented-expense-pages).
 
 - **Expense.** `id`, `propertyId`, `category`, `expenseDate`, `amount`, `currency`, `description`, `createdAt`, and `updatedAt`. `amount` is a whole number of cents from 1 to 100,000,000. `currency` is always `EUR`; a request may send it, and any other value is refused. `description` is optional, at most 500 characters.
 - **Categories.** `maintenance` (maintenance and repairs), `utilities`, `insurance`, `condominium`, `taxes` (taxes and fees), and `other`.

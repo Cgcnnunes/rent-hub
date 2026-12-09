@@ -81,6 +81,7 @@ test.describe('application shell', () => {
       'Imóveis',
       'Contratos',
       'Pagamentos',
+      'Despesas',
       'Documentos',
       'Definições',
     ]);
