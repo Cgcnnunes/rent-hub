@@ -1,3 +1,5 @@
+import { AccountRoleEnum } from '@rent-hub/contracts';
+
 import {
   accountExistsEmail,
   passwordChangedEmail,
@@ -38,10 +40,6 @@ const PASSWORD_RESET_PURPOSE: ChallengePurpose = 'password_reset';
 const UNKNOWN_CLIENT = 'unknown';
 
 const DUMMY_PASSWORD = 'timing-equalization-only';
-
-const OWNER_ROLE = 'owner';
-
-const MEMBER_ROLE = 'member';
 
 export interface AuthDependencies {
   appOrigin: string;
@@ -315,7 +313,10 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
       return {
         accounts: accounts.map((account) => ({
           id: account.id,
-          role: account.ownerUserId === user.userId ? OWNER_ROLE : MEMBER_ROLE,
+          role:
+            account.ownerUserId === user.userId
+              ? AccountRoleEnum.OWNER
+              : AccountRoleEnum.MEMBER,
         })),
         email: user.email,
         id: user.userId,

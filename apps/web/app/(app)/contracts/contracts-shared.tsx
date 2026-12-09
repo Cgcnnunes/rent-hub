@@ -11,7 +11,7 @@ import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import { ErrorCodeEnum } from '@rent-hub/contracts';
+import { ErrorCodeEnum, RenewalStateEnum } from '@rent-hub/contracts';
 
 import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
@@ -51,20 +51,6 @@ const DECIMAL_COMMA = ',';
 const DECIMAL_POINT = '.';
 
 const MONEY_PATTERN = /^[0-9]{1,7}([.,][0-9]{1,2})?$/;
-
-export const DRAFT_STATUS = 'draft';
-
-export const SIGNED_STATUS = 'signed';
-
-export const CANCELLED_STATUS = 'cancelled';
-
-export const ENDED_STATUS = 'ended';
-
-export const ENDED_EARLY_STATUS = 'ended_early';
-
-export const RENEWAL_UPCOMING = 'upcoming';
-
-export const NON_RENEWAL_RECORDED = 'non_renewal_recorded';
 
 export const STATUS_LABELS: Record<ContractStatus, string> = {
   cancelled: MESSAGES.contractStatusCancelled,
@@ -153,7 +139,7 @@ export function reservedPeriod(contract: Contract): DatePeriod {
 
   return {
     endDate:
-      state === RENEWAL_UPCOMING && proposed
+      state === RenewalStateEnum.UPCOMING && proposed
         ? proposed.endDate
         : contract.effectiveEndDate,
     startDate: contract.startDate,

@@ -1,6 +1,6 @@
 'use client';
 
-import { MAINTENANCE_STATUSES } from '@rent-hub/contracts';
+import { AccessLevelEnum, MAINTENANCE_STATUSES } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -13,11 +13,7 @@ import type { MaintenanceFilters } from '../../_lib/maintenance-api';
 import { useDay } from '../contracts/contracts-shared';
 import { loadProperties } from '../expenses/expenses-shared';
 import { SelectField } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import {
   MaintenanceLoadFailure,
@@ -74,8 +70,8 @@ export function MaintenanceOverview(): ReactNode {
   );
 
   const canRecord =
-    account.access.maintenance === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.maintenance === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   const records = state.status === 'ready' ? state.data : null;
 

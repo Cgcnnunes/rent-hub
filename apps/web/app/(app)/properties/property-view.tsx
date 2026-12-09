@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { PageHeader, Panel } from '../../_components/page-header';
@@ -20,9 +21,7 @@ import {
 } from '../../_lib/portfolio-api';
 
 import {
-  EDITOR_LEVEL,
   LoadFailure,
-  NO_ACCESS_LEVEL,
   PROPERTIES_PATH,
   TYPE_LABELS,
   editPropertyPath,
@@ -132,7 +131,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
   const isActive = property.archivedAt === null;
 
-  const isEditor = account.access.properties === EDITOR_LEVEL;
+  const isEditor = account.access.properties === AccessLevelEnum.EDITOR;
 
   const stop = (): void => {
     setAction(null);
@@ -265,7 +264,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         propertyId={propertyId}
         rooms={property.rooms}
       />
-      {account.access.tenants === NO_ACCESS_LEVEL ? (
+      {account.access.tenants === AccessLevelEnum.NO_ACCESS ? (
         <Panel title={MESSAGES.portfolioTenantsTitle}>
           <p className="notice">{MESSAGES.portfolioTenantsHidden}</p>
         </Panel>
@@ -273,7 +272,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         <TenantsPanel
           accountId={account.id}
           announce={setStatus}
-          canAdd={account.access.tenants === EDITOR_LEVEL && isActive}
+          canAdd={account.access.tenants === AccessLevelEnum.EDITOR && isActive}
           propertyId={propertyId}
         />
       )}

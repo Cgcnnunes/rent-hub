@@ -195,6 +195,68 @@ export interface InvitationAcceptedResponse {
   };
 }
 
+// What happened to a resource, in an activity entry.
+export const ActivityActionEnum = {
+  ACCOUNT_SETTINGS_CHANGED: 'account_settings_changed',
+  ARCHIVED: 'archived',
+  CANCELLED: 'cancelled',
+  CREATED: 'created',
+  DELETED: 'deleted',
+  EARLY_END_REMOVED: 'early_end_removed',
+  ENDED_EARLY: 'ended_early',
+  EXPENSE_LINKED: 'expense_linked',
+  EXPENSE_UNLINKED: 'expense_unlinked',
+  INVITATION_ACCEPTED: 'invitation_accepted',
+  INVITATION_CREATED: 'invitation_created',
+  INVITATION_RESENT: 'invitation_resent',
+  INVITATION_REVOKED: 'invitation_revoked',
+  MEMBER_ACCESS_CHANGED: 'member_access_changed',
+  MEMBER_REMOVED: 'member_removed',
+  NON_RENEWAL_RECORDED: 'non_renewal_recorded',
+  NON_RENEWAL_REMOVED: 'non_renewal_removed',
+  PURGED: 'purged',
+  REDUCTION_ADDED: 'reduction_added',
+  REDUCTION_CHANGED: 'reduction_changed',
+  REDUCTION_REMOVED: 'reduction_removed',
+  RENEWAL_CONFIRMED: 'renewal_confirmed',
+  RENEWAL_UNDONE: 'renewal_undone',
+  RENT_CHANGE_APPLIED: 'rent_change_applied',
+  RENT_GENERATED: 'rent_generated',
+  RENT_PERIOD_REENABLED: 'rent_period_reenabled',
+  RENT_SCHEDULE_CHANGED: 'rent_schedule_changed',
+  RESTORED: 'restored',
+  RETURNED_TO_DRAFT: 'returned_to_draft',
+  SIGNED: 'signed',
+  TENANT_LINKED: 'tenant_linked',
+  TENANT_UNLINKED: 'tenant_unlinked',
+  UNARCHIVED: 'unarchived',
+  UPDATED: 'updated',
+} as const;
+
+export type ActivityAction =
+  (typeof ActivityActionEnum)[keyof typeof ActivityActionEnum];
+
+// The kind of resource an activity entry or a deleted item is about.
+export const ActivityResourceEnum = {
+  ACCOUNT: 'account',
+  CONTRACT: 'contract',
+  DEPOSIT_MOVEMENT: 'deposit_movement',
+  DOCUMENT: 'document',
+  EXPECTED_RENT: 'expected_rent',
+  EXPENSE: 'expense',
+  INVITATION: 'invitation',
+  MAINTENANCE: 'maintenance',
+  MEMBER: 'member',
+  PROPERTY: 'property',
+  RENT_CHANGE: 'rent_change',
+  RENT_RECEIPT: 'rent_receipt',
+  ROOM: 'room',
+  TENANT: 'tenant',
+} as const;
+
+export type ActivityResource =
+  (typeof ActivityResourceEnum)[keyof typeof ActivityResourceEnum];
+
 export interface ResourceReference {
   resourceId: string;
   resourceType: string;

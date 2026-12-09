@@ -1,6 +1,6 @@
 import type { DocumentRecordType } from '@rent-hub/contracts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
 
-import { DOCUMENT_RESOURCE } from '../../application/activity.ts';
 import type {
   DocumentRecord,
   DocumentRepository,
@@ -177,7 +177,7 @@ export const DOCUMENT_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: DOCUMENT_RESOURCE,
+    resourceType: ActivityResourceEnum.DOCUMENT,
     restore: (item, condition) => [
       conditional(
         RESTORE_DOCUMENT_SQL,

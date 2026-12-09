@@ -16,6 +16,7 @@ import type {
 import { MESSAGES, formatDate } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { RentChangeStatusEnum, RentStatusEnum } from '@rent-hub/contracts';
 
 import { Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
@@ -26,10 +27,7 @@ import { useLoad } from '../properties/portfolio-shared';
 import {
   DEPOSIT_KIND_LABELS,
   METHOD_LABELS,
-  OVERDUE_STATUS,
-  PROPOSED_STATUS,
   RentLoadFailure,
-  SETTLED_STATUS,
   money,
   periodLabel,
   rentLabel,
@@ -117,11 +115,11 @@ function Actions({
 // Unpaid rents first, the oldest at the top; then the paid ones, the most recent at the top.
 function inReadingOrder(rents: readonly ExpectedRent[]): ExpectedRent[] {
   const unpaid = rents
-    .filter((rent) => rent.status !== SETTLED_STATUS)
+    .filter((rent) => rent.status !== RentStatusEnum.SETTLED)
     .sort((first, second) => first.dueDate.localeCompare(second.dueDate));
 
   const paid = rents
-    .filter((rent) => rent.status === SETTLED_STATUS)
+    .filter((rent) => rent.status === RentStatusEnum.SETTLED)
     .sort((first, second) =>
       second.periodStart.localeCompare(first.periodStart),
     );
@@ -256,7 +254,7 @@ export function RentEntries(props: SectionProps): ReactNode {
                     <p className="records__title">{label}</p>
                     <p
                       className={
-                        rent.status === OVERDUE_STATUS
+                        rent.status === RentStatusEnum.OVERDUE
                           ? 'records__text records__text--late'
                           : 'records__text'
                       }
@@ -498,7 +496,7 @@ export function RentChanges({
                   <p className="records__text">{change.note}</p>
                 ) : null}
               </div>
-              {canEdit && change.status === PROPOSED_STATUS ? (
+              {canEdit && change.status === RentChangeStatusEnum.PROPOSED ? (
                 <Actions
                   busy={busy}
                   items={[

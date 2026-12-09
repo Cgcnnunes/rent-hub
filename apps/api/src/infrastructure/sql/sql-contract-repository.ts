@@ -1,13 +1,16 @@
 import type { ContractConflict, ContractPeriod } from '@rent-hub/contracts';
+import {
+  ActivityResourceEnum,
+  ContractStatusEnum,
+  PetAnswerEnum,
+} from '@rent-hub/contracts';
 
-import { CONTRACT_RESOURCE } from '../../application/activity.ts';
 import type {
   ContractRecord,
   ContractRepository,
   SignerRecord,
 } from '../../application/contracts/ports.ts';
 import {
-  DRAFT_STATUS,
   isPetAnswer,
   isRentFrequency,
   isStoredStatus,
@@ -37,8 +40,6 @@ const PLACEHOLDER = '?';
 const LIST_SEPARATOR = ', ';
 
 const AND_SEPARATOR = ' AND ';
-
-const UNKNOWN_PETS = 'unknown';
 
 const TRUE_FLAG = 1;
 
@@ -368,7 +369,7 @@ function toRecord(
     noticeDeadline: optionalTextColumn(row, 'notice_deadline'),
     otherAdults: optionalNumberColumn(row, 'other_adults'),
     periods,
-    pets: isPetAnswer(pets) ? pets : UNKNOWN_PETS,
+    pets: isPetAnswer(pets) ? pets : PetAnswerEnum.UNKNOWN,
     propertyId: textColumn(row, 'property_id'),
     propertyName: textColumn(row, 'property_name'),
     renewalMonths: optionalNumberColumn(row, 'renewal_months'),
@@ -380,7 +381,7 @@ function toRecord(
     signedAt: optionalTextColumn(row, 'signed_at'),
     signers,
     startDate: textColumn(row, 'start_date'),
-    status: isStoredStatus(status) ? status : DRAFT_STATUS,
+    status: isStoredStatus(status) ? status : ContractStatusEnum.DRAFT,
     updatedAt: textColumn(row, 'updated_at'),
     version: numberColumn(row, 'version'),
   };
@@ -456,7 +457,7 @@ export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
       PURGE_STATEMENTS.map((statement) =>
         statement(item.accountId, item.resourceId, condition),
       ),
-    resourceType: CONTRACT_RESOURCE,
+    resourceType: ActivityResourceEnum.CONTRACT,
     restore: (item, condition) => [
       conditional(
         RESTORE_CONTRACT_SQL,
@@ -704,7 +705,7 @@ export function createSqlContractRepository(
 
       const attached = noAttachedDocuments(
         item.accountId,
-        CONTRACT_RESOURCE,
+        ActivityResourceEnum.CONTRACT,
         item.resourceId,
       );
 

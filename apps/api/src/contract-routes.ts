@@ -7,6 +7,7 @@ import {
   HttpMethodEnum,
   HttpStatusEnum,
   OCCUPANTS_MAXIMUM,
+  PetAnswerEnum,
   QueryParameterEnum,
   RENEWAL_MONTHS_MAXIMUM,
 } from '@rent-hub/contracts';
@@ -70,8 +71,6 @@ const NON_RENEWAL_PATH = `${CONTRACT_PATH}/non-renewal`;
 const IDENTIFIER_MAXIMUM_LENGTH = 64;
 
 const DATE_LENGTH = 10;
-
-const DEFAULT_PETS = 'unknown';
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -198,9 +197,10 @@ function optionalDate(
 function readPets(reader: Reader): ContractFields['pets'] | undefined {
   const value = reader.input.pets;
 
-  if (value === undefined) return reader.partial ? undefined : DEFAULT_PETS;
+  if (value === undefined)
+    return reader.partial ? undefined : PetAnswerEnum.UNKNOWN;
 
-  if (value === null) return DEFAULT_PETS;
+  if (value === null) return PetAnswerEnum.UNKNOWN;
 
   if (!isPetAnswer(value)) {
     reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field: 'pets' });

@@ -11,7 +11,7 @@ import { LOCALE, MESSAGES, formatMoney } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { ErrorCodeEnum } from '@rent-hub/contracts';
+import { ErrorCodeEnum, RentStatusEnum } from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
@@ -35,24 +35,6 @@ const MIDDAY_SUFFIX = 'T12:00:00Z';
 const FIRST_DAY = 1;
 
 const DAY_MILLISECONDS = 86_400_000;
-
-export const SETTLED_STATUS = 'settled';
-
-export const OVERDUE_STATUS = 'overdue';
-
-export const PARTIAL_STATUS = 'partial';
-
-export const PROPOSED_STATUS = 'proposed';
-
-export const APPLIED_STATUS = 'applied';
-
-export const DEDUCTED_KIND = 'deducted';
-
-export const RECEIVED_KIND = 'received';
-
-export const WEEKLY_FREQUENCY = 'weekly';
-
-export const MONTHLY_FREQUENCY = 'monthly';
 
 export type Day = (date: string) => string;
 
@@ -166,12 +148,12 @@ export function rentLabel(rent: ExpectedRent, day: Day): string {
 
 // Says in one sentence how much of a rent is still to pay and by when.
 export function rentSentence(rent: ExpectedRent, day: Day): string {
-  if (rent.status === SETTLED_STATUS) {
+  if (rent.status === RentStatusEnum.SETTLED) {
     return `${MESSAGES.rentEntryPaid} ${money(rent.amount)}.`;
   }
 
   const due =
-    rent.status === OVERDUE_STATUS
+    rent.status === RentStatusEnum.OVERDUE
       ? `${MESSAGES.rentEntryLateSince} ${day(rent.dueDate)}.`
       : `${MESSAGES.rentEntryDueOn} ${day(rent.dueDate)}.`;
 

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   DOCUMENT_MEDIA_TYPES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
   QueryParameterEnum,
@@ -27,11 +28,7 @@ import {
   RadioChoice,
   SelectField,
 } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  TextField,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { TextField, useLoad } from '../properties/portfolio-shared';
 
 import {
   BELONGS_LABELS,
@@ -353,7 +350,7 @@ export function UploadSteps(): ReactNode {
     loadSetup(account.id, account.access, day),
   );
 
-  const canUpload = account.access.documents === EDITOR_LEVEL;
+  const canUpload = account.access.documents === AccessLevelEnum.EDITOR;
 
   const firstKind = RECORD_TYPES.find((type) => canSee(account.access, type));
 

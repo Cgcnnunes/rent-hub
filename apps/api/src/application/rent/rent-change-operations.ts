@@ -4,6 +4,11 @@ import type {
   RentChangePreview,
   RentLedger,
 } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  RentChangeStatusEnum,
+} from '@rent-hub/contracts';
 
 import type { Operation } from '../../domain/access.ts';
 import { amountOn, planRentChange } from '../../domain/rent-changes.ts';
@@ -12,13 +17,6 @@ import type {
   ChangeCandidate,
   RentChangePlan,
 } from '../../domain/rent-changes.ts';
-import {
-  CANCELLED_ACTION,
-  CREATED_ACTION,
-  RENT_CHANGE_APPLIED_ACTION,
-  RENT_CHANGE_RESOURCE,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 
 import type { LedgerRecord } from './ports.ts';
@@ -26,12 +24,6 @@ import { RentError } from './rent-kit.ts';
 import type { Context, LedgerKit } from './rent-kit.ts';
 
 const WRITE: Operation = 'write';
-
-const PROPOSED = 'proposed';
-
-const APPLIED = 'applied';
-
-const CANCELLED = 'cancelled';
 
 export interface RentChangeOperations {
   /**
@@ -78,7 +70,11 @@ export function appliedAmounts(
   exceptId: string | null = null,
 ): AmountChange[] {
   return ledger.rentChanges
-    .filter((change) => change.status === APPLIED && change.id !== exceptId)
+    .filter(
+      (change) =>
+        change.status === RentChangeStatusEnum.APPLIED &&
+        change.id !== exceptId,
+    )
     .map((change) => ({
       amount: change.newAmount,
       effectiveDate: change.effectiveDate,
@@ -96,7 +92,8 @@ function changeIn(context: Context, id: string): RentChange {
 }
 
 function requireProposed(change: RentChange): void {
-  if (change.status !== PROPOSED) throw new RentError('rent_change_state');
+  if (change.status !== RentChangeStatusEnum.PROPOSED)
+    throw new RentError('rent_change_state');
 }
 
 // A contract has one change per effective date; a cancelled one does not count.
@@ -108,7 +105,7 @@ function requireDate(context: Context, change: RentChange): void {
   const isTaken = context.ledger.rentChanges.some(
     (other) =>
       other.id !== change.id &&
-      other.status !== CANCELLED &&
+      other.status !== RentChangeStatusEnum.CANCELLED &&
       other.effectiveDate === change.effectiveDate,
   );
 
@@ -176,7 +173,7 @@ export function createRentChangeOperations(
       history: [],
       operations: [{ kind: 'update_rent_change', record }],
       resourceId: record.id,
-      resourceType: RENT_CHANGE_RESOURCE,
+      resourceType: ActivityResourceEnum.RENT_CHANGE,
     });
   }
 
@@ -207,12 +204,12 @@ export function createRentChangeOperations(
         ...change,
         appliedAt: now,
         previousAmount: previousAmount(context, change),
-        status: APPLIED,
+        status: RentChangeStatusEnum.APPLIED,
         updatedAt: now,
       };
 
       return kit.commit(user, context, now, {
-        action: RENT_CHANGE_APPLIED_ACTION,
+        action: ActivityActionEnum.RENT_CHANGE_APPLIED,
         history: plan.updates.map((entry) =>
           kit.entry(user, now, {
             action: 'changed',
@@ -237,7 +234,7 @@ export function createRentChangeOperations(
           { kind: 'update_rent_change', record },
         ],
         resourceId: record.id,
-        resourceType: RENT_CHANGE_RESOURCE,
+        resourceType: ActivityResourceEnum.RENT_CHANGE,
       });
     },
 
@@ -259,8 +256,13 @@ export function createRentChangeOperations(
         user,
         context,
         now,
-        { ...change, cancelledAt: now, status: CANCELLED, updatedAt: now },
-        CANCELLED_ACTION,
+        {
+          ...change,
+          cancelledAt: now,
+          status: RentChangeStatusEnum.CANCELLED,
+          updatedAt: now,
+        },
+        ActivityActionEnum.CANCELLED,
       );
     },
 
@@ -309,18 +311,18 @@ export function createRentChangeOperations(
         createdAt: now,
         id: kit.newId(),
         previousAmount: null,
-        status: PROPOSED,
+        status: RentChangeStatusEnum.PROPOSED,
         updatedAt: now,
       };
 
       requireDate(context, record);
 
       return kit.commit(user, context, now, {
-        action: CREATED_ACTION,
+        action: ActivityActionEnum.CREATED,
         history: [],
         operations: [{ kind: 'insert_rent_change', record }],
         resourceId: record.id,
-        resourceType: RENT_CHANGE_RESOURCE,
+        resourceType: ActivityResourceEnum.RENT_CHANGE,
       });
     },
 
@@ -352,7 +354,7 @@ export function createRentChangeOperations(
 
       requireDate(context, record);
 
-      return save(user, context, now, record, UPDATED_ACTION);
+      return save(user, context, now, record, ActivityActionEnum.UPDATED);
     },
   };
 }

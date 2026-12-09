@@ -1,8 +1,5 @@
-import {
-  PROPERTY_RESOURCE,
-  ROOM_RESOURCE,
-  TENANT_RESOURCE,
-} from '../../application/activity.ts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
+
 import type {
   PortfolioRepository,
   PortfolioTable,
@@ -285,14 +282,14 @@ export const PORTFOLIO_LIFECYCLES: SqlResourceLifecycle[] = [
       [PURGE_PROPERTY_LINKS, PURGE_PROPERTY_ROOMS, PURGE_PROPERTY].map(
         (statement) => statement(item.accountId, item.resourceId, condition),
       ),
-    resourceType: PROPERTY_RESOURCE,
+    resourceType: ActivityResourceEnum.PROPERTY,
     restore: restoreStatement('property'),
   },
   {
     purge: (item, condition) => [
       PURGE_ROOM(item.accountId, item.resourceId, condition),
     ],
-    resourceType: ROOM_RESOURCE,
+    resourceType: ActivityResourceEnum.ROOM,
     restore: restoreStatement('room'),
   },
   {
@@ -300,7 +297,7 @@ export const PORTFOLIO_LIFECYCLES: SqlResourceLifecycle[] = [
       [PURGE_TENANT_LINKS, PURGE_TENANT].map((statement) =>
         statement(item.accountId, item.resourceId, condition),
       ),
-    resourceType: TENANT_RESOURCE,
+    resourceType: ActivityResourceEnum.TENANT,
     restore: restoreStatement('tenant'),
   },
 ];

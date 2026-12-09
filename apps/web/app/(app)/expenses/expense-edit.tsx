@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
@@ -20,11 +20,7 @@ import {
 import { fromCents, toCents } from '../contracts/contracts-shared';
 import { RecordDocuments } from '../documents/record-documents';
 import { SelectField } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+import { useLoad, useRecordId } from '../properties/portfolio-shared';
 
 import {
   BackToExpenses,
@@ -257,7 +253,7 @@ function Loaded({ expenseId }: { expenseId: string }): ReactNode {
     return <ExpenseLoadFailure failure={state.failure} onRetry={retry} />;
   }
 
-  if (account.access.expenses !== EDITOR_LEVEL) {
+  if (account.access.expenses !== AccessLevelEnum.EDITOR) {
     return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
   }
 

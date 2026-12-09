@@ -1,22 +1,12 @@
 import {
-  VIEWER,
-  allows,
-  effectiveAccess,
-  uniformAccess,
-} from '../../domain/access.ts';
+  AccessLevelEnum,
+  AccountRoleEnum,
+  ActivityActionEnum,
+  ActivityResourceEnum,
+} from '@rent-hub/contracts';
+
+import { allows, effectiveAccess, uniformAccess } from '../../domain/access.ts';
 import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
-import {
-  ACCOUNT_RESOURCE,
-  ACCOUNT_SETTINGS_CHANGED_ACTION,
-  INVITATION_ACCEPTED_ACTION,
-  INVITATION_CREATED_ACTION,
-  INVITATION_RESENT_ACTION,
-  INVITATION_RESOURCE,
-  INVITATION_REVOKED_ACTION,
-  MEMBER_ACCESS_CHANGED_ACTION,
-  MEMBER_REMOVED_ACTION,
-  MEMBER_RESOURCE,
-} from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import { invitationEmail } from '../auth/auth-emails.ts';
 import {
@@ -46,13 +36,9 @@ import type {
   MembershipRecord,
 } from './ports.ts';
 
-const OWNER_ROLE = 'owner';
-
-const MEMBER_ROLE = 'member';
-
 const UNKNOWN_CLIENT = 'unknown';
 
-export type Role = typeof MEMBER_ROLE | typeof OWNER_ROLE;
+export type Role = typeof AccountRoleEnum.MEMBER | typeof AccountRoleEnum.OWNER;
 
 export type AccountErrorReason =
   | 'already_member'
@@ -249,7 +235,9 @@ export function createAccountService(
   ): Promise<Role> {
     const membership = await requireMembership(user, accountId);
 
-    return membership.ownerUserId === user.userId ? OWNER_ROLE : MEMBER_ROLE;
+    return membership.ownerUserId === user.userId
+      ? AccountRoleEnum.OWNER
+      : AccountRoleEnum.MEMBER;
   }
 
   async function requireOwnedAccount(
@@ -269,7 +257,7 @@ export function createAccountService(
     user: AuthenticatedUser,
     accountId: string,
   ): Promise<void> {
-    if ((await requireMember(user, accountId)) !== OWNER_ROLE) {
+    if ((await requireMember(user, accountId)) !== AccountRoleEnum.OWNER) {
       throw new AccountError('forbidden');
     }
   }
@@ -281,7 +269,7 @@ export function createAccountService(
       access: effectiveAccess(isOwner, record.entries),
       email: record.email,
       joinedAt: record.joinedAt,
-      role: isOwner ? OWNER_ROLE : MEMBER_ROLE,
+      role: isOwner ? AccountRoleEnum.OWNER : AccountRoleEnum.MEMBER,
       userId: record.userId,
     };
   }
@@ -320,7 +308,10 @@ export function createAccountService(
     const member = await repository.findMember(accountId, user.userId);
 
     return {
-      access: effectiveAccess(role === OWNER_ROLE, member?.entries ?? []),
+      access: effectiveAccess(
+        role === AccountRoleEnum.OWNER,
+        member?.entries ?? [],
+      ),
       role,
     };
   }
@@ -351,8 +342,8 @@ export function createAccountService(
         activity(
           user,
           invitation.accountId,
-          INVITATION_ACCEPTED_ACTION,
-          { id: invitation.id, type: INVITATION_RESOURCE },
+          ActivityActionEnum.INVITATION_ACCEPTED,
+          { id: invitation.id, type: ActivityResourceEnum.INVITATION },
           now,
         ),
       );
@@ -405,7 +396,10 @@ export function createAccountService(
         accountId,
         createdAt: now.toISOString(),
         email,
-        entries: toEntries({ ...uniformAccess(VIEWER), ...access }),
+        entries: toEntries({
+          ...uniformAccess(AccessLevelEnum.VIEWER),
+          ...access,
+        }),
         expiresAt: addSeconds(now, INVITATION_SECONDS).toISOString(),
         id: secrets.createId(),
       };
@@ -420,8 +414,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          INVITATION_CREATED_ACTION,
-          { id: record.id, type: INVITATION_RESOURCE },
+          ActivityActionEnum.INVITATION_CREATED,
+          { id: record.id, type: ActivityResourceEnum.INVITATION },
           now,
         ),
       );
@@ -443,7 +437,7 @@ export function createAccountService(
           access: effectiveAccess(isOwner, account.entries),
           id: account.id,
           name: account.name,
-          role: isOwner ? OWNER_ROLE : MEMBER_ROLE,
+          role: isOwner ? AccountRoleEnum.OWNER : AccountRoleEnum.MEMBER,
         };
       });
     },
@@ -469,11 +463,11 @@ export function createAccountService(
     async removeMember(user, accountId, targetUserId) {
       const role = await requireMember(user, accountId);
 
-      if (role !== OWNER_ROLE && targetUserId !== user.userId) {
+      if (role !== AccountRoleEnum.OWNER && targetUserId !== user.userId) {
         throw new AccountError('forbidden');
       }
 
-      if (role === OWNER_ROLE && targetUserId === user.userId) {
+      if (role === AccountRoleEnum.OWNER && targetUserId === user.userId) {
         throw new AccountError('owner_fixed');
       }
 
@@ -483,8 +477,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          MEMBER_REMOVED_ACTION,
-          { id: targetUserId, type: MEMBER_RESOURCE },
+          ActivityActionEnum.MEMBER_REMOVED,
+          { id: targetUserId, type: ActivityResourceEnum.MEMBER },
           clock.now(),
         ),
       );
@@ -517,8 +511,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          INVITATION_RESENT_ACTION,
-          { id: invitationId, type: INVITATION_RESOURCE },
+          ActivityActionEnum.INVITATION_RESENT,
+          { id: invitationId, type: ActivityResourceEnum.INVITATION },
           now,
         ),
       );
@@ -539,8 +533,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          INVITATION_REVOKED_ACTION,
-          { id: invitationId, type: INVITATION_RESOURCE },
+          ActivityActionEnum.INVITATION_REVOKED,
+          { id: invitationId, type: ActivityResourceEnum.INVITATION },
           clock.now(),
         ),
       );
@@ -557,8 +551,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          ACCOUNT_SETTINGS_CHANGED_ACTION,
-          { id: accountId, type: ACCOUNT_RESOURCE },
+          ActivityActionEnum.ACCOUNT_SETTINGS_CHANGED,
+          { id: accountId, type: ActivityResourceEnum.ACCOUNT },
           clock.now(),
         ),
       );
@@ -578,8 +572,8 @@ export function createAccountService(
         activity(
           user,
           accountId,
-          MEMBER_ACCESS_CHANGED_ACTION,
-          { id: targetUserId, type: MEMBER_RESOURCE },
+          ActivityActionEnum.MEMBER_ACCESS_CHANGED,
+          { id: targetUserId, type: ActivityResourceEnum.MEMBER },
           clock.now(),
         ),
       );

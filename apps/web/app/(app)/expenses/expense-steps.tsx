@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, ExpenseCategory, Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
@@ -21,9 +21,7 @@ import {
   useRequestKey,
 } from '../payments/rent-shared';
 import {
-  EDITOR_LEVEL,
   NEW_PROPERTY_PATH,
-  NO_ACCESS_LEVEL,
   useLoad,
   usePropertyId,
 } from '../properties/portfolio-shared';
@@ -145,7 +143,7 @@ function Steps({
           <Link className="button button--primary" href={EXPENSES_PATH}>
             {MESSAGES.expenseBackToList}
           </Link>
-          {account.access.documents === EDITOR_LEVEL ? (
+          {account.access.documents === AccessLevelEnum.EDITOR ? (
             <Link
               className="button"
               href={newDocumentPath({
@@ -293,8 +291,8 @@ export function ExpenseSteps(): ReactNode {
   const { account } = useSession();
 
   const canRecord =
-    account.access.expenses === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.expenses === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   return (
     <>

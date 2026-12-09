@@ -1,6 +1,9 @@
 'use client';
 
-import { DOCUMENT_NAME_MAXIMUM_LENGTH } from '@rent-hub/contracts';
+import {
+  AccessLevelEnum,
+  DOCUMENT_NAME_MAXIMUM_LENGTH,
+} from '@rent-hub/contracts';
 import type { DocumentFile, DocumentRecordType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
@@ -19,7 +22,6 @@ import {
 import { useDay } from '../contracts/contracts-shared';
 import { RadioChoice, SelectField } from '../payments/rent-shared';
 import {
-  EDITOR_LEVEL,
   TextField,
   useLoad,
   useRecordId,
@@ -295,7 +297,7 @@ function Loaded({ documentId }: { documentId: string }): ReactNode {
     return <DocumentLoadFailure failure={state.failure} onRetry={retry} />;
   }
 
-  if (account.access.documents !== EDITOR_LEVEL) {
+  if (account.access.documents !== AccessLevelEnum.EDITOR) {
     return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
   }
 

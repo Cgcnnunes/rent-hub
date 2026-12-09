@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
@@ -15,9 +16,7 @@ import { today, useDay } from '../contracts/contracts-shared';
 import { propertyName } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField } from '../payments/rent-shared';
 import {
-  EDITOR_LEVEL,
   NEW_PROPERTY_PATH,
-  NO_ACCESS_LEVEL,
   useLoad,
   usePropertyId,
 } from '../properties/portfolio-shared';
@@ -263,8 +262,8 @@ export function MaintenanceSteps(): ReactNode {
   const { account } = useSession();
 
   const canRecord =
-    account.access.maintenance === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.maintenance === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   return (
     <>

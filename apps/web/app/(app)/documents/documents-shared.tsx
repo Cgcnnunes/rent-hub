@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
   ErrorCodeEnum,
@@ -26,7 +27,6 @@ import { failureMessage } from '../../_lib/messages';
 import { listProperties, listTenants } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
 import { expenseTitle } from '../expenses/expenses-shared';
-import { NO_ACCESS_LEVEL } from '../properties/portfolio-shared';
 
 export const DOCUMENTS_PATH = '/documents';
 
@@ -219,7 +219,7 @@ export function canSee(
   access: AreaAccess,
   recordType: DocumentRecordType,
 ): boolean {
-  return access[RECORD_AREAS[recordType]] !== NO_ACCESS_LEVEL;
+  return access[RECORD_AREAS[recordType]] !== AccessLevelEnum.NO_ACCESS;
 }
 
 async function options<Item>(

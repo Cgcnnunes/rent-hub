@@ -5,6 +5,7 @@ import {
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_ESTIMATE_MAXIMUM,
   MAINTENANCE_TITLE_MAXIMUM_LENGTH,
+  MaintenanceStatusEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
@@ -37,18 +38,10 @@ const RECORD_PARAMETER = 'id';
 
 const PROPERTY_PARAMETER = 'property';
 
-export const OPEN_STATUS = 'open';
-
-export const IN_PROGRESS_STATUS = 'in_progress';
-
-export const COMPLETED_STATUS = 'completed';
-
-export const CANCELLED_STATUS = 'cancelled';
-
 // The statuses of work that still needs someone's attention.
 const PENDING_STATUSES: readonly MaintenanceStatus[] = [
-  OPEN_STATUS,
-  IN_PROGRESS_STATUS,
+  MaintenanceStatusEnum.OPEN,
+  MaintenanceStatusEnum.IN_PROGRESS,
 ];
 
 export const STATUS_LABELS: Record<MaintenanceStatus, string> = {
@@ -114,11 +107,11 @@ export function statusSentence(
   record: Maintenance,
   day: (date: string) => string,
 ): string {
-  if (record.status === CANCELLED_STATUS) {
+  if (record.status === MaintenanceStatusEnum.CANCELLED) {
     return `${MESSAGES.maintenanceStatusCancelled}.`;
   }
 
-  if (record.status === COMPLETED_STATUS) {
+  if (record.status === MaintenanceStatusEnum.COMPLETED) {
     const done = record.completedDate
       ? `${MESSAGES.maintenanceCompletedOn} ${day(record.completedDate)}.`
       : `${MESSAGES.maintenanceStatusCompleted}.`;

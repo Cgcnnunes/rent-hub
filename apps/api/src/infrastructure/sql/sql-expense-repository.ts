@@ -1,4 +1,5 @@
-import { EXPENSE_RESOURCE } from '../../application/activity.ts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
+
 import type {
   ExpenseRecord,
   ExpenseRepository,
@@ -21,7 +22,7 @@ import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
-const EXPENSE_RECORD_TYPE = EXPENSE_RESOURCE;
+const EXPENSE_RECORD_TYPE = ActivityResourceEnum.EXPENSE;
 
 const EXPENSE_COLUMNS = `
   SELECT id, account_id, property_id, category, expense_date, amount, description,
@@ -162,7 +163,7 @@ export const EXPENSE_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: EXPENSE_RESOURCE,
+    resourceType: ActivityResourceEnum.EXPENSE,
     restore: (item, condition) => [
       conditional(
         RESTORE_EXPENSE_SQL,

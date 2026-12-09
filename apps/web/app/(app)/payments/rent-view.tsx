@@ -10,6 +10,7 @@ import type {
 import { MESSAGES } from '@rent-hub/localization';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum, RentStatusEnum } from '@rent-hub/contracts';
 
 import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { PageHeader, Panel } from '../../_components/page-header';
@@ -27,11 +28,7 @@ import {
   updateRentReceipt,
 } from '../../_lib/rent-api';
 import { useDay } from '../contracts/contracts-shared';
-import {
-  EDITOR_LEVEL,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+import { useLoad, useRecordId } from '../properties/portfolio-shared';
 
 import { ReceiptSteps } from './receipt-steps';
 import {
@@ -53,9 +50,7 @@ import {
 import type { SectionActions } from './rent-sections';
 import {
   BackToPayments,
-  OVERDUE_STATUS,
   RentLoadFailure,
-  SETTLED_STATUS,
   money,
   rentFailure,
   rentLabel,
@@ -95,7 +90,7 @@ function byDueDate(first: ExpectedRent, second: ExpectedRent): number {
 // Says what the rent of the contract is waiting for, most pressing first.
 function nextOf(ledger: RentLedger, day: Day): Next {
   const unpaid = ledger.expectedRents
-    .filter((rent) => rent.status !== SETTLED_STATUS)
+    .filter((rent) => rent.status !== RentStatusEnum.SETTLED)
     .sort(byDueDate);
 
   const oldest = unpaid[0];
@@ -114,7 +109,7 @@ function nextOf(ledger: RentLedger, day: Day): Next {
     };
   }
 
-  if (oldest.status === OVERDUE_STATUS) {
+  if (oldest.status === RentStatusEnum.OVERDUE) {
     return {
       text: `${MESSAGES.rentEntryRemaining} ${money(ledger.summary.overdueAmount)}. ${MESSAGES.rentNextLateOldest} ${rentLabel(oldest, day)}, ${MESSAGES.rentNextLateSince} ${day(oldest.dueDate)}.`,
       title: MESSAGES.rentNextLateTitle,
@@ -183,7 +178,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const { contract } = ledger;
 
-  const canEdit = account.access.payments === EDITOR_LEVEL;
+  const canEdit = account.access.payments === AccessLevelEnum.EDITOR;
 
   const next = nextOf(ledger, day);
 

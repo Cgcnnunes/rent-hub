@@ -2,6 +2,7 @@
 
 import {
   DEPOSIT_MOVEMENT_KINDS,
+  DepositMovementKindEnum,
   ErrorCodeEnum,
   RENT_NOTE_MAXIMUM_LENGTH,
 } from '@rent-hub/contracts';
@@ -40,10 +41,8 @@ import {
 import { TextField, useLoad } from '../properties/portfolio-shared';
 
 import {
-  DEDUCTED_KIND,
   DEPOSIT_KIND_LABELS,
   QuestionPanel,
-  RECEIVED_KIND,
   RadioChoice,
   RentLoadFailure,
   money,
@@ -325,7 +324,9 @@ export function DepositForm({
 
   const requestKey = useRequestKey();
 
-  const [kind, setKind] = useState<DepositMovementKind>(RECEIVED_KIND);
+  const [kind, setKind] = useState<DepositMovementKind>(
+    DepositMovementKindEnum.RECEIVED,
+  );
 
   const [date, setDate] = useState(today());
 
@@ -351,7 +352,10 @@ export function DepositForm({
 
     if (date === '') found.date = MESSAGES.rentDateRequired;
 
-    if (kind === DEDUCTED_KIND && explanation.trim() === '') {
+    if (
+      kind === DepositMovementKindEnum.DEDUCTED &&
+      explanation.trim() === ''
+    ) {
       found.explanation = MESSAGES.rentExplanationRequired;
     }
 

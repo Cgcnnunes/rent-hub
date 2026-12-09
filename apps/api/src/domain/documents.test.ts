@@ -1,13 +1,9 @@
-import { DOCUMENT_MAXIMUM_BYTES } from '@rent-hub/contracts';
+import {
+  ActivityResourceEnum,
+  DOCUMENT_MAXIMUM_BYTES,
+} from '@rent-hub/contracts';
 import { describe, expect, it } from 'vitest';
 
-import {
-  CONTRACT_RESOURCE,
-  EXPENSE_RESOURCE,
-  MAINTENANCE_RESOURCE,
-  PROPERTY_RESOURCE,
-  TENANT_RESOURCE,
-} from '../application/activity.ts';
 import {
   RECORD_AREAS,
   detectMediaType,
@@ -66,11 +62,11 @@ describe('document rules', () => {
   it('names records the way the deleted items do', () => {
     expect(Object.keys(RECORD_AREAS).sort()).toEqual(
       [
-        CONTRACT_RESOURCE,
-        EXPENSE_RESOURCE,
-        MAINTENANCE_RESOURCE,
-        PROPERTY_RESOURCE,
-        TENANT_RESOURCE,
+        ActivityResourceEnum.CONTRACT,
+        ActivityResourceEnum.EXPENSE,
+        ActivityResourceEnum.MAINTENANCE,
+        ActivityResourceEnum.PROPERTY,
+        ActivityResourceEnum.TENANT,
       ].sort(),
     );
   });

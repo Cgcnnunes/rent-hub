@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, ExpenseTotals } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
@@ -13,11 +13,7 @@ import { categoryOf, listExpenses } from '../../_lib/expenses-api';
 import type { ExpenseFilters } from '../../_lib/expenses-api';
 import { today, useDay } from '../contracts/contracts-shared';
 import { SelectField, money, monthName } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import {
   CATEGORY_LABELS,
@@ -131,9 +127,10 @@ export function ExpensesOverview(): ReactNode {
     () => listExpenses(account.id, filters),
   );
 
-  const canChange = account.access.expenses === EDITOR_LEVEL;
+  const canChange = account.access.expenses === AccessLevelEnum.EDITOR;
 
-  const seesProperties = account.access.properties !== NO_ACCESS_LEVEL;
+  const seesProperties =
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   const list = state.status === 'ready' ? state.data : null;
 

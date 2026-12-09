@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   EXPENSE_AMOUNT_MAXIMUM,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
   ErrorCodeEnum,
@@ -27,7 +28,7 @@ import {
   toCents,
 } from '../contracts/contracts-shared';
 import { money } from '../payments/rent-shared';
-import { NO_ACCESS_LEVEL, TextField } from '../properties/portfolio-shared';
+import { TextField } from '../properties/portfolio-shared';
 
 export const EXPENSES_PATH = '/expenses';
 
@@ -108,7 +109,8 @@ export async function loadProperties(
   accountId: string,
   access: AreaAccess,
 ): Promise<ApiResult<Property[]>> {
-  if (access.properties === NO_ACCESS_LEVEL) return { data: [], ok: true };
+  if (access.properties === AccessLevelEnum.NO_ACCESS)
+    return { data: [], ok: true };
 
   const [active, archived] = await Promise.all([
     listProperties(accountId, false),

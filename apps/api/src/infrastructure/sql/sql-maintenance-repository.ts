@@ -1,4 +1,5 @@
-import { MAINTENANCE_RESOURCE } from '../../application/activity.ts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
+
 import type {
   MaintenanceRecord,
   MaintenanceRepository,
@@ -23,7 +24,7 @@ import { toExpenseRecord } from './sql-expense-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
-const MAINTENANCE_RECORD_TYPE = MAINTENANCE_RESOURCE;
+const MAINTENANCE_RECORD_TYPE = ActivityResourceEnum.MAINTENANCE;
 
 const MAINTENANCE_COLUMNS = `
   SELECT id, account_id, property_id, title, description, status, reported_date,
@@ -204,7 +205,7 @@ export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: MAINTENANCE_RESOURCE,
+    resourceType: ActivityResourceEnum.MAINTENANCE,
     restore: (item, condition) => [
       conditional(
         RESTORE_MAINTENANCE_SQL,

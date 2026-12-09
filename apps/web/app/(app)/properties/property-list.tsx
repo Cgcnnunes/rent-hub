@@ -4,6 +4,7 @@ import type { Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
@@ -11,7 +12,6 @@ import { listProperties } from '../../_lib/portfolio-api';
 
 import {
   ARCHIVED_PROPERTIES_PATH,
-  EDITOR_LEVEL,
   LoadFailure,
   NEW_PROPERTY_PATH,
   PROPERTIES_PATH,
@@ -81,7 +81,7 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
     listProperties(account.id, archived),
   );
 
-  const canEdit = account.access.properties === EDITOR_LEVEL;
+  const canEdit = account.access.properties === AccessLevelEnum.EDITOR;
 
   return (
     <>

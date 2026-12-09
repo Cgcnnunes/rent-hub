@@ -30,10 +30,6 @@ const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 const MULTILINE_ROWS = 4;
 
-export const EDITOR_LEVEL = 'editor';
-
-export const NO_ACCESS_LEVEL = 'no_access';
-
 export const TYPE_LABELS: Record<PropertyType, string> = {
   apartment: MESSAGES.portfolioTypeApartment,
   commercial: MESSAGES.portfolioTypeCommercial,

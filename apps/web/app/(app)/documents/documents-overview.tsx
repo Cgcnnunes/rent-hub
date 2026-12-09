@@ -5,13 +5,14 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import type { ApiResult } from '../../_lib/api';
 import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
 import { useDay } from '../contracts/contracts-shared';
-import { EDITOR_LEVEL, useLoad } from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import { DocumentRows } from './document-rows';
 import {
@@ -131,7 +132,7 @@ export function DocumentsOverview(): ReactNode {
 
   const [error, setError] = useState<string | null>(null);
 
-  const canChange = account.access.documents === EDITOR_LEVEL;
+  const canChange = account.access.documents === AccessLevelEnum.EDITOR;
 
   const overview = state.status === 'ready' ? state.data : null;
 
