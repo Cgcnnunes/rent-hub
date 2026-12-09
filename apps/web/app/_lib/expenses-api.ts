@@ -1,6 +1,6 @@
 import {
+  CURRENCY,
   EXPENSE_CATEGORIES,
-  EXPENSE_CURRENCY,
   HttpMethodEnum,
   QueryParameterEnum,
 } from '@rent-hub/contracts';
@@ -53,7 +53,7 @@ export function expenseOf(value: unknown): Expense | null {
     !category ||
     typeof amount !== 'number' ||
     typeof createdAt !== 'string' ||
-    currency !== EXPENSE_CURRENCY ||
+    currency !== CURRENCY ||
     (description !== null && typeof description !== 'string') ||
     typeof expenseDate !== 'string' ||
     typeof id !== 'string' ||
@@ -67,7 +67,7 @@ export function expenseOf(value: unknown): Expense | null {
     amount,
     category,
     createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description,
     expenseDate,
     id,

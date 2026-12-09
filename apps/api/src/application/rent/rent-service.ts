@@ -2,7 +2,7 @@ import {
   ActivityActionEnum,
   ActivityResourceEnum,
   AreaEnum,
-  CONTRACT_CURRENCY,
+  CURRENCY,
   ContractStatusEnum,
   SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
@@ -394,7 +394,7 @@ function toLedger(context: Context, today: string): RentLedger {
 
   return {
     contract: toRentContract(contract, access, today),
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     deletedPeriods: ledger.deletedPeriods,
     deposit: toDepositLedger(contract, ledger.deposits),
     expectedRents: ledger.expected.map((entry) =>

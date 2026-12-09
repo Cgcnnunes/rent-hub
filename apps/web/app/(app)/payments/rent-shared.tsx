@@ -15,6 +15,7 @@ import {
   ErrorCodeEnum,
   MillisecondsPerEnum,
   RentStatusEnum,
+  TimeZoneEnum,
 } from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
@@ -26,8 +27,6 @@ import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 const NAME_SEPARATOR = ' · ';
 
 const LIST_SEPARATOR = ', ';
-
-const MONTH_TIME_ZONE = 'UTC';
 
 const MIDDAY_SUFFIX = 'T12:00:00Z';
 
@@ -125,7 +124,7 @@ function isWholeMonth(start: string, end: string): boolean {
 export function monthName(date: string): string {
   const name = new Intl.DateTimeFormat(LOCALE, {
     month: 'long',
-    timeZone: MONTH_TIME_ZONE,
+    timeZone: TimeZoneEnum.UTC,
     year: 'numeric',
   }).format(instantOf(date));
 

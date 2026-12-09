@@ -2,7 +2,7 @@ import {
   ActivityActionEnum,
   ActivityResourceEnum,
   AreaEnum,
-  CONTRACT_CURRENCY,
+  CURRENCY,
   ContractStatusEnum,
 } from '@rent-hub/contracts';
 import type {
@@ -244,7 +244,7 @@ function toContract(
     cancelledAt: record.cancelledAt,
     children: record.children,
     createdAt: record.createdAt,
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     currentEndDate: record.currentEndDate,
     depositAmount: record.depositAmount,
     earlyEndDate: record.earlyEndDate,

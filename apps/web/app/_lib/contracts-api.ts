@@ -1,6 +1,6 @@
 import {
-  CONTRACT_CURRENCY,
   CONTRACT_STATUSES,
+  CURRENCY,
   HttpMethodEnum,
   PET_ANSWERS,
   RENEWAL_STATES,
@@ -190,7 +190,7 @@ function contractOf(value: unknown): Contract | null {
     cancelledAt,
     children,
     createdAt,
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     currentEndDate,
     depositAmount,
     earlyEndDate,

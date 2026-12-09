@@ -7,6 +7,7 @@ import {
   RENT_FREQUENCIES,
   RENT_PERIOD_MONTHS,
   RentFrequencyEnum,
+  TimeZoneEnum,
   WEEKDAY_MAXIMUM,
   WEEKDAY_MINIMUM,
 } from '@rent-hub/contracts';
@@ -54,8 +55,6 @@ const REFERENCE_YEAR = 2024;
 
 const REFERENCE_MONTH = 0;
 
-const WEEKDAY_TIME_ZONE = 'UTC';
-
 const SKIP_LABELS: Record<RentSkipReason, string> = {
   deleted: MESSAGES.rentSkipDeleted,
   existing: MESSAGES.rentSkipExisting,
@@ -84,7 +83,7 @@ function range(first: number, last: number): number[] {
 
 function weekdayName(weekday: number): string {
   return new Intl.DateTimeFormat(LOCALE, {
-    timeZone: WEEKDAY_TIME_ZONE,
+    timeZone: TimeZoneEnum.UTC,
     weekday: 'long',
   }).format(new Date(Date.UTC(REFERENCE_YEAR, REFERENCE_MONTH, weekday)));
 }

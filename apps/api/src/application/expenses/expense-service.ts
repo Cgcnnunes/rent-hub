@@ -2,7 +2,7 @@ import {
   ActivityActionEnum,
   ActivityResourceEnum,
   AreaEnum,
-  EXPENSE_CURRENCY,
+  CURRENCY,
 } from '@rent-hub/contracts';
 import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
 import type {
@@ -114,7 +114,7 @@ export function toExpense(record: ExpenseRecord): Expense {
     amount: record.amount,
     category: record.category,
     createdAt: record.createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description: record.description,
     expenseDate: record.expenseDate,
     id: record.id,

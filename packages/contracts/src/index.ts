@@ -1,8 +1,10 @@
 import { MediaTypeEnum } from './http.ts';
+import { CURRENCY } from './region.ts';
 import { MONTHS_PER_YEAR } from './time.ts';
 import { TOKEN_PATTERN } from './validation.ts';
 
 export * from './http.ts';
+export * from './region.ts';
 export * from './time.ts';
 export * from './validation.ts';
 
@@ -535,8 +537,6 @@ export type RenewalState =
 export const RENEWAL_STATES: readonly RenewalState[] =
   Object.values(RenewalStateEnum);
 
-export const CONTRACT_CURRENCY = 'EUR';
-
 export const OCCUPANTS_MAXIMUM = 99;
 
 export const CONTRACT_AMOUNT_MAXIMUM = 100_000_000;
@@ -597,7 +597,7 @@ export interface Contract extends Omit<
 > {
   cancelledAt: string | null;
   createdAt: string;
-  currency: typeof CONTRACT_CURRENCY;
+  currency: typeof CURRENCY;
   // The scheduled end: the signed end date, or the end of the last confirmed renewal.
   currentEndDate: string;
   earlyEndDate: string | null;
@@ -1020,7 +1020,7 @@ export interface RentGenerationResponse {
 
 export interface RentLedger {
   contract: RentContract;
-  currency: typeof CONTRACT_CURRENCY;
+  currency: typeof CURRENCY;
   // Periods of deleted entries that can still be restored. A new entry for them is refused.
   deletedPeriods: DeletedRentPeriod[];
   // Deposit money, tracked apart from rent.
@@ -1161,8 +1161,6 @@ export type ExpenseCategory =
 export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] =
   Object.values(ExpenseCategoryEnum);
 
-export const EXPENSE_CURRENCY = 'EUR';
-
 // Amounts are whole cents.
 export const EXPENSE_AMOUNT_MAXIMUM = 100_000_000;
 
@@ -1178,14 +1176,14 @@ export interface ExpenseFields {
 
 export interface Expense extends ExpenseFields {
   createdAt: string;
-  currency: typeof EXPENSE_CURRENCY;
+  currency: typeof CURRENCY;
   id: string;
   propertyId: string;
   updatedAt: string;
 }
 
 export type ExpenseRequest = Partial<ExpenseFields> & {
-  currency?: typeof EXPENSE_CURRENCY;
+  currency?: typeof CURRENCY;
 };
 
 export interface ExpenseTotals {
@@ -1248,7 +1246,7 @@ export interface Maintenance extends MaintenanceFields, MaintenanceState {
   // The sum of the linked expenses; null when the member cannot read expenses.
   actualAmount: number | null;
   createdAt: string;
-  currency: typeof EXPENSE_CURRENCY;
+  currency: typeof CURRENCY;
   // The expenses linked as actual costs; null when the member cannot read expenses.
   expenses: Expense[] | null;
   id: string;
@@ -1259,7 +1257,7 @@ export interface Maintenance extends MaintenanceFields, MaintenanceState {
 export type MaintenanceRequest = Partial<
   MaintenanceFields & MaintenanceState
 > & {
-  currency?: typeof EXPENSE_CURRENCY;
+  currency?: typeof CURRENCY;
 };
 
 export interface MaintenanceResponse {

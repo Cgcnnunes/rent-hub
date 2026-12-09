@@ -1085,5 +1085,5 @@ export const MESSAGES = {
   verifyTitle: 'Confirmar o email',
 } as const;
 
-export { CURRENCY, formatDate, formatMoney } from './format.ts';
+export { formatDate, formatMoney } from './format.ts';
 export type { DateFormatting } from './format.ts';

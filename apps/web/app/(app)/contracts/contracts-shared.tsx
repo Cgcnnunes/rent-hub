@@ -11,19 +11,17 @@ import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import { ErrorCodeEnum, RenewalStateEnum } from '@rent-hub/contracts';
+import {
+  ErrorCodeEnum,
+  ISO_DATE_LOCALE,
+  RenewalStateEnum,
+  TimeZoneEnum,
+} from '@rent-hub/contracts';
 
 import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-// Contract days are calendar days in Portugal, whatever time zone the person prefers for timestamps.
-const BUSINESS_TIME_ZONE = 'Europe/Lisbon';
-
-const DATE_TIME_ZONE = 'UTC';
-
-const ISO_DATE_LOCALE = 'en-CA';
 
 const MIDDAY_SUFFIX = 'T12:00:00Z';
 
@@ -92,7 +90,7 @@ export function today(): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
-    timeZone: BUSINESS_TIME_ZONE,
+    timeZone: TimeZoneEnum.BUSINESS,
     year: 'numeric',
   }).format(new Date());
 }
@@ -104,7 +102,7 @@ export function useDay(): (date: string) => string {
   return (date) =>
     formatDate(new Date(`${date}${MIDDAY_SUFFIX}`), {
       dateFormat: preferences.dateFormat,
-      timeZone: DATE_TIME_ZONE,
+      timeZone: TimeZoneEnum.UTC,
     });
 }
 

@@ -2,7 +2,7 @@ import {
   ActivityActionEnum,
   ActivityResourceEnum,
   AreaEnum,
-  EXPENSE_CURRENCY,
+  CURRENCY,
 } from '@rent-hub/contracts';
 import type {
   Maintenance,
@@ -154,7 +154,7 @@ function toMaintenance(
       expenses?.reduce((sum, expense) => sum + expense.amount, 0) ?? null,
     completedDate: record.completedDate,
     createdAt: record.createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description: record.description,
     estimatedAmount: record.estimatedAmount,
     expenses,

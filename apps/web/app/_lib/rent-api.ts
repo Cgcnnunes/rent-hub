@@ -1,6 +1,6 @@
 import {
-  CONTRACT_CURRENCY,
   CONTRACT_STATUSES,
+  CURRENCY,
   DEPOSIT_MOVEMENT_KINDS,
   HttpMethodEnum,
   PAYMENT_METHODS,
@@ -485,7 +485,7 @@ function ledgerOf(value: unknown): RentLedger | null {
 
   return {
     contract,
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     deletedPeriods,
     deposit,
     expectedRents,

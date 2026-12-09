@@ -1,5 +1,5 @@
 import {
-  EXPENSE_CURRENCY,
+  CURRENCY,
   HttpMethodEnum,
   MAINTENANCE_STATUSES,
   QueryParameterEnum,
@@ -78,7 +78,7 @@ function maintenanceOf(value: unknown): Maintenance | null {
     !isOptionalNumber(actualAmount) ||
     !isOptionalText(completedDate) ||
     typeof createdAt !== 'string' ||
-    currency !== EXPENSE_CURRENCY ||
+    currency !== CURRENCY ||
     !isOptionalText(description) ||
     !isOptionalNumber(estimatedAmount) ||
     typeof id !== 'string' ||
@@ -95,7 +95,7 @@ function maintenanceOf(value: unknown): Maintenance | null {
     actualAmount,
     completedDate,
     createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description,
     estimatedAmount,
     expenses,

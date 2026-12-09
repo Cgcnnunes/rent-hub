@@ -1,8 +1,10 @@
 import {
   CONTRACT_STATUSES,
   ContractStatusEnum,
+  ISO_DATE_LOCALE,
   PET_ANSWERS,
   RENT_FREQUENCIES,
+  TimeZoneEnum,
 } from '@rent-hub/contracts';
 import type {
   ContractStatus,
@@ -27,12 +29,6 @@ const DAY_BEFORE = -1;
 const NEXT_DAY = 1;
 
 const LAST_DAY_OF_PREVIOUS_MONTH = 0;
-
-// Business days, such as "today" for a contract, follow the calendar of mainland Portugal.
-const BUSINESS_TIME_ZONE = 'Europe/Lisbon';
-
-// A locale whose date format is YYYY-MM-DD.
-const ISO_DATE_LOCALE = 'en-CA';
 
 export type StoredStatus =
   | typeof ContractStatusEnum.CANCELLED
@@ -107,7 +103,7 @@ export function businessDate(now: Date): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
-    timeZone: BUSINESS_TIME_ZONE,
+    timeZone: TimeZoneEnum.BUSINESS,
     year: 'numeric',
   }).format(now);
 }
