@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
+import { RecordDocuments } from '../documents/record-documents';
 import {
   deleteProperty,
   getProperty,
@@ -274,6 +275,9 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
           propertyId={propertyId}
         />
       )}
+      <RecordDocuments
+        record={{ recordId: propertyId, recordType: 'property' }}
+      />
       <BackToList />
       <ConfirmDialog
         busy={busy}

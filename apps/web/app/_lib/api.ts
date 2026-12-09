@@ -22,6 +22,10 @@ const JSON_MEDIA_TYPE = 'application/json';
 
 const NO_CONTENT_STATUS = 204;
 
+const GET_METHOD = 'GET';
+
+const POST_METHOD = 'POST';
+
 const NETWORK_STATUS = 0;
 
 export const UNAUTHORIZED_STATUS = 401;
@@ -272,7 +276,66 @@ function errorCode(value: unknown): string {
     : INVALID_RESPONSE_CODE;
 }
 
-export async function apiRequest<Data>(
+async function send(
+  method: string,
+  path: string,
+  headers: Record<string, string>,
+  body?: BodyInit,
+): Promise<Response | null> {
+  try {
+    return await fetch(`${API_BASE_PATH}${path}`, {
+      body,
+      credentials: 'same-origin',
+      headers,
+      method,
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function failureOf(response: Response): Promise<ApiFailure> {
+  try {
+    const payload: unknown = await response.json();
+
+    return failure(
+      response.status,
+      errorCode(payload),
+      errorFields(payload),
+      errorConflicts(payload),
+      errorBalances(payload),
+    );
+  } catch {
+    return failure(response.status, INVALID_RESPONSE_CODE);
+  }
+}
+
+// Downloads a file. A refusal still arrives as JSON and is read like any other.
+export async function apiDownload(path: string): Promise<ApiResult<Blob>> {
+  const response = await send(GET_METHOD, path, {});
+
+  if (!response) return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+
+  if (!response.ok) return failureOf(response);
+
+  try {
+    return { data: await response.blob(), ok: true };
+  } catch {
+    return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+  }
+}
+
+// Sends a file as the request body; the headers say what it is.
+export function apiUpload<Data>(
+  path: string,
+  parse: Parser<Data>,
+  file: Blob,
+  headers: Record<string, string>,
+): Promise<ApiResult<Data>> {
+  return apiSend(POST_METHOD, path, parse, headers, file);
+}
+
+export function apiRequest<Data>(
   method: string,
   path: string,
   parse: Parser<Data>,
@@ -280,8 +343,6 @@ export async function apiRequest<Data>(
   // Sent with a request that records money, so that sending it again records nothing new.
   idempotencyKey?: string,
 ): Promise<ApiResult<Data>> {
-  let response: Response;
-
   const headers: Record<string, string> = {};
 
   if (body !== undefined) headers['content-type'] = JSON_MEDIA_TYPE;
@@ -290,16 +351,25 @@ export async function apiRequest<Data>(
     headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
   }
 
-  try {
-    response = await fetch(`${API_BASE_PATH}${path}`, {
-      body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: 'same-origin',
-      headers,
-      method,
-    });
-  } catch {
-    return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
-  }
+  return apiSend(
+    method,
+    path,
+    parse,
+    headers,
+    body === undefined ? undefined : JSON.stringify(body),
+  );
+}
+
+async function apiSend<Data>(
+  method: string,
+  path: string,
+  parse: Parser<Data>,
+  headers: Record<string, string>,
+  body?: BodyInit,
+): Promise<ApiResult<Data>> {
+  const response = await send(method, path, headers, body);
+
+  if (!response) return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
 
   let payload: unknown = null;
 

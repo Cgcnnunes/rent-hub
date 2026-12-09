@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { FormError } from '../../_components/fields';
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
+import { RecordDocuments } from '../documents/record-documents';
 import type { ApiResult } from '../../_lib/api';
 import {
   cancelContract,
@@ -843,6 +844,9 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
           </div>
         </Panel>
       ) : null}
+      <RecordDocuments
+        record={{ recordId: contractId, recordType: 'contract' }}
+      />
       <BackToContracts />
       <ConfirmDialog
         busy={busy}

@@ -295,7 +295,9 @@ test.describe('contracts', () => {
 
     await page.getByRole('button', { name: 'Assinar contrato' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Contrato assinado.');
+    await expect(page.getByRole('status').first()).toContainText(
+      'Contrato assinado.',
+    );
     await expect(next(page)).toContainText('O contrato começa a 01/02/2027.');
     await expect(
       page.getByRole('button', { name: 'Assinar contrato' }),
@@ -379,7 +381,7 @@ test.describe('contracts', () => {
 
     await form.getByRole('button', { name: 'Confirmar renovação' }).click();
 
-    await expect(page.getByRole('status')).toContainText(
+    await expect(page.getByRole('status').first()).toContainText(
       'Renovação confirmada.',
     );
     expect(sent(contracts, 'POST', `${SIGNED_PATH}/renewals`)[0]?.body).toEqual(
@@ -394,7 +396,7 @@ test.describe('contracts', () => {
       .getByRole('button', { name: 'Anular a última renovação' })
       .click();
 
-    await expect(page.getByRole('status')).toContainText(
+    await expect(page.getByRole('status').first()).toContainText(
       'Última renovação anulada.',
     );
     await expect(next(page)).toContainText('01/01/2027 a 31/12/2027');
@@ -488,7 +490,7 @@ test.describe('contracts', () => {
 
     await page.getByRole('button', { name: 'Anular fim antecipado' }).click();
 
-    await expect(page.getByRole('status')).toContainText(
+    await expect(page.getByRole('status').first()).toContainText(
       'Fim antecipado anulado.',
     );
     await expect(
@@ -507,7 +509,7 @@ test.describe('contracts', () => {
       .getByRole('button', { name: 'Voltar a rascunho para corrigir' })
       .click();
 
-    await expect(page.getByRole('status')).toContainText(
+    await expect(page.getByRole('status').first()).toContainText(
       'O contrato voltou a rascunho.',
     );
     await expect(

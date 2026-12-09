@@ -477,7 +477,7 @@ Document lists must exclude entries whose associated records the caller cannot v
 
 #### Implemented document endpoints
 
-Implemented under `/accounts/{accountId}`, with the paths in the table above plus `GET /documents/status`. No deployed environment accepts uploads yet: no malware scanner has been selected and file storage is not provisioned. Locally, files go to the private storage directory and a stand-in scanner is used; see [Development](DEVELOPMENT.md#local-environment). There are no document pages in the website yet.
+Implemented under `/accounts/{accountId}`, with the paths in the table above plus `GET /documents/status`. No deployed environment accepts uploads yet: no malware scanner has been selected and file storage is not provisioned. Locally, files go to the private storage directory and a stand-in scanner is used; see [Development](DEVELOPMENT.md#local-environment). The website has [document pages](UI-DESIGN.md#implemented-document-pages) that use these endpoints.
 
 - **Records.** A document belongs to one record of the same account: a `property`, a `tenant`, or a `contract`. Expenses and maintenance add their own types when they are built. The access column of the table means: the Documents area, plus at least Viewer access to the area of that record (Properties, Tenants, or Contracts).
 - **Upload.** `POST /documents?recordType=…&recordId=…` takes the file itself as the request body, not a form. `Content-Type` states the type (`application/pdf`, `image/jpeg`, or `image/png`; anything else returns `415 UNSUPPORTED_MEDIA_TYPE`) and the `X-Document-Name` header carries the file name, percent-encoded as UTF-8. The name is at most 200 characters, with no control characters and no `/` or `\`. The response is `201` with the document.
