@@ -1,6 +1,6 @@
 import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
-import type { RateLimiter } from '../../application/auth/ports.ts';
+import type { RateLimiter } from '../../application/auth/index.ts';
 
 import { numberColumn } from './sql-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

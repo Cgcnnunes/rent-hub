@@ -5,10 +5,9 @@ import type {
   RentFrequency,
 } from '@rent-hub/contracts';
 
-import type { ContractTerms } from '../../domain/contracts.ts';
-import type { Blocks } from '../../domain/portfolio.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+import type { Blocks, ContractTerms } from '../../domain/index.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 export interface SignerRecord {
   name: string;

@@ -22,7 +22,7 @@ export interface MaintenanceFilters {
   status: MaintenanceStatus | null;
 }
 
-export const NO_FILTERS: MaintenanceFilters = {
+export const NO_MAINTENANCE_FILTERS: MaintenanceFilters = {
   propertyId: null,
   status: null,
 };
@@ -163,7 +163,7 @@ function queryOf(filters: MaintenanceFilters): string {
 // Lists maintenance records with the newest reported date first.
 export function listMaintenance(
   accountId: string,
-  filters: MaintenanceFilters = NO_FILTERS,
+  filters: MaintenanceFilters = NO_MAINTENANCE_FILTERS,
 ): Promise<ApiResult<Maintenance[]>> {
   return apiRequest(
     HttpMethodEnum.GET,

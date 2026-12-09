@@ -19,20 +19,20 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { ExpenseError } from './application/expenses/expense-service.ts';
+import { ExpenseError } from './application/expenses/index.ts';
 import type {
   ExpenseChanges,
   ExpenseList,
   ExpensePeriod,
   ExpenseService,
-} from './application/expenses/expense-service.ts';
+} from './application/expenses/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isDate } from './domain/contracts.ts';
 import {
+  isDate,
   isExpenseAmount,
   isExpenseCategory,
   isExpenseCurrency,
-} from './domain/expenses.ts';
+} from './domain/index.ts';
 import {
   apiNotFound,
   conflict,

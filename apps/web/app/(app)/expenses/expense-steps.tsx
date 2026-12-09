@@ -8,20 +8,17 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { createExpense } from '../../_lib/expenses-api';
-import { listProperties } from '../../_lib/portfolio-api';
-import { toCents, today, useDay } from '../contracts/contracts-shared';
-import { newDocumentPath } from '../documents/documents-shared';
+import { PageHeader, Panel, useSession } from '../../_components';
+import { PagePathEnum, createExpense, listProperties } from '../../_lib';
+import { toCents, today, useDay } from '../contracts';
+import { newDocumentPath } from '../documents';
 import {
   QuestionPanel,
   RadioChoice,
   SelectField,
   useRequestKey,
-} from '../payments/rent-shared';
-import { useLoad, usePropertyId } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
+} from '../payments';
+import { useLoad, usePropertyId } from '../properties';
 
 import {
   BackToExpenses,

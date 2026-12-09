@@ -1,32 +1,34 @@
-import { createAccountService } from './application/accounts/account-service.ts';
-import { createAuthService } from './application/auth/auth-service.ts';
-import type { Clock, EmailSender } from './application/auth/ports.ts';
+import { createAccountService } from './application/accounts/index.ts';
+import { createAuthService } from './application/auth/index.ts';
+import type { Clock, EmailSender } from './application/auth/index.ts';
 import {
   createDocumentService,
   withDocumentBlocks,
-} from './application/documents/document-service.ts';
+} from './application/documents/index.ts';
 import {
   createExpenseService,
   withExpenseBlocks,
-} from './application/expenses/expense-service.ts';
-import type { FileStorage } from './application/file-storage.ts';
-import { getHealth } from './application/health.ts';
-import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
-import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
-import type { Logger } from './application/logger.ts';
+} from './application/expenses/index.ts';
+import type {
+  FileStorage,
+  Logger,
+  MalwareScanner,
+} from './application/index.ts';
+import { getHealth } from './application/index.ts';
+import { createLifecycleService } from './application/lifecycle/index.ts';
+import type { PurgeSummary } from './application/lifecycle/index.ts';
 import {
   createMaintenanceService,
   withMaintenanceBlocks,
-} from './application/maintenance/maintenance-service.ts';
-import type { MalwareScanner } from './application/malware-scanner.ts';
-import type { PortfolioGuards } from './application/portfolio/ports.ts';
+} from './application/maintenance/index.ts';
+import type { PortfolioGuards } from './application/portfolio/index.ts';
 import {
   createContractGuards,
   createContractService,
-} from './application/contracts/contract-service.ts';
-import { createPortfolioService } from './application/portfolio/portfolio-service.ts';
-import { createPreferencesService } from './application/preferences/preferences-service.ts';
-import { createRentService } from './application/rent/rent-service.ts';
+} from './application/contracts/index.ts';
+import { createPortfolioService } from './application/portfolio/index.ts';
+import { createPreferencesService } from './application/preferences/index.ts';
+import { createRentService } from './application/rent/index.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createContractRoutes } from './contract-routes.ts';
@@ -34,40 +36,34 @@ import { createDocumentRoutes } from './document-routes.ts';
 import { createExpenseRoutes } from './expense-routes.ts';
 import { createHandler } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
-import { createPbkdf2PasswordHasher } from './infrastructure/crypto/pbkdf2-password-hasher.ts';
-import { createWebSecrets } from './infrastructure/crypto/web-secrets.ts';
-import { createSqlAccountRepository } from './infrastructure/sql/sql-account-repository.ts';
-import { createSqlAuthRepository } from './infrastructure/sql/sql-auth-repository.ts';
+import {
+  createPbkdf2PasswordHasher,
+  createWebSecrets,
+} from './infrastructure/crypto/index.ts';
 import {
   CONTRACT_LIFECYCLES,
-  createSqlContractRepository,
-} from './infrastructure/sql/sql-contract-repository.ts';
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import {
   DOCUMENT_LIFECYCLES,
-  createSqlDocumentRepository,
-} from './infrastructure/sql/sql-document-repository.ts';
-import {
   EXPENSE_LIFECYCLES,
-  createSqlExpenseRepository,
-} from './infrastructure/sql/sql-expense-repository.ts';
-import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
-import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
-import {
   MAINTENANCE_LIFECYCLES,
-  createSqlMaintenanceRepository,
-} from './infrastructure/sql/sql-maintenance-repository.ts';
-import {
   PORTFOLIO_LIFECYCLES,
-  createSqlPortfolioRepository,
-} from './infrastructure/sql/sql-portfolio-repository.ts';
-import { createSqlPreferencesRepository } from './infrastructure/sql/sql-preferences-repository.ts';
-import { createSqlRateLimiter } from './infrastructure/sql/sql-rate-limiter.ts';
-import {
   RENT_LIFECYCLES,
+  createSqlAccountRepository,
+  createSqlAuthRepository,
+  createSqlContractRepository,
+  createSqlDocumentRepository,
+  createSqlExpenseRepository,
+  createSqlLifecycleRepository,
+  createSqlMaintenanceRepository,
+  createSqlPortfolioRepository,
+  createSqlPreferencesRepository,
+  createSqlRateLimiter,
   createSqlRentRepository,
-} from './infrastructure/sql/sql-rent-repository.ts';
-import { systemClock } from './infrastructure/system-clock.ts';
+} from './infrastructure/sql/index.ts';
+import type {
+  SqlDatabase,
+  SqlResourceLifecycle,
+} from './infrastructure/sql/index.ts';
+import { systemClock } from './infrastructure/index.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
 import { createMaintenanceRoutes } from './maintenance-routes.ts';
 import { createPortfolioRoutes } from './portfolio-routes.ts';

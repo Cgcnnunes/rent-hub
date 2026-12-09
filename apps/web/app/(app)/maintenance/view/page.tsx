@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { MaintenanceView } from '../maintenance-view';
+import { MaintenanceView } from '..';
 
 export default function ViewMaintenancePage(): ReactNode {
   return (

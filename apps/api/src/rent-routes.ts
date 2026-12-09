@@ -38,15 +38,14 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import type { DepositChanges } from './application/rent/deposit-operations.ts';
-import { RentError } from './application/rent/rent-service.ts';
 import type {
+  DepositChanges,
   RentService,
   SuggestionQuery,
-} from './application/rent/rent-service.ts';
+} from './application/rent/index.ts';
+import { RentError } from './application/rent/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isDate, isRentFrequency } from './domain/contracts.ts';
-import { isPaymentMethod } from './domain/rent.ts';
+import { isDate, isPaymentMethod, isRentFrequency } from './domain/index.ts';
 import {
   apiNotFound,
   conflict,

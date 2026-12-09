@@ -2,16 +2,17 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HttpHeaderEnum } from '@rent-hub/contracts';
 
-import type { FileStorage } from '../../application/file-storage.ts';
-import { createUser, signIn } from '../../testing/account-helpers.ts';
-import { createHarness } from '../../testing/auth-harness.ts';
-import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import type { FileStorage } from '../../application/index.ts';
 import {
   LOCAL_D1_TIMEOUT,
   RECOVERY_SECONDS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-} from '../../testing/fixtures.ts';
+  applyMigrationsToD1,
+  createHarness,
+  createUser,
+  signIn,
+} from '../../testing/index.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

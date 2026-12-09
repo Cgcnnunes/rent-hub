@@ -5,11 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { ConfirmDialog } from '../../../_components/confirm-dialog';
-import { Panel } from '../../../_components/page-header';
-import { useSession } from '../../../_components/session';
-import { removeMember } from '../../../_lib/members-api';
-import { PagePathEnum } from '../../../_lib/paths';
+import { ConfirmDialog, Panel, useSession } from '../../../_components';
+import { PagePathEnum, removeMember } from '../../../_lib';
 
 import { memberFailureMessage } from './member-messages';
 

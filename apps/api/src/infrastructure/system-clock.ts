@@ -1,4 +1,4 @@
-import type { Clock } from '../application/auth/ports.ts';
+import type { Clock } from '../application/auth/index.ts';
 
 export const systemClock: Clock = {
   now() {

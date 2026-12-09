@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { RentView } from '../rent-view';
+import { RentView } from '..';
 
 export default function RentPage(): ReactNode {
   return (

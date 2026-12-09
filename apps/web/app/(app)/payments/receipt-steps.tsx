@@ -17,7 +17,7 @@ import {
   createRentReceipt,
   suggestAllocation,
   updateRentReceipt,
-} from '../../_lib/rent-api';
+} from '../../_lib';
 import {
   DateField,
   fromCents,
@@ -25,8 +25,8 @@ import {
   toCents,
   today,
   useDay,
-} from '../contracts/contracts-shared';
-import { TextField } from '../properties/portfolio-shared';
+} from '../contracts';
+import { TextField } from '../properties';
 
 import {
   METHOD_LABELS,

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { AppShell } from '../_components/app-shell';
-import { SessionProvider } from '../_components/session';
+import { AppShell, SessionProvider } from '../_components';
 
 export default function AppLayout({
   children,

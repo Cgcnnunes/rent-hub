@@ -17,13 +17,13 @@ import {
 import {
   PASSWORD_MAXIMUM_LENGTH,
   PASSWORD_MINIMUM_LENGTH,
-} from './application/auth/auth-policy.ts';
+} from './application/auth/index.ts';
 import type {
   AcceptedResult,
   AuthService,
   AuthenticatedUser,
   ConfirmResult,
-} from './application/auth/auth-service.ts';
+} from './application/auth/index.ts';
 import {
   challengeInvalid,
   emailNotVerified,

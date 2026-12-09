@@ -10,26 +10,24 @@ import type {
   MaintenanceState,
 } from '@rent-hub/contracts';
 
-import { allows } from '../../domain/access.ts';
-import type { Operation } from '../../domain/access.ts';
 import {
   COMPLETED_STATUS,
+  allows,
   canChangeStatus,
   timingProblems,
-} from '../../domain/maintenance.ts';
-import type { MaintenanceProblem } from '../../domain/maintenance.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import type { DocumentAttachments } from '../documents/ports.ts';
-import { toExpense } from '../expenses/expense-service.ts';
-import type { ExpenseRepository } from '../expenses/ports.ts';
-import { newDeletion } from '../lifecycle/lifecycle-service.ts';
+} from '../../domain/index.ts';
+import type { MaintenanceProblem, Operation } from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import type { DocumentAttachments } from '../documents/index.ts';
+import { toExpense } from '../expenses/index.ts';
+import type { ExpenseRepository } from '../expenses/index.ts';
+import { newDeletion } from '../lifecycle/index.ts';
 import type {
   PortfolioGuards,
   PortfolioRepository,
-} from '../portfolio/ports.ts';
+} from '../portfolio/index.ts';
 import type {
   LinkedExpense,
   MaintenanceFilter,

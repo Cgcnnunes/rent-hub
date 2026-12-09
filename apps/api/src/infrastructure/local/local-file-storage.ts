@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { FileStorage } from '../../application/file-storage.ts';
+import type { FileStorage } from '../../application/index.ts';
 import { PRIVATE_DIRECTORY_MODE, PRIVATE_FILE_MODE } from './file-modes.ts';
 
 const INVALID_KEY_MESSAGE = 'Invalid storage key';

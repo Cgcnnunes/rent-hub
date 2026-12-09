@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCHEDULE_ENTRIES_MAXIMUM } from '@rent-hub/contracts';
 
-import { RENT } from '../testing/fixtures.ts';
+import { RENT } from '../testing/index.ts';
 
 import {
   invalidScheduleField,

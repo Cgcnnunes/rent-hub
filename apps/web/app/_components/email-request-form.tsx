@@ -4,8 +4,8 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import type { Outcome } from '../_lib/auth-api';
-import { failureMessage } from '../_lib/messages';
+import type { Outcome } from '../_lib';
+import { failureMessage } from '../_lib';
 
 import { EmailField, FormError } from './fields';
 

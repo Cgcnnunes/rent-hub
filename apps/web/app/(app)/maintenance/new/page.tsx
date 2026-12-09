@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { MaintenanceSteps } from '../maintenance-steps';
+import { MaintenanceSteps } from '..';
 
 export default function NewMaintenancePage(): ReactNode {
   return (

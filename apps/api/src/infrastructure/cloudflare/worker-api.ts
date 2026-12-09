@@ -1,12 +1,14 @@
-import type { EmailSender } from '../../application/auth/ports.ts';
-import type { FileStorage } from '../../application/file-storage.ts';
-import { createApplication } from '../../create-api.ts';
-import type { Application } from '../../create-api.ts';
-import type { RequestHandler } from '../../handler.ts';
-import type { RequestContext } from '../../http.ts';
-import { consoleLogger } from '../console-logger.ts';
-import { createD1Database } from '../sql/d1-database.ts';
-import type { D1DatabaseLike } from '../sql/d1-database.ts';
+import type { EmailSender } from '../../application/auth/index.ts';
+import type { FileStorage } from '../../application/index.ts';
+import { createApplication } from '../../index.ts';
+import type {
+  Application,
+  RequestContext,
+  RequestHandler,
+} from '../../index.ts';
+import { consoleLogger } from '../index.ts';
+import { createD1Database } from '../sql/index.ts';
+import type { D1DatabaseLike } from '../sql/index.ts';
 
 const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip';
 

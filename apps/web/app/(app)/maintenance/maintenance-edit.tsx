@@ -7,19 +7,22 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
+import {
+  ConfirmDialog,
+  FormError,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
   deleteMaintenance,
   getMaintenance,
   updateMaintenance,
-} from '../../_lib/maintenance-api';
-import { DateField, fromCents } from '../contracts/contracts-shared';
-import { loadProperties, propertyName } from '../expenses/expenses-shared';
-import { useLoad, useRecordId } from '../properties/portfolio-shared';
+} from '../../_lib';
+import { DateField, fromCents } from '../contracts';
+import { loadProperties, propertyName } from '../expenses';
+import { useLoad, useRecordId } from '../properties';
 
 import {
   BackToMaintenance,

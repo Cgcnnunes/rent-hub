@@ -6,8 +6,7 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import { AREA_LABELS, LEVEL_LABELS } from '../_lib/messages';
-import { SeparatorEnum } from '../_lib/text';
+import { AREA_LABELS, LEVEL_LABELS, SeparatorEnum } from '../_lib';
 
 // The summary names the widest access first.
 const SUMMARY_LEVELS = [...ACCESS_LEVELS].reverse();

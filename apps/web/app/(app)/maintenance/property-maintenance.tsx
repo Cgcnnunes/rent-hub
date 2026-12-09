@@ -5,11 +5,10 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { NO_FILTERS, listMaintenance } from '../../_lib/maintenance-api';
-import { useDay } from '../contracts/contracts-shared';
-import { useLoad } from '../properties/portfolio-shared';
+import { Panel, useSession } from '../../_components';
+import { NO_MAINTENANCE_FILTERS, listMaintenance } from '../../_lib';
+import { useDay } from '../contracts';
+import { useLoad } from '../properties';
 
 import {
   MaintenanceLoadFailure,
@@ -29,7 +28,7 @@ function List({
   const day = useDay();
 
   const { retry, state } = useLoad(propertyId, () =>
-    listMaintenance(account.id, { ...NO_FILTERS, propertyId }),
+    listMaintenance(account.id, { ...NO_MAINTENANCE_FILTERS, propertyId }),
   );
 
   if (state.status === 'loading') {

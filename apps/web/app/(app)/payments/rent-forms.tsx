@@ -20,7 +20,7 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { ApiFailure } from '../../_lib/api';
+import type { ApiFailure } from '../../_lib';
 import {
   addDepositMovement,
   addRentReduction,
@@ -29,7 +29,7 @@ import {
   previewRentChange,
   proposeRentChange,
   updateExpectedRent,
-} from '../../_lib/rent-api';
+} from '../../_lib';
 import {
   DateField,
   fromCents,
@@ -37,8 +37,8 @@ import {
   toCents,
   today,
   useDay,
-} from '../contracts/contracts-shared';
-import { TextField, useLoad } from '../properties/portfolio-shared';
+} from '../contracts';
+import { TextField, useLoad } from '../properties';
 
 import {
   DEPOSIT_KIND_LABELS,

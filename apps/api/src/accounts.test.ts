@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SecondsPerEnum } from '@rent-hub/contracts';
 
-import { createAccountService } from './application/accounts/account-service.ts';
-import { AREAS } from './domain/access.ts';
-import { createSqlAccountRepository } from './infrastructure/sql/sql-account-repository.ts';
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import { createUser } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+import { createAccountService } from './application/accounts/index.ts';
+import { AREAS } from './domain/index.ts';
+import { createSqlAccountRepository } from './infrastructure/sql/index.ts';
+import type { SqlDatabase } from './infrastructure/sql/index.ts';
+import {
+  createHarness,
+  createMemoryDatabase,
+  createUser,
+} from './testing/index.ts';
+import type { Harness, TestUser } from './testing/index.ts';
 
 const VIEWER_EVERYWHERE = Object.fromEntries(
   AREAS.map((area) => [area, 'viewer']),

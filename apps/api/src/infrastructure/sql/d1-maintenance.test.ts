@@ -1,10 +1,14 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createUser, signIn } from '../../testing/account-helpers.ts';
-import { createHarness } from '../../testing/auth-harness.ts';
-import { applyMigrationsToD1 } from '../../testing/d1.ts';
-import { LOCAL_D1_TIMEOUT, RECOVERY_SECONDS } from '../../testing/fixtures.ts';
+import {
+  LOCAL_D1_TIMEOUT,
+  RECOVERY_SECONDS,
+  applyMigrationsToD1,
+  createHarness,
+  createUser,
+  signIn,
+} from '../../testing/index.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

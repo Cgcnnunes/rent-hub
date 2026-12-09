@@ -6,21 +6,22 @@ import {
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { FileStorage } from './application/file-storage.ts';
 import type {
+  FileStorage,
   MalwareScanner,
   ScanVerdict,
-} from './application/malware-scanner.ts';
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import { createUser, signIn } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+} from './application/index.ts';
+import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
   CLIENT_ADDRESS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-} from './testing/fixtures.ts';
+  createHarness,
+  createMemoryDatabase,
+  createUser,
+  signIn,
+} from './testing/index.ts';
+import type { Harness, TestUser } from './testing/index.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
 const PDF = 'application/pdf';

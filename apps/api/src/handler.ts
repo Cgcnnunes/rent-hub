@@ -5,12 +5,11 @@ import {
   HttpMethodEnum,
 } from '@rent-hub/contracts';
 
-import { getHealth } from './application/health.ts';
-import type { HealthStatus } from './application/health.ts';
-import type { Logger } from './application/logger.ts';
+import { getHealth } from './application/index.ts';
+import type { HealthStatus, Logger } from './application/index.ts';
 import { ApiError, errorResponse, internalError, notFound } from './errors.ts';
 import type { RequestContext } from './http.ts';
-import { consoleLogger } from './infrastructure/console-logger.ts';
+import { consoleLogger } from './infrastructure/index.ts';
 import { REQUEST_FAILED_EVENT } from './log-events.ts';
 
 const HEALTH_PATH = `${API_BASE_PATH}/health`;

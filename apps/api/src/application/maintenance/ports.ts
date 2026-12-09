@@ -4,9 +4,9 @@ import type {
   MaintenanceStatus,
 } from '@rent-hub/contracts';
 
-import type { ActivityRecord } from '../activity.ts';
-import type { ExpenseRecord } from '../expenses/ports.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { ExpenseRecord } from '../expenses/index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 export interface MaintenanceRecord extends MaintenanceFields, MaintenanceState {
   accountId: string;

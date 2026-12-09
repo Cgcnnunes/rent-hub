@@ -1,4 +1,4 @@
-import type { ActivityRecord } from '../activity.ts';
+import type { ActivityRecord } from '../index.ts';
 
 export interface ResourceKey {
   resourceId: string;

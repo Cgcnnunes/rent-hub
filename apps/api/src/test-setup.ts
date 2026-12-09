@@ -1,3 +1,3 @@
-import { assertLocalEnvironment } from './infrastructure/local/local-environment.ts';
+import { assertLocalEnvironment } from './infrastructure/local/index.ts';
 
 assertLocalEnvironment(process.env);

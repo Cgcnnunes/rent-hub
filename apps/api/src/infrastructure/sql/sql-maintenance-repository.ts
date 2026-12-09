@@ -3,8 +3,8 @@ import { ActivityResourceEnum } from '@rent-hub/contracts';
 import type {
   MaintenanceRecord,
   MaintenanceRepository,
-} from '../../application/maintenance/ports.ts';
-import { isMaintenanceStatus } from '../../domain/maintenance.ts';
+} from '../../application/maintenance/index.ts';
+import { isMaintenanceStatus } from '../../domain/index.ts';
 import { activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {

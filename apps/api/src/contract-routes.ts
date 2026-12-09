@@ -22,18 +22,18 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { ContractError } from './application/contracts/contract-service.ts';
+import { ContractError } from './application/contracts/index.ts';
 import type {
   ContractFilter,
   ContractService,
-} from './application/contracts/contract-service.ts';
+} from './application/contracts/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
   isContractStatus,
   isDate,
   isPetAnswer,
   isRentFrequency,
-} from './domain/contracts.ts';
+} from './domain/index.ts';
 import {
   apiNotFound,
   conflict,

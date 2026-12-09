@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { PagePathEnum } from '../../_lib/paths';
+import { PagePathEnum } from '../../_lib';
 
 const TABS = [
   { href: PagePathEnum.SETTINGS, label: MESSAGES.preferencesTitle },

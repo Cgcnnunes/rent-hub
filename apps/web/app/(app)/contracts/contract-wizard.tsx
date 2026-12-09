@@ -25,37 +25,31 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError } from '../../_components/fields';
-import { PageHeader } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
+import { FormError, PageHeader, useSession } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
+  PagePathEnum,
+  addPropertyTenant,
   createContract,
   getContract,
-  listContracts,
-  updateContract,
-} from '../../_lib/contracts-api';
-import {
-  addPropertyTenant,
   getProperty,
+  listContracts,
   listProperties,
   listTenants,
-} from '../../_lib/portfolio-api';
-import {
-  TextField,
-  portfolioFailure,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+  updateContract,
+} from '../../_lib';
 import {
   EMPTY_TENANT,
   TenantInputs,
+  TextField,
   checkTenant,
+  portfolioFailure,
   serverTenantProblems,
   toTenantFields,
-} from '../properties/tenant-fields';
-import type { TenantProblems } from '../properties/tenant-fields';
-import { PagePathEnum } from '../../_lib/paths';
+  useLoad,
+  useRecordId,
+} from '../properties';
+import type { TenantProblems } from '../properties';
 
 import {
   BackToContracts,

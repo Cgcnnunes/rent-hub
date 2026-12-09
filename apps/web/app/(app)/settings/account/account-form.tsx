@@ -5,11 +5,10 @@ import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ACCOUNT_NAME_MAXIMUM_LENGTH } from '@rent-hub/contracts';
 
-import { Panel } from '../../../_components/page-header';
-import { useSession } from '../../../_components/session';
-import { failureMessage } from '../../../_lib/messages';
-import { IDLE, SAVED, SAVING, SaveStatus } from '../save-status';
-import type { SaveState } from '../save-status';
+import { Panel, useSession } from '../../../_components';
+import { failureMessage } from '../../../_lib';
+import { IDLE, SAVED, SAVING, SaveStatus } from '..';
+import type { SaveState } from '..';
 
 function OwnerForm({
   accountId,

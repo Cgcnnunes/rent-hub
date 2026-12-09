@@ -20,20 +20,20 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { MaintenanceError } from './application/maintenance/maintenance-service.ts';
+import { MaintenanceError } from './application/maintenance/index.ts';
 import type {
   MaintenanceChanges,
   MaintenanceService,
   NewMaintenance,
-} from './application/maintenance/maintenance-service.ts';
+} from './application/maintenance/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isDate } from './domain/contracts.ts';
-import { isExpenseCurrency } from './domain/expenses.ts';
 import {
+  isDate,
+  isExpenseCurrency,
   isMaintenanceEstimate,
   isMaintenanceStatus,
-} from './domain/maintenance.ts';
-import type { MaintenanceProblem } from './domain/maintenance.ts';
+} from './domain/index.ts';
+import type { MaintenanceProblem } from './domain/index.ts';
 import {
   apiNotFound,
   conflict,

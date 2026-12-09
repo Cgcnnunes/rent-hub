@@ -12,10 +12,13 @@ import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum, RentStatusEnum } from '@rent-hub/contracts';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiFailure, ApiResult } from '../../_lib/api';
+import {
+  ConfirmDialog,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import type { ApiFailure, ApiResult } from '../../_lib';
 import {
   cancelRentChange,
   deleteDepositMovement,
@@ -26,9 +29,9 @@ import {
   reenableRentPeriod,
   setRentScheduleAutomatic,
   updateRentReceipt,
-} from '../../_lib/rent-api';
-import { useDay } from '../contracts/contracts-shared';
-import { useLoad, useRecordId } from '../properties/portfolio-shared';
+} from '../../_lib';
+import { useDay } from '../contracts';
+import { useLoad, useRecordId } from '../properties';
 
 import { ReceiptSteps } from './receipt-steps';
 import {

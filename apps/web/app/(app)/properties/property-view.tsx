@@ -8,19 +8,22 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { RecordDocuments } from '../documents/record-documents';
-import { PropertyExpenses } from '../expenses/property-expenses';
-import { PropertyMaintenance } from '../maintenance/property-maintenance';
 import {
+  ConfirmDialog,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import { RecordDocuments } from '../documents';
+import { PropertyExpenses } from '../expenses';
+import { PropertyMaintenance } from '../maintenance';
+import {
+  DangerousActionEnum,
+  PagePathEnum,
   deleteProperty,
   getProperty,
   setPropertyArchived,
-} from '../../_lib/portfolio-api';
-import { PagePathEnum } from '../../_lib/paths';
-import { DangerousActionEnum } from '../../_lib/text';
+} from '../../_lib';
 
 import {
   LoadFailure,

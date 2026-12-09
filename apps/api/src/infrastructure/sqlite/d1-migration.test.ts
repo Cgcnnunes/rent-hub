@@ -1,7 +1,7 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { applyMigrationsToD1, sqlStatements } from '../../testing/d1.ts';
+import { applyMigrationsToD1, sqlStatements } from '../../testing/index.ts';
 
 import { loadSeed } from './seed.ts';
 

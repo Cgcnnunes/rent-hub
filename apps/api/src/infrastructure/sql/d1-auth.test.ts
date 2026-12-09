@@ -1,18 +1,17 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createUser, signIn } from '../../testing/account-helpers.ts';
-import {
-  createHarness,
-  sessionCookieFrom,
-} from '../../testing/auth-harness.ts';
-import { applyMigrationsToD1 } from '../../testing/d1.ts';
 import {
   CREATE_TEST_NOTES_SQL,
   TEST_NOTE_LIFECYCLE,
   TEST_NOTE_TYPE,
+  applyMigrationsToD1,
+  createHarness,
+  createUser,
   deleteTestNote,
-} from '../../testing/test-notes.ts';
+  sessionCookieFrom,
+  signIn,
+} from '../../testing/index.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

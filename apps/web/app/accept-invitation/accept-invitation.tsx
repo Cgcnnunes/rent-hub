@@ -11,18 +11,19 @@ import {
   HttpStatusEnum,
 } from '@rent-hub/contracts';
 
-import { apiRequest, parseNothing } from '../_lib/api';
-import type { ApiResult } from '../_lib/api';
-import { isInvalidLink } from '../_lib/auth-api';
-import { useLinkToken } from '../_lib/location-hash';
-import { acceptInvitation } from '../_lib/members-api';
-import { failureMessage } from '../_lib/messages';
-import { PagePathEnum } from '../_lib/paths';
 import {
   ACCOUNT_STORAGE_KEY,
+  PagePathEnum,
+  acceptInvitation,
+  apiRequest,
+  failureMessage,
   forgetSession,
+  isInvalidLink,
+  parseNothing,
   rememberInvitation,
-} from '../_lib/storage';
+  useLinkToken,
+} from '../_lib';
+import type { ApiResult } from '../_lib';
 
 const NOT_STARTED = -1;
 

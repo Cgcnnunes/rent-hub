@@ -6,11 +6,14 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ErrorCodeEnum } from '@rent-hub/contracts';
 
-import { EmailField, FormError, PasswordField } from '../_components/fields';
-import type { ApiFailure } from '../_lib/api';
-import { isAcceptablePassword, register } from '../_lib/auth-api';
-import { failureMessage } from '../_lib/messages';
-import { PagePathEnum } from '../_lib/paths';
+import { EmailField, FormError, PasswordField } from '../_components';
+import type { ApiFailure } from '../_lib';
+import {
+  PagePathEnum,
+  failureMessage,
+  isAcceptablePassword,
+  register,
+} from '../_lib';
 
 function registerMessage(failure: ApiFailure): string {
   return failure.code === ErrorCodeEnum.VALIDATION_FAILED

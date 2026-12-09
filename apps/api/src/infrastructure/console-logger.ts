@@ -1,4 +1,4 @@
-import type { Logger } from '../application/logger.ts';
+import type { Logger } from '../application/index.ts';
 
 export const consoleLogger: Logger = {
   info(event) {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { PropertyList } from '../property-list';
+import { PropertyList } from '..';
 
 export default function ArchivedPropertiesPage(): ReactNode {
   return <PropertyList archived />;

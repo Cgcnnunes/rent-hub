@@ -1,6 +1,6 @@
 import { SecondsPerEnum } from '@rent-hub/contracts';
 
-import { RECOVERY_DAYS } from '../domain/retention.ts';
+import { RECOVERY_DAYS } from '../domain/index.ts';
 
 /** Values the API tests share, so each scenario reads the same data. */
 

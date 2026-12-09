@@ -24,17 +24,15 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
+import { FormError, PageHeader, Panel, useSession } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
+  DecimalMarkEnum,
+  PagePathEnum,
   createProperty,
   getProperty,
   updateProperty,
-} from '../../_lib/portfolio-api';
-import { PagePathEnum } from '../../_lib/paths';
-import { DecimalMarkEnum } from '../../_lib/text';
+} from '../../_lib';
 
 import {
   LoadFailure,

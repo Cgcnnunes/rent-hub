@@ -9,23 +9,18 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
 import {
-  deleteDocument,
-  getDocument,
-  updateDocument,
-} from '../../_lib/documents-api';
-import { useDay } from '../contracts/contracts-shared';
-import { RadioChoice, SelectField } from '../payments/rent-shared';
-import {
-  TextField,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+  ConfirmDialog,
+  FormError,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import type { ApiResult } from '../../_lib';
+import { deleteDocument, getDocument, updateDocument } from '../../_lib';
+import { useDay } from '../contracts';
+import { RadioChoice, SelectField } from '../payments';
+import { TextField, useLoad, useRecordId } from '../properties';
 
 import {
   BELONGS_LABELS,

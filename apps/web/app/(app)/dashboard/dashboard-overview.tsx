@@ -5,14 +5,13 @@ import { MESSAGES, formatDate } from '@rent-hub/localization';
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import { Card, PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
+import { Card, PageHeader, Panel, useSession } from '../../_components';
 import {
   AREA_LABELS,
   LEVEL_LABELS,
   ROLE_LABELS,
   accountName,
-} from '../../_lib/messages';
+} from '../../_lib';
 
 function subscribeToMinutes(notify: () => void): () => void {
   const timer = window.setInterval(notify, MillisecondsPerEnum.MINUTE);

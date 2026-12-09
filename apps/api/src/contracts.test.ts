@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
-import { createSqlContractRepository } from './infrastructure/sql/sql-contract-repository.ts';
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import { createUser, signIn } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+import { createSqlContractRepository } from './infrastructure/sql/index.ts';
+import type { SqlDatabase } from './infrastructure/sql/index.ts';
+import {
+  createHarness,
+  createMemoryDatabase,
+  createUser,
+  signIn,
+} from './testing/index.ts';
+import type { Harness, TestUser } from './testing/index.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
 // The harness clock starts on 2026-03-01.

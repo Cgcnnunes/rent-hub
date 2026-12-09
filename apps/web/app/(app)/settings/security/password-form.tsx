@@ -5,14 +5,11 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ErrorCodeEnum, RequestFieldEnum } from '@rent-hub/contracts';
 
-import { PasswordField } from '../../../_components/fields';
-import { Panel } from '../../../_components/page-header';
-import { useSession } from '../../../_components/session';
-import type { ApiFailure } from '../../../_lib/api';
-import { isAcceptablePassword } from '../../../_lib/auth-api';
-import { failureMessage } from '../../../_lib/messages';
-import { IDLE, SAVING, SaveStatus } from '../save-status';
-import type { SaveState } from '../save-status';
+import { Panel, PasswordField, useSession } from '../../../_components';
+import type { ApiFailure } from '../../../_lib';
+import { failureMessage, isAcceptablePassword } from '../../../_lib';
+import { IDLE, SAVING, SaveStatus } from '..';
+import type { SaveState } from '..';
 
 function changeMessage(failure: ApiFailure): string {
   if (failure.code !== ErrorCodeEnum.VALIDATION_FAILED)

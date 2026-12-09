@@ -8,11 +8,10 @@ import type { FormEvent, ReactNode } from 'react';
 import {
   AccessDetails,
   AccessEditor,
+  ConfirmDialog,
   accessSummary,
-} from '../../../_components/access-editor';
-import { ConfirmDialog } from '../../../_components/confirm-dialog';
-import { changeAccess, removeMember } from '../../../_lib/members-api';
-import { ROLE_LABELS } from '../../../_lib/messages';
+} from '../../../_components';
+import { ROLE_LABELS, changeAccess, removeMember } from '../../../_lib';
 
 import { memberFailureMessage } from './member-messages';
 

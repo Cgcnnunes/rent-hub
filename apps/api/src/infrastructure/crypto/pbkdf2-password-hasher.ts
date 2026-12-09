@@ -1,4 +1,4 @@
-import type { PasswordHasher } from '../../application/auth/ports.ts';
+import type { PasswordHasher } from '../../application/auth/index.ts';
 
 import { fromBase64Url, toBase64Url } from './encoding.ts';
 import { DIGEST } from './digest.ts';

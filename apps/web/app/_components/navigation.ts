@@ -1,8 +1,7 @@
 import type { Area, AreaAccess } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 
-import { AREA_LABELS } from '../_lib/messages';
-import { PagePathEnum } from '../_lib/paths';
+import { AREA_LABELS, PagePathEnum } from '../_lib';
 
 export type IconName =
   | 'activity'

@@ -8,15 +8,12 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { createMaintenance } from '../../_lib/maintenance-api';
-import { listProperties } from '../../_lib/portfolio-api';
-import { today, useDay } from '../contracts/contracts-shared';
-import { propertyName } from '../expenses/expenses-shared';
-import { QuestionPanel, SelectField } from '../payments/rent-shared';
-import { useLoad, usePropertyId } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
+import { PageHeader, Panel, useSession } from '../../_components';
+import { PagePathEnum, createMaintenance, listProperties } from '../../_lib';
+import { today, useDay } from '../contracts';
+import { propertyName } from '../expenses';
+import { QuestionPanel, SelectField } from '../payments';
+import { useLoad, usePropertyId } from '../properties';
 
 import {
   BackToMaintenance,

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { FileStorage } from '../../application/file-storage.ts';
+import type { FileStorage } from '../../application/index.ts';
 import { createLocalFileStorage } from './local-file-storage.ts';
 
 describe('local private file storage', () => {

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { DocumentEdit } from '../document-edit';
+import { DocumentEdit } from '..';
 
 export default function EditDocumentPage(): ReactNode {
   return (

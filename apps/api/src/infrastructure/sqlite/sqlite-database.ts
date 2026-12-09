@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { runInTransaction } from '../sqlite/transaction.ts';
+import { runInTransaction } from './transaction.ts';
 
-import type { SqlDatabase } from './sql-database.ts';
+import type { SqlDatabase } from '../sql/index.ts';
 
 export function createSqliteDatabase(database: DatabaseSync): SqlDatabase {
   return {

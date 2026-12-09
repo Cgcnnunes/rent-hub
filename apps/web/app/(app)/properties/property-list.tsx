@@ -6,10 +6,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { listProperties } from '../../_lib/portfolio-api';
-import { PagePathEnum } from '../../_lib/paths';
+import { PageHeader, Panel, useSession } from '../../_components';
+import { PagePathEnum, listProperties } from '../../_lib';
 
 import {
   LoadFailure,

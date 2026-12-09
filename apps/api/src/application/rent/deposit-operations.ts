@@ -10,13 +10,10 @@ import {
   DepositMovementKindEnum,
 } from '@rent-hub/contracts';
 
-import type { Operation } from '../../domain/access.ts';
-import {
-  depositTotals,
-  needsBalanceConfirmation,
-} from '../../domain/deposits.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { ContractRecord } from '../contracts/ports.ts';
+import type { Operation } from '../../domain/index.ts';
+import { depositTotals, needsBalanceConfirmation } from '../../domain/index.ts';
+import type { AuthenticatedUser } from '../auth/index.ts';
+import type { ContractRecord } from '../contracts/index.ts';
 
 import { RentError } from './rent-kit.ts';
 import type { Context, LedgerKit } from './rent-kit.ts';

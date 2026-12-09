@@ -5,15 +5,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError, PasswordField } from '../_components/fields';
+import { FormError, PasswordField } from '../_components';
 import {
+  PagePathEnum,
   confirmPasswordReset,
+  failureMessage,
   isAcceptablePassword,
   isInvalidLink,
-} from '../_lib/auth-api';
-import { useLinkToken } from '../_lib/location-hash';
-import { failureMessage } from '../_lib/messages';
-import { PagePathEnum } from '../_lib/paths';
+  useLinkToken,
+} from '../_lib';
 
 type Stage = 'done' | 'form' | 'invalid';
 

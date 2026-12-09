@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { ContractList } from '../contract-list';
+import { ContractList } from '..';
 
 export default function PastContractsPage(): ReactNode {
   return <ContractList past />;

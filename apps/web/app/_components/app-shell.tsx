@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import { ROLE_LABELS, accountName } from '../_lib/messages';
+import { ROLE_LABELS, accountName } from '../_lib';
 
 import { Icon } from './icon';
 import { isCurrent, visibleItems } from './navigation';

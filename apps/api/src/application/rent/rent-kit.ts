@@ -6,10 +6,10 @@ import type {
   RentLedger,
 } from '@rent-hub/contracts';
 
-import type { AreaAccess, Operation } from '../../domain/access.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { ContractRecord } from '../contracts/ports.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+import type { AreaAccess, Operation } from '../../domain/index.ts';
+import type { AuthenticatedUser } from '../auth/index.ts';
+import type { ContractRecord } from '../contracts/index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 import type { LedgerOperation, LedgerRecord, RentResource } from './ports.ts';
 

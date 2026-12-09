@@ -6,16 +6,20 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { listMaintenance, statusOf } from '../../_lib/maintenance-api';
-import type { MaintenanceFilters } from '../../_lib/maintenance-api';
-import { useDay } from '../contracts/contracts-shared';
-import { loadProperties } from '../expenses/expenses-shared';
-import { SelectField } from '../payments/rent-shared';
-import { useLoad } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
-import { EVERYTHING, SeparatorEnum, isSingular } from '../../_lib/text';
+import { PageHeader, Panel, useSession } from '../../_components';
+import {
+  EVERYTHING,
+  PagePathEnum,
+  SeparatorEnum,
+  isSingular,
+  listMaintenance,
+  statusOf,
+} from '../../_lib';
+import type { MaintenanceFilters } from '../../_lib';
+import { useDay } from '../contracts';
+import { loadProperties } from '../expenses';
+import { SelectField } from '../payments';
+import { useLoad } from '../properties';
 
 import {
   MaintenanceLoadFailure,

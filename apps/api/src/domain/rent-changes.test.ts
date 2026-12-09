@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NEW_RENT, RENT } from '../testing/fixtures.ts';
+import { NEW_RENT, RENT } from '../testing/index.ts';
 
 import { amountOn, planRentChange } from './rent-changes.ts';
 import type { ChangeCandidate } from './rent-changes.ts';

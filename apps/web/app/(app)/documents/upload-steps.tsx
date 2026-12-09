@@ -13,23 +13,18 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
+import { PageHeader, Panel, useSession } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
+  PagePathEnum,
   getDocumentStatus,
   mediaTypeOf,
   recordTypeOf,
   uploadDocument,
-} from '../../_lib/documents-api';
-import { useDay } from '../contracts/contracts-shared';
-import {
-  QuestionPanel,
-  RadioChoice,
-  SelectField,
-} from '../payments/rent-shared';
-import { TextField, useLoad } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
+} from '../../_lib';
+import { useDay } from '../contracts';
+import { QuestionPanel, RadioChoice, SelectField } from '../payments';
+import { TextField, useLoad } from '../properties';
 
 import {
   BELONGS_LABELS,

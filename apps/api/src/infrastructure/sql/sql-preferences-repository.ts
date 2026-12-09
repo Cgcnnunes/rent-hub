@@ -1,4 +1,4 @@
-import type { PreferencesRepository } from '../../application/preferences/preferences-service.ts';
+import type { PreferencesRepository } from '../../application/preferences/index.ts';
 
 import { textColumn } from './sql-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

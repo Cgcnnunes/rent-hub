@@ -5,16 +5,16 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { EmailRequestForm } from '../_components/email-request-form';
+import { EmailRequestForm } from '../_components';
 import {
+  PagePathEnum,
   confirmEmail,
+  failureMessage,
   isInvalidLink,
   resendVerification,
-} from '../_lib/auth-api';
-import type { Outcome } from '../_lib/auth-api';
-import { useLinkToken } from '../_lib/location-hash';
-import { failureMessage } from '../_lib/messages';
-import { PagePathEnum } from '../_lib/paths';
+  useLinkToken,
+} from '../_lib';
+import type { Outcome } from '../_lib';
 
 const NOT_STARTED = -1;
 

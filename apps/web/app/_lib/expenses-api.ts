@@ -23,7 +23,7 @@ export interface ExpenseFilters {
   to: string | null;
 }
 
-export const NO_FILTERS: ExpenseFilters = {
+export const NO_EXPENSE_FILTERS: ExpenseFilters = {
   category: null,
   from: null,
   propertyId: null,
@@ -164,7 +164,7 @@ function queryOf(filters: ExpenseFilters): string {
 // Lists expenses with the newest expense date first, and their totals.
 export function listExpenses(
   accountId: string,
-  filters: ExpenseFilters = NO_FILTERS,
+  filters: ExpenseFilters = NO_EXPENSE_FILTERS,
 ): Promise<ApiResult<ExpenseList>> {
   return apiRequest(
     HttpMethodEnum.GET,

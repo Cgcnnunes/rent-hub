@@ -4,9 +4,8 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { EmailRequestForm } from '../_components/email-request-form';
-import { requestPasswordReset } from '../_lib/auth-api';
-import { PagePathEnum } from '../_lib/paths';
+import { EmailRequestForm } from '../_components';
+import { PagePathEnum, requestPasswordReset } from '../_lib';
 
 export function ForgotPassword(): ReactNode {
   return (

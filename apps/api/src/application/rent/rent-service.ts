@@ -6,7 +6,7 @@ import {
   ContractStatusEnum,
   SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
-import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../index.ts';
 import type {
   AllocationRequest,
   DatePeriod,
@@ -25,38 +25,34 @@ import type {
   RentScheduleRequest,
 } from '@rent-hub/contracts';
 
-import { allows } from '../../domain/access.ts';
-import type { AreaAccess, Operation } from '../../domain/access.ts';
 import {
+  allows,
   businessDate,
   contractStatus,
   effectiveEnd,
-} from '../../domain/contracts.ts';
-import {
   invalidScheduleField,
   planSchedule,
-  scheduledPeriods,
-} from '../../domain/rent-schedule.ts';
-import type {
-  PartialAmounts,
-  PeriodsHeld,
-  SchedulePlan,
-  ScheduleTerms,
-} from '../../domain/rent-schedule.ts';
-import {
   remaining,
   rentStatus,
+  scheduledPeriods,
   suggestAllocations,
   sum,
   summarize,
-} from '../../domain/rent.ts';
-import type { RentBalance } from '../../domain/rent.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import type { ContractRecord, ContractRepository } from '../contracts/ports.ts';
-import { newDeletion } from '../lifecycle/lifecycle-service.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+} from '../../domain/index.ts';
+import type {
+  AreaAccess,
+  Operation,
+  PartialAmounts,
+  PeriodsHeld,
+  RentBalance,
+  SchedulePlan,
+  ScheduleTerms,
+} from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import type { ContractRecord, ContractRepository } from '../contracts/index.ts';
+import { newDeletion } from '../lifecycle/index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 import {
   createDepositOperations,

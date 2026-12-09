@@ -1,4 +1,4 @@
-import type { ActivityRecord } from '../../application/activity.ts';
+import type { ActivityRecord } from '../../application/index.ts';
 
 import type { SqlStatement, SqlValue } from './sql-database.ts';
 

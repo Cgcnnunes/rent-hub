@@ -1,4 +1,4 @@
-import type { Secrets } from '../../application/auth/ports.ts';
+import type { Secrets } from '../../application/auth/index.ts';
 
 import { toBase64Url } from './encoding.ts';
 import { DIGEST } from './digest.ts';

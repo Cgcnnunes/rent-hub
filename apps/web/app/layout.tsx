@@ -3,7 +3,7 @@ import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-import { THEME_STORAGE_KEY } from './_lib/storage';
+import { THEME_STORAGE_KEY } from './_lib';
 
 import './globals.css';
 

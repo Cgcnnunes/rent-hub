@@ -20,13 +20,13 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { DocumentError } from './application/documents/document-service.ts';
+import { DocumentError } from './application/documents/index.ts';
 import type {
   DocumentChanges,
   DocumentListFilter,
   DocumentService,
   RecordReference,
-} from './application/documents/document-service.ts';
+} from './application/documents/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
   HEXADECIMAL,
@@ -34,7 +34,7 @@ import {
   isDocumentMediaType,
   isDocumentName,
   isDocumentRecordType,
-} from './domain/documents.ts';
+} from './domain/index.ts';
 import {
   ApiError,
   apiNotFound,

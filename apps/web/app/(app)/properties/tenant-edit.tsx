@@ -7,11 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { getTenant, updateTenant } from '../../_lib/portfolio-api';
-import { PagePathEnum } from '../../_lib/paths';
+import { FormError, PageHeader, Panel, useSession } from '../../_components';
+import { PagePathEnum, getTenant, updateTenant } from '../../_lib';
 
 import {
   LoadFailure,

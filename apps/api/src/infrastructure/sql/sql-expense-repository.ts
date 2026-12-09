@@ -3,8 +3,8 @@ import { ActivityResourceEnum } from '@rent-hub/contracts';
 import type {
   ExpenseRecord,
   ExpenseRepository,
-} from '../../application/expenses/ports.ts';
-import { isExpenseCategory } from '../../domain/expenses.ts';
+} from '../../application/expenses/index.ts';
+import { isExpenseCategory } from '../../domain/index.ts';
 import { activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {

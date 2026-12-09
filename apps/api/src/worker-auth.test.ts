@@ -2,8 +2,11 @@ import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { applyMigrationsToD1 } from './testing/d1.ts';
-import { TEST_APP_ORIGIN, TEST_BASE_URL } from './testing/fixtures.ts';
+import {
+  TEST_APP_ORIGIN,
+  TEST_BASE_URL,
+  applyMigrationsToD1,
+} from './testing/index.ts';
 
 describe('authentication in workerd with D1', () => {
   let worker: Miniflare;

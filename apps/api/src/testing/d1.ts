@@ -1,5 +1,5 @@
-import type { D1DatabaseLike } from '../infrastructure/sql/d1-database.ts';
-import { loadMigrations } from '../infrastructure/sqlite/migrations.ts';
+import type { D1DatabaseLike } from '../infrastructure/sql/index.ts';
+import { loadMigrations } from '../infrastructure/sqlite/index.ts';
 
 const STATEMENT_SEPARATOR = ';';
 

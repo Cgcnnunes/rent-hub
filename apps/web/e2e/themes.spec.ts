@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { THEME_STORAGE_KEY } from '../app/_lib/storage';
+import { THEME_STORAGE_KEY } from '../app/_lib';
 
 import { createBackend, mockApi } from './backend';
 import type { Backend } from './backend';

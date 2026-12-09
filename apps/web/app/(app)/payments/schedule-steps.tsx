@@ -23,14 +23,9 @@ import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { generateRent, previewRentSchedule } from '../../_lib/rent-api';
-import {
-  fromCents,
-  isMoney,
-  toCents,
-  useDay,
-} from '../contracts/contracts-shared';
-import { TextField } from '../properties/portfolio-shared';
+import { generateRent, previewRentSchedule } from '../../_lib';
+import { fromCents, isMoney, toCents, useDay } from '../contracts';
+import { TextField } from '../properties';
 
 import {
   QuestionPanel,

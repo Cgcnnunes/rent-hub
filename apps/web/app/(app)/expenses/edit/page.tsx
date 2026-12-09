@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { ExpenseEdit } from '../expense-edit';
+import { ExpenseEdit } from '..';
 
 export default function EditExpensePage(): ReactNode {
   return (

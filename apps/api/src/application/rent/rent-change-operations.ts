@@ -10,14 +10,14 @@ import {
   RentChangeStatusEnum,
 } from '@rent-hub/contracts';
 
-import type { Operation } from '../../domain/access.ts';
-import { amountOn, planRentChange } from '../../domain/rent-changes.ts';
 import type {
   AmountChange,
   ChangeCandidate,
+  Operation,
   RentChangePlan,
-} from '../../domain/rent-changes.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
+} from '../../domain/index.ts';
+import { amountOn, planRentChange } from '../../domain/index.ts';
+import type { AuthenticatedUser } from '../auth/index.ts';
 
 import type { LedgerRecord } from './ports.ts';
 import { RentError } from './rent-kit.ts';

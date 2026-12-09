@@ -5,10 +5,9 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Panel } from '../../../_components/page-header';
-import type { ApiFailure, ApiResult } from '../../../_lib/api';
-import { listInvitations, listMembers } from '../../../_lib/members-api';
-import { failureMessage } from '../../../_lib/messages';
+import { Panel } from '../../../_components';
+import type { ApiFailure, ApiResult } from '../../../_lib';
+import { failureMessage, listInvitations, listMembers } from '../../../_lib';
 
 import { InvitationSection } from './invitation-section';
 import { MemberList } from './member-list';

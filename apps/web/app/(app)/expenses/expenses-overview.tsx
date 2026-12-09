@@ -7,15 +7,18 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { categoryOf, listExpenses } from '../../_lib/expenses-api';
-import type { ExpenseFilters } from '../../_lib/expenses-api';
-import { today, useDay } from '../contracts/contracts-shared';
-import { SelectField, money, monthName } from '../payments/rent-shared';
-import { useLoad } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
-import { EVERYTHING, SeparatorEnum } from '../../_lib/text';
+import { PageHeader, Panel, useSession } from '../../_components';
+import {
+  EVERYTHING,
+  PagePathEnum,
+  SeparatorEnum,
+  categoryOf,
+  listExpenses,
+} from '../../_lib';
+import type { ExpenseFilters } from '../../_lib';
+import { today, useDay } from '../contracts';
+import { SelectField, money, monthName } from '../payments';
+import { useLoad } from '../properties';
 
 import {
   CATEGORY_LABELS,

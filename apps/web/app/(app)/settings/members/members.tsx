@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-import { useSession } from '../../../_components/session';
+import { useSession } from '../../../_components';
 
 import { LeaveAccount } from './leave-account';
 import { MembersManager } from './members-manager';

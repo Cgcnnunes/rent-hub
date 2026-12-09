@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { EmailSender } from '../../application/auth/ports.ts';
+import type { EmailSender } from '../../application/auth/index.ts';
 
 import { PRIVATE_DIRECTORY_MODE, PRIVATE_FILE_MODE } from './file-modes.ts';
 

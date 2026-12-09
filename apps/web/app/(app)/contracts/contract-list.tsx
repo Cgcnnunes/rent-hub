@@ -10,11 +10,9 @@ import {
   RenewalStateEnum,
 } from '@rent-hub/contracts';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { listContracts } from '../../_lib/contracts-api';
-import { useLoad } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
+import { PageHeader, Panel, useSession } from '../../_components';
+import { PagePathEnum, listContracts } from '../../_lib';
+import { useLoad } from '../properties';
 
 import {
   ContractLoadFailure,

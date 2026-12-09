@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import { createUser, signIn } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
-import { RENT, RENT_REQUEST_KEY } from './testing/fixtures.ts';
+import type { SqlDatabase } from './infrastructure/sql/index.ts';
+import {
+  RENT,
+  RENT_REQUEST_KEY,
+  createHarness,
+  createMemoryDatabase,
+  createUser,
+  signIn,
+} from './testing/index.ts';
+import type { Harness, TestUser } from './testing/index.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
 const OTHER_KEY = 'request-key-0000-0002';

@@ -5,8 +5,8 @@ import {
   RequestFieldEnum,
 } from '@rent-hub/contracts';
 
-import type { ApiFailure } from '../../../_lib/api';
-import { failureMessage } from '../../../_lib/messages';
+import type { ApiFailure } from '../../../_lib';
+import { failureMessage } from '../../../_lib';
 
 export function memberFailureMessage(failure: ApiFailure): string {
   if (failure.code === ErrorCodeEnum.ALREADY_MEMBER)
