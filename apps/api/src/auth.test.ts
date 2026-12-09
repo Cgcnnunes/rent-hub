@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import {
   createHarness,
@@ -10,10 +11,6 @@ import type { Harness } from './testing/auth-harness.ts';
 const EMAIL = 'landlord@example.test';
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'another long passphrase';
-const MINUTE = 60;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
 async function registerVerified(
   harness: Harness,
   email = EMAIL,
@@ -111,7 +108,7 @@ describe('authentication', () => {
 
     const first = harness.lastToken();
 
-    harness.advance(2 * MINUTE);
+    harness.advance(2 * SecondsPerEnum.MINUTE);
     await harness.post('/auth/email-verification/resend', { email: EMAIL });
 
     const second = harness.lastToken();
@@ -125,7 +122,7 @@ describe('authentication', () => {
     expect(replaced.status).toBe(400);
     expect((await replaced.json()).error.code).toBe('CHALLENGE_INVALID');
 
-    harness.advance(DAY + 1);
+    harness.advance(SecondsPerEnum.DAY + 1);
 
     const expired = await harness.post('/auth/email-verification/confirm', {
       token: second,
@@ -149,7 +146,7 @@ describe('authentication', () => {
 
   it('answers identically for known and unknown addresses', async () => {
     await registerVerified(harness);
-    harness.advance(2 * MINUTE);
+    harness.advance(2 * SecondsPerEnum.MINUTE);
 
     const duplicate = await harness.post('/auth/register', {
       email: EMAIL,
@@ -199,9 +196,9 @@ describe('authentication', () => {
 
     const idle = await login(harness);
 
-    harness.advance(DAY - MINUTE);
+    harness.advance(SecondsPerEnum.DAY - SecondsPerEnum.MINUTE);
     expect((await harness.get('/me', idle)).status).toBe(200);
-    harness.advance(DAY + 1);
+    harness.advance(SecondsPerEnum.DAY + 1);
 
     const expired = await harness.get('/me', idle);
 
@@ -212,11 +209,11 @@ describe('authentication', () => {
     const active = await login(harness);
 
     for (let step = 0; step < 13; step += 1) {
-      harness.advance(12 * HOUR);
+      harness.advance(12 * SecondsPerEnum.HOUR);
       expect((await harness.get('/me', active)).status).toBe(200);
     }
 
-    harness.advance(12 * HOUR);
+    harness.advance(12 * SecondsPerEnum.HOUR);
     expect((await harness.get('/me', active)).status).toBe(401);
   });
 
@@ -269,13 +266,13 @@ describe('authentication', () => {
 
     const cookie = await login(harness);
 
-    harness.advance(2 * MINUTE);
+    harness.advance(2 * SecondsPerEnum.MINUTE);
     await harness.post('/auth/password-reset/request', { email: EMAIL });
 
     const stale = harness.lastToken();
 
     expect(harness.emails.at(-1)?.text).toContain('/reset-password#token=');
-    harness.advance(30 * MINUTE + 1);
+    harness.advance(30 * SecondsPerEnum.MINUTE + 1);
     expect(
       (
         await harness.post('/auth/password-reset/confirm', {
@@ -329,10 +326,10 @@ describe('authentication', () => {
     expect((await blocked.json()).error.code).toBe('RATE_LIMITED');
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(Number(blocked.headers.get('retry-after'))).toBeLessThanOrEqual(
-      15 * MINUTE,
+      15 * SecondsPerEnum.MINUTE,
     );
 
-    harness.advance(15 * MINUTE);
+    harness.advance(15 * SecondsPerEnum.MINUTE);
     await login(harness);
 
     const sent = harness.emails.length;

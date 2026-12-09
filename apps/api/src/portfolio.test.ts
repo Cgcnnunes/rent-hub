@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { PortfolioGuards } from './application/portfolio/ports.ts';
 import { NO_BLOCKS } from './domain/portfolio.ts';
@@ -9,8 +10,7 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const VALID_NIF = '123456789';
 
 const HOUSE = {

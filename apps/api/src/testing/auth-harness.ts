@@ -4,6 +4,7 @@ import {
   HttpHeaderEnum,
   HttpMethodEnum,
   MediaTypeEnum,
+  MillisecondsPerEnum,
 } from '@rent-hub/contracts';
 
 import type { EmailMessage } from '../application/auth/ports.ts';
@@ -33,8 +34,6 @@ const TEST_ITERATIONS = 1000;
 const TEST_START = '2026-03-01T10:00:00.000Z';
 
 const DEFAULT_CLIENT_ADDRESS = '203.0.113.10';
-
-const MILLISECONDS_PER_SECOND = 1000;
 
 const TOKEN_PATTERN = /#token=([A-Za-z0-9_-]+)/;
 
@@ -163,7 +162,7 @@ export function createHarness(
 
   return {
     advance(seconds) {
-      now = new Date(now.getTime() + seconds * MILLISECONDS_PER_SECOND);
+      now = new Date(now.getTime() + seconds * MillisecondsPerEnum.SECOND);
     },
 
     emails,

@@ -1,4 +1,8 @@
-import { AccountRoleEnum, ActivityActionEnum } from '@rent-hub/contracts';
+import {
+  AccountRoleEnum,
+  ActivityActionEnum,
+  AreaEnum,
+} from '@rent-hub/contracts';
 
 import { AREAS, allows, allowsRecord, isArea } from '../../domain/access.ts';
 import type { Area } from '../../domain/access.ts';
@@ -25,8 +29,6 @@ export const PURGE_BATCH_SIZE = 25;
 export const PURGE_COMPLETED_EVENT = 'api.lifecycle.purge.completed';
 
 export const PURGE_ITEM_FAILED_EVENT = 'api.lifecycle.purge.item_failed';
-
-const ACTIVITY_AREA: Area = 'activity';
 
 export type LifecycleErrorReason =
   'forbidden' | 'invalid_cursor' | 'not_found' | 'parent_deleted';
@@ -227,7 +229,7 @@ export function createLifecycleService(
       const { access, role } = await accounts.authorizeArea(
         user,
         accountId,
-        ACTIVITY_AREA,
+        AreaEnum.ACTIVITY,
         'read',
       );
 

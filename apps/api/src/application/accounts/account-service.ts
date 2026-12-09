@@ -3,16 +3,14 @@ import {
   AccountRoleEnum,
   ActivityActionEnum,
   ActivityResourceEnum,
+  MillisecondsPerEnum,
 } from '@rent-hub/contracts';
 
 import { allows, effectiveAccess, uniformAccess } from '../../domain/access.ts';
 import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
 import type { ActivityRecord } from '../activity.ts';
 import { invitationEmail } from '../auth/auth-emails.ts';
-import {
-  CONFIRM_CLIENT_LIMIT,
-  MILLISECONDS_PER_SECOND,
-} from '../auth/auth-policy.ts';
+import { CONFIRM_CLIENT_LIMIT } from '../auth/auth-policy.ts';
 import type { RateLimit } from '../auth/auth-policy.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type {
@@ -177,7 +175,7 @@ function toEntries(access: Partial<AreaAccess>): AccessEntry[] {
 }
 
 function addSeconds(date: Date, seconds: number): Date {
-  return new Date(date.getTime() + seconds * MILLISECONDS_PER_SECOND);
+  return new Date(date.getTime() + seconds * MillisecondsPerEnum.SECOND);
 }
 
 export function createAccountService(

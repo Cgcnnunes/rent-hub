@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createSqlRentRepository } from './infrastructure/sql/sql-rent-repository.ts';
@@ -7,8 +8,7 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const RENT = 50_000;
 
 // The harness clock starts on 2026-03-01.
@@ -500,7 +500,7 @@ describe('rent payments', () => {
       expect((await entryOf(march)).status).toBe('open');
       expect((await ledger()).summary.overdueAmount).toBe(0);
 
-      await later(DAY);
+      await later(SecondsPerEnum.DAY);
 
       expect((await entryOf(march)).status).toBe('overdue');
       expect((await ledger()).summary.overdueAmount).toBe(RENT);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { FileStorage } from './application/file-storage.ts';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
@@ -14,8 +15,7 @@ import {
 } from './testing/test-notes.ts';
 import type { TestNote } from './testing/test-notes.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 
 describe('deleted items, restore, purge, and activity', () => {
   let database: SqlDatabase;
@@ -302,11 +302,11 @@ describe('deleted items, restore, purge, and activity', () => {
   it('purges only expired records, with their private objects, exactly once', async () => {
     await remove({ id: 'old', objectKey: 'accounts/a/old' });
 
-    harness.advance(DAY);
+    harness.advance(SecondsPerEnum.DAY);
 
     await remove({ id: 'recent', objectKey: 'accounts/a/recent' });
 
-    await later(RECOVERY - DAY - 1);
+    await later(RECOVERY - SecondsPerEnum.DAY - 1);
 
     expect(await harness.purgeExpired()).toMatchObject({
       failed: 0,
@@ -535,7 +535,7 @@ describe('deleted items, restore, purge, and activity', () => {
   it('removes activity older than a year when the purge runs', async () => {
     await remove({ id: 'note-1' });
 
-    harness.advance(365 * DAY);
+    harness.advance(365 * SecondsPerEnum.DAY);
 
     expect((await harness.purgeExpired()).activityRemoved).toBe(0);
 

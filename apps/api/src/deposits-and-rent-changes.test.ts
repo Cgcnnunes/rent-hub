@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
@@ -6,12 +7,10 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const RENT = 50_000;
 const NEW_RENT = 55_000;
 const DEPOSIT = 100_000;
-const MONTHS = 12;
 const KEY = 'request-key-0000-0001';
 
 const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
@@ -895,7 +894,10 @@ describe('deposits and rent changes', () => {
     });
 
     it('give the entries of an automatic renewal the changed amount', async () => {
-      const renewing = await contract({ ...YEAR_2027, renewalMonths: MONTHS });
+      const renewing = await contract({
+        ...YEAR_2027,
+        renewalMonths: MONTHS_PER_YEAR,
+      });
 
       await generate({ ...MONTHLY, automatic: true }, renewing);
 
@@ -910,8 +912,8 @@ describe('deposits and rent changes', () => {
         await status(send('POST', `/contracts/${renewing}/renewals`, {})),
       ).toBe(201);
       expect(amounts((await ledger(owner, renewing)).expectedRents)).toEqual([
-        ...Array<number>(MONTHS).fill(RENT),
-        ...Array<number>(MONTHS).fill(NEW_RENT),
+        ...Array<number>(MONTHS_PER_YEAR).fill(RENT),
+        ...Array<number>(MONTHS_PER_YEAR).fill(NEW_RENT),
       ]);
     });
 

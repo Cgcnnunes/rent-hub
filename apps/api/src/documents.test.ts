@@ -1,4 +1,8 @@
-import { DOCUMENT_MAXIMUM_BYTES, HttpHeaderEnum } from '@rent-hub/contracts';
+import {
+  DOCUMENT_MAXIMUM_BYTES,
+  HttpHeaderEnum,
+  SecondsPerEnum,
+} from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { FileStorage } from './application/file-storage.ts';
@@ -17,9 +21,7 @@ import {
 } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const MINUTE = 60;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const PDF = 'application/pdf';
 const PNG = 'image/png';
 const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -481,7 +483,7 @@ describe('documents', () => {
     it('lists the newest first and filters by record', async () => {
       const first = await uploaded({ name: 'Primeiro.pdf' });
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       const second = await uploaded({
         name: 'Segundo.pdf',
@@ -659,7 +661,7 @@ describe('documents', () => {
     it('renames a document', async () => {
       const document = await uploaded();
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       const renamed = await send('PATCH', `/documents/${document.id}`, {
         name: '  Recibo de março.pdf ',
@@ -967,11 +969,11 @@ describe('documents', () => {
     it('records who uploaded, changed, and deleted a document', async () => {
       const document = await uploaded();
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       await send('PATCH', `/documents/${document.id}`, { name: 'Novo.pdf' });
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       await remove(`/documents/${document.id}`);
 

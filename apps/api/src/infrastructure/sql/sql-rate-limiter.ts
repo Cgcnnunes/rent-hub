@@ -1,9 +1,9 @@
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
+
 import type { RateLimiter } from '../../application/auth/ports.ts';
 
 import { numberColumn } from './sql-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const MILLISECONDS_PER_SECOND = 1000;
 
 const RETENTION_SECONDS = 172_800;
 
@@ -21,7 +21,7 @@ const COUNT_SQL =
 const COUNT_COLUMN = 'count';
 
 function windowStart(now: Date, windowSeconds: number): number {
-  const seconds = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
+  const seconds = Math.floor(now.getTime() / MillisecondsPerEnum.SECOND);
 
   return seconds - (seconds % windowSeconds);
 }

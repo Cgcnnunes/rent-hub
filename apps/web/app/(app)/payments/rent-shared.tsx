@@ -11,7 +11,11 @@ import { LOCALE, MESSAGES, formatMoney } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { ErrorCodeEnum, RentStatusEnum } from '@rent-hub/contracts';
+import {
+  ErrorCodeEnum,
+  MillisecondsPerEnum,
+  RentStatusEnum,
+} from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
@@ -28,8 +32,6 @@ const MONTH_TIME_ZONE = 'UTC';
 const MIDDAY_SUFFIX = 'T12:00:00Z';
 
 const FIRST_DAY = 1;
-
-const DAY_MILLISECONDS = 86_400_000;
 
 export type Day = (date: string) => string;
 
@@ -109,7 +111,7 @@ function instantOf(date: string): Date {
 function isWholeMonth(start: string, end: string): boolean {
   const first = instantOf(start);
 
-  const dayAfter = new Date(instantOf(end).getTime() + DAY_MILLISECONDS);
+  const dayAfter = new Date(instantOf(end).getTime() + MillisecondsPerEnum.DAY);
 
   return (
     first.getUTCDate() === FIRST_DAY &&

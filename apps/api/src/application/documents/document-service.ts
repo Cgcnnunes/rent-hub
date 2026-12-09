@@ -7,15 +7,12 @@ import type {
 import {
   ActivityActionEnum,
   ActivityResourceEnum,
+  AreaEnum,
   DOCUMENT_RECORD_TYPES,
 } from '@rent-hub/contracts';
 
 import { allows, allowsDocument } from '../../domain/access.ts';
-import type {
-  Area,
-  AreaAccess,
-  DocumentOperation,
-} from '../../domain/access.ts';
+import type { AreaAccess, DocumentOperation } from '../../domain/access.ts';
 import {
   RECORD_AREAS,
   detectMediaType,
@@ -36,8 +33,6 @@ import type {
   DocumentRecord,
   DocumentRepository,
 } from './ports.ts';
-
-const DOCUMENTS_AREA: Area = 'documents';
 
 export type DocumentErrorReason =
   | 'file_rejected'
@@ -161,7 +156,7 @@ function activity(
     accountId: record.accountId,
     action,
     actorUserId,
-    area: DOCUMENTS_AREA,
+    area: AreaEnum.DOCUMENTS,
     associatedArea: RECORD_AREAS[record.recordType],
     id,
     occurredAt,
@@ -211,7 +206,7 @@ export function createDocumentService(
   ): Promise<AreaAccess> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[DOCUMENTS_AREA], 'read')) {
+    if (!allows(access[AreaEnum.DOCUMENTS], 'read')) {
       throw new DocumentError('forbidden');
     }
 
@@ -308,7 +303,7 @@ export function createDocumentService(
         newDeletion(
           {
             accountId,
-            area: DOCUMENTS_AREA,
+            area: AreaEnum.DOCUMENTS,
             associatedArea: RECORD_AREAS[record.recordType],
             label: record.name,
             parent: {

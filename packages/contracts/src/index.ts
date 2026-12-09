@@ -1,7 +1,9 @@
 import { MediaTypeEnum } from './http.ts';
+import { MONTHS_PER_YEAR } from './time.ts';
 import { TOKEN_PATTERN } from './validation.ts';
 
 export * from './http.ts';
+export * from './time.ts';
 export * from './validation.ts';
 
 export interface HealthResponse {
@@ -932,8 +934,6 @@ export const FIRST_DUE_MONTH = 1;
 const MONTHS_PER_QUARTER = 3;
 
 const MONTHS_PER_HALF_YEAR = 6;
-
-const MONTHS_PER_YEAR = 12;
 
 // Calendar months covered by one period of each month-based frequency.
 export const RENT_PERIOD_MONTHS: Record<

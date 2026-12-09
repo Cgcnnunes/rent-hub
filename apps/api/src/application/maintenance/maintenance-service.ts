@@ -1,6 +1,7 @@
 import {
   ActivityActionEnum,
   ActivityResourceEnum,
+  AreaEnum,
   EXPENSE_CURRENCY,
 } from '@rent-hub/contracts';
 import type {
@@ -10,7 +11,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, Operation } from '../../domain/access.ts';
+import type { Operation } from '../../domain/access.ts';
 import {
   COMPLETED_STATUS,
   canChangeStatus,
@@ -36,10 +37,6 @@ import type {
   MaintenanceRepository,
   PropertyMaintenance,
 } from './ports.ts';
-
-const MAINTENANCE_AREA: Area = 'maintenance';
-
-const EXPENSES_AREA: Area = 'expenses';
 
 const MAINTENANCE_RECORD_TYPE = ActivityResourceEnum.MAINTENANCE;
 
@@ -233,10 +230,10 @@ export function createMaintenanceService(
   ): Promise<boolean> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    const readsExpenses = allows(access[EXPENSES_AREA], 'read');
+    const readsExpenses = allows(access[AreaEnum.EXPENSES], 'read');
 
     if (
-      !allows(access[MAINTENANCE_AREA], operation) ||
+      !allows(access[AreaEnum.MAINTENANCE], operation) ||
       (needsExpenses && !readsExpenses)
     ) {
       throw new MaintenanceError('forbidden');
@@ -266,7 +263,7 @@ export function createMaintenanceService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: MAINTENANCE_AREA,
+      area: AreaEnum.MAINTENANCE,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt,
@@ -428,7 +425,7 @@ export function createMaintenanceService(
         newDeletion(
           {
             accountId,
-            area: MAINTENANCE_AREA,
+            area: AreaEnum.MAINTENANCE,
             associatedArea: null,
             label: record.title,
             parent: {

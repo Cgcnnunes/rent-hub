@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
@@ -6,10 +7,8 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const RENT = 50_000;
-const MONTHS = 12;
 const KEY = 'request-key-0000-0001';
 const OTHER_KEY = 'request-key-0000-0002';
 
@@ -216,7 +215,7 @@ describe('rent generation and request keys', () => {
       const result = await data<Generation>(response);
 
       expect(result.skipped).toEqual([]);
-      expect(result.entries).toHaveLength(MONTHS);
+      expect(result.entries).toHaveLength(MONTHS_PER_YEAR);
       expect(result.entries[1]).toEqual({
         amount: RENT,
         dueDate: '2026-02-08',
@@ -241,8 +240,8 @@ describe('rent generation and request keys', () => {
 
       const result = await data<Generated>(response);
 
-      expect(result.generation.entries).toHaveLength(MONTHS);
-      expect(result.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(result.generation.entries).toHaveLength(MONTHS_PER_YEAR);
+      expect(result.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
       expect(result.ledger.expectedRents[11]).toMatchObject({
         amount: RENT,
         dueDate: '2026-12-08',
@@ -264,7 +263,7 @@ describe('rent generation and request keys', () => {
         await rows(
           "SELECT COUNT(*) AS entries FROM rent_history WHERE action = 'added' AND subject_type = 'expected_rent'",
         ),
-      ).toEqual([{ entries: MONTHS }]);
+      ).toEqual([{ entries: MONTHS_PER_YEAR }]);
       expect(
         await rows(
           "SELECT action, resource_type, resource_id FROM activity_logs WHERE area = 'payments'",
@@ -284,11 +283,11 @@ describe('rent generation and request keys', () => {
       const again = await data<Generated>(generate());
 
       expect(again.generation.entries).toEqual([]);
-      expect(again.generation.skipped).toHaveLength(MONTHS);
+      expect(again.generation.skipped).toHaveLength(MONTHS_PER_YEAR);
       expect(
         new Set(again.generation.skipped.map((skipped) => skipped.reason)),
       ).toEqual(new Set(['existing']));
-      expect(again.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(again.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('creates no duplicates when two requests arrive together', async () => {
@@ -298,7 +297,7 @@ describe('rent generation and request keys', () => {
 
       expect(statuses[0]).toBe(200);
       expect([200, 409]).toContain(statuses[1]);
-      expect((await ledger()).expectedRents).toHaveLength(MONTHS);
+      expect((await ledger()).expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('leaves an existing entry of the same period unchanged and names it', async () => {
@@ -312,7 +311,7 @@ describe('rent generation and request keys', () => {
 
       const result = await data<Generated>(generate());
 
-      expect(result.generation.entries).toHaveLength(MONTHS - 1);
+      expect(result.generation.entries).toHaveLength(MONTHS_PER_YEAR - 1);
       expect(result.generation.skipped).toEqual([
         {
           expectedRentId: manual.id,
@@ -340,7 +339,7 @@ describe('rent generation and request keys', () => {
           (skipped) => `${skipped.periodStart} ${skipped.reason}`,
         ),
       ).toEqual(['2026-01-01 overlapping', '2026-02-01 overlapping']);
-      expect(result.ledger.expectedRents).toHaveLength(MONTHS - 1);
+      expect(result.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR - 1);
     });
 
     it('skips a deleted period, then a suppressed one, and fills it once re-enabled', async () => {
@@ -395,7 +394,7 @@ describe('rent generation and request keys', () => {
       expect(
         afterwards.generation.entries.map((entry) => entry.periodStart),
       ).toEqual(['2026-03-01']);
-      expect(afterwards.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(afterwards.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('cuts the first and last period to the contract and takes their agreed amounts', async () => {
@@ -581,7 +580,10 @@ describe('rent generation and request keys', () => {
     const path = (): string => `/contracts/${contractId}/renewals`;
 
     beforeEach(async () => {
-      contractId = await contract({ ...YEAR_2027, renewalMonths: MONTHS });
+      contractId = await contract({
+        ...YEAR_2027,
+        renewalMonths: MONTHS_PER_YEAR,
+      });
     });
 
     it('generates the entries of a confirmed renewal when the schedule is automatic', async () => {
@@ -591,7 +593,7 @@ describe('rent generation and request keys', () => {
 
       const after = await ledger();
 
-      expect(after.expectedRents).toHaveLength(2 * MONTHS);
+      expect(after.expectedRents).toHaveLength(2 * MONTHS_PER_YEAR);
       expect(after.expectedRents[23]).toMatchObject({
         amount: RENT,
         dueDate: '2028-12-08',
@@ -639,7 +641,7 @@ describe('rent generation and request keys', () => {
       });
       expect(await status(send('PATCH', schedule, {}))).toBe(422);
       expect(await status(send('POST', path(), {}))).toBe(201);
-      expect((await ledger()).expectedRents).toHaveLength(MONTHS);
+      expect((await ledger()).expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
   });
 
@@ -761,7 +763,7 @@ describe('rent generation and request keys', () => {
 
     it('forget a key after a day', async () => {
       await addReceipt({}, KEY);
-      await later(DAY + 1);
+      await later(SecondsPerEnum.DAY + 1);
       await addReceipt({}, KEY);
 
       expect((await ledger()).receipts).toHaveLength(2);

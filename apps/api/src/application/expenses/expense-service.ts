@@ -1,8 +1,10 @@
 import {
   ActivityActionEnum,
   ActivityResourceEnum,
+  AreaEnum,
   EXPENSE_CURRENCY,
 } from '@rent-hub/contracts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
 import type {
   Expense,
   ExpenseFields,
@@ -10,7 +12,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, Operation } from '../../domain/access.ts';
+import type { Operation } from '../../domain/access.ts';
 import { expenseTotals } from '../../domain/expenses.ts';
 import type { AccountService } from '../accounts/account-service.ts';
 import type { ActivityRecord } from '../activity.ts';
@@ -31,13 +33,7 @@ import type {
   PropertyExpenses,
 } from './ports.ts';
 
-const EXPENSES_AREA: Area = 'expenses';
-
 const EXPENSE_RECORD_TYPE = ActivityResourceEnum.EXPENSE;
-
-const REQUEST_KEY_RETENTION_HOURS = 24;
-
-const MILLISECONDS_PER_HOUR = 3_600_000;
 
 export type ExpenseErrorReason =
   'archived' | 'documents' | 'forbidden' | 'key_reused' | 'not_found';
@@ -174,7 +170,7 @@ export function createExpenseService(
   ): Promise<void> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[EXPENSES_AREA], operation)) {
+    if (!allows(access[AreaEnum.EXPENSES], operation)) {
       throw new ExpenseError('forbidden');
     }
   }
@@ -200,7 +196,7 @@ export function createExpenseService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: EXPENSES_AREA,
+      area: AreaEnum.EXPENSES,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt,
@@ -217,8 +213,7 @@ export function createExpenseService(
     if (key === null) return null;
 
     const expiredBefore = new Date(
-      clock.now().getTime() -
-        REQUEST_KEY_RETENTION_HOURS * MILLISECONDS_PER_HOUR,
+      clock.now().getTime() - REQUEST_KEY_RETENTION_MILLISECONDS,
     ).toISOString();
 
     const fingerprint = await secrets.hashToken(
@@ -337,7 +332,7 @@ export function createExpenseService(
         newDeletion(
           {
             accountId,
-            area: EXPENSES_AREA,
+            area: AreaEnum.EXPENSES,
             associatedArea: null,
             label: record.description ?? record.expenseDate,
             parent: {

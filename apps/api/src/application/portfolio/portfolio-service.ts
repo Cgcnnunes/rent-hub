@@ -6,7 +6,11 @@ import type {
   Tenant,
   TenantFields,
 } from '@rent-hub/contracts';
-import { ActivityActionEnum, ActivityResourceEnum } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+} from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
 import type { Area, Operation } from '../../domain/access.ts';
@@ -29,19 +33,15 @@ import type {
   TenantRecord,
 } from './ports.ts';
 
-const PROPERTIES_AREA: Area = 'properties';
-
-const TENANTS_AREA: Area = 'tenants';
-
 type Requirement = [area: Area, operation: Operation];
 
-const READ_PROPERTIES: Requirement = [PROPERTIES_AREA, 'read'];
+const READ_PROPERTIES: Requirement = [AreaEnum.PROPERTIES, 'read'];
 
-const WRITE_PROPERTIES: Requirement = [PROPERTIES_AREA, 'write'];
+const WRITE_PROPERTIES: Requirement = [AreaEnum.PROPERTIES, 'write'];
 
-const READ_TENANTS: Requirement = [TENANTS_AREA, 'read'];
+const READ_TENANTS: Requirement = [AreaEnum.TENANTS, 'read'];
 
-const WRITE_TENANTS: Requirement = [TENANTS_AREA, 'write'];
+const WRITE_TENANTS: Requirement = [AreaEnum.TENANTS, 'write'];
 
 export type PortfolioErrorReason =
   BlockReason | 'archived' | 'duplicate_room' | 'forbidden' | 'not_found';
@@ -470,7 +470,7 @@ export function createPortfolioService(
           user,
           accountId,
           ActivityActionEnum.TENANT_LINKED,
-          PROPERTIES_AREA,
+          AreaEnum.PROPERTIES,
           ActivityResourceEnum.PROPERTY,
           propertyId,
           now,
@@ -508,7 +508,7 @@ export function createPortfolioService(
               user,
               accountId,
               ActivityActionEnum.CREATED,
-              TENANTS_AREA,
+              AreaEnum.TENANTS,
               ActivityResourceEnum.TENANT,
               record.id,
               now,
@@ -539,7 +539,7 @@ export function createPortfolioService(
           user,
           accountId,
           ActivityActionEnum.CREATED,
-          PROPERTIES_AREA,
+          AreaEnum.PROPERTIES,
           ActivityResourceEnum.PROPERTY,
           record.id,
           now,
@@ -571,7 +571,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.CREATED,
-            PROPERTIES_AREA,
+            AreaEnum.PROPERTIES,
             ActivityResourceEnum.ROOM,
             record.id,
             now,
@@ -596,7 +596,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.CREATED,
-            TENANTS_AREA,
+            AreaEnum.TENANTS,
             ActivityResourceEnum.TENANT,
             record.id,
             now,
@@ -617,7 +617,7 @@ export function createPortfolioService(
         user,
         record,
         'property',
-        PROPERTIES_AREA,
+        AreaEnum.PROPERTIES,
         ActivityResourceEnum.PROPERTY,
         record.name,
         null,
@@ -636,7 +636,7 @@ export function createPortfolioService(
         user,
         record,
         'room',
-        PROPERTIES_AREA,
+        AreaEnum.PROPERTIES,
         ActivityResourceEnum.ROOM,
         record.name,
         propertyId,
@@ -653,7 +653,7 @@ export function createPortfolioService(
         user,
         record,
         'tenant',
-        TENANTS_AREA,
+        AreaEnum.TENANTS,
         ActivityResourceEnum.TENANT,
         record.name,
         null,
@@ -722,7 +722,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.TENANT_UNLINKED,
-            PROPERTIES_AREA,
+            AreaEnum.PROPERTIES,
             ActivityResourceEnum.PROPERTY,
             propertyId,
             now,
@@ -753,7 +753,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.UPDATED,
-            PROPERTIES_AREA,
+            AreaEnum.PROPERTIES,
             ActivityResourceEnum.ROOM,
             roomId,
             now,
@@ -773,7 +773,7 @@ export function createPortfolioService(
         user,
         record,
         'property',
-        PROPERTIES_AREA,
+        AreaEnum.PROPERTIES,
         ActivityResourceEnum.PROPERTY,
         archived,
         () => guards.propertyBlocks(accountId, propertyId),
@@ -793,7 +793,7 @@ export function createPortfolioService(
         user,
         record,
         'room',
-        PROPERTIES_AREA,
+        AreaEnum.PROPERTIES,
         ActivityResourceEnum.ROOM,
         archived,
         () => guards.roomBlocks(accountId, roomId),
@@ -813,7 +813,7 @@ export function createPortfolioService(
         user,
         record,
         'tenant',
-        TENANTS_AREA,
+        AreaEnum.TENANTS,
         ActivityResourceEnum.TENANT,
         archived,
         () => guards.tenantBlocks(accountId, tenantId),
@@ -842,7 +842,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.UPDATED,
-            PROPERTIES_AREA,
+            AreaEnum.PROPERTIES,
             ActivityResourceEnum.PROPERTY,
             propertyId,
             now,
@@ -871,7 +871,7 @@ export function createPortfolioService(
             user,
             accountId,
             ActivityActionEnum.UPDATED,
-            TENANTS_AREA,
+            AreaEnum.TENANTS,
             ActivityResourceEnum.TENANT,
             tenantId,
             now,

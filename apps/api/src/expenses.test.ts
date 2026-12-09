@@ -1,4 +1,8 @@
-import { EXPENSE_AMOUNT_MAXIMUM, HttpHeaderEnum } from '@rent-hub/contracts';
+import {
+  EXPENSE_AMOUNT_MAXIMUM,
+  HttpHeaderEnum,
+  SecondsPerEnum,
+} from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
@@ -12,10 +16,8 @@ import {
 } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const HOUR = 3_600;
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const KEY_RETENTION = 24 * HOUR;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
+const KEY_RETENTION = 24 * SecondsPerEnum.HOUR;
 const CLIENT_ADDRESS = '203.0.113.10';
 const KEY = 'expense-key-0000001';
 const OTHER_KEY = 'expense-key-0000002';
@@ -348,7 +350,7 @@ describe('expenses', () => {
     it('records one expense when the same request arrives twice', async () => {
       const first = await data(record(CONDOMINIUM, houseId, owner, KEY));
 
-      harness.advance(HOUR);
+      harness.advance(SecondsPerEnum.HOUR);
 
       const again = await record(CONDOMINIUM, houseId, owner, KEY);
 
@@ -574,7 +576,7 @@ describe('expenses', () => {
     it('changes only the fields that are sent', async () => {
       const expense = await recorded();
 
-      harness.advance(HOUR);
+      harness.advance(SecondsPerEnum.HOUR);
 
       const changed = await data(
         send('PATCH', `/expenses/${expense.id}`, {

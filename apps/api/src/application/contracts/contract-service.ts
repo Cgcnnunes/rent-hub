@@ -1,6 +1,7 @@
 import {
   ActivityActionEnum,
   ActivityResourceEnum,
+  AreaEnum,
   CONTRACT_CURRENCY,
   ContractStatusEnum,
 } from '@rent-hub/contracts';
@@ -44,12 +45,6 @@ import type {
   ContractRepository,
   SignerRecord,
 } from './ports.ts';
-
-const CONTRACTS_AREA: Area = 'contracts';
-
-const PROPERTIES_AREA: Area = 'properties';
-
-const TENANTS_AREA: Area = 'tenants';
 
 const READ: Operation = 'read';
 
@@ -239,9 +234,9 @@ function toContract(
   today: string,
   access: AreaAccess,
 ): Contract {
-  const showsProperty = allows(access[PROPERTIES_AREA], READ);
+  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
 
-  const showsTenants = allows(access[TENANTS_AREA], READ);
+  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
 
   const state = renewalState(record);
 
@@ -327,7 +322,7 @@ export function createContractService(
     const { access } = await accounts.getAccess(user, accountId);
 
     const isAllowed =
-      allows(access[CONTRACTS_AREA], operation) &&
+      allows(access[AreaEnum.CONTRACTS], operation) &&
       alsoRead.every((area) => allows(access[area], READ));
 
     if (!isAllowed) throw new ContractError('forbidden');
@@ -433,7 +428,7 @@ export function createContractService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: CONTRACTS_AREA,
+      area: AreaEnum.CONTRACTS,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt: now,
@@ -607,8 +602,8 @@ export function createContractService(
 
     async create(user, accountId, fields) {
       const access = await authorize(user, accountId, WRITE, [
-        PROPERTIES_AREA,
-        TENANTS_AREA,
+        AreaEnum.PROPERTIES,
+        AreaEnum.TENANTS,
       ]);
 
       const now = clock.now().toISOString();
@@ -727,7 +722,7 @@ export function createContractService(
         newDeletion(
           {
             accountId,
-            area: CONTRACTS_AREA,
+            area: AreaEnum.CONTRACTS,
             associatedArea: null,
             label: label(record),
             parent: {
@@ -876,9 +871,9 @@ export function createContractService(
 
       const access = await authorize(user, accountId, WRITE, [
         ...(terms.propertyId !== undefined || terms.roomId !== undefined
-          ? [PROPERTIES_AREA]
+          ? [AreaEnum.PROPERTIES]
           : []),
-        ...(tenantIds === undefined ? [] : [TENANTS_AREA]),
+        ...(tenantIds === undefined ? [] : [AreaEnum.TENANTS]),
       ]);
 
       const record = await contract(accountId, contractId);

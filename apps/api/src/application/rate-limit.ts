@@ -1,4 +1,5 @@
-import { MILLISECONDS_PER_SECOND } from './auth/auth-policy.ts';
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
+
 import type { RateLimit } from './auth/auth-policy.ts';
 import type { RateLimiter, Secrets } from './auth/ports.ts';
 
@@ -11,7 +12,7 @@ export interface LimitChecker {
 }
 
 export function retryAfterSeconds(limit: RateLimit, now: Date): number {
-  const nowSeconds = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
+  const nowSeconds = Math.floor(now.getTime() / MillisecondsPerEnum.SECOND);
 
   return limit.windowSeconds - (nowSeconds % limit.windowSeconds);
 }

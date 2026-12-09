@@ -5,7 +5,7 @@ import type {
   Invitation,
   Member,
 } from '@rent-hub/contracts';
-import { HttpMethodEnum } from '@rent-hub/contracts';
+import { AccessLevelEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
 import { apiRequest, dataOf, isObject, parseAccess, parseNothing } from './api';
 import type { ApiResult } from './api';
@@ -14,7 +14,7 @@ const OWNER_ROLE: AccountRole = 'owner';
 
 const MEMBER_ROLE: AccountRole = 'member';
 
-export const DEFAULT_INVITATION_LEVEL: AccessLevel = 'viewer';
+export const DEFAULT_INVITATION_LEVEL: AccessLevel = AccessLevelEnum.VIEWER;
 
 function roleOf(value: unknown): AccountRole | null {
   if (value === OWNER_ROLE) return OWNER_ROLE;

@@ -1,10 +1,12 @@
 import {
   ActivityActionEnum,
   ActivityResourceEnum,
+  AreaEnum,
   CONTRACT_CURRENCY,
   ContractStatusEnum,
   SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
 import type {
   AllocationRequest,
   DatePeriod,
@@ -24,7 +26,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
+import type { AreaAccess, Operation } from '../../domain/access.ts';
 import {
   businessDate,
   contractStatus,
@@ -88,22 +90,11 @@ import type {
 export { RentError } from './rent-kit.ts';
 export type { RentErrorReason } from './rent-kit.ts';
 
-const PAYMENTS_AREA: Area = 'payments';
-
-const PROPERTIES_AREA: Area = 'properties';
-
-const TENANTS_AREA: Area = 'tenants';
-
 const READ: Operation = 'read';
 
 const WRITE: Operation = 'write';
 
 const LABEL_SEPARATOR = ' – ';
-
-const MILLISECONDS_PER_HOUR = 3_600_000;
-
-// How long a request key keeps a repeated request from recording money again.
-const REQUEST_KEY_RETENTION_HOURS = 24;
 
 // Another change to the same rent records can overtake the generation for a renewal this many times.
 const RENEWAL_GENERATION_ATTEMPTS = 3;
@@ -364,9 +355,9 @@ function toRentContract(
   access: AreaAccess,
   today: string,
 ): RentContract {
-  const showsProperty = allows(access[PROPERTIES_AREA], READ);
+  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
 
-  const showsTenants = allows(access[TENANTS_AREA], READ);
+  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
 
   return {
     endDate: record.currentEndDate,
@@ -470,7 +461,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   ): Promise<Context> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[PAYMENTS_AREA], operation)) {
+    if (!allows(access[AreaEnum.PAYMENTS], operation)) {
       throw new RentError('forbidden');
     }
 
@@ -499,7 +490,8 @@ export function createRentService(dependencies: RentDependencies): RentService {
   ): Promise<Context> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[PAYMENTS_AREA], WRITE)) throw new RentError('forbidden');
+    if (!allows(access[AreaEnum.PAYMENTS], WRITE))
+      throw new RentError('forbidden');
 
     const contractId = await repository.contractOf(accountId, resource, id);
 
@@ -541,7 +533,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         accountId: contract.accountId,
         action: step.action,
         actorUserId: user.userId,
-        area: PAYMENTS_AREA,
+        area: AreaEnum.PAYMENTS,
         associatedArea: null,
         id: secrets.createId(),
         occurredAt: now,
@@ -602,8 +594,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     const { contract } = context;
 
     const expiredBefore = new Date(
-      clock.now().getTime() -
-        REQUEST_KEY_RETENTION_HOURS * MILLISECONDS_PER_HOUR,
+      clock.now().getTime() - REQUEST_KEY_RETENTION_MILLISECONDS,
     ).toISOString();
 
     const fingerprint = await secrets.hashToken(JSON.stringify(content));
@@ -874,7 +865,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     return newDeletion(
       {
         accountId: context.contract.accountId,
-        area: PAYMENTS_AREA,
+        area: AreaEnum.PAYMENTS,
         associatedArea: null,
         label,
         parent: null,
@@ -1144,7 +1135,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     async overview(user, accountId) {
       const { access } = await accounts.getAccess(user, accountId);
 
-      if (!allows(access[PAYMENTS_AREA], READ))
+      if (!allows(access[AreaEnum.PAYMENTS], READ))
         throw new RentError('forbidden');
 
       const [records, ledgers] = await Promise.all([

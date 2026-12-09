@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
 import { error } from './backend';
 import { ROOM_ID, SIGNED_CONTRACT_ID } from './contracts-backend';
@@ -12,8 +13,6 @@ const RENT_ROUTE =
 const KEY_HEADER = 'idempotency-key';
 const CONTRACT_START = '2026-01-01';
 const CONTRACT_END = '2026-12-31';
-const MONTHS = 12;
-
 export const PAID_RENT_ID = 'rent-10';
 export const LATE_RENT_ID = 'rent-11';
 export const OPEN_RENT_ID = 'rent-12';
@@ -355,7 +354,7 @@ function generationOf(rent: Rent, body: Fields) {
   const skipped: Fields[] = [];
   const dueDay = String(body.dueDay ?? 1).padStart(2, '0');
 
-  for (let month = 1; month <= MONTHS; month += 1) {
+  for (let month = 1; month <= MONTHS_PER_YEAR; month += 1) {
     const periodStart = monthStart(2026, month);
     const periodEnd = monthEnd(2026, month);
     const existing = rent.rents.find(

@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
 import { error } from './backend';
 import { OTHER_TENANT_ID, PROPERTY_ID, TENANT_ID } from './portfolio-backend';
@@ -7,8 +8,6 @@ import type { Portfolio } from './portfolio-backend';
 const NOW = '2026-12-08T12:00:00.000Z';
 const CONTRACT_PATH =
   /^\/accounts\/[^/]+\/contracts(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/;
-const DAY_IN_MS = 86_400_000;
-
 export const SIGNED_CONTRACT_ID = 'contract-1';
 export const DRAFT_CONTRACT_ID = 'contract-2';
 export const ENDED_CONTRACT_ID = 'contract-3';
@@ -109,7 +108,9 @@ export function createContracts(): Contracts {
 }
 
 function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_IN_MS)
+  return new Date(
+    Date.parse(`${date}T00:00:00Z`) + days * MillisecondsPerEnum.DAY,
+  )
     .toISOString()
     .slice(0, 10);
 }

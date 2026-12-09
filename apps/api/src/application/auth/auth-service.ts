@@ -1,4 +1,4 @@
-import { AccountRoleEnum } from '@rent-hub/contracts';
+import { AccountRoleEnum, MillisecondsPerEnum } from '@rent-hub/contracts';
 
 import {
   accountExistsEmail,
@@ -14,7 +14,6 @@ import {
   EMAIL_VERIFICATION_SECONDS,
   LOGIN_CLIENT_LIMIT,
   LOGIN_FAILURE_LIMIT,
-  MILLISECONDS_PER_SECOND,
   PASSWORD_RESET_SECONDS,
   REGISTER_CLIENT_LIMIT,
   SESSION_ABSOLUTE_SECONDS,
@@ -136,7 +135,7 @@ export interface AuthService {
 }
 
 function addSeconds(date: Date, seconds: number): Date {
-  return new Date(date.getTime() + seconds * MILLISECONDS_PER_SECOND);
+  return new Date(date.getTime() + seconds * MillisecondsPerEnum.SECOND);
 }
 
 export function createAuthService(dependencies: AuthDependencies): AuthService {

@@ -1,6 +1,7 @@
 import {
   HttpHeaderEnum,
   MAINTENANCE_ESTIMATE_MAXIMUM,
+  SecondsPerEnum,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -15,8 +16,7 @@ import {
 } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const CLIENT_ADDRESS = '203.0.113.10';
 const LONGEST_TITLE = 120;
 const LONGEST_DESCRIPTION = 2_000;
