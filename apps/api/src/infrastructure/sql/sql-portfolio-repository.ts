@@ -28,6 +28,7 @@ import type {
   SqlStatement,
   SqlValue,
 } from './sql-database.ts';
+import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
@@ -514,15 +515,29 @@ export function createSqlPortfolioRepository(
     softDelete(table, deletion) {
       const { activity, item } = deletion;
 
+      // Rooms hold no documents.
+      const attached =
+        table === 'room'
+          ? []
+          : [noAttachedDocuments(item.accountId, table, item.resourceId)];
+
       return changedLast([
         ...softDeleteStatements(
           item,
           activity,
-          rowExists(table, item.accountId, item.resourceId, ACTIVE_SQL),
+          all([
+            rowExists(table, item.accountId, item.resourceId, ACTIVE_SQL),
+            ...attached,
+          ]),
         ),
         {
-          sql: `UPDATE ${TABLES[table]} SET deleted_at = ? WHERE account_id = ? AND id = ? AND ${ACTIVE_SQL}`,
-          values: [item.deletedAt, item.accountId, item.resourceId],
+          sql: `UPDATE ${TABLES[table]} SET deleted_at = ? WHERE account_id = ? AND id = ? AND ${ACTIVE_SQL}${attached.map((condition) => ` AND ${condition.sql}`).join('')}`,
+          values: [
+            item.deletedAt,
+            item.accountId,
+            item.resourceId,
+            ...attached.flatMap((condition) => condition.values),
+          ],
         },
       ]);
     },

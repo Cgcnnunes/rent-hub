@@ -38,6 +38,8 @@ export const TOO_MANY_REQUESTS_STATUS = 429;
 
 export const INTERNAL_SERVER_ERROR_STATUS = 500;
 
+export const SERVICE_UNAVAILABLE_STATUS = 503;
+
 export const CACHE_CONTROL_HEADER = 'cache-control';
 
 export const CONTENT_LENGTH_HEADER = 'content-length';

@@ -891,3 +891,64 @@ export interface RentHistoryResponse {
 export interface AllocationSuggestionResponse {
   data: AllocationRequest[];
 }
+
+export const DOCUMENT_RECORD_TYPES = [
+  'contract',
+  'property',
+  'tenant',
+] as const;
+
+export type DocumentRecordType = (typeof DOCUMENT_RECORD_TYPES)[number];
+
+export const DOCUMENT_MEDIA_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+] as const;
+
+export type DocumentMediaType = (typeof DOCUMENT_MEDIA_TYPES)[number];
+
+export const DOCUMENT_MAXIMUM_BYTES = 20_971_520;
+
+export const DOCUMENT_NAME_MAXIMUM_LENGTH = 200;
+
+// Carries the file name of an upload, percent-encoded as UTF-8.
+export const DOCUMENT_NAME_HEADER = 'x-document-name';
+
+export interface DocumentFile {
+  createdAt: string;
+  id: string;
+  mediaType: DocumentMediaType;
+  name: string;
+  recordId: string;
+  recordType: DocumentRecordType;
+  sizeBytes: number;
+  updatedAt: string;
+  uploadedByUserId: string;
+}
+
+export interface DocumentRequest {
+  name?: string;
+  recordId?: string;
+  recordType?: DocumentRecordType;
+}
+
+export interface DocumentResponse {
+  data: DocumentFile;
+}
+
+export interface DocumentListResponse {
+  data: DocumentFile[];
+  page: Page;
+}
+
+export interface DocumentStatus {
+  // Active documents; files of deleted documents still count toward usedBytes until purged.
+  documentCount: number;
+  uploadsAvailable: boolean;
+  usedBytes: number;
+}
+
+export interface DocumentStatusResponse {
+  data: DocumentStatus;
+}

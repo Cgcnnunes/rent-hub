@@ -1,11 +1,16 @@
 import { createAccountService } from './application/accounts/account-service.ts';
 import { createAuthService } from './application/auth/auth-service.ts';
 import type { Clock, EmailSender } from './application/auth/ports.ts';
+import {
+  createDocumentService,
+  withDocumentBlocks,
+} from './application/documents/document-service.ts';
 import type { FileStorage } from './application/file-storage.ts';
 import { getHealth } from './application/health.ts';
 import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
 import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
 import type { Logger } from './application/logger.ts';
+import type { MalwareScanner } from './application/malware-scanner.ts';
 import type { PortfolioGuards } from './application/portfolio/ports.ts';
 import {
   createContractGuards,
@@ -17,6 +22,7 @@ import { createRentService } from './application/rent/rent-service.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createContractRoutes } from './contract-routes.ts';
+import { createDocumentRoutes } from './document-routes.ts';
 import { createHandler } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
 import { createPbkdf2PasswordHasher } from './infrastructure/crypto/pbkdf2-password-hasher.ts';
@@ -28,6 +34,10 @@ import {
   createSqlContractRepository,
 } from './infrastructure/sql/sql-contract-repository.ts';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
+import {
+  DOCUMENT_LIFECYCLES,
+  createSqlDocumentRepository,
+} from './infrastructure/sql/sql-document-repository.ts';
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import {
@@ -54,6 +64,8 @@ export interface ApiOptions {
   fileStorage: FileStorage;
   identifierKey: string;
   logger: Logger;
+  // Without a scanner the API accepts no file.
+  malwareScanner?: MalwareScanner;
   passwordIterations: number;
   portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
@@ -98,6 +110,7 @@ export function createApplication(options: ApiOptions): Application {
       ...PORTFOLIO_LIFECYCLES,
       ...CONTRACT_LIFECYCLES,
       ...RENT_LIFECYCLES,
+      ...DOCUMENT_LIFECYCLES,
       ...(options.resources ?? []),
     ]),
     secrets,
@@ -107,12 +120,17 @@ export function createApplication(options: ApiOptions): Application {
 
   const contractRepository = createSqlContractRepository(options.database);
 
+  const documentRepository = createSqlDocumentRepository(options.database);
+
   const portfolio = createPortfolioService({
     accounts,
     clock,
     guards:
       options.portfolioGuards ??
-      createContractGuards(contractRepository, clock),
+      withDocumentBlocks(
+        createContractGuards(contractRepository, clock),
+        documentRepository,
+      ),
     repository: portfolioRepository,
     secrets,
   });
@@ -129,8 +147,18 @@ export function createApplication(options: ApiOptions): Application {
     accounts,
     afterRenewal: rent.generateForRenewal,
     clock,
+    documents: documentRepository,
     portfolio: portfolioRepository,
     repository: contractRepository,
+    secrets,
+  });
+
+  const documents = createDocumentService({
+    accounts,
+    clock,
+    fileStorage: options.fileStorage,
+    repository: documentRepository,
+    scanner: options.malwareScanner ?? null,
     secrets,
   });
 
@@ -146,6 +174,7 @@ export function createApplication(options: ApiOptions): Application {
       createAuthRoutes(auth, options.appOrigin),
       createAccountRoutes(accounts, requireUser, options.appOrigin),
       createContractRoutes(contracts, requireUser, options.appOrigin),
+      createDocumentRoutes(documents, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),

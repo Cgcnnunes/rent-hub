@@ -6,6 +6,7 @@ import type { EmailMessage } from '../application/auth/ports.ts';
 import type { FileStorage } from '../application/file-storage.ts';
 import type { PurgeSummary } from '../application/lifecycle/lifecycle-service.ts';
 import type { Logger } from '../application/logger.ts';
+import type { MalwareScanner } from '../application/malware-scanner.ts';
 import type { PortfolioGuards } from '../application/portfolio/ports.ts';
 import { createApplication } from '../create-api.ts';
 import type { RequestHandler } from '../handler.ts';
@@ -19,7 +20,7 @@ import {
 
 export const TEST_APP_ORIGIN = 'https://app.rent-hub.test';
 
-const TEST_BASE_URL = 'http://localhost/api/v1';
+export const TEST_BASE_URL = 'http://localhost/api/v1';
 
 const TEST_IDENTIFIER_KEY = 'test-identifier-hashing-key';
 
@@ -49,6 +50,7 @@ export interface PostOptions {
 export interface HarnessExtras {
   fileStorage?: FileStorage;
   logger?: Logger;
+  malwareScanner?: MalwareScanner;
   portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
 }
@@ -115,6 +117,7 @@ export function createHarness(
     fileStorage: extras.fileStorage ?? NO_FILE_STORAGE,
     identifierKey: TEST_IDENTIFIER_KEY,
     logger: extras.logger ?? { error() {}, info() {} },
+    malwareScanner: extras.malwareScanner,
     passwordIterations,
     portfolioGuards: extras.portfolioGuards,
     resources: extras.resources,

@@ -28,6 +28,7 @@ import type {
   SqlStatement,
   SqlValue,
 } from './sql-database.ts';
+import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
@@ -701,13 +702,24 @@ export function createSqlContractRepository(
     softDelete(deletion, expectedVersion) {
       const { activity, item } = deletion;
 
+      const attached = noAttachedDocuments(
+        item.accountId,
+        CONTRACT_RESOURCE,
+        item.resourceId,
+      );
+
       const condition: SqlCondition = {
         sql: `EXISTS (
           SELECT 1 FROM contracts
           WHERE account_id = ? AND id = ? AND version = ? AND deleted_at IS NULL
             AND status <> 'signed'
-        )`,
-        values: [item.accountId, item.resourceId, expectedVersion],
+        ) AND ${attached.sql}`,
+        values: [
+          item.accountId,
+          item.resourceId,
+          expectedVersion,
+          ...attached.values,
+        ],
       };
 
       return changedLast([

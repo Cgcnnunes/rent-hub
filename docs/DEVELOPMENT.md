@@ -30,6 +30,8 @@ npm run build
 
 Run `npm run dev` from the repository root to prepare the local data and start both applications. It applies pending migrations and the synthetic seed, creates the private file-storage directory, then serves the scaffold web page at `http://localhost:3000` and the API at `http://127.0.0.1:8787/api/v1/health`. Stop both servers with Ctrl+C. To start one application without preparing local data, use `npm run dev --workspace @rent-hub/web` or `npm run dev --workspace @rent-hub/api`. None of these commands requires environment variables, provider credentials, or network access to Cloudflare.
 
+The local API accepts document uploads and checks them with a stand-in scanner. It is not a malware scanner: it rejects only the standard antivirus test file (EICAR) and lets every other file through, so that both outcomes can be tried. Use synthetic files only.
+
 All local data lives in the Git-ignored `apps/api/.local/` directory: the SQLite database `rent-hub.sqlite` and the `storage/` directory for private test files. The locations are fixed; the commands accept no paths, so they cannot be pointed at D1, R2, TEST, or PROD. Run the data commands from the repository root:
 
 | Command                                                 | Effect                                                                                                                                                    |
@@ -142,7 +144,7 @@ The remaining foundation work includes:
 - Runtime validation for future provider bindings and API features beyond health.
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, an email provider, and wiring authentication into the Worker entry point.
-- File uploads once that feature exists; an R2 storage adapter and streaming.
+- An R2 storage adapter, a real malware scanner, streaming of downloads, and the document pages. The document API exists; see the [document endpoints](API.md#implemented-document-endpoints).
 
 ## Branch and pull request workflow
 
