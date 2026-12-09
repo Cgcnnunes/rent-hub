@@ -115,7 +115,7 @@ export interface ExpenseService {
   ): Promise<Expense>;
 }
 
-function toExpense(record: ExpenseRecord): Expense {
+export function toExpense(record: ExpenseRecord): Expense {
   return {
     amount: record.amount,
     category: record.category,

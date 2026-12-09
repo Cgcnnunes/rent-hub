@@ -30,6 +30,7 @@ import type {
 } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { noActiveExpenses } from './sql-expense-repository.ts';
+import { noActiveMaintenance } from './sql-maintenance-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
@@ -516,13 +517,16 @@ export function createSqlPortfolioRepository(
     softDelete(table, deletion) {
       const { activity, item } = deletion;
 
-      // Rooms hold no documents, and only properties have expenses.
+      // Rooms hold no documents, and only properties have expenses and maintenance.
       const attached = [
         ...(table === 'room'
           ? []
           : [noAttachedDocuments(item.accountId, table, item.resourceId)]),
         ...(table === 'property'
-          ? [noActiveExpenses(item.accountId, item.resourceId)]
+          ? [
+              noActiveExpenses(item.accountId, item.resourceId),
+              noActiveMaintenance(item.accountId, item.resourceId),
+            ]
           : []),
       ];
 

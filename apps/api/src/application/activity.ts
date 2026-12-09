@@ -99,3 +99,9 @@ export const RENT_SCHEDULE_CHANGED_ACTION = 'rent_schedule_changed';
 export const DOCUMENT_RESOURCE = 'document';
 
 export const EXPENSE_RESOURCE = 'expense';
+
+export const MAINTENANCE_RESOURCE = 'maintenance';
+
+export const EXPENSE_LINKED_ACTION = 'expense_linked';
+
+export const EXPENSE_UNLINKED_ACTION = 'expense_unlinked';

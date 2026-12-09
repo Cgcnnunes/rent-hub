@@ -79,7 +79,8 @@ const TYPE_LABELS: Record<DocumentMediaType, string> = {
   'image/png': MESSAGES.documentTypeImage,
 };
 
-// The records a document can be given to.
+// The records a document can be given to here. Documents of a maintenance
+// record are only listed, until its pages exist.
 export const RECORD_TYPES: readonly DocumentRecordType[] = [
   'property',
   'tenant',
@@ -90,6 +91,7 @@ export const RECORD_TYPES: readonly DocumentRecordType[] = [
 export const KIND_LABELS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentKindContract,
   expense: MESSAGES.documentKindExpense,
+  maintenance: MESSAGES.documentKindMaintenance,
   property: MESSAGES.documentKindProperty,
   tenant: MESSAGES.documentKindTenant,
 };
@@ -97,6 +99,7 @@ export const KIND_LABELS: Record<DocumentRecordType, string> = {
 export const BELONGS_LABELS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentBelongsContract,
   expense: MESSAGES.documentBelongsExpense,
+  maintenance: MESSAGES.documentBelongsMaintenance,
   property: MESSAGES.documentBelongsProperty,
   tenant: MESSAGES.documentBelongsTenant,
 };
@@ -104,6 +107,7 @@ export const BELONGS_LABELS: Record<DocumentRecordType, string> = {
 export const RECORD_QUESTIONS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentRecordContract,
   expense: MESSAGES.documentRecordExpense,
+  maintenance: MESSAGES.documentRecordMaintenance,
   property: MESSAGES.documentRecordProperty,
   tenant: MESSAGES.documentRecordTenant,
 };
@@ -111,6 +115,7 @@ export const RECORD_QUESTIONS: Record<DocumentRecordType, string> = {
 const RECORD_AREAS: Record<DocumentRecordType, keyof AreaAccess> = {
   contract: 'contracts',
   expense: 'expenses',
+  maintenance: 'maintenance',
   property: 'properties',
   tenant: 'tenants',
 };
@@ -297,6 +302,7 @@ export async function loadRecords(
     data: {
       contract: contract.data,
       expense: expense.data,
+      maintenance: [],
       property: property.data,
       tenant: tenant.data,
     },

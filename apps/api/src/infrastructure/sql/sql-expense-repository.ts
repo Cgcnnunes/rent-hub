@@ -133,7 +133,7 @@ function conditional(
   };
 }
 
-function toRecord(row: SqlRow): ExpenseRecord {
+export function toExpenseRecord(row: SqlRow): ExpenseRecord {
   const category = textColumn(row, 'category');
 
   if (!isExpenseCategory(category)) {
@@ -189,7 +189,7 @@ export function createSqlExpenseRepository(
         values: [accountId, id],
       });
 
-      return rows.length > 0 ? toRecord(rows[0]) : null;
+      return rows.length > 0 ? toExpenseRecord(rows[0]) : null;
     },
 
     async findByRequestKey(accountId, request) {
@@ -201,7 +201,7 @@ export function createSqlExpenseRepository(
       return rows.length > 0
         ? {
             fingerprint: textColumn(rows[0], 'request_fingerprint'),
-            record: toRecord(rows[0]),
+            record: toExpenseRecord(rows[0]),
           }
         : null;
     },
@@ -281,7 +281,7 @@ export function createSqlExpenseRepository(
         values: [accountId, ...applied.map(({ value }) => value)],
       });
 
-      return rows.map(toRecord);
+      return rows.map(toExpenseRecord);
     },
 
     softDelete(deletion) {

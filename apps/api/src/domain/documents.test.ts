@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTRACT_RESOURCE,
   EXPENSE_RESOURCE,
+  MAINTENANCE_RESOURCE,
   PROPERTY_RESOURCE,
   TENANT_RESOURCE,
 } from '../application/activity.ts';
@@ -67,6 +68,7 @@ describe('document rules', () => {
       [
         CONTRACT_RESOURCE,
         EXPENSE_RESOURCE,
+        MAINTENANCE_RESOURCE,
         PROPERTY_RESOURCE,
         TENANT_RESOURCE,
       ].sort(),
