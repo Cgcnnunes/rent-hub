@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 import { affectedProjects, allProjects } from './ci-projects.ts';
 import { githubJson, isObject, requiredEnvironment } from './github-api.ts';
-import { compareVersions, parseVersion } from './release-plan.ts';
+import {
+  LIST_SEPARATOR,
+  compareVersions,
+  parseVersion,
+} from './release-plan.ts';
 import { deployedCommit, deploymentStatus } from './verify-deployment.ts';
 
 export type Operation = 'release' | 'rollback';
@@ -49,8 +53,6 @@ const RELEASES_PER_PAGE = 100;
 const CHECK_COMMAND = 'check';
 
 const PLAN_COMMAND = 'plan';
-
-const LIST_SEPARATOR = ',';
 
 export function checkSelection({
   operation,

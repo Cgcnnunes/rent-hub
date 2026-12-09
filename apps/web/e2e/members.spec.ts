@@ -13,8 +13,8 @@ import {
   mockApi,
 } from './backend';
 import type { Backend } from './backend';
+import { ALERT } from './fixtures';
 
-const ALERT = '.notice[role=alert]';
 const NEW_EMAIL = 'eva@example.test';
 const RATE_LIMITED = { code: 'RATE_LIMITED', status: 429 };
 const VIEWER_NOTICE =

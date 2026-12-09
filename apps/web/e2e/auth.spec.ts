@@ -5,15 +5,15 @@ import {
   GOOD_TOKEN,
   PASSWORD,
   UNVERIFIED_PASSWORD,
+  USER_EMAIL,
   createBackend,
   mockApi,
 } from './backend';
 import type { Backend } from './backend';
+import { ALERT } from './fixtures';
 
-const EMAIL = 'ana@example.test';
 const NEW_PASSWORD = 'a brand new passphrase';
 const SHORT_PASSWORD = 'too short';
-const ALERT = '.notice[role=alert]';
 const STATUS = '.notice[role=status]';
 const RATE_LIMITED = { code: 'RATE_LIMITED', status: 429 };
 const RATE_LIMITED_TEXT =
@@ -75,7 +75,7 @@ test.describe('registration, verification and password pages', () => {
       'Indique o seu endereço de email.',
     );
 
-    await page.getByLabel('Email').fill(` ${EMAIL} `);
+    await page.getByLabel('Email').fill(` ${USER_EMAIL} `);
     await password(page).fill(SHORT_PASSWORD);
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
@@ -90,7 +90,7 @@ test.describe('registration, verification and password pages', () => {
     );
     expect(sent(backend, '/auth/register')).toEqual([
       {
-        body: { email: EMAIL, password: NEW_PASSWORD },
+        body: { email: USER_EMAIL, password: NEW_PASSWORD },
         method: 'POST',
         path: '/auth/register',
       },
@@ -102,7 +102,7 @@ test.describe('registration, verification and password pages', () => {
     page,
   }) => {
     await page.goto('/register');
-    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Email').fill(USER_EMAIL);
     await password(page).fill(NEW_PASSWORD);
 
     backend.failures['/auth/register'] = RATE_LIMITED;
@@ -172,14 +172,14 @@ test.describe('registration, verification and password pages', () => {
 
     await expect(page.locator(ALERT)).toHaveText(INVALID_LINK_TEXT);
 
-    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Email').fill(USER_EMAIL);
     await page
       .getByRole('button', { name: 'Enviar nova ligação de confirmação' })
       .click();
 
     await expect(page.locator(STATUS)).toHaveText(RESENT_TEXT);
     expect(sent(backend, '/auth/email-verification/resend')[0].body).toEqual({
-      email: EMAIL,
+      email: USER_EMAIL,
     });
   });
 
@@ -214,7 +214,7 @@ test.describe('registration, verification and password pages', () => {
     page,
   }) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Email').fill(USER_EMAIL);
     await password(page).fill(UNVERIFIED_PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
 
@@ -228,7 +228,7 @@ test.describe('registration, verification and password pages', () => {
 
     await expect(page.locator(STATUS)).toHaveText(RESENT_TEXT);
     expect(sent(backend, '/auth/email-verification/resend')[0].body).toEqual({
-      email: EMAIL,
+      email: USER_EMAIL,
     });
     await expect(
       page.getByRole('button', { name: 'Enviar nova ligação de confirmação' }),
@@ -237,7 +237,7 @@ test.describe('registration, verification and password pages', () => {
 
   test('does not offer a resend for a wrong password', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email').fill(EMAIL);
+    await page.getByLabel('Email').fill(USER_EMAIL);
     await password(page).fill('wrong password here');
     await page.getByRole('button', { name: 'Entrar' }).click();
 

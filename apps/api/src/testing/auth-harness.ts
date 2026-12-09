@@ -23,17 +23,13 @@ import {
   loadMigrations,
 } from '../infrastructure/sqlite/migrations.ts';
 
-export const TEST_APP_ORIGIN = 'https://app.rent-hub.test';
-
-export const TEST_BASE_URL = 'http://localhost/api/v1';
+import { CLIENT_ADDRESS, TEST_APP_ORIGIN, TEST_BASE_URL } from './fixtures.ts';
 
 const TEST_IDENTIFIER_KEY = 'test-identifier-hashing-key';
 
 const TEST_ITERATIONS = 1000;
 
 const TEST_START = '2026-03-01T10:00:00.000Z';
-
-const DEFAULT_CLIENT_ADDRESS = '203.0.113.10';
 
 const TOKEN_PATTERN = /#token=([A-Za-z0-9_-]+)/;
 
@@ -156,7 +152,7 @@ export function createHarness(
 
     return handler(
       new Request(`${TEST_BASE_URL}${path}`, { body: text, headers, method }),
-      { clientAddress: options.clientAddress ?? DEFAULT_CLIENT_ADDRESS },
+      { clientAddress: options.clientAddress ?? CLIENT_ADDRESS },
     );
   }
 
@@ -173,7 +169,7 @@ export function createHarness(
       if (cookie) headers.set('cookie', cookie);
 
       return handler(new Request(`${TEST_BASE_URL}${path}`, { headers }), {
-        clientAddress: DEFAULT_CLIENT_ADDRESS,
+        clientAddress: CLIENT_ADDRESS,
       });
     },
 

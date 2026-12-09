@@ -24,7 +24,7 @@ const CASES = [
   { file: 'apps/api/src/handler.ts', projects: ['api'] },
   {
     file: 'packages/contracts/src/index.ts',
-    projects: ['api', 'contracts', 'web'],
+    projects: ['api', 'contracts', 'localization', 'web'],
   },
   {
     file: 'packages/localization/src/index.ts',
@@ -58,7 +58,7 @@ for (const { file, projects, target } of [
   },
   {
     file: 'packages/contracts/src/index.ts',
-    projects: ['api', 'contracts', 'web'],
+    projects: ['api', 'contracts', 'localization', 'web'],
     target: 'typecheck',
   },
 ]) {

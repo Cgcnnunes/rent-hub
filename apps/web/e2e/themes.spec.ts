@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { THEME_STORAGE_KEY } from '../app/_lib/storage';
+
 import { createBackend, mockApi } from './backend';
 import type { Backend } from './backend';
 
 const THEMES = ['ledger', 'atlantic', 'bento', 'casa', 'dark'];
-const THEME_KEY = 'rent-hub.theme';
 const TEXT_CONTRAST = 4.5;
 const GRAPHIC_CONTRAST = 3;
 
@@ -61,7 +62,10 @@ function shownTheme(page: Page): Promise<string | null> {
 }
 
 function cachedTheme(page: Page): Promise<string | null> {
-  return page.evaluate((key) => window.localStorage.getItem(key), THEME_KEY);
+  return page.evaluate(
+    (key) => window.localStorage.getItem(key),
+    THEME_STORAGE_KEY,
+  );
 }
 
 test.describe('themes', () => {
@@ -168,7 +172,7 @@ test.describe('themes', () => {
     await page.goto('/sign-in');
     await page.evaluate(
       (key) => window.localStorage.setItem(key, 'dark'),
-      THEME_KEY,
+      THEME_STORAGE_KEY,
     );
     await page.goto('/dashboard');
 
@@ -214,7 +218,7 @@ test.describe('themes', () => {
     await page.goto('/sign-in');
     await page.evaluate(
       (key) => window.localStorage.setItem(key, 'neon"><script>'),
-      THEME_KEY,
+      THEME_STORAGE_KEY,
     );
     await page.reload();
 

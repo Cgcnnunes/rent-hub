@@ -4,8 +4,8 @@ import { MillisecondsPerEnum } from '@rent-hub/contracts';
 import { error } from './backend';
 import { OTHER_TENANT_ID, PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
+import { NOW } from './fixtures';
 
-const NOW = '2026-12-08T12:00:00.000Z';
 const CONTRACT_PATH =
   /^\/accounts\/[^/]+\/contracts(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/;
 export const SIGNED_CONTRACT_ID = 'contract-1';

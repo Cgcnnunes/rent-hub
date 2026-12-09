@@ -6,10 +6,9 @@ import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
+import { RENT, RENT_REQUEST_KEY } from './testing/fixtures.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
-const RENT = 50_000;
-const KEY = 'request-key-0000-0001';
 const OTHER_KEY = 'request-key-0000-0002';
 
 const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
@@ -680,22 +679,22 @@ describe('rent generation and request keys', () => {
 
   describe('request keys', () => {
     it('record a receipt once when the same request is sent twice', async () => {
-      const first = await addReceipt({}, KEY);
+      const first = await addReceipt({}, RENT_REQUEST_KEY);
 
-      const second = await addReceipt({}, KEY);
+      const second = await addReceipt({}, RENT_REQUEST_KEY);
 
       expect(first.status).toBe(201);
       expect(second.status).toBe(201);
       expect((await data<Ledger>(second)).receipts).toHaveLength(1);
       expect(
         await rows('SELECT request_key, contract_id FROM rent_request_keys'),
-      ).toEqual([{ contract_id: contractId, request_key: KEY }]);
+      ).toEqual([{ contract_id: contractId, request_key: RENT_REQUEST_KEY }]);
     });
 
     it('record two receipts without a key or with different keys', async () => {
       await addReceipt({});
       await addReceipt({});
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
       await addReceipt({}, OTHER_KEY);
 
       expect((await ledger()).receipts).toHaveLength(4);
@@ -708,8 +707,12 @@ describe('rent generation and request keys', () => {
         { amount: RENT, expectedRentId: result.ledger.expectedRents[0].id },
       ];
 
-      expect(await status(addReceipt({ allocations }, KEY))).toBe(201);
-      expect(await status(addReceipt({ allocations }, KEY))).toBe(201);
+      expect(await status(addReceipt({ allocations }, RENT_REQUEST_KEY))).toBe(
+        201,
+      );
+      expect(await status(addReceipt({ allocations }, RENT_REQUEST_KEY))).toBe(
+        201,
+      );
       expect(await code(addReceipt({ allocations }, OTHER_KEY))).toBe(
         'ALLOCATION_TOO_LARGE',
       );
@@ -719,12 +722,12 @@ describe('rent generation and request keys', () => {
     it('refuse a key that was used for a different request or contract', async () => {
       const other = await contract(YEAR_2027);
 
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
 
-      expect(await code(addReceipt({ amount: RENT + 1 }, KEY))).toBe(
-        'IDEMPOTENCY_KEY_REUSED',
-      );
-      expect(await code(addReceipt({}, KEY, other))).toBe(
+      expect(
+        await code(addReceipt({ amount: RENT + 1 }, RENT_REQUEST_KEY)),
+      ).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await code(addReceipt({}, RENT_REQUEST_KEY, other))).toBe(
         'IDEMPOTENCY_KEY_REUSED',
       );
       expect((await ledger()).receipts).toHaveLength(1);
@@ -733,7 +736,9 @@ describe('rent generation and request keys', () => {
 
     it('reject a malformed key', async () => {
       expect(await status(addReceipt({}, 'short'))).toBe(400);
-      expect(await status(addReceipt({}, `${KEY} with spaces`))).toBe(400);
+      expect(
+        await status(addReceipt({}, `${RENT_REQUEST_KEY} with spaces`)),
+      ).toBe(400);
       expect((await ledger()).receipts).toEqual([]);
     });
 
@@ -748,7 +753,7 @@ describe('rent generation and request keys', () => {
           `/expected-rents/${january.id}/reductions`,
           { amount: RENT, explanation: 'Obras' },
           owner,
-          KEY,
+          RENT_REQUEST_KEY,
         );
 
       expect(await status(reduce())).toBe(201);
@@ -762,13 +767,13 @@ describe('rent generation and request keys', () => {
     });
 
     it('forget a key after a day', async () => {
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
       await later(SecondsPerEnum.DAY + 1);
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
 
       expect((await ledger()).receipts).toHaveLength(2);
       expect(await rows('SELECT request_key FROM rent_request_keys')).toEqual([
-        { request_key: KEY },
+        { request_key: RENT_REQUEST_KEY },
       ]);
     });
   });

@@ -7,14 +7,14 @@ import {
   sessionCookieFrom,
 } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
+import { TEST_PASSWORD } from './testing/fixtures.ts';
 
 const EMAIL = 'landlord@example.test';
-const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'another long passphrase';
 async function registerVerified(
   harness: Harness,
   email = EMAIL,
-  password = PASSWORD,
+  password = TEST_PASSWORD,
 ): Promise<void> {
   await harness.post('/auth/register', { email, password });
   await harness.post('/auth/email-verification/confirm', {
@@ -25,7 +25,7 @@ async function registerVerified(
 async function login(
   harness: Harness,
   email = EMAIL,
-  password = PASSWORD,
+  password = TEST_PASSWORD,
 ): Promise<string> {
   const response = await harness.post('/auth/login', { email, password });
 
@@ -44,7 +44,7 @@ describe('authentication', () => {
   it('registers, verifies, signs in, reads the profile, and signs out', async () => {
     const registered = await harness.post('/auth/register', {
       email: '  Landlord@Example.test ',
-      password: PASSWORD,
+      password: TEST_PASSWORD,
     });
 
     expect(registered.status).toBe(202);
@@ -57,7 +57,7 @@ describe('authentication', () => {
 
     const early = await harness.post('/auth/login', {
       email: EMAIL,
-      password: PASSWORD,
+      password: TEST_PASSWORD,
     });
 
     expect(early.status).toBe(403);
@@ -72,7 +72,7 @@ describe('authentication', () => {
 
     const signedIn = await harness.post('/auth/login', {
       email: EMAIL,
-      password: PASSWORD,
+      password: TEST_PASSWORD,
     });
     const [setCookie] = signedIn.headers.getSetCookie();
 
@@ -104,7 +104,10 @@ describe('authentication', () => {
   });
 
   it('rejects a replayed, replaced, or expired verification challenge', async () => {
-    await harness.post('/auth/register', { email: EMAIL, password: PASSWORD });
+    await harness.post('/auth/register', {
+      email: EMAIL,
+      password: TEST_PASSWORD,
+    });
 
     const first = harness.lastToken();
 
@@ -173,7 +176,7 @@ describe('authentication', () => {
 
     const unknown = await harness.post('/auth/login', {
       email: 'nobody@example.test',
-      password: PASSWORD,
+      password: TEST_PASSWORD,
     });
     const wrong = await harness.post('/auth/login', {
       email: EMAIL,
@@ -244,7 +247,7 @@ describe('authentication', () => {
 
     const changed = await harness.post(
       '/auth/password-change',
-      { currentPassword: PASSWORD, newPassword: NEW_PASSWORD },
+      { currentPassword: TEST_PASSWORD, newPassword: NEW_PASSWORD },
       { cookie: third },
     );
 
@@ -255,8 +258,12 @@ describe('authentication', () => {
       'Rent Hub: palavra-passe alterada',
     );
     expect(
-      (await harness.post('/auth/login', { email: EMAIL, password: PASSWORD }))
-        .status,
+      (
+        await harness.post('/auth/login', {
+          email: EMAIL,
+          password: TEST_PASSWORD,
+        })
+      ).status,
     ).toBe(401);
     await login(harness, EMAIL, NEW_PASSWORD);
   });
@@ -297,7 +304,7 @@ describe('authentication', () => {
     expect(
       (
         await harness.post('/auth/password-reset/confirm', {
-          password: PASSWORD,
+          password: TEST_PASSWORD,
           token,
         })
       ).status,
@@ -319,7 +326,7 @@ describe('authentication', () => {
 
     const blocked = await harness.post('/auth/login', {
       email: EMAIL,
-      password: PASSWORD,
+      password: TEST_PASSWORD,
     });
 
     expect(blocked.status).toBe(429);
@@ -346,7 +353,7 @@ describe('authentication', () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const response = await harness.post(
         '/auth/register',
-        { email: `user${attempt}@example.test`, password: PASSWORD },
+        { email: `user${attempt}@example.test`, password: TEST_PASSWORD },
         { clientAddress: '198.51.100.7' },
       );
 
@@ -355,7 +362,7 @@ describe('authentication', () => {
 
     const limited = await harness.post(
       '/auth/register',
-      { email: 'user9@example.test', password: PASSWORD },
+      { email: 'user9@example.test', password: TEST_PASSWORD },
       { clientAddress: '198.51.100.7' },
     );
 
@@ -363,7 +370,7 @@ describe('authentication', () => {
   });
 
   it('rejects unsafe or malformed requests at the boundary', async () => {
-    const credentials = { email: EMAIL, password: PASSWORD };
+    const credentials = { email: EMAIL, password: TEST_PASSWORD };
     const noOrigin = await harness.post('/auth/register', credentials, {
       origin: null,
     });
@@ -442,7 +449,7 @@ describe('authentication', () => {
 
     expect(String(before[0].password_hash)).toMatch(/^pbkdf2-sha256\$1000\$/);
     expect(String(after[0].password_hash)).toMatch(/^pbkdf2-sha256\$2000\$/);
-    expect(String(after[0].password_hash)).not.toContain(PASSWORD);
+    expect(String(after[0].password_hash)).not.toContain(TEST_PASSWORD);
     await login(stronger);
   });
 
@@ -450,7 +457,10 @@ describe('authentication', () => {
     const database = createMemoryDatabase();
     const local = createHarness(database);
 
-    await local.post('/auth/register', { email: EMAIL, password: PASSWORD });
+    await local.post('/auth/register', {
+      email: EMAIL,
+      password: TEST_PASSWORD,
+    });
 
     const token = local.lastToken();
     const challenges = await database.query({

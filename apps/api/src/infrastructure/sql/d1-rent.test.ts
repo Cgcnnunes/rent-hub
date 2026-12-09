@@ -5,13 +5,10 @@ import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 import { createUser } from '../../testing/account-helpers.ts';
 import { createHarness } from '../../testing/auth-harness.ts';
 import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import { RENT, RENT_REQUEST_KEY } from '../../testing/fixtures.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const RENT = 50_000;
-
-const KEY = 'request-key-0000-0001';
 
 interface Ledger {
   expectedRents: { id: string; status: string }[];
@@ -108,12 +105,16 @@ describe('rent records in local D1', () => {
       receivedDate: '2026-01-08',
     };
 
-    await post(`/contracts/${contract.id}/rent-receipts`, receipt, KEY);
+    await post(
+      `/contracts/${contract.id}/rent-receipts`,
+      receipt,
+      RENT_REQUEST_KEY,
+    );
 
     const ledger = await post<Ledger>(
       `/contracts/${contract.id}/rent-receipts`,
       receipt,
-      KEY,
+      RENT_REQUEST_KEY,
     );
 
     expect(ledger.receipts).toHaveLength(1);

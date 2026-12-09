@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { isObject } from './github-api.ts';
+import { LIST_SEPARATOR } from './release-plan.ts';
 
 export interface Check {
   name: string;
@@ -51,8 +52,6 @@ const DEFAULT_ATTEMPTS = 18;
 const DEFAULT_INTERVAL_MS = 5000;
 
 const OPTIONS = ['environment', 'api-url', 'web-url', 'commit', 'deployed'];
-
-const LIST_SEPARATOR = ',';
 
 export function smokeChecks(apiUrl: string, webUrl: string): Check[] {
   return [

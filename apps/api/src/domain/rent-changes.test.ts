@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { NEW_RENT, RENT } from '../testing/fixtures.ts';
+
 import { amountOn, planRentChange } from './rent-changes.ts';
 import type { ChangeCandidate } from './rent-changes.ts';
 import { scheduledPeriods } from './rent-schedule.ts';
-
-const RENT = 50_000;
-
-const NEW_RENT = 55_000;
 
 const JUNE = { amount: NEW_RENT, effectiveDate: '2026-06-01' };
 

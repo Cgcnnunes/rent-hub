@@ -6,17 +6,17 @@ import type { Backend } from './backend';
 import {
   ARCHIVED_PROPERTY_ID,
   PROPERTY_ID,
+  PROPERTY_NAME,
+  ROOM_NAME,
   createPortfolio,
   mockPortfolio,
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
+import { ALERT } from './fixtures';
 
-const ALERT = '.notice[role=alert]';
-const PROPERTY_NAME = 'Apartamento da Baixa';
 const ARCHIVED_NAME = 'Garagem antiga';
 const TENANT_NAME = 'Maria Santos';
 const OTHER_TENANT_NAME = 'Bruno Costa';
-const ROOM_NAME = 'Quarto azul';
 const VIEW_URL = new RegExp(`/properties/view/?\\?id=${PROPERTY_ID}$`);
 const PHONE = { height: 800, width: 390 };
 

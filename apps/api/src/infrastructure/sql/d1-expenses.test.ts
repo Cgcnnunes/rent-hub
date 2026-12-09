@@ -4,16 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createUser, signIn } from '../../testing/account-helpers.ts';
 import { createHarness } from '../../testing/auth-harness.ts';
 import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import {
+  EXPENSE_REQUEST_KEY,
+  LOCAL_D1_TIMEOUT,
+  RECOVERY_SECONDS,
+} from '../../testing/fixtures.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const RECOVERY_SECONDS = 2_592_000;
-
-const JOURNEY_TIMEOUT = 30_000;
-const SETUP_TIMEOUT = 30_000;
-
-const KEY = 'expense-key-0000001';
 
 const EXPENSE = {
   amount: 4_500,
@@ -49,7 +47,7 @@ describe('expenses in local D1', () => {
     await applyMigrationsToD1(d1);
 
     database = createD1Database(d1);
-  }, SETUP_TIMEOUT);
+  }, LOCAL_D1_TIMEOUT);
 
   afterAll(async () => {
     await worker?.dispose();
@@ -91,17 +89,22 @@ describe('expenses in local D1', () => {
       const expensesPath = `/properties/${property.data.id}/expenses`;
 
       const first: Json<Stored> = await (
-        await send('POST', expensesPath, EXPENSE, KEY)
+        await send('POST', expensesPath, EXPENSE, EXPENSE_REQUEST_KEY)
       ).json();
 
       const again: Json<Stored> = await (
-        await send('POST', expensesPath, EXPENSE, KEY)
+        await send('POST', expensesPath, EXPENSE, EXPENSE_REQUEST_KEY)
       ).json();
 
       expect(again.data.id).toBe(first.data.id);
 
       const reused: Json<Stored> = await (
-        await send('POST', expensesPath, { ...EXPENSE, amount: 1 }, KEY)
+        await send(
+          'POST',
+          expensesPath,
+          { ...EXPENSE, amount: 1 },
+          EXPENSE_REQUEST_KEY,
+        )
       ).json();
 
       expect(reused.error?.code).toBe('IDEMPOTENCY_KEY_REUSED');
@@ -155,6 +158,6 @@ describe('expenses in local D1', () => {
 
       expect(left.totals).toMatchObject({ amount: 12_000, count: 1 });
     },
-    JOURNEY_TIMEOUT,
+    LOCAL_D1_TIMEOUT,
   );
 });

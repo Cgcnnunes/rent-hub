@@ -1,5 +1,6 @@
 import {
   DOCUMENT_MAXIMUM_BYTES,
+  DOCUMENT_NAME_MAXIMUM_LENGTH,
   HttpHeaderEnum,
   SecondsPerEnum,
 } from '@rent-hub/contracts';
@@ -13,21 +14,18 @@ import type {
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
+import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
+import type { Harness } from './testing/auth-harness.ts';
 import {
+  CLIENT_ADDRESS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  createHarness,
-  createMemoryDatabase,
-} from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+} from './testing/fixtures.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
 const PDF = 'application/pdf';
 const PNG = 'image/png';
 const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const CLIENT_ADDRESS = '203.0.113.10';
-const LONGEST_NAME = 200;
-
 const HOUSE = {
   address: 'Rua das Flores',
   locality: 'Lisboa',
@@ -408,7 +406,7 @@ describe('documents', () => {
 
       for (const name of [
         '../../etc/passwd',
-        'a'.repeat(LONGEST_NAME + 1),
+        'a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH + 1),
         'x\r\ny.pdf',
       ]) {
         expect(await fields(await upload({ name }))).toEqual([

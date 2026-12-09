@@ -7,12 +7,12 @@ import {
   PROPERTY_ID,
   TENANT_ID,
 } from './portfolio-backend';
+import { NOW } from './fixtures';
 
 const DOCUMENTS_ROUTE = /\/api\/v1\/accounts\/[^/]+\/documents/;
 const DOCUMENT_PATH =
   /^\/accounts\/[^/]+\/documents(?:\/([^/]+))?(\/content)?$/;
 const NAME_HEADER = 'x-document-name';
-const NOW = '2026-12-08T12:00:00.000Z';
 const FILE_CONTENT = '%PDF-1.7 ficheiro de teste';
 
 export const PHOTO_ID = 'document-2';

@@ -19,8 +19,8 @@ import {
   createPortfolio,
   mockPortfolio,
 } from './portfolio-backend';
+import { ALERT } from './fixtures';
 
-const ALERT = '.notice[role=alert]';
 const EXPENSES_URL = /\/expenses\/?$/;
 const NEW_URL = /\/expenses\/new\/?/;
 const EDIT_URL = /\/expenses\/edit\/?\?id=/;

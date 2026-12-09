@@ -1,6 +1,8 @@
 import {
   HttpHeaderEnum,
+  MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_ESTIMATE_MAXIMUM,
+  MAINTENANCE_TITLE_MAXIMUM_LENGTH,
   SecondsPerEnum,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -8,19 +10,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
+import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
+import type { Harness } from './testing/auth-harness.ts';
 import {
+  CLIENT_ADDRESS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  createHarness,
-  createMemoryDatabase,
-} from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+} from './testing/fixtures.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
-const CLIENT_ADDRESS = '203.0.113.10';
-const LONGEST_TITLE = 120;
-const LONGEST_DESCRIPTION = 2_000;
-
 const HOUSE = {
   address: 'Rua das Flores',
   locality: 'Lisboa',
@@ -317,9 +315,9 @@ describe('maintenance', () => {
 
     it('accepts the longest texts and the largest estimate', async () => {
       const request = await recorded({
-        description: 'd'.repeat(LONGEST_DESCRIPTION),
+        description: 'd'.repeat(MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH),
         estimatedAmount: MAINTENANCE_ESTIMATE_MAXIMUM,
-        title: 't'.repeat(LONGEST_TITLE),
+        title: 't'.repeat(MAINTENANCE_TITLE_MAXIMUM_LENGTH),
       });
 
       expect(request.estimatedAmount).toBe(MAINTENANCE_ESTIMATE_MAXIMUM);
@@ -336,13 +334,13 @@ describe('maintenance', () => {
           record({
             completedDate: 'ontem',
             currency: 'USD',
-            description: 'd'.repeat(LONGEST_DESCRIPTION + 1),
+            description: 'd'.repeat(MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH + 1),
             estimatedAmount: 0,
             notes: 'x',
             plannedDate: '2026-02-30',
             reportedDate: '10/03/2026',
             status: 'done',
-            title: 't'.repeat(LONGEST_TITLE + 1),
+            title: 't'.repeat(MAINTENANCE_TITLE_MAXIMUM_LENGTH + 1),
           }),
         ),
       ).toEqual([

@@ -7,10 +7,9 @@ import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
+import { RENT } from './testing/fixtures.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
-const RENT = 50_000;
-
 // The harness clock starts on 2026-03-01.
 const JANUARY = {
   amount: RENT,

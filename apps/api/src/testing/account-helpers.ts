@@ -2,8 +2,7 @@ import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { sessionCookieFrom } from './auth-harness.ts';
 import type { Harness } from './auth-harness.ts';
-
-const TEST_PASSWORD = 'correct horse battery';
+import { TEST_PASSWORD } from './fixtures.ts';
 
 export interface TestUser {
   accountId: string;

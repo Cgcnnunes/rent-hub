@@ -61,7 +61,7 @@ for (const { file, apps, packages } of [
   {
     file: 'packages/contracts/src/index.ts',
     apps: ['api', 'web'],
-    packages: ['contracts'],
+    packages: ['contracts', 'localization'],
   },
   {
     file: 'eslint.config.mjs',

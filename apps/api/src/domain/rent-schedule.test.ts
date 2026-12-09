@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { SCHEDULE_ENTRIES_MAXIMUM } from '@rent-hub/contracts';
+
+import { RENT } from '../testing/fixtures.ts';
 
 import {
   invalidScheduleField,
@@ -10,10 +13,6 @@ import type {
   ScheduleTerms,
   ScheduledPeriod,
 } from './rent-schedule.ts';
-
-const RENT = 50_000;
-
-const LIMIT = 600;
 
 const NO_PARTIAL: PartialAmounts = { first: null, last: null };
 
@@ -43,7 +42,7 @@ function periods(
     terms,
     { endDate, startDate },
     partial,
-    LIMIT,
+    SCHEDULE_ENTRIES_MAXIMUM,
   );
 
   if (result === null) throw new Error('Expected periods');

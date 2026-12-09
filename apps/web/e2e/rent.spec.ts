@@ -11,7 +11,11 @@ import {
   createContracts,
   mockContracts,
 } from './contracts-backend';
-import { createPortfolio, mockPortfolio } from './portfolio-backend';
+import {
+  SPACE_NAME,
+  createPortfolio,
+  mockPortfolio,
+} from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import {
   DEPOSIT_ID,
@@ -21,9 +25,8 @@ import {
   mockRent,
 } from './rent-backend';
 import type { Rent } from './rent-backend';
+import { ALERT } from './fixtures';
 
-const ALERT = '.notice[role=alert]';
-const SPACE_NAME = 'Apartamento da Baixa · Quarto azul';
 const PAYMENTS_URL = /\/payments\/?$/;
 const VIEW_URL = /\/payments\/view\/?\?id=/;
 const CONTRACT_PATH = `/contracts/${SIGNED_CONTRACT_ID}`;

@@ -2,13 +2,12 @@ import type { Page } from '@playwright/test';
 
 import { error } from './backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
+import { IDEMPOTENCY_KEY_HEADER, NOW } from './fixtures';
 
 const EXPENSES_ROUTE =
   /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?expenses/;
 const EXPENSE_PATH =
   /^\/accounts\/[^/]+\/(?:properties\/([^/]+)\/)?expenses(?:\/([^/]+))?$/;
-const KEY_HEADER = 'idempotency-key';
-const NOW = '2026-12-08T12:00:00.000Z';
 const CATEGORIES = [
   'maintenance',
   'utilities',
@@ -132,7 +131,7 @@ export async function mockExpenses(
     const url = new URL(request.url());
     const path = url.pathname.replace('/api/v1', '');
     const method = request.method();
-    const key = request.headers()[KEY_HEADER] ?? null;
+    const key = request.headers()[IDEMPOTENCY_KEY_HEADER] ?? null;
     const [, propertyId, expenseId] = EXPENSE_PATH.exec(path) ?? [];
 
     expenses.requests.push({
