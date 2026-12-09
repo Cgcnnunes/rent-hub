@@ -1,7 +1,7 @@
 import type {
   AuthRepository,
   Credentials,
-} from '../../application/auth/ports.ts';
+} from '../../application/auth/index.ts';
 
 import { optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow } from './sql-database.ts';

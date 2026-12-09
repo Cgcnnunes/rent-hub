@@ -19,11 +19,16 @@ import {
   TimeZoneEnum,
 } from '@rent-hub/contracts';
 
-import { useSession } from '../../_components/session';
-import type { ApiFailure } from '../../_lib/api';
-import { failureMessage } from '../../_lib/messages';
-import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-import { DecimalMarkEnum, MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
+import { useSession } from '../../_components';
+import type { ApiFailure } from '../../_lib';
+import {
+  DecimalMarkEnum,
+  MIDDAY_SUFFIX,
+  PageParameterEnum,
+  PagePathEnum,
+  SeparatorEnum,
+  failureMessage,
+} from '../../_lib';
 
 const MONEY_DECIMALS = 2;
 

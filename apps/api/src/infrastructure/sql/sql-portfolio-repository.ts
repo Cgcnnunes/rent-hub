@@ -8,8 +8,8 @@ import type {
   RecordTimes,
   RoomRecord,
   TenantRecord,
-} from '../../application/portfolio/ports.ts';
-import { isPropertyType } from '../../domain/portfolio.ts';
+} from '../../application/portfolio/index.ts';
+import { isPropertyType } from '../../domain/index.ts';
 
 import { ALWAYS, activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';

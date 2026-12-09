@@ -4,11 +4,11 @@ import { ActivityResourceEnum } from '@rent-hub/contracts';
 import type {
   DocumentRecord,
   DocumentRepository,
-} from '../../application/documents/ports.ts';
+} from '../../application/documents/index.ts';
 import {
   isDocumentMediaType,
   isDocumentRecordType,
-} from '../../domain/documents.ts';
+} from '../../domain/index.ts';
 import { activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import { numberColumn, textColumn } from './sql-database.ts';

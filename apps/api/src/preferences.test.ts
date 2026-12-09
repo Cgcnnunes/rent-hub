@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { createUser, signIn } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+import {
+  createHarness,
+  createMemoryDatabase,
+  createUser,
+  signIn,
+} from './testing/index.ts';
+import type { Harness, TestUser } from './testing/index.ts';
 
 const DEFAULTS = {
   dateFormat: 'DD/MM/YYYY',

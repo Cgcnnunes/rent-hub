@@ -1,7 +1,9 @@
-import type { Application } from '../create-api.ts';
-import { createWorkerApplication } from '../infrastructure/cloudflare/worker-api.ts';
-import { workerRequestContext } from '../infrastructure/cloudflare/worker-api.ts';
-import type { D1DatabaseLike } from '../infrastructure/sql/d1-database.ts';
+import type { Application } from '../index.ts';
+import {
+  createWorkerApplication,
+  workerRequestContext,
+} from '../infrastructure/cloudflare/index.ts';
+import type { D1DatabaseLike } from '../infrastructure/sql/index.ts';
 
 const INSERT_OUTBOX_SQL =
   'INSERT INTO test_outbox (recipient, subject, body) VALUES (?, ?, ?)';

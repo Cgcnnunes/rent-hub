@@ -2,10 +2,13 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
-import { createUser } from '../../testing/account-helpers.ts';
-import { createHarness } from '../../testing/auth-harness.ts';
-import { applyMigrationsToD1 } from '../../testing/d1.ts';
-import { RENT, RENT_REQUEST_KEY } from '../../testing/fixtures.ts';
+import {
+  RENT,
+  RENT_REQUEST_KEY,
+  applyMigrationsToD1,
+  createHarness,
+  createUser,
+} from '../../testing/index.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';

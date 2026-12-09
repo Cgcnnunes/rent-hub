@@ -6,16 +6,14 @@ import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { Panel } from '../../_components/page-header';
-import type { ApiResult } from '../../_lib/api';
+import { ConfirmDialog, FormError, Panel } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
   createRoom,
   deleteRoom,
   renameRoom,
   setRoomArchived,
-} from '../../_lib/portfolio-api';
+} from '../../_lib';
 
 import { TextField, portfolioFailure } from './portfolio-shared';
 

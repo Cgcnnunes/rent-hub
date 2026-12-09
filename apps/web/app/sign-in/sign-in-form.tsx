@@ -12,13 +12,17 @@ import {
   TOKEN_FRAGMENT_PREFIX,
 } from '@rent-hub/contracts';
 
-import { apiRequest, parseNothing } from '../_lib/api';
-import type { ApiFailure } from '../_lib/api';
-import { resendVerification } from '../_lib/auth-api';
-import { useLocationHash } from '../_lib/location-hash';
-import { failureMessage } from '../_lib/messages';
-import { PASSWORD_CHANGED_HASH, PagePathEnum } from '../_lib/paths';
-import { takeInvitation } from '../_lib/storage';
+import {
+  PASSWORD_CHANGED_HASH,
+  PagePathEnum,
+  apiRequest,
+  failureMessage,
+  parseNothing,
+  resendVerification,
+  takeInvitation,
+  useLocationHash,
+} from '../_lib';
+import type { ApiFailure } from '../_lib';
 
 type Resend = 'failed' | 'hidden' | 'offered' | 'sending' | 'sent';
 

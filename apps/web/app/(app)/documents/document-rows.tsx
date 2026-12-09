@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { downloadDocument } from '../../_lib/documents-api';
+import { downloadDocument } from '../../_lib';
 
 import {
   documentFailure,

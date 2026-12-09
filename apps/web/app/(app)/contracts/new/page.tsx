@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { NewContract } from '../contract-wizard';
+import { NewContract } from '..';
 
 export default function NewContractPage(): ReactNode {
   return <NewContract />;

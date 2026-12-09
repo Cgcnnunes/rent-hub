@@ -21,11 +21,11 @@ import {
   isEmailAddress,
 } from '@rent-hub/contracts';
 
-import { AccountError } from './application/accounts/account-service.ts';
-import type { AccountService } from './application/accounts/account-service.ts';
+import { AccountError } from './application/accounts/index.ts';
+import type { AccountService } from './application/accounts/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isAccessLevel, isArea } from './domain/access.ts';
-import type { AreaAccess } from './domain/access.ts';
+import { isAccessLevel, isArea } from './domain/index.ts';
+import type { AreaAccess } from './domain/index.ts';
 import {
   ApiError,
   apiNotFound,

@@ -13,28 +13,28 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
-import { NO_FILTERS, listExpenses } from '../../_lib/expenses-api';
+import { FormError, PageHeader, Panel, useSession } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
+  NO_EXPENSE_FILTERS,
+  SeparatorEnum,
   getMaintenance,
+  isSingular,
   linkExpense,
+  listExpenses,
   unlinkExpense,
   updateMaintenance,
-} from '../../_lib/maintenance-api';
-import { DateField, today, useDay } from '../contracts/contracts-shared';
-import { RecordDocuments } from '../documents/record-documents';
+} from '../../_lib';
+import { DateField, today, useDay } from '../contracts';
+import { RecordDocuments } from '../documents';
 import {
   expenseTitle,
   loadProperties,
   newExpensePath,
   propertyName,
-} from '../expenses/expenses-shared';
-import { QuestionPanel, SelectField, money } from '../payments/rent-shared';
-import { useLoad, useRecordId } from '../properties/portfolio-shared';
-import { SeparatorEnum, isSingular } from '../../_lib/text';
+} from '../expenses';
+import { QuestionPanel, SelectField, money } from '../payments';
+import { useLoad, useRecordId } from '../properties';
 
 import {
   BackToMaintenance,
@@ -90,7 +90,7 @@ async function loadViewing(
   if (!canLink(access)) return { data: viewing, ok: true };
 
   const expenses = await listExpenses(accountId, {
-    ...NO_FILTERS,
+    ...NO_EXPENSE_FILTERS,
     propertyId: record.data.propertyId,
   });
 

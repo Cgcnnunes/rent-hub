@@ -4,26 +4,24 @@ import {
   AreaEnum,
   CURRENCY,
 } from '@rent-hub/contracts';
-import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../index.ts';
 import type {
   Expense,
   ExpenseFields,
   ExpenseTotals,
 } from '@rent-hub/contracts';
 
-import { allows } from '../../domain/access.ts';
-import type { Operation } from '../../domain/access.ts';
-import { expenseTotals } from '../../domain/expenses.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import type { DocumentAttachments } from '../documents/ports.ts';
-import { newDeletion } from '../lifecycle/lifecycle-service.ts';
+import { allows, expenseTotals } from '../../domain/index.ts';
+import type { Operation } from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import type { DocumentAttachments } from '../documents/index.ts';
+import { newDeletion } from '../lifecycle/index.ts';
 import type {
   PortfolioGuards,
   PortfolioRepository,
-} from '../portfolio/ports.ts';
+} from '../portfolio/index.ts';
 import type {
   ExpenseFilter,
   ExpenseRecord,

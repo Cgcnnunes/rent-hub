@@ -37,13 +37,13 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { PortfolioError } from './application/portfolio/portfolio-service.ts';
+import { PortfolioError } from './application/portfolio/index.ts';
 import type {
   NewPropertyTenant,
   PortfolioService,
-} from './application/portfolio/portfolio-service.ts';
+} from './application/portfolio/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import { isPropertyType } from './domain/portfolio.ts';
+import { isPropertyType } from './domain/index.ts';
 import {
   apiNotFound,
   conflict,

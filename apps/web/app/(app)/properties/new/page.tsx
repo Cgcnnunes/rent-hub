@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { NewProperty } from '../property-form';
+import { NewProperty } from '..';
 
 export default function NewPropertyPage(): ReactNode {
   return <NewProperty />;

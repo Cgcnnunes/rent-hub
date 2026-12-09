@@ -18,19 +18,18 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import type { ApiFailure, ApiResult } from '../../_lib/api';
-import { failureMessage } from '../../_lib/messages';
-import { listProperties } from '../../_lib/portfolio-api';
+import type { ApiFailure, ApiResult } from '../../_lib';
 import {
-  DateField,
-  byName,
-  isMoney,
-  toCents,
-} from '../contracts/contracts-shared';
-import { money } from '../payments/rent-shared';
-import { TextField } from '../properties/portfolio-shared';
-import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-import { SeparatorEnum, isSingular } from '../../_lib/text';
+  PageParameterEnum,
+  PagePathEnum,
+  SeparatorEnum,
+  failureMessage,
+  isSingular,
+  listProperties,
+} from '../../_lib';
+import { DateField, byName, isMoney, toCents } from '../contracts';
+import { money } from '../payments';
+import { TextField } from '../properties';
 
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   condominium: MESSAGES.expenseCategoryCondominium,

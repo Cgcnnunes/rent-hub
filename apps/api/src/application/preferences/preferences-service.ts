@@ -1,9 +1,8 @@
 import { DEFAULT_PREFERENCES } from '@rent-hub/contracts';
 import type { Preferences } from '@rent-hub/contracts';
 
-import { storedPreferences } from '../../domain/preferences.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock } from '../auth/ports.ts';
+import { storedPreferences } from '../../domain/index.ts';
+import type { AuthenticatedUser, Clock } from '../auth/index.ts';
 
 export interface StoredPreferences {
   dateFormat: string;

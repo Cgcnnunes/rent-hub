@@ -7,9 +7,8 @@ import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ErrorCodeEnum, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
-import type { ApiFailure, ApiResult } from '../../_lib/api';
-import { failureMessage } from '../../_lib/messages';
-import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import type { ApiFailure, ApiResult } from '../../_lib';
+import { PageParameterEnum, PagePathEnum, failureMessage } from '../../_lib';
 
 const MULTILINE_ROWS = 4;
 

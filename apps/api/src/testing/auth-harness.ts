@@ -7,21 +7,25 @@ import {
   MillisecondsPerEnum,
 } from '@rent-hub/contracts';
 
-import type { EmailMessage } from '../application/auth/ports.ts';
-import type { FileStorage } from '../application/file-storage.ts';
-import type { PurgeSummary } from '../application/lifecycle/lifecycle-service.ts';
-import type { Logger } from '../application/logger.ts';
-import type { MalwareScanner } from '../application/malware-scanner.ts';
-import type { PortfolioGuards } from '../application/portfolio/ports.ts';
-import { createApplication } from '../create-api.ts';
-import type { RequestHandler } from '../handler.ts';
-import { createSqliteDatabase } from '../infrastructure/sql/sqlite-database.ts';
-import type { SqlDatabase } from '../infrastructure/sql/sql-database.ts';
-import type { SqlResourceLifecycle } from '../infrastructure/sql/sql-lifecycle-repository.ts';
+import type { EmailMessage } from '../application/auth/index.ts';
+import type {
+  FileStorage,
+  Logger,
+  MalwareScanner,
+} from '../application/index.ts';
+import type { PurgeSummary } from '../application/lifecycle/index.ts';
+import type { PortfolioGuards } from '../application/portfolio/index.ts';
+import { createApplication } from '../index.ts';
+import type { RequestHandler } from '../index.ts';
 import {
   applyMigrations,
+  createSqliteDatabase,
   loadMigrations,
-} from '../infrastructure/sqlite/migrations.ts';
+} from '../infrastructure/sqlite/index.ts';
+import type {
+  SqlDatabase,
+  SqlResourceLifecycle,
+} from '../infrastructure/sql/index.ts';
 
 import { CLIENT_ADDRESS, TEST_APP_ORIGIN, TEST_BASE_URL } from './fixtures.ts';
 

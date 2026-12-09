@@ -12,13 +12,18 @@ import {
   RenewalStateEnum,
 } from '@rent-hub/contracts';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { RecordDocuments } from '../documents/record-documents';
-import type { ApiResult } from '../../_lib/api';
 import {
+  ConfirmDialog,
+  FormError,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import { RecordDocuments } from '../documents';
+import type { ApiResult } from '../../_lib';
+import {
+  DangerousActionEnum,
+  PagePathEnum,
   cancelContract,
   confirmRenewal,
   deleteContract,
@@ -30,10 +35,8 @@ import {
   setEarlyEnd,
   signContract,
   undoRenewal,
-} from '../../_lib/contracts-api';
-import { useLoad, useRecordId } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
-import { DangerousActionEnum } from '../../_lib/text';
+} from '../../_lib';
+import { useLoad, useRecordId } from '../properties';
 
 import {
   BackToContracts,

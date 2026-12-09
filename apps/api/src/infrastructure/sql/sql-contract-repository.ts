@@ -9,13 +9,13 @@ import type {
   ContractRecord,
   ContractRepository,
   SignerRecord,
-} from '../../application/contracts/ports.ts';
+} from '../../application/contracts/index.ts';
 import {
   isPetAnswer,
   isRentFrequency,
   isStoredStatus,
-} from '../../domain/contracts.ts';
-import type { Blocks } from '../../domain/portfolio.ts';
+} from '../../domain/index.ts';
+import type { Blocks } from '../../domain/index.ts';
 
 import { activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';

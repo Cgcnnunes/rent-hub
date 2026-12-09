@@ -6,9 +6,8 @@ import { MESSAGES, formatDate, formatMoney } from '@rent-hub/localization';
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { failureMessage } from '../../_lib/messages';
+import { Panel, useSession } from '../../_components';
+import { failureMessage } from '../../_lib';
 
 import { IDLE, SAVED, SAVING, SaveStatus } from './save-status';
 import type { SaveState } from './save-status';

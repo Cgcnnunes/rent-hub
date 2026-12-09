@@ -6,17 +6,15 @@ import Link from 'next/link';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { Panel } from '../../_components/page-header';
-import type { ApiResult } from '../../_lib/api';
+import { ConfirmDialog, FormError, Panel } from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
+  SeparatorEnum,
   addPropertyTenant,
   listPropertyTenants,
   listTenants,
   removePropertyTenant,
-} from '../../_lib/portfolio-api';
-import { SeparatorEnum } from '../../_lib/text';
+} from '../../_lib';
 
 import {
   LoadFailure,

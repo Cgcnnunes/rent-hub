@@ -25,7 +25,7 @@ import {
   UNKNOWN_CLIENT,
   createLimitChecker,
   retryAfterSeconds,
-} from '../rate-limit.ts';
+} from '../index.ts';
 import type {
   AuthRepository,
   ChallengePurpose,

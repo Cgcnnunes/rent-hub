@@ -2,11 +2,11 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { HttpHeaderEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
-import type { Logger } from './application/logger.ts';
+import type { Logger } from './application/index.ts';
 import { internalError } from './errors.ts';
 import { handleRequest } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
-import { consoleLogger } from './infrastructure/console-logger.ts';
+import { consoleLogger } from './infrastructure/index.ts';
 import {
   NODE_REQUEST_FAILED_EVENT,
   NODE_RESPONSE_FAILED_EVENT,

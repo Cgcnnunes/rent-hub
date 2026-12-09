@@ -4,7 +4,7 @@ import {
   HttpStatusEnum,
 } from '@rent-hub/contracts';
 
-import type { AuthenticatedUser } from './application/auth/auth-service.ts';
+import type { AuthenticatedUser } from './application/auth/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { originNotAllowed } from './errors.ts';
 import type { ApiError } from './errors.ts';

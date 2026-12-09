@@ -11,12 +11,9 @@ import {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import { LifecycleError } from './application/lifecycle/lifecycle-service.ts';
-import type { LifecycleService } from './application/lifecycle/lifecycle-service.ts';
-import {
-  DEFAULT_PAGE_SIZE,
-  MAXIMUM_PAGE_SIZE,
-} from './application/pagination.ts';
+import { LifecycleError } from './application/lifecycle/index.ts';
+import type { LifecycleService } from './application/lifecycle/index.ts';
+import { DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE } from './application/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
   apiNotFound,

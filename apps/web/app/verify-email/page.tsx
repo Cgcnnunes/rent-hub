@@ -1,7 +1,7 @@
 import { MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
-import { PublicPage } from '../_components/public-page';
+import { PublicPage } from '../_components';
 
 import { VerifyEmail } from './verify-email';
 

@@ -6,12 +6,10 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
-import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
-import type { RecordReference } from '../../_lib/documents-api';
-import { useLoad } from '../properties/portfolio-shared';
+import { Panel, useSession } from '../../_components';
+import type { ApiResult, RecordReference } from '../../_lib';
+import { getDocumentStatus, listDocuments } from '../../_lib';
+import { useLoad } from '../properties';
 
 import { DocumentRows } from './document-rows';
 import { DocumentLoadFailure, newDocumentPath } from './documents-shared';

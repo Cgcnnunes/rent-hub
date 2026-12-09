@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SecondsPerEnum } from '@rent-hub/contracts';
 
-import type { FileStorage } from './application/file-storage.ts';
-import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
-import { createUser, signIn } from './testing/account-helpers.ts';
-import type { TestUser } from './testing/account-helpers.ts';
-import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+import type { FileStorage } from './application/index.ts';
+import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
   CREATE_TEST_NOTES_SQL,
   TEST_NOTE_LIFECYCLE,
   TEST_NOTE_TYPE,
+  createHarness,
+  createMemoryDatabase,
+  createUser,
   deleteTestNote,
-} from './testing/test-notes.ts';
-import type { TestNote } from './testing/test-notes.ts';
+  signIn,
+} from './testing/index.ts';
+import type { Harness, TestNote, TestUser } from './testing/index.ts';
 
 const RECOVERY = 30 * SecondsPerEnum.DAY;
 

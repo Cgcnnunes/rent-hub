@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageParameterEnum } from '../_lib/paths';
+import { PageParameterEnum } from '../_lib';
 
 function subscribe(): () => void {
   return () => {};

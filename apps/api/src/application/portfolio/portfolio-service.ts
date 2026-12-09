@@ -12,15 +12,17 @@ import {
   AreaEnum,
 } from '@rent-hub/contracts';
 
-import { allows } from '../../domain/access.ts';
-import type { Area, Operation } from '../../domain/access.ts';
-import { archiveBlock, deletionBlock } from '../../domain/portfolio.ts';
-import type { BlockReason, Blocks } from '../../domain/portfolio.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import { newDeletion } from '../lifecycle/lifecycle-service.ts';
+import { allows, archiveBlock, deletionBlock } from '../../domain/index.ts';
+import type {
+  Area,
+  BlockReason,
+  Blocks,
+  Operation,
+} from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import { newDeletion } from '../lifecycle/index.ts';
 
 import type {
   PortfolioGuards,

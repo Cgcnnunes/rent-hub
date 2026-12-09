@@ -18,12 +18,10 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { RentChangeStatusEnum, RentStatusEnum } from '@rent-hub/contracts';
 
-import { Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { getRentHistory } from '../../_lib/rent-api';
-import { useDay } from '../contracts/contracts-shared';
-import { useLoad } from '../properties/portfolio-shared';
-import { SeparatorEnum } from '../../_lib/text';
+import { Panel, useSession } from '../../_components';
+import { SeparatorEnum, getRentHistory } from '../../_lib';
+import { useDay } from '../contracts';
+import { useLoad } from '../properties';
 
 import {
   DEPOSIT_KIND_LABELS,

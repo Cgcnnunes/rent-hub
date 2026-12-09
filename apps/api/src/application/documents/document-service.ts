@@ -11,23 +11,26 @@ import {
   DOCUMENT_RECORD_TYPES,
 } from '@rent-hub/contracts';
 
-import { allows, allowsDocument } from '../../domain/access.ts';
-import type { AreaAccess, DocumentOperation } from '../../domain/access.ts';
 import {
   RECORD_AREAS,
+  allows,
+  allowsDocument,
   detectMediaType,
   isAcceptedSize,
   storageKey,
-} from '../../domain/documents.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import type { FileStorage } from '../file-storage.ts';
-import { newDeletion } from '../lifecycle/lifecycle-service.ts';
-import { CLEAN_VERDICT } from '../malware-scanner.ts';
-import type { MalwareScanner, ScanVerdict } from '../malware-scanner.ts';
-import type { PortfolioGuards } from '../portfolio/ports.ts';
+} from '../../domain/index.ts';
+import type { AreaAccess, DocumentOperation } from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type {
+  ActivityRecord,
+  FileStorage,
+  MalwareScanner,
+  ScanVerdict,
+} from '../index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import { newDeletion } from '../lifecycle/index.ts';
+import { CLEAN_VERDICT } from '../index.ts';
+import type { PortfolioGuards } from '../portfolio/index.ts';
 import type {
   DocumentAttachments,
   DocumentRecord,

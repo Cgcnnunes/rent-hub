@@ -4,8 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { PRIVATE_DIRECTORY_MODE } from './file-modes.ts';
-import { applyMigrations, loadMigrations } from '../sqlite/migrations.ts';
-import { applySeed, loadSeed } from '../sqlite/seed.ts';
+import {
+  applyMigrations,
+  applySeed,
+  loadMigrations,
+  loadSeed,
+} from '../sqlite/index.ts';
 
 const DATABASE_FILE_NAME = 'rent-hub.sqlite';
 

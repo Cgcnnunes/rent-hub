@@ -4,19 +4,19 @@ import {
   AreaEnum,
 } from '@rent-hub/contracts';
 
-import { AREAS, allows, allowsRecord, isArea } from '../../domain/access.ts';
-import type { Area } from '../../domain/access.ts';
 import {
+  AREAS,
   activityCutoff,
+  allows,
+  allowsRecord,
+  isArea,
   isRecoverable,
   purgeDeadline,
-} from '../../domain/retention.ts';
-import type { AccountService } from '../accounts/account-service.ts';
-import type { ActivityRecord } from '../activity.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
-import type { Clock, Secrets } from '../auth/ports.ts';
-import type { FileStorage } from '../file-storage.ts';
-import type { Logger } from '../logger.ts';
+} from '../../domain/index.ts';
+import type { Area } from '../../domain/index.ts';
+import type { AccountService } from '../accounts/index.ts';
+import type { ActivityRecord, FileStorage, Logger } from '../index.ts';
+import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 
 import type {
   DeletedItemRecord,

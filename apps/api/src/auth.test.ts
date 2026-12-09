@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import {
+  TEST_PASSWORD,
   createHarness,
   createMemoryDatabase,
   sessionCookieFrom,
-} from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
-import { TEST_PASSWORD } from './testing/fixtures.ts';
+} from './testing/index.ts';
+import type { Harness } from './testing/index.ts';
 
 const EMAIL = 'landlord@example.test';
 const NEW_PASSWORD = 'another long passphrase';

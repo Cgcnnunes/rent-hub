@@ -1,8 +1,8 @@
-import type { ActivityRecord } from '../../application/activity.ts';
+import type { ActivityRecord } from '../../application/index.ts';
 import type {
   DeletedItemRecord,
   LifecycleRepository,
-} from '../../application/lifecycle/ports.ts';
+} from '../../application/lifecycle/index.ts';
 
 import { ALWAYS, activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';

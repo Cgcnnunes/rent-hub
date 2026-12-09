@@ -6,24 +6,23 @@ import {
   MillisecondsPerEnum,
 } from '@rent-hub/contracts';
 
-import { allows, effectiveAccess, uniformAccess } from '../../domain/access.ts';
-import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
-import type { ActivityRecord } from '../activity.ts';
-import { invitationEmail } from '../auth/auth-emails.ts';
-import { CONFIRM_CLIENT_LIMIT } from '../auth/auth-policy.ts';
-import type { RateLimit } from '../auth/auth-policy.ts';
-import type { AuthenticatedUser } from '../auth/auth-service.ts';
+import { allows, effectiveAccess, uniformAccess } from '../../domain/index.ts';
+import type { Area, AreaAccess, Operation } from '../../domain/index.ts';
+import type { ActivityRecord } from '../index.ts';
+import { CONFIRM_CLIENT_LIMIT, invitationEmail } from '../auth/index.ts';
 import type {
+  AuthenticatedUser,
   Clock,
   EmailSender,
+  RateLimit,
   RateLimiter,
   Secrets,
-} from '../auth/ports.ts';
+} from '../auth/index.ts';
 import {
   UNKNOWN_CLIENT,
   createLimitChecker,
   retryAfterSeconds,
-} from '../rate-limit.ts';
+} from '../index.ts';
 
 import {
   INVITATION_ACCOUNT_LIMIT,

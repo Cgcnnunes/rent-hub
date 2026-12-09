@@ -1,7 +1,7 @@
 import { MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
-import { PageHeader } from '../../_components/page-header';
+import { PageHeader } from '../../_components';
 
 import { SettingsTabs } from './settings-tabs';
 

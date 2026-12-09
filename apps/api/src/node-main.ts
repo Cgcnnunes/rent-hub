@@ -1,17 +1,17 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import { createApplication } from './create-api.ts';
-import { consoleLogger } from './infrastructure/console-logger.ts';
-import { RECOMMENDED_PBKDF2_ITERATIONS } from './infrastructure/crypto/pbkdf2-password-hasher.ts';
+import { consoleLogger } from './infrastructure/index.ts';
+import { RECOMMENDED_PBKDF2_ITERATIONS } from './infrastructure/crypto/index.ts';
 import {
+  assertLocalEnvironment,
+  createLocalEmailSender,
+  createLocalFileStorage,
+  createLocalMalwareScanner,
   localDataPaths,
   migrateLocalData,
-} from './infrastructure/local/local-data.ts';
-import { createLocalEmailSender } from './infrastructure/local/local-email-sender.ts';
-import { assertLocalEnvironment } from './infrastructure/local/local-environment.ts';
-import { createLocalFileStorage } from './infrastructure/local/local-file-storage.ts';
-import { createLocalMalwareScanner } from './infrastructure/local/local-malware-scanner.ts';
-import { createSqliteDatabase } from './infrastructure/sql/sqlite-database.ts';
+} from './infrastructure/local/index.ts';
+import { createSqliteDatabase } from './infrastructure/sqlite/index.ts';
 import {
   NODE_SERVER_FAILED_EVENT,
   NODE_SERVER_STARTED_EVENT,

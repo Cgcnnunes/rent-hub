@@ -2,6 +2,9 @@
   "name": "@rent-hub/web",
   "version": "0.0.0",
   "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "next dev",
     "preview": "node workerd-preview.ts"

@@ -1,12 +1,12 @@
 import {
+  assertLocalEnvironment,
   localDataPaths,
   migrateLocalData,
   queryLocalData,
   resetLocalData,
   seedLocalData,
   setUpLocalData,
-} from './infrastructure/local/local-data.ts';
-import { assertLocalEnvironment } from './infrastructure/local/local-environment.ts';
+} from './infrastructure/local/index.ts';
 
 const ARGUMENT_OFFSET = 2;
 

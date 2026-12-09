@@ -23,9 +23,8 @@ import type {
   ReductionRecord,
   RentRepository,
   RentResource,
-} from '../../application/rent/ports.ts';
-import { isRentFrequency } from '../../domain/contracts.ts';
-import { isPaymentMethod } from '../../domain/rent.ts';
+} from '../../application/rent/index.ts';
+import { isPaymentMethod, isRentFrequency } from '../../domain/index.ts';
 
 import { activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';

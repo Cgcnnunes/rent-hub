@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { sqlStatements } from '../../testing/d1.ts';
+import { sqlStatements } from '../../testing/index.ts';
 
 import { applyMigrations, loadMigrations } from './migrations.ts';
 import { loadSeed } from './seed.ts';

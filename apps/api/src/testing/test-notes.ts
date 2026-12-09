@@ -1,12 +1,14 @@
-import { newDeletion } from '../application/lifecycle/lifecycle-service.ts';
-import type { ResourceKey } from '../application/lifecycle/ports.ts';
-import type { Area } from '../domain/access.ts';
-import type { SqlDatabase } from '../infrastructure/sql/sql-database.ts';
+import { newDeletion } from '../application/lifecycle/index.ts';
+import type { ResourceKey } from '../application/lifecycle/index.ts';
+import type { Area } from '../domain/index.ts';
+import type {
+  SqlDatabase,
+  SqlResourceLifecycle,
+} from '../infrastructure/sql/index.ts';
 import {
   OBJECT_KEY_COLUMN,
   softDeleteStatements,
-} from '../infrastructure/sql/sql-lifecycle-repository.ts';
-import type { SqlResourceLifecycle } from '../infrastructure/sql/sql-lifecycle-repository.ts';
+} from '../infrastructure/sql/index.ts';
 
 export const TEST_NOTE_TYPE = 'test_note';
 

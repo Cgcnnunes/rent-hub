@@ -10,14 +10,9 @@ import {
   RequestFieldEnum,
 } from '@rent-hub/contracts';
 
-import type { PreferencesService } from './application/preferences/preferences-service.ts';
+import type { PreferencesService } from './application/preferences/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import {
-  isDateFormat,
-  isLocale,
-  isTheme,
-  isTimeZone,
-} from './domain/preferences.ts';
+import { isDateFormat, isLocale, isTheme, isTimeZone } from './domain/index.ts';
 import { validationFailed } from './errors.ts';
 import type { Route } from './handler.ts';
 import { readJsonObject } from './request-body.ts';

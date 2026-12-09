@@ -3,8 +3,8 @@ import type {
   DocumentRecordType,
 } from '@rent-hub/contracts';
 
-import type { ActivityRecord } from '../activity.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 export interface DocumentRecord {
   accountId: string;

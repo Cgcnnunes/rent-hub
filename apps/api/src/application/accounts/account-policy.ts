@@ -1,6 +1,6 @@
 import { SecondsPerEnum } from '@rent-hub/contracts';
 
-import type { RateLimit } from '../auth/auth-policy.ts';
+import type { RateLimit } from '../auth/index.ts';
 
 const INVITATION_DAYS = 7;
 

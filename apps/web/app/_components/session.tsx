@@ -25,19 +25,20 @@ import {
 import type { ReactNode } from 'react';
 
 import {
+  ACCOUNT_STORAGE_KEY,
+  PASSWORD_CHANGED_HASH,
+  PagePathEnum,
+  THEME_STORAGE_KEY,
   apiRequest,
+  changePassword,
+  failureMessage,
   parseAccounts,
   parseNothing,
   parsePreferences,
   parseSettings,
   parseUser,
-} from '../_lib/api';
-import type { ApiFailure, ApiResult } from '../_lib/api';
-import { changePassword } from '../_lib/auth-api';
-import type { Outcome } from '../_lib/auth-api';
-import { failureMessage } from '../_lib/messages';
-import { PASSWORD_CHANGED_HASH, PagePathEnum } from '../_lib/paths';
-import { ACCOUNT_STORAGE_KEY, THEME_STORAGE_KEY } from '../_lib/storage';
+} from '../_lib';
+import type { ApiFailure, ApiResult, Outcome } from '../_lib';
 
 interface SessionData {
   accounts: AccountSummary[];

@@ -17,18 +17,21 @@ import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { useSession } from '../../_components/session';
-import type { ApiFailure, ApiResult } from '../../_lib/api';
-import { listContracts } from '../../_lib/contracts-api';
-import type { RecordReference } from '../../_lib/documents-api';
-import { listExpenses } from '../../_lib/expenses-api';
-import { listMaintenance } from '../../_lib/maintenance-api';
-import { failureMessage } from '../../_lib/messages';
-import { listProperties, listTenants } from '../../_lib/portfolio-api';
-import { signerNames, spaceName } from '../contracts/contracts-shared';
-import { expenseTitle } from '../expenses/expenses-shared';
-import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-import { SeparatorEnum } from '../../_lib/text';
+import { useSession } from '../../_components';
+import type { ApiFailure, ApiResult, RecordReference } from '../../_lib';
+import {
+  PageParameterEnum,
+  PagePathEnum,
+  SeparatorEnum,
+  failureMessage,
+  listContracts,
+  listExpenses,
+  listMaintenance,
+  listProperties,
+  listTenants,
+} from '../../_lib';
+import { signerNames, spaceName } from '../contracts';
+import { expenseTitle } from '../expenses';
 
 const PATH_SEPARATORS = ['/', '\\'];
 

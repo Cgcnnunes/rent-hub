@@ -5,10 +5,9 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import { getRentOverview } from '../../_lib/rent-api';
-import { useLoad } from '../properties/portfolio-shared';
+import { PageHeader, Panel, useSession } from '../../_components';
+import { getRentOverview } from '../../_lib';
+import { useLoad } from '../properties';
 
 import {
   RentLoadFailure,

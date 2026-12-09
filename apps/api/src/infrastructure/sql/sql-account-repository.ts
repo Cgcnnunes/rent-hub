@@ -3,7 +3,7 @@ import type {
   AccountRepository,
   InvitationRecord,
   MemberRecord,
-} from '../../application/accounts/ports.ts';
+} from '../../application/accounts/index.ts';
 
 import { activityInsert } from './sql-activity.ts';
 import { optionalTextColumn, textColumn } from './sql-database.ts';

@@ -6,21 +6,24 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { ConfirmDialog } from '../../_components/confirm-dialog';
-import { FormError } from '../../_components/fields';
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
+import {
+  ConfirmDialog,
+  FormError,
+  PageHeader,
+  Panel,
+  useSession,
+} from '../../_components';
+import type { ApiResult } from '../../_lib';
 import {
   categoryOf,
   deleteExpense,
   getExpense,
   updateExpense,
-} from '../../_lib/expenses-api';
-import { fromCents, toCents } from '../contracts/contracts-shared';
-import { RecordDocuments } from '../documents/record-documents';
-import { SelectField } from '../payments/rent-shared';
-import { useLoad, useRecordId } from '../properties/portfolio-shared';
+} from '../../_lib';
+import { fromCents, toCents } from '../contracts';
+import { RecordDocuments } from '../documents';
+import { SelectField } from '../payments';
+import { useLoad, useRecordId } from '../properties';
 
 import {
   BackToExpenses,

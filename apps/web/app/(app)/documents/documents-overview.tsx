@@ -7,14 +7,16 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { PageHeader, Panel } from '../../_components/page-header';
-import { useSession } from '../../_components/session';
-import type { ApiResult } from '../../_lib/api';
-import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
-import { useDay } from '../contracts/contracts-shared';
-import { useLoad } from '../properties/portfolio-shared';
-import { PagePathEnum } from '../../_lib/paths';
-import { SeparatorEnum } from '../../_lib/text';
+import { PageHeader, Panel, useSession } from '../../_components';
+import type { ApiResult } from '../../_lib';
+import {
+  PagePathEnum,
+  SeparatorEnum,
+  getDocumentStatus,
+  listDocuments,
+} from '../../_lib';
+import { useDay } from '../contracts';
+import { useLoad } from '../properties';
 
 import { DocumentRows } from './document-rows';
 import {

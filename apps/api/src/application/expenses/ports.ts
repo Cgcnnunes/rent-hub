@@ -1,7 +1,7 @@
 import type { ExpenseCategory, ExpenseFields } from '@rent-hub/contracts';
 
-import type { ActivityRecord } from '../activity.ts';
-import type { Deletion } from '../lifecycle/lifecycle-service.ts';
+import type { ActivityRecord } from '../index.ts';
+import type { Deletion } from '../lifecycle/index.ts';
 
 export interface ExpenseRecord extends ExpenseFields {
   accountId: string;

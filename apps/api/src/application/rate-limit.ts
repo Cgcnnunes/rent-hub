@@ -1,7 +1,6 @@
 import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
-import type { RateLimit } from './auth/auth-policy.ts';
-import type { RateLimiter, Secrets } from './auth/ports.ts';
+import type { RateLimit, RateLimiter, Secrets } from './auth/index.ts';
 
 const KEY_SEPARATOR = ':';
 

@@ -18,13 +18,12 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import type { ApiFailure } from '../../_lib/api';
-import { failureMessage } from '../../_lib/messages';
-import { DateField, isMoney, toCents } from '../contracts/contracts-shared';
-import { propertyName } from '../expenses/expenses-shared';
-import { money } from '../payments/rent-shared';
-import { TextField } from '../properties/portfolio-shared';
-import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import type { ApiFailure } from '../../_lib';
+import { PageParameterEnum, PagePathEnum, failureMessage } from '../../_lib';
+import { DateField, isMoney, toCents } from '../contracts';
+import { propertyName } from '../expenses';
+import { money } from '../payments';
+import { TextField } from '../properties';
 
 // The statuses of work that still needs someone's attention.
 const PENDING_STATUSES: readonly MaintenanceStatus[] = [

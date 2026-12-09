@@ -8,18 +8,19 @@ import type { FormEvent, ReactNode } from 'react';
 import {
   AccessDetails,
   AccessEditor,
+  ConfirmDialog,
+  EmailField,
+  FormError,
   accessSummary,
   uniformAccess,
-} from '../../../_components/access-editor';
-import { ConfirmDialog } from '../../../_components/confirm-dialog';
-import { EmailField, FormError } from '../../../_components/fields';
-import { useSession } from '../../../_components/session';
+  useSession,
+} from '../../../_components';
 import {
   DEFAULT_INVITATION_LEVEL,
   invite,
   resendInvitation,
   revokeInvitation,
-} from '../../../_lib/members-api';
+} from '../../../_lib';
 
 import { memberFailureMessage } from './member-messages';
 
