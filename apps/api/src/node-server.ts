@@ -1,11 +1,11 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { HttpHeaderEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
 import type { Logger } from './application/logger.ts';
 import { internalError } from './errors.ts';
 import { handleRequest } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
-import { GET_METHOD, HEAD_METHOD, SET_COOKIE_HEADER } from './http.ts';
 import { consoleLogger } from './infrastructure/console-logger.ts';
 import {
   NODE_REQUEST_FAILED_EVENT,
@@ -18,7 +18,7 @@ const LOCAL_REQUEST_ORIGIN = 'http://localhost';
 
 const PATH_PREFIX = '/';
 
-const RESPONSE_ERROR_EVENT = 'error';
+export const ERROR_EVENT = 'error';
 
 function toRequest(message: IncomingMessage): Request {
   if (!message.url?.startsWith(PATH_PREFIX) || !message.method) {
@@ -39,7 +39,7 @@ function toRequest(message: IncomingMessage): Request {
 
   const init: RequestInit & { duplex?: 'half' } = { headers, method };
 
-  if (method !== GET_METHOD && method !== HEAD_METHOD) {
+  if (method !== HttpMethodEnum.GET && method !== HttpMethodEnum.HEAD) {
     const iterator = message[Symbol.asyncIterator]();
 
     init.body = new ReadableStream<Uint8Array>({
@@ -80,12 +80,13 @@ async function writeResponse(
   outgoing.statusCode = response.status;
 
   response.headers.forEach((value, name) => {
-    if (name !== SET_COOKIE_HEADER) outgoing.setHeader(name, value);
+    if (name !== HttpHeaderEnum.SET_COOKIE) outgoing.setHeader(name, value);
   });
 
   const cookies = response.headers.getSetCookie();
 
-  if (cookies.length > 0) outgoing.setHeader(SET_COOKIE_HEADER, cookies);
+  if (cookies.length > 0)
+    outgoing.setHeader(HttpHeaderEnum.SET_COOKIE, cookies);
 
   outgoing.end(body);
 }
@@ -95,9 +96,7 @@ export function createNodeServer(
   logger: Logger = consoleLogger,
 ): Server {
   return createServer((incoming, outgoing) => {
-    outgoing.on(RESPONSE_ERROR_EVENT, () =>
-      logger.error(NODE_RESPONSE_FAILED_EVENT),
-    );
+    outgoing.on(ERROR_EVENT, () => logger.error(NODE_RESPONSE_FAILED_EVENT));
 
     void (async () => {
       try {

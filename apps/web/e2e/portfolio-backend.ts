@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { LABEL_SEPARATOR } from '@rent-hub/contracts';
 
 import { error } from './backend';
 
@@ -8,6 +9,9 @@ const PORTFOLIO_PATH =
   /^\/accounts\/[^/]+\/(properties|tenants)(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/;
 
 export const PROPERTY_ID = 'property-1';
+export const PROPERTY_NAME = 'Apartamento da Baixa';
+export const ROOM_NAME = 'Quarto azul';
+export const SPACE_NAME = `${PROPERTY_NAME}${LABEL_SEPARATOR}${ROOM_NAME}`;
 export const ARCHIVED_PROPERTY_ID = 'property-2';
 export const TENANT_ID = 'tenant-1';
 export const OTHER_TENANT_ID = 'tenant-2';
@@ -56,12 +60,12 @@ export function createPortfolio(): Portfolio {
           buildingNumber: '12',
           floorDoor: '3.º Esq.',
           locality: 'Lisboa',
-          name: 'Apartamento da Baixa',
+          name: PROPERTY_NAME,
           notes: null,
           postalCode: '1100-200',
           type: 'apartment',
         },
-        rooms: [{ ...stored('room-1'), name: 'Quarto azul' }],
+        rooms: [{ ...stored('room-1'), name: ROOM_NAME }],
         tenantIds: [TENANT_ID],
       },
       {

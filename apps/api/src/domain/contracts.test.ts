@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
 import {
   addDays,
@@ -13,8 +14,6 @@ import {
   reservedEnd,
 } from './contracts.ts';
 import type { ContractTerms } from './contracts.ts';
-
-const YEAR = 12;
 
 const SIGNED: ContractTerms = {
   currentEndDate: '2026-12-31',
@@ -44,7 +43,7 @@ describe('contract dates', () => {
     expect(addMonths('2026-01-15', 1)).toBe('2026-02-15');
     expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
     expect(addMonths('2026-11-30', 3)).toBe('2027-02-28');
-    expect(addMonths('2027-02-28', YEAR)).toBe('2028-02-28');
+    expect(addMonths('2027-02-28', MONTHS_PER_YEAR)).toBe('2028-02-28');
   });
 
   it('reads the business day in Lisbon, not in UTC', () => {
@@ -62,7 +61,7 @@ describe('contract dates', () => {
 
 describe('contract renewal and reserved days', () => {
   it('proposes the next period from the day after the scheduled end', () => {
-    expect(proposedPeriod('2026-12-31', YEAR)).toEqual({
+    expect(proposedPeriod('2026-12-31', MONTHS_PER_YEAR)).toEqual({
       endDate: '2027-12-31',
       startDate: '2027-01-01',
     });
@@ -73,7 +72,7 @@ describe('contract renewal and reserved days', () => {
   });
 
   it('reserves the unresolved renewal until it is resolved', () => {
-    const renewing = { ...SIGNED, renewalMonths: YEAR };
+    const renewing = { ...SIGNED, renewalMonths: MONTHS_PER_YEAR };
 
     expect(reservedEnd(SIGNED)).toBe('2026-12-31');
     expect(isRenewalPending(renewing)).toBe(true);
@@ -86,13 +85,13 @@ describe('contract renewal and reserved days', () => {
     const declined = {
       ...SIGNED,
       nonRenewalNoticeDate: '2026-09-01',
-      renewalMonths: YEAR,
+      renewalMonths: MONTHS_PER_YEAR,
     };
 
     const endedEarly = {
       ...SIGNED,
       earlyEndDate: '2026-06-30',
-      renewalMonths: YEAR,
+      renewalMonths: MONTHS_PER_YEAR,
     };
 
     expect(renewalState(declined)).toBe('non_renewal_recorded');
@@ -104,7 +103,7 @@ describe('contract renewal and reserved days', () => {
   it('computes what a draft would reserve once signed', () => {
     const draft: ContractTerms = {
       ...SIGNED,
-      renewalMonths: YEAR,
+      renewalMonths: MONTHS_PER_YEAR,
       status: 'draft',
     };
 

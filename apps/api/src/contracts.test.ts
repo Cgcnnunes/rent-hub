@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
 import { createSqlContractRepository } from './infrastructure/sql/sql-contract-repository.ts';
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
@@ -7,10 +8,7 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const YEAR = 12;
-
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 // The harness clock starts on 2026-03-01.
 const TODAY = '2026-03-01';
 const YEAR_2026 = { endDate: '2026-12-31', startDate: '2026-01-01' };
@@ -219,7 +217,7 @@ describe('contracts', () => {
         noticeDeadline: '2026-09-01',
         otherAdults: 0,
         pets: 'yes',
-        renewalMonths: YEAR,
+        renewalMonths: MONTHS_PER_YEAR,
         rentAmount: 75_000,
         rentFrequency: 'monthly',
         roomId: blueId,
@@ -232,7 +230,7 @@ describe('contracts', () => {
         noticeDeadline: '2026-09-01',
         otherAdults: 0,
         pets: 'yes',
-        renewalMonths: YEAR,
+        renewalMonths: MONTHS_PER_YEAR,
         rentAmount: 75_000,
         rentFrequency: 'monthly',
         room: { id: blueId, name: 'Quarto azul' },
@@ -391,7 +389,7 @@ describe('contracts', () => {
 
       const ruiId = (await created('/tenants', { name: 'Rui Costa' })).id;
 
-      await later(DAY);
+      await later(SecondsPerEnum.DAY);
 
       const changed = await data(
         send('PATCH', `/contracts/${contract.id}`, {
@@ -955,11 +953,11 @@ describe('contracts', () => {
         startDate: '2026-01-01',
       });
 
-      await later(DAY);
+      await later(SecondsPerEnum.DAY);
 
       expect((await fetched(contract.id)).status).toBe('signed');
 
-      await later(DAY);
+      await later(SecondsPerEnum.DAY);
 
       expect((await fetched(contract.id)).status).toBe('ended');
 
@@ -997,7 +995,7 @@ describe('contracts', () => {
       expect(await code(act(onLastDay.id, 'sign'))).toBe('CONTRACT_CONFLICT');
       expect((await act(next.id, 'sign')).status).toBe(200);
 
-      await later(200 * DAY);
+      await later(200 * SecondsPerEnum.DAY);
 
       expect((await fetched(contract.id)).status).toBe('ended_early');
     });
@@ -1064,7 +1062,7 @@ describe('contracts', () => {
     });
 
     it('refuses a return to draft while the contract has recorded events', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       await act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT');
 
@@ -1089,7 +1087,7 @@ describe('contracts', () => {
     it('proposes the next period and keeps it from other contracts until resolved', async () => {
       const contract = await signed({
         noticeDeadline: '2026-09-01',
-        renewalMonths: YEAR,
+        renewalMonths: MONTHS_PER_YEAR,
       });
 
       const next = await draft({ ...YEAR_2027 });
@@ -1123,7 +1121,7 @@ describe('contracts', () => {
     it('confirms a renewal in the same contract and proposes the following one', async () => {
       const contract = await signed({
         noticeDeadline: '2026-09-01',
-        renewalMonths: YEAR,
+        renewalMonths: MONTHS_PER_YEAR,
       });
 
       const response = await act(contract.id, 'renewals', {});
@@ -1149,13 +1147,13 @@ describe('contracts', () => {
           proposed: { endDate: '2028-12-31', startDate: '2028-01-01' },
           state: 'upcoming',
         },
-        renewalMonths: YEAR,
+        renewalMonths: MONTHS_PER_YEAR,
       });
       expect(await fetched(contract.id)).toEqual(renewed);
     });
 
     it('takes the terms of the following renewal with the confirmation', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       const renewed = await data(
         act(contract.id, 'renewals', {
@@ -1187,7 +1185,7 @@ describe('contracts', () => {
     });
 
     it('checks the following period against signed contracts before confirming', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       await signed({ endDate: '2028-12-31', startDate: '2028-01-01' });
 
@@ -1204,7 +1202,7 @@ describe('contracts', () => {
     });
 
     it('undoes the last confirmed renewal', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       await act(contract.id, 'renewals', {});
 
@@ -1226,7 +1224,7 @@ describe('contracts', () => {
     });
 
     it('records a non-renewal, which frees the proposed period', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       const next = await draft({ ...YEAR_2027 });
 
@@ -1258,7 +1256,7 @@ describe('contracts', () => {
     });
 
     it('corrects and withdraws a non-renewal', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       const body = {
         intendedEndDate: '2026-12-31',
@@ -1290,7 +1288,7 @@ describe('contracts', () => {
     });
 
     it('validates a non-renewal and needs a renewal to decline', async () => {
-      const renewing = await signed({ renewalMonths: YEAR });
+      const renewing = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       expect(
         await fields(
@@ -1342,14 +1340,16 @@ describe('contracts', () => {
 
       expect(
         await code(
-          send('PATCH', `/contracts/${contract.id}`, { renewalMonths: YEAR }),
+          send('PATCH', `/contracts/${contract.id}`, {
+            renewalMonths: MONTHS_PER_YEAR,
+          }),
         ),
       ).toBe('CONTRACT_CONFLICT');
       expect((await fetched(contract.id)).renewalMonths).toBeNull();
     });
 
     it('stops proposing a renewal once the contract ends early', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       const ended = await data(
         act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT'),
@@ -1453,7 +1453,7 @@ describe('contracts', () => {
         await code(send('POST', `/properties/${houseId}/archive`, {})),
       ).toBe('ACTIVE_COMMITMENTS');
 
-      await later(DAY);
+      await later(SecondsPerEnum.DAY);
 
       expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
         'RETAINED_HISTORY',
@@ -1470,7 +1470,7 @@ describe('contracts', () => {
         startDate: '2026-01-01',
       });
 
-      await later(90 * DAY);
+      await later(90 * SecondsPerEnum.DAY);
 
       expect(
         await code(send('POST', `/properties/${houseId}/archive`, {})),
@@ -1580,7 +1580,7 @@ describe('contracts', () => {
 
   describe('activity', () => {
     it('records each step of a contract', async () => {
-      const contract = await signed({ renewalMonths: YEAR });
+      const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
       await act(contract.id, 'renewals', {});
       await act(contract.id, 'renewals/latest', undefined, 'DELETE');

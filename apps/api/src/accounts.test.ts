@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import { createAccountService } from './application/accounts/account-service.ts';
 import { AREAS } from './domain/access.ts';
@@ -9,7 +10,6 @@ import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
 
-const DAY = 86_400;
 const VIEWER_EVERYWHERE = Object.fromEntries(
   AREAS.map((area) => [area, 'viewer']),
 );
@@ -213,7 +213,7 @@ describe('accounts, invitations, and access', () => {
     );
     expect(JSON.stringify(await anonymous.json())).not.toContain(guest.email);
 
-    harness.advance(7 * DAY + 1);
+    harness.advance(7 * SecondsPerEnum.DAY + 1);
 
     const guestAgain = await harness.post('/auth/login', {
       email: guest.email,
@@ -271,7 +271,7 @@ describe('accounts, invitations, and access', () => {
     const first = harness.lastToken();
     const path = `/accounts/${owner.accountId}/invitations/${invitation.id}`;
 
-    harness.advance(DAY);
+    harness.advance(SecondsPerEnum.DAY);
 
     const ownerAgain = await harness.post('/auth/login', {
       email: owner.email,

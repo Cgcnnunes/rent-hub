@@ -1,7 +1,15 @@
 import {
+  API_BASE_PATH,
   DOCUMENT_MAXIMUM_BYTES,
-  DOCUMENT_NAME_HEADER,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
+  FieldErrorCodeEnum,
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+  IDENTIFIER_PATTERN,
+  QueryParameterEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   DocumentFile,
@@ -21,6 +29,7 @@ import type {
 } from './application/documents/document-service.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
+  HEXADECIMAL,
   downloadName,
   isDocumentMediaType,
   isDocumentName,
@@ -34,29 +43,10 @@ import {
   unsupportedMediaType,
   validationFailed,
 } from './errors.ts';
-import {
-  IDENTIFIER_PATTERN,
-  createReader,
-  finish,
-  requiredText,
-} from './field-reader.ts';
-import { API_BASE_PATH } from './handler.ts';
+import { createReader, finish, requiredText } from './field-reader.ts';
 import type { Route } from './handler.ts';
-import {
-  CACHE_CONTROL_HEADER,
-  CONTENT_LENGTH_HEADER,
-  CONTENT_TYPE_HEADER,
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  NO_STORE,
-  PATCH_METHOD,
-  PAYLOAD_TOO_LARGE_STATUS,
-  POST_METHOD,
-  SERVICE_UNAVAILABLE_STATUS,
-  UNPROCESSABLE_STATUS,
-} from './http.ts';
-import { INVALID_CODE, REQUIRED_CODE, readJsonObject } from './request-body.ts';
+import { NO_STORE } from './http.ts';
+import { MEDIA_TYPE_SEPARATOR, readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -65,26 +55,21 @@ const STATUS_PATH = `${DOCUMENTS_PATH}/status`;
 const DOCUMENT_PATH = `${DOCUMENTS_PATH}/:documentId`;
 const CONTENT_PATH = `${DOCUMENT_PATH}/content`;
 
-const RECORD_TYPE_FIELD = 'recordType';
-const RECORD_ID_FIELD = 'recordId';
-const NAME_FIELD = 'name';
-const FILE_FIELD = 'file';
-const UPDATE_FIELDS = [NAME_FIELD, RECORD_ID_FIELD, RECORD_TYPE_FIELD];
-const FILTER_PARAMETERS = [RECORD_ID_FIELD, RECORD_TYPE_FIELD];
+const UPDATE_FIELDS = [
+  RequestFieldEnum.NAME,
+  RequestFieldEnum.RECORD_ID,
+  RequestFieldEnum.RECORD_TYPE,
+];
+const FILTER_PARAMETERS: readonly string[] = [
+  QueryParameterEnum.RECORD_ID,
+  QueryParameterEnum.RECORD_TYPE,
+];
 
-const CONTENT_MISMATCH_CODE = 'CONTENT_MISMATCH';
-const RECORD_NOT_FOUND_CODE = 'NOT_FOUND';
-
-const MEDIA_TYPE_SEPARATOR = ';';
-const CONTENT_DISPOSITION_HEADER = 'content-disposition';
-const CONTENT_SECURITY_POLICY_HEADER = 'content-security-policy';
-const CONTENT_TYPE_OPTIONS_HEADER = 'x-content-type-options';
 // A downloaded file is never run or shown as a page of this site.
 const DOWNLOAD_POLICY = "default-src 'none'; sandbox";
 const NO_SNIFF = 'nosniff';
 // Characters that encodeURIComponent leaves alone but RFC 5987 does not allow.
 const UNESCAPED_PATTERN = /['()*]/g;
-const HEXADECIMAL = 16;
 const LAST_PAGE = { nextCursor: null };
 
 function toApiError(error: unknown): ApiError | null {
@@ -93,34 +78,40 @@ function toApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'file_rejected':
       return new ApiError(
-        UNPROCESSABLE_STATUS,
-        'FILE_REJECTED',
+        HttpStatusEnum.UNPROCESSABLE,
+        ErrorCodeEnum.FILE_REJECTED,
         'The file did not pass the security check.',
       );
     case 'forbidden':
       return forbidden();
     case 'invalid_content':
       return validationFailed([
-        { code: CONTENT_MISMATCH_CODE, field: FILE_FIELD },
+        {
+          code: FieldErrorCodeEnum.CONTENT_MISMATCH,
+          field: RequestFieldEnum.FILE,
+        },
       ]);
     case 'not_found':
       return apiNotFound();
     case 'record_not_found':
       return validationFailed([
-        { code: RECORD_NOT_FOUND_CODE, field: RECORD_ID_FIELD },
+        {
+          code: FieldErrorCodeEnum.NOT_FOUND,
+          field: RequestFieldEnum.RECORD_ID,
+        },
       ]);
     case 'scan_failed':
       return new ApiError(
-        SERVICE_UNAVAILABLE_STATUS,
-        'SCAN_UNAVAILABLE',
+        HttpStatusEnum.SERVICE_UNAVAILABLE,
+        ErrorCodeEnum.SCAN_UNAVAILABLE,
         'The file could not be checked. Nothing was saved; try again later.',
       );
     case 'too_large':
       return fileTooLarge();
     case 'uploads_unavailable':
       return new ApiError(
-        SERVICE_UNAVAILABLE_STATUS,
-        'UPLOADS_UNAVAILABLE',
+        HttpStatusEnum.SERVICE_UNAVAILABLE,
+        ErrorCodeEnum.UPLOADS_UNAVAILABLE,
         'Uploading documents is not available yet.',
       );
   }
@@ -128,8 +119,8 @@ function toApiError(error: unknown): ApiError | null {
 
 function fileTooLarge(): ApiError {
   return new ApiError(
-    PAYLOAD_TOO_LARGE_STATUS,
-    'FILE_TOO_LARGE',
+    HttpStatusEnum.PAYLOAD_TOO_LARGE,
+    ErrorCodeEnum.FILE_TOO_LARGE,
     'The file is larger than the limit.',
   );
 }
@@ -152,9 +143,9 @@ function requireKnownParameters(url: URL): void {
 function readFilter(url: URL): DocumentListFilter {
   requireKnownParameters(url);
 
-  const recordType = url.searchParams.get(RECORD_TYPE_FIELD);
+  const recordType = url.searchParams.get(QueryParameterEnum.RECORD_TYPE);
 
-  const recordId = url.searchParams.get(RECORD_ID_FIELD);
+  const recordId = url.searchParams.get(QueryParameterEnum.RECORD_ID);
 
   if (recordType !== null && !isDocumentRecordType(recordType)) {
     throw malformedRequest();
@@ -171,9 +162,9 @@ function readFilter(url: URL): DocumentListFilter {
 function readTarget(url: URL): RecordReference {
   requireKnownParameters(url);
 
-  const recordType = url.searchParams.get(RECORD_TYPE_FIELD);
+  const recordType = url.searchParams.get(QueryParameterEnum.RECORD_TYPE);
 
-  const recordId = url.searchParams.get(RECORD_ID_FIELD);
+  const recordId = url.searchParams.get(QueryParameterEnum.RECORD_ID);
 
   if (
     !isDocumentRecordType(recordType) ||
@@ -183,10 +174,20 @@ function readTarget(url: URL): RecordReference {
     throw validationFailed([
       ...(isDocumentRecordType(recordType)
         ? []
-        : [{ code: INVALID_CODE, field: RECORD_TYPE_FIELD }]),
+        : [
+            {
+              code: FieldErrorCodeEnum.INVALID,
+              field: RequestFieldEnum.RECORD_TYPE,
+            },
+          ]),
       ...(recordId !== null && isIdentifier(recordId)
         ? []
-        : [{ code: INVALID_CODE, field: RECORD_ID_FIELD }]),
+        : [
+            {
+              code: FieldErrorCodeEnum.INVALID,
+              field: RequestFieldEnum.RECORD_ID,
+            },
+          ]),
     ]);
   }
 
@@ -195,7 +196,7 @@ function readTarget(url: URL): RecordReference {
 
 function readMediaType(request: Request): DocumentMediaType {
   const mediaType = request.headers
-    .get(CONTENT_TYPE_HEADER)
+    .get(HttpHeaderEnum.CONTENT_TYPE)
     ?.split(MEDIA_TYPE_SEPARATOR)[0]
     .trim()
     .toLowerCase();
@@ -206,10 +207,12 @@ function readMediaType(request: Request): DocumentMediaType {
 }
 
 function readName(request: Request): string {
-  const encoded = request.headers.get(DOCUMENT_NAME_HEADER);
+  const encoded = request.headers.get(HttpHeaderEnum.DOCUMENT_NAME);
 
   if (encoded === null || encoded.trim().length === 0) {
-    throw validationFailed([{ code: REQUIRED_CODE, field: NAME_FIELD }]);
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.NAME },
+    ]);
   }
 
   let name: string;
@@ -217,11 +220,15 @@ function readName(request: Request): string {
   try {
     name = decodeURIComponent(encoded).trim();
   } catch {
-    throw validationFailed([{ code: INVALID_CODE, field: NAME_FIELD }]);
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME },
+    ]);
   }
 
   if (!isDocumentName(name)) {
-    throw validationFailed([{ code: INVALID_CODE, field: NAME_FIELD }]);
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME },
+    ]);
   }
 
   return name;
@@ -230,13 +237,16 @@ function readName(request: Request): string {
 /** Reads the file without ever holding more than the limit in memory. */
 async function readFile(request: Request): Promise<Uint8Array> {
   if (
-    Number(request.headers.get(CONTENT_LENGTH_HEADER)) > DOCUMENT_MAXIMUM_BYTES
+    Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) >
+    DOCUMENT_MAXIMUM_BYTES
   ) {
     throw fileTooLarge();
   }
 
   if (!request.body) {
-    throw validationFailed([{ code: REQUIRED_CODE, field: FILE_FIELD }]);
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE },
+    ]);
   }
 
   const reader = request.body.getReader();
@@ -262,7 +272,9 @@ async function readFile(request: Request): Promise<Uint8Array> {
   }
 
   if (size === 0) {
-    throw validationFailed([{ code: REQUIRED_CODE, field: FILE_FIELD }]);
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE },
+    ]);
   }
 
   const content = new Uint8Array(size);
@@ -283,23 +295,29 @@ function parseChanges(input: Record<string, unknown>): DocumentChanges {
 
   const name = requiredText(
     reader,
-    NAME_FIELD,
+    RequestFieldEnum.NAME,
     DOCUMENT_NAME_MAXIMUM_LENGTH,
     isDocumentName,
   );
 
-  const recordType = input[RECORD_TYPE_FIELD];
+  const recordType = input[RequestFieldEnum.RECORD_TYPE];
 
-  const recordId = input[RECORD_ID_FIELD];
+  const recordId = input[RequestFieldEnum.RECORD_ID];
 
   const moves = recordType !== undefined || recordId !== undefined;
 
   if (moves && !isDocumentRecordType(recordType)) {
-    reader.problems.push({ code: INVALID_CODE, field: RECORD_TYPE_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.RECORD_TYPE,
+    });
   }
 
   if (moves && (typeof recordId !== 'string' || !isIdentifier(recordId))) {
-    reader.problems.push({ code: INVALID_CODE, field: RECORD_ID_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.RECORD_ID,
+    });
   }
 
   finish(reader);
@@ -337,12 +355,12 @@ function download(document: DocumentFile, content: Uint8Array): Response {
 
   return new Response(responseBody(content), {
     headers: {
-      [CACHE_CONTROL_HEADER]: NO_STORE,
-      [CONTENT_DISPOSITION_HEADER]: `attachment; filename*=UTF-8''${fileName}`,
-      [CONTENT_LENGTH_HEADER]: String(content.byteLength),
-      [CONTENT_SECURITY_POLICY_HEADER]: DOWNLOAD_POLICY,
-      [CONTENT_TYPE_HEADER]: document.mediaType,
-      [CONTENT_TYPE_OPTIONS_HEADER]: NO_SNIFF,
+      [HttpHeaderEnum.CACHE_CONTROL]: NO_STORE,
+      [HttpHeaderEnum.CONTENT_DISPOSITION]: `attachment; filename*=UTF-8''${fileName}`,
+      [HttpHeaderEnum.CONTENT_LENGTH]: String(content.byteLength),
+      [HttpHeaderEnum.CONTENT_SECURITY_POLICY]: DOWNLOAD_POLICY,
+      [HttpHeaderEnum.CONTENT_TYPE]: document.mediaType,
+      [HttpHeaderEnum.CONTENT_TYPE_OPTIONS]: NO_SNIFF,
     },
   });
 }
@@ -361,7 +379,7 @@ export function createDocumentRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: STATUS_PATH,
     },
     {
@@ -377,7 +395,7 @@ export function createDocumentRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: DOCUMENTS_PATH,
     },
     {
@@ -397,9 +415,9 @@ export function createDocumentRoutes(
           }),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: DOCUMENTS_PATH,
     },
     {
@@ -414,7 +432,7 @@ export function createDocumentRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: DOCUMENT_PATH,
     },
     {
@@ -427,7 +445,7 @@ export function createDocumentRoutes(
 
         return download(document, content);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: CONTENT_PATH,
     },
     {
@@ -443,7 +461,7 @@ export function createDocumentRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: DOCUMENT_PATH,
     },
     {
@@ -456,7 +474,7 @@ export function createDocumentRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: DOCUMENT_PATH,
     },
   ];

@@ -4,20 +4,20 @@ import type { Contract } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import {
+  AccessLevelEnum,
+  ContractStatusEnum,
+  RenewalStateEnum,
+} from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { listContracts } from '../../_lib/contracts-api';
-import { EDITOR_LEVEL, useLoad } from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
-  CONTRACTS_PATH,
   ContractLoadFailure,
-  DRAFT_STATUS,
-  NEW_CONTRACT_PATH,
-  PAST_CONTRACTS_PATH,
-  RENEWAL_UPCOMING,
-  SIGNED_STATUS,
   STATUS_LABELS,
   signerNames,
   spaceName,
@@ -26,15 +26,23 @@ import {
 } from './contracts-shared';
 
 const TABS = [
-  { href: CONTRACTS_PATH, label: MESSAGES.contractListCurrent, past: false },
-  { href: PAST_CONTRACTS_PATH, label: MESSAGES.contractListPast, past: true },
+  {
+    href: PagePathEnum.CONTRACTS,
+    label: MESSAGES.contractListCurrent,
+    past: false,
+  },
+  {
+    href: PagePathEnum.PAST_CONTRACTS,
+    label: MESSAGES.contractListPast,
+    past: true,
+  },
 ];
 
 function isCurrent(contract: Contract): boolean {
   return (
-    contract.status === DRAFT_STATUS ||
-    contract.status === SIGNED_STATUS ||
-    contract.renewal.state === RENEWAL_UPCOMING
+    contract.status === ContractStatusEnum.DRAFT ||
+    contract.status === ContractStatusEnum.SIGNED ||
+    contract.renewal.state === RenewalStateEnum.UPCOMING
   );
 }
 
@@ -70,7 +78,7 @@ function Rows({ contracts }: { contracts: Contract[] }): ReactNode {
             </td>
             <td>
               <span className="badge">{STATUS_LABELS[contract.status]}</span>
-              {contract.renewal.state === RENEWAL_UPCOMING ? (
+              {contract.renewal.state === RenewalStateEnum.UPCOMING ? (
                 <p className="table__note">
                   {MESSAGES.contractRenewalToDecide}
                 </p>
@@ -88,7 +96,7 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
 
   const { retry, state } = useLoad(account.id, () => listContracts(account.id));
 
-  const canEdit = account.access.contracts === EDITOR_LEVEL;
+  const canEdit = account.access.contracts === AccessLevelEnum.EDITOR;
 
   const shown =
     state.status === 'ready'
@@ -100,7 +108,10 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
       <PageHeader
         actions={
           canEdit ? (
-            <Link className="button button--primary" href={NEW_CONTRACT_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_CONTRACT}
+            >
               {MESSAGES.contractAdd}
             </Link>
           ) : undefined

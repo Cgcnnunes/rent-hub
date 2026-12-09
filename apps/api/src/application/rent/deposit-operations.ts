@@ -4,17 +4,17 @@ import type {
   DepositMovementFields,
   RentLedger,
 } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  DepositMovementKindEnum,
+} from '@rent-hub/contracts';
 
 import type { Operation } from '../../domain/access.ts';
 import {
   depositTotals,
   needsBalanceConfirmation,
 } from '../../domain/deposits.ts';
-import {
-  CREATED_ACTION,
-  DEPOSIT_MOVEMENT_RESOURCE,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { ContractRecord } from '../contracts/ports.ts';
 
@@ -22,8 +22,6 @@ import { RentError } from './rent-kit.ts';
 import type { Context, LedgerKit } from './rent-kit.ts';
 
 const WRITE: Operation = 'write';
-
-const DEDUCTED = 'deducted';
 
 export type DepositChanges = Partial<Omit<DepositMovementFields, 'kind'>>;
 
@@ -101,7 +99,10 @@ function movementIn(context: Context, id: string): DepositMovement {
 }
 
 function requireExplanation(movement: DepositMovementFields): void {
-  if (movement.kind === DEDUCTED && movement.explanation === null) {
+  if (
+    movement.kind === DepositMovementKindEnum.DEDUCTED &&
+    movement.explanation === null
+  ) {
     throw new RentError('invalid_field', 'explanation');
   }
 }
@@ -145,7 +146,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
       requireBalance(deposits, [...deposits, record], confirmedBalance);
 
       return kit.commit(user, context, now, {
-        action: CREATED_ACTION,
+        action: ActivityActionEnum.CREATED,
         history: [
           kit.entry(user, now, {
             action: 'added',
@@ -160,7 +161,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
           ...kit.keyOperations(request, now),
         ],
         resourceId: record.id,
-        resourceType: DEPOSIT_MOVEMENT_RESOURCE,
+        resourceType: ActivityResourceEnum.DEPOSIT_MOVEMENT,
       });
     },
 
@@ -180,7 +181,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
       const removal = kit.deletion(
         user,
         context,
-        DEPOSIT_MOVEMENT_RESOURCE,
+        ActivityResourceEnum.DEPOSIT_MOVEMENT,
         movementId,
         target.date,
       );
@@ -197,7 +198,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
           },
         ],
         resourceId: movementId,
-        resourceType: DEPOSIT_MOVEMENT_RESOURCE,
+        resourceType: ActivityResourceEnum.DEPOSIT_MOVEMENT,
       });
     },
 
@@ -241,7 +242,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
         record.amount !== current.amount || record.date !== current.date;
 
       return kit.commit(user, context, now, {
-        action: UPDATED_ACTION,
+        action: ActivityActionEnum.UPDATED,
         history: isCorrected
           ? [
               kit.entry(user, now, {
@@ -257,7 +258,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
           : [],
         operations: [{ kind: 'update_deposit', record }],
         resourceId: record.id,
-        resourceType: DEPOSIT_MOVEMENT_RESOURCE,
+        resourceType: ActivityResourceEnum.DEPOSIT_MOVEMENT,
       });
     },
   };

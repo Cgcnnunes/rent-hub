@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { PageHeader, Panel } from '../../_components/page-header';
@@ -18,12 +19,11 @@ import {
   getProperty,
   setPropertyArchived,
 } from '../../_lib/portfolio-api';
+import { PagePathEnum } from '../../_lib/paths';
+import { DangerousActionEnum } from '../../_lib/text';
 
 import {
-  EDITOR_LEVEL,
   LoadFailure,
-  NO_ACCESS_LEVEL,
-  PROPERTIES_PATH,
   TYPE_LABELS,
   editPropertyPath,
   portfolioFailure,
@@ -33,16 +33,13 @@ import {
 import { RoomsPanel } from './rooms-panel';
 import { TenantsPanel } from './tenants-panel';
 
-const ARCHIVE_ACTION = 'archive';
-
-const DELETE_ACTION = 'delete';
-
-type Action = typeof ARCHIVE_ACTION | typeof DELETE_ACTION;
+type Action =
+  typeof DangerousActionEnum.ARCHIVE | typeof DangerousActionEnum.DELETE;
 
 function BackToList(): ReactNode {
   return (
     <p>
-      <Link className="link" href={PROPERTIES_PATH}>
+      <Link className="link" href={PagePathEnum.PROPERTIES}>
         {MESSAGES.portfolioBackToList}
       </Link>
     </p>
@@ -132,7 +129,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
   const isActive = property.archivedAt === null;
 
-  const isEditor = account.access.properties === EDITOR_LEVEL;
+  const isEditor = account.access.properties === AccessLevelEnum.EDITOR;
 
   const stop = (): void => {
     setAction(null);
@@ -175,7 +172,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
     void deleteProperty(account.id, propertyId).then((result) => {
       if (result.ok) {
-        router.push(PROPERTIES_PATH);
+        router.push(PagePathEnum.PROPERTIES);
 
         return;
       }
@@ -224,7 +221,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
                   onClick={() => {
                     setError(null);
 
-                    setAction(ARCHIVE_ACTION);
+                    setAction(DangerousActionEnum.ARCHIVE);
                   }}
                   type="button"
                 >
@@ -235,7 +232,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
                   onClick={() => {
                     setError(null);
 
-                    setAction(DELETE_ACTION);
+                    setAction(DangerousActionEnum.DELETE);
                   }}
                   type="button"
                 >
@@ -265,7 +262,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         propertyId={propertyId}
         rooms={property.rooms}
       />
-      {account.access.tenants === NO_ACCESS_LEVEL ? (
+      {account.access.tenants === AccessLevelEnum.NO_ACCESS ? (
         <Panel title={MESSAGES.portfolioTenantsTitle}>
           <p className="notice">{MESSAGES.portfolioTenantsHidden}</p>
         </Panel>
@@ -273,7 +270,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         <TenantsPanel
           accountId={account.id}
           announce={setStatus}
-          canAdd={account.access.tenants === EDITOR_LEVEL && isActive}
+          canAdd={account.access.tenants === AccessLevelEnum.EDITOR && isActive}
           propertyId={propertyId}
         />
       )}
@@ -286,21 +283,23 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
       <ConfirmDialog
         busy={busy}
         confirmLabel={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteTitle
             : MESSAGES.portfolioArchiveTitle
         }
         description={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteConfirm
             : MESSAGES.portfolioArchiveConfirm
         }
         error={action === null ? null : error}
         onCancel={stop}
-        onConfirm={action === DELETE_ACTION ? remove : () => archive(true)}
+        onConfirm={
+          action === DangerousActionEnum.DELETE ? remove : () => archive(true)
+        }
         open={action !== null}
         title={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteTitle
             : MESSAGES.portfolioArchiveTitle
         }

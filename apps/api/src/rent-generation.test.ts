@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
+import { RENT, RENT_REQUEST_KEY } from './testing/fixtures.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const RENT = 50_000;
-const MONTHS = 12;
-const KEY = 'request-key-0000-0001';
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const OTHER_KEY = 'request-key-0000-0002';
 
 const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
@@ -216,7 +214,7 @@ describe('rent generation and request keys', () => {
       const result = await data<Generation>(response);
 
       expect(result.skipped).toEqual([]);
-      expect(result.entries).toHaveLength(MONTHS);
+      expect(result.entries).toHaveLength(MONTHS_PER_YEAR);
       expect(result.entries[1]).toEqual({
         amount: RENT,
         dueDate: '2026-02-08',
@@ -241,8 +239,8 @@ describe('rent generation and request keys', () => {
 
       const result = await data<Generated>(response);
 
-      expect(result.generation.entries).toHaveLength(MONTHS);
-      expect(result.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(result.generation.entries).toHaveLength(MONTHS_PER_YEAR);
+      expect(result.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
       expect(result.ledger.expectedRents[11]).toMatchObject({
         amount: RENT,
         dueDate: '2026-12-08',
@@ -264,7 +262,7 @@ describe('rent generation and request keys', () => {
         await rows(
           "SELECT COUNT(*) AS entries FROM rent_history WHERE action = 'added' AND subject_type = 'expected_rent'",
         ),
-      ).toEqual([{ entries: MONTHS }]);
+      ).toEqual([{ entries: MONTHS_PER_YEAR }]);
       expect(
         await rows(
           "SELECT action, resource_type, resource_id FROM activity_logs WHERE area = 'payments'",
@@ -284,11 +282,11 @@ describe('rent generation and request keys', () => {
       const again = await data<Generated>(generate());
 
       expect(again.generation.entries).toEqual([]);
-      expect(again.generation.skipped).toHaveLength(MONTHS);
+      expect(again.generation.skipped).toHaveLength(MONTHS_PER_YEAR);
       expect(
         new Set(again.generation.skipped.map((skipped) => skipped.reason)),
       ).toEqual(new Set(['existing']));
-      expect(again.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(again.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('creates no duplicates when two requests arrive together', async () => {
@@ -298,7 +296,7 @@ describe('rent generation and request keys', () => {
 
       expect(statuses[0]).toBe(200);
       expect([200, 409]).toContain(statuses[1]);
-      expect((await ledger()).expectedRents).toHaveLength(MONTHS);
+      expect((await ledger()).expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('leaves an existing entry of the same period unchanged and names it', async () => {
@@ -312,7 +310,7 @@ describe('rent generation and request keys', () => {
 
       const result = await data<Generated>(generate());
 
-      expect(result.generation.entries).toHaveLength(MONTHS - 1);
+      expect(result.generation.entries).toHaveLength(MONTHS_PER_YEAR - 1);
       expect(result.generation.skipped).toEqual([
         {
           expectedRentId: manual.id,
@@ -340,7 +338,7 @@ describe('rent generation and request keys', () => {
           (skipped) => `${skipped.periodStart} ${skipped.reason}`,
         ),
       ).toEqual(['2026-01-01 overlapping', '2026-02-01 overlapping']);
-      expect(result.ledger.expectedRents).toHaveLength(MONTHS - 1);
+      expect(result.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR - 1);
     });
 
     it('skips a deleted period, then a suppressed one, and fills it once re-enabled', async () => {
@@ -395,7 +393,7 @@ describe('rent generation and request keys', () => {
       expect(
         afterwards.generation.entries.map((entry) => entry.periodStart),
       ).toEqual(['2026-03-01']);
-      expect(afterwards.ledger.expectedRents).toHaveLength(MONTHS);
+      expect(afterwards.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
 
     it('cuts the first and last period to the contract and takes their agreed amounts', async () => {
@@ -581,7 +579,10 @@ describe('rent generation and request keys', () => {
     const path = (): string => `/contracts/${contractId}/renewals`;
 
     beforeEach(async () => {
-      contractId = await contract({ ...YEAR_2027, renewalMonths: MONTHS });
+      contractId = await contract({
+        ...YEAR_2027,
+        renewalMonths: MONTHS_PER_YEAR,
+      });
     });
 
     it('generates the entries of a confirmed renewal when the schedule is automatic', async () => {
@@ -591,7 +592,7 @@ describe('rent generation and request keys', () => {
 
       const after = await ledger();
 
-      expect(after.expectedRents).toHaveLength(2 * MONTHS);
+      expect(after.expectedRents).toHaveLength(2 * MONTHS_PER_YEAR);
       expect(after.expectedRents[23]).toMatchObject({
         amount: RENT,
         dueDate: '2028-12-08',
@@ -639,7 +640,7 @@ describe('rent generation and request keys', () => {
       });
       expect(await status(send('PATCH', schedule, {}))).toBe(422);
       expect(await status(send('POST', path(), {}))).toBe(201);
-      expect((await ledger()).expectedRents).toHaveLength(MONTHS);
+      expect((await ledger()).expectedRents).toHaveLength(MONTHS_PER_YEAR);
     });
   });
 
@@ -678,22 +679,22 @@ describe('rent generation and request keys', () => {
 
   describe('request keys', () => {
     it('record a receipt once when the same request is sent twice', async () => {
-      const first = await addReceipt({}, KEY);
+      const first = await addReceipt({}, RENT_REQUEST_KEY);
 
-      const second = await addReceipt({}, KEY);
+      const second = await addReceipt({}, RENT_REQUEST_KEY);
 
       expect(first.status).toBe(201);
       expect(second.status).toBe(201);
       expect((await data<Ledger>(second)).receipts).toHaveLength(1);
       expect(
         await rows('SELECT request_key, contract_id FROM rent_request_keys'),
-      ).toEqual([{ contract_id: contractId, request_key: KEY }]);
+      ).toEqual([{ contract_id: contractId, request_key: RENT_REQUEST_KEY }]);
     });
 
     it('record two receipts without a key or with different keys', async () => {
       await addReceipt({});
       await addReceipt({});
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
       await addReceipt({}, OTHER_KEY);
 
       expect((await ledger()).receipts).toHaveLength(4);
@@ -706,8 +707,12 @@ describe('rent generation and request keys', () => {
         { amount: RENT, expectedRentId: result.ledger.expectedRents[0].id },
       ];
 
-      expect(await status(addReceipt({ allocations }, KEY))).toBe(201);
-      expect(await status(addReceipt({ allocations }, KEY))).toBe(201);
+      expect(await status(addReceipt({ allocations }, RENT_REQUEST_KEY))).toBe(
+        201,
+      );
+      expect(await status(addReceipt({ allocations }, RENT_REQUEST_KEY))).toBe(
+        201,
+      );
       expect(await code(addReceipt({ allocations }, OTHER_KEY))).toBe(
         'ALLOCATION_TOO_LARGE',
       );
@@ -717,12 +722,12 @@ describe('rent generation and request keys', () => {
     it('refuse a key that was used for a different request or contract', async () => {
       const other = await contract(YEAR_2027);
 
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
 
-      expect(await code(addReceipt({ amount: RENT + 1 }, KEY))).toBe(
-        'IDEMPOTENCY_KEY_REUSED',
-      );
-      expect(await code(addReceipt({}, KEY, other))).toBe(
+      expect(
+        await code(addReceipt({ amount: RENT + 1 }, RENT_REQUEST_KEY)),
+      ).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await code(addReceipt({}, RENT_REQUEST_KEY, other))).toBe(
         'IDEMPOTENCY_KEY_REUSED',
       );
       expect((await ledger()).receipts).toHaveLength(1);
@@ -731,7 +736,9 @@ describe('rent generation and request keys', () => {
 
     it('reject a malformed key', async () => {
       expect(await status(addReceipt({}, 'short'))).toBe(400);
-      expect(await status(addReceipt({}, `${KEY} with spaces`))).toBe(400);
+      expect(
+        await status(addReceipt({}, `${RENT_REQUEST_KEY} with spaces`)),
+      ).toBe(400);
       expect((await ledger()).receipts).toEqual([]);
     });
 
@@ -746,7 +753,7 @@ describe('rent generation and request keys', () => {
           `/expected-rents/${january.id}/reductions`,
           { amount: RENT, explanation: 'Obras' },
           owner,
-          KEY,
+          RENT_REQUEST_KEY,
         );
 
       expect(await status(reduce())).toBe(201);
@@ -760,13 +767,13 @@ describe('rent generation and request keys', () => {
     });
 
     it('forget a key after a day', async () => {
-      await addReceipt({}, KEY);
-      await later(DAY + 1);
-      await addReceipt({}, KEY);
+      await addReceipt({}, RENT_REQUEST_KEY);
+      await later(SecondsPerEnum.DAY + 1);
+      await addReceipt({}, RENT_REQUEST_KEY);
 
       expect((await ledger()).receipts).toHaveLength(2);
       expect(await rows('SELECT request_key FROM rent_request_keys')).toEqual([
-        { request_key: KEY },
+        { request_key: RENT_REQUEST_KEY },
       ]);
     });
   });

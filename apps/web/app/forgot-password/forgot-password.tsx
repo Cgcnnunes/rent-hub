@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { EmailRequestForm } from '../_components/email-request-form';
 import { requestPasswordReset } from '../_lib/auth-api';
-import { SIGN_IN_PATH } from '../_lib/paths';
+import { PagePathEnum } from '../_lib/paths';
 
 export function ForgotPassword(): ReactNode {
   return (
@@ -18,7 +18,7 @@ export function ForgotPassword(): ReactNode {
         submitLabel={MESSAGES.forgotSubmit}
       />
       <p className="form__links">
-        <Link href={SIGN_IN_PATH}>{MESSAGES.signInLink}</Link>
+        <Link href={PagePathEnum.SIGN_IN}>{MESSAGES.signInLink}</Link>
       </p>
     </>
   );

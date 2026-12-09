@@ -1,36 +1,24 @@
 import type {
   ContractConflict,
   DepositBalanceDetails,
+  ErrorCode,
   ErrorResponse,
   FieldError,
 } from '@rent-hub/contracts';
-
 import {
-  BAD_REQUEST_STATUS,
-  CONFLICT_STATUS,
-  FORBIDDEN_STATUS,
-  INTERNAL_SERVER_ERROR_STATUS,
-  NOT_FOUND_STATUS,
-  PAYLOAD_TOO_LARGE_STATUS,
-  RETRY_AFTER_HEADER,
-  TOO_MANY_REQUESTS_STATUS,
-  UNAUTHORIZED_STATUS,
-  UNPROCESSABLE_STATUS,
-  UNSUPPORTED_MEDIA_TYPE_STATUS,
-} from './http.ts';
-
-const INTERNAL_ERROR_CODE = 'INTERNAL_ERROR';
+  ErrorCodeEnum,
+  HttpHeaderEnum,
+  HttpStatusEnum,
+} from '@rent-hub/contracts';
 
 const INTERNAL_ERROR_MESSAGE = 'Internal server error.';
-
-const NOT_FOUND_CODE = 'NOT_FOUND';
 
 const NOT_FOUND_MESSAGE = 'Resource not found.';
 
 export class ApiError extends Error {
   readonly balances: DepositBalanceDetails | undefined;
 
-  readonly code: string;
+  readonly code: ErrorCode;
 
   readonly conflicts: ContractConflict[] | undefined;
 
@@ -42,7 +30,7 @@ export class ApiError extends Error {
 
   constructor(
     status: number,
-    code: string,
+    code: ErrorCode,
     message: string,
     options: {
       balances?: DepositBalanceDetails;
@@ -96,8 +84,8 @@ export function errorResponse(error: ApiError, requestId?: string): Response {
 export function internalError(requestId?: string): Response {
   return errorResponse(
     new ApiError(
-      INTERNAL_SERVER_ERROR_STATUS,
-      INTERNAL_ERROR_CODE,
+      HttpStatusEnum.INTERNAL_SERVER_ERROR,
+      ErrorCodeEnum.INTERNAL_ERROR,
       INTERNAL_ERROR_MESSAGE,
     ),
     requestId,
@@ -106,31 +94,35 @@ export function internalError(requestId?: string): Response {
 
 export function notFound(requestId?: string): Response {
   return errorResponse(
-    new ApiError(NOT_FOUND_STATUS, NOT_FOUND_CODE, NOT_FOUND_MESSAGE),
+    new ApiError(
+      HttpStatusEnum.NOT_FOUND,
+      ErrorCodeEnum.NOT_FOUND,
+      NOT_FOUND_MESSAGE,
+    ),
     requestId,
   );
 }
 
 export function malformedRequest(): ApiError {
   return new ApiError(
-    BAD_REQUEST_STATUS,
-    'MALFORMED_REQUEST',
+    HttpStatusEnum.BAD_REQUEST,
+    ErrorCodeEnum.MALFORMED_REQUEST,
     'The request could not be read.',
   );
 }
 
 export function challengeInvalid(): ApiError {
   return new ApiError(
-    BAD_REQUEST_STATUS,
-    'CHALLENGE_INVALID',
+    HttpStatusEnum.BAD_REQUEST,
+    ErrorCodeEnum.CHALLENGE_INVALID,
     'The link is invalid or has expired.',
   );
 }
 
 export function unauthenticated(headers: Record<string, string>): ApiError {
   return new ApiError(
-    UNAUTHORIZED_STATUS,
-    'UNAUTHENTICATED',
+    HttpStatusEnum.UNAUTHORIZED,
+    ErrorCodeEnum.UNAUTHENTICATED,
     'Authentication is required.',
     { headers },
   );
@@ -138,36 +130,36 @@ export function unauthenticated(headers: Record<string, string>): ApiError {
 
 export function invalidCredentials(): ApiError {
   return new ApiError(
-    UNAUTHORIZED_STATUS,
-    'INVALID_CREDENTIALS',
+    HttpStatusEnum.UNAUTHORIZED,
+    ErrorCodeEnum.INVALID_CREDENTIALS,
     'The email or password is incorrect.',
   );
 }
 
 export function emailNotVerified(): ApiError {
   return new ApiError(
-    FORBIDDEN_STATUS,
-    'EMAIL_NOT_VERIFIED',
+    HttpStatusEnum.FORBIDDEN,
+    ErrorCodeEnum.EMAIL_NOT_VERIFIED,
     'The email address has not been verified.',
   );
 }
 
 export function forbidden(): ApiError {
   return new ApiError(
-    FORBIDDEN_STATUS,
-    'FORBIDDEN',
+    HttpStatusEnum.FORBIDDEN,
+    ErrorCodeEnum.FORBIDDEN,
     'You do not have permission to do this.',
   );
 }
 
-export function conflict(code: string, message: string): ApiError {
-  return new ApiError(CONFLICT_STATUS, code, message);
+export function conflict(code: ErrorCode, message: string): ApiError {
+  return new ApiError(HttpStatusEnum.CONFLICT, code, message);
 }
 
 export function contractConflict(conflicts: ContractConflict[]): ApiError {
   return new ApiError(
-    CONFLICT_STATUS,
-    'CONTRACT_CONFLICT',
+    HttpStatusEnum.CONFLICT,
+    ErrorCodeEnum.CONTRACT_CONFLICT,
     'Another signed contract, or its unresolved renewal, holds this space on these dates.',
     { conflicts },
   );
@@ -177,53 +169,57 @@ export function depositBalanceNegative(
   details: DepositBalanceDetails,
 ): ApiError {
   return new ApiError(
-    CONFLICT_STATUS,
-    'DEPOSIT_BALANCE_NEGATIVE',
+    HttpStatusEnum.CONFLICT,
+    ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE,
     'This change leaves the tracked deposit balance below zero. Confirm the resulting balance to save it.',
     { balances: details },
   );
 }
 
 export function apiNotFound(): ApiError {
-  return new ApiError(NOT_FOUND_STATUS, NOT_FOUND_CODE, NOT_FOUND_MESSAGE);
+  return new ApiError(
+    HttpStatusEnum.NOT_FOUND,
+    ErrorCodeEnum.NOT_FOUND,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
 export function invitationEmailMismatch(): ApiError {
   return new ApiError(
-    FORBIDDEN_STATUS,
-    'INVITATION_EMAIL_MISMATCH',
+    HttpStatusEnum.FORBIDDEN,
+    ErrorCodeEnum.INVITATION_EMAIL_MISMATCH,
     'This invitation was sent to a different email address.',
   );
 }
 
 export function originNotAllowed(): ApiError {
   return new ApiError(
-    FORBIDDEN_STATUS,
-    'ORIGIN_NOT_ALLOWED',
+    HttpStatusEnum.FORBIDDEN,
+    ErrorCodeEnum.ORIGIN_NOT_ALLOWED,
     'The request origin is not allowed.',
   );
 }
 
 export function payloadTooLarge(): ApiError {
   return new ApiError(
-    PAYLOAD_TOO_LARGE_STATUS,
-    'PAYLOAD_TOO_LARGE',
+    HttpStatusEnum.PAYLOAD_TOO_LARGE,
+    ErrorCodeEnum.PAYLOAD_TOO_LARGE,
     'The request is too large.',
   );
 }
 
 export function unsupportedMediaType(): ApiError {
   return new ApiError(
-    UNSUPPORTED_MEDIA_TYPE_STATUS,
-    'UNSUPPORTED_MEDIA_TYPE',
+    HttpStatusEnum.UNSUPPORTED_MEDIA_TYPE,
+    ErrorCodeEnum.UNSUPPORTED_MEDIA_TYPE,
     'The content type is not supported.',
   );
 }
 
 export function validationFailed(fields: FieldError[]): ApiError {
   return new ApiError(
-    UNPROCESSABLE_STATUS,
-    'VALIDATION_FAILED',
+    HttpStatusEnum.UNPROCESSABLE,
+    ErrorCodeEnum.VALIDATION_FAILED,
     'The request is invalid.',
     { fields },
   );
@@ -231,9 +227,9 @@ export function validationFailed(fields: FieldError[]): ApiError {
 
 export function rateLimited(retryAfterSeconds: number): ApiError {
   return new ApiError(
-    TOO_MANY_REQUESTS_STATUS,
-    'RATE_LIMITED',
+    HttpStatusEnum.TOO_MANY_REQUESTS,
+    ErrorCodeEnum.RATE_LIMITED,
     'Too many requests. Try again later.',
-    { headers: { [RETRY_AFTER_HEADER]: String(retryAfterSeconds) } },
+    { headers: { [HttpHeaderEnum.RETRY_AFTER]: String(retryAfterSeconds) } },
   );
 }

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
@@ -14,17 +15,11 @@ import { listProperties } from '../../_lib/portfolio-api';
 import { today, useDay } from '../contracts/contracts-shared';
 import { propertyName } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NEW_PROPERTY_PATH,
-  NO_ACCESS_LEVEL,
-  useLoad,
-  usePropertyId,
-} from '../properties/portfolio-shared';
+import { useLoad, usePropertyId } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToMaintenance,
-  MAINTENANCE_PATH,
   MaintenanceLoadFailure,
   WhatFields,
   WhenFields,
@@ -137,7 +132,7 @@ function Steps({
           >
             {MESSAGES.maintenanceSeeRecord}
           </Link>
-          <Link className="button" href={MAINTENANCE_PATH}>
+          <Link className="button" href={PagePathEnum.MAINTENANCE}>
             {MESSAGES.maintenanceBackToList}
           </Link>
         </div>
@@ -150,7 +145,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(MAINTENANCE_PATH)}
+        onBack={() => router.push(PagePathEnum.MAINTENANCE)}
         onSubmit={() => go(WHAT_STEP)}
         step={PROPERTY_STEP}
         submitLabel={MESSAGES.contractContinue}
@@ -239,7 +234,7 @@ function Loaded({ accountId }: { accountId: string }): ReactNode {
       <>
         <p className="notice">{MESSAGES.maintenanceNoProperties}</p>
         <div className="form__actions">
-          <Link className="button" href={NEW_PROPERTY_PATH}>
+          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
             {MESSAGES.portfolioAddProperty}
           </Link>
         </div>
@@ -263,8 +258,8 @@ export function MaintenanceSteps(): ReactNode {
   const { account } = useSession();
 
   const canRecord =
-    account.access.maintenance === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.maintenance === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   return (
     <>

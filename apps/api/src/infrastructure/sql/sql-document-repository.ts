@@ -1,6 +1,6 @@
 import type { DocumentRecordType } from '@rent-hub/contracts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
 
-import { DOCUMENT_RESOURCE } from '../../application/activity.ts';
 import type {
   DocumentRecord,
   DocumentRepository,
@@ -18,6 +18,7 @@ import {
   softDeleteStatements,
 } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
+import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
 
 const RECORD_TABLES: Record<DocumentRecordType, string> = {
   contract: 'contracts',
@@ -33,9 +34,7 @@ const DOCUMENT_COLUMNS = `
   FROM documents
 `;
 
-const DOCUMENT_MATCH_SQL = 'account_id = ? AND id = ?';
-
-const ACTIVE_DOCUMENT_SQL = `${DOCUMENT_MATCH_SQL} AND deleted_at IS NULL`;
+const ACTIVE_DOCUMENT_SQL = `${SqlFragmentEnum.RECORD_MATCH} AND deleted_at IS NULL`;
 
 const SELECT_DOCUMENT_SQL = `${DOCUMENT_COLUMNS} WHERE ${ACTIVE_DOCUMENT_SQL}`;
 
@@ -63,11 +62,11 @@ const UPDATE_DOCUMENT_SQL = `
 
 const DELETE_DOCUMENT_SQL = `UPDATE documents SET deleted_at = ? WHERE ${ACTIVE_DOCUMENT_SQL}`;
 
-const RESTORE_DOCUMENT_SQL = `UPDATE documents SET deleted_at = NULL WHERE ${DOCUMENT_MATCH_SQL} AND`;
+const RESTORE_DOCUMENT_SQL = `UPDATE documents SET deleted_at = NULL WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
-const PURGE_DOCUMENT_SQL = `DELETE FROM documents WHERE ${DOCUMENT_MATCH_SQL} AND`;
+const PURGE_DOCUMENT_SQL = `DELETE FROM documents WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
-const SELECT_OBJECT_KEY_SQL = `SELECT storage_key AS ${OBJECT_KEY_COLUMN} FROM documents WHERE ${DOCUMENT_MATCH_SQL}`;
+const SELECT_OBJECT_KEY_SQL = `SELECT storage_key AS ${OBJECT_KEY_COLUMN} FROM documents WHERE ${SqlFragmentEnum.RECORD_MATCH}`;
 
 const SELECT_USAGE_SQL = `
   SELECT
@@ -75,14 +74,6 @@ const SELECT_USAGE_SQL = `
     COALESCE(SUM(size_bytes), 0) AS stored_bytes
   FROM documents WHERE account_id = ?
 `;
-
-const PLACEHOLDER = '?';
-
-const LIST_SEPARATOR = ', ';
-
-const AND_SEPARATOR = ' AND ';
-
-const TRUE_FLAG = 1;
 
 /**
  * Holds only while the record has no document that is not deleted. Each record
@@ -123,7 +114,7 @@ function documentActive(accountId: string, id: string): SqlCondition {
 
 function both(first: SqlCondition, second: SqlCondition): SqlCondition {
   return {
-    sql: [first.sql, second.sql].join(AND_SEPARATOR),
+    sql: [first.sql, second.sql].join(SqlFragmentEnum.AND_SEPARATOR),
     values: [...first.values, ...second.values],
   };
 }
@@ -177,7 +168,7 @@ export const DOCUMENT_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: DOCUMENT_RESOURCE,
+    resourceType: ActivityResourceEnum.DOCUMENT,
     restore: (item, condition) => [
       conditional(
         RESTORE_DOCUMENT_SQL,
@@ -200,7 +191,7 @@ export function createSqlDocumentRepository(
   async function found(statement: SqlStatement): Promise<boolean> {
     const rows = await database.query(statement);
 
-    return numberColumn(rows[0], 'found') === TRUE_FLAG;
+    return numberColumn(rows[0], 'found') === SQL_TRUE;
   }
 
   return {
@@ -251,13 +242,13 @@ export function createSqlDocumentRepository(
     },
 
     async list(accountId, filter) {
-      const types = filter.recordTypes.map(() => PLACEHOLDER);
+      const types = filter.recordTypes.map(() => SqlFragmentEnum.PLACEHOLDER);
 
       const rows = await database.query({
         sql: `
           ${DOCUMENT_COLUMNS}
           WHERE account_id = ? AND deleted_at IS NULL
-            AND record_type IN (${types.join(LIST_SEPARATOR)})
+            AND record_type IN (${types.join(SqlFragmentEnum.LIST_SEPARATOR)})
             ${filter.recordId === null ? '' : RECORD_ID_SQL}
           ${LIST_ORDER_SQL}
         `,

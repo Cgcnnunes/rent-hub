@@ -1,3 +1,13 @@
+import { MediaTypeEnum } from './http.ts';
+import { CURRENCY } from './region.ts';
+import { MONTHS_PER_YEAR } from './time.ts';
+import { TOKEN_PATTERN } from './validation.ts';
+
+export * from './http.ts';
+export * from './region.ts';
+export * from './time.ts';
+export * from './validation.ts';
+
 export interface HealthResponse {
   data: {
     status: 'ok';
@@ -69,7 +79,7 @@ export interface LoginResponse {
 
 export interface AccountMembership {
   id: string;
-  role: 'member' | 'owner';
+  role: AccountRole;
 }
 
 export interface ProfileResponse {
@@ -78,27 +88,45 @@ export interface ProfileResponse {
   };
 }
 
-export const ACCESS_LEVELS = ['no_access', 'viewer', 'editor'] as const;
+// Keys are declared in the order the values are listed and offered.
+export const AccessLevelEnum = {
+  NO_ACCESS: 'no_access',
+  VIEWER: 'viewer',
+  EDITOR: 'editor',
+} as const;
 
-export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+export type AccessLevel =
+  (typeof AccessLevelEnum)[keyof typeof AccessLevelEnum];
 
-export const AREAS = [
-  'properties',
-  'tenants',
-  'contracts',
-  'payments',
-  'expenses',
-  'maintenance',
-  'documents',
-  'notifications',
-  'activity',
-] as const;
+export const ACCESS_LEVELS: readonly AccessLevel[] =
+  Object.values(AccessLevelEnum);
 
-export type Area = (typeof AREAS)[number];
+// Keys are declared in the order the values are listed and offered.
+export const AreaEnum = {
+  PROPERTIES: 'properties',
+  TENANTS: 'tenants',
+  CONTRACTS: 'contracts',
+  PAYMENTS: 'payments',
+  EXPENSES: 'expenses',
+  MAINTENANCE: 'maintenance',
+  DOCUMENTS: 'documents',
+  NOTIFICATIONS: 'notifications',
+  ACTIVITY: 'activity',
+} as const;
+
+export type Area = (typeof AreaEnum)[keyof typeof AreaEnum];
+
+export const AREAS: readonly Area[] = Object.values(AreaEnum);
 
 export type AreaAccess = Record<Area, AccessLevel>;
 
-export type AccountRole = 'member' | 'owner';
+export const AccountRoleEnum = {
+  MEMBER: 'member',
+  OWNER: 'owner',
+} as const;
+
+export type AccountRole =
+  (typeof AccountRoleEnum)[keyof typeof AccountRoleEnum];
 
 export interface Page {
   nextCursor: string | null;
@@ -173,6 +201,68 @@ export interface InvitationAcceptedResponse {
   };
 }
 
+// What happened to a resource, in an activity entry.
+export const ActivityActionEnum = {
+  ACCOUNT_SETTINGS_CHANGED: 'account_settings_changed',
+  ARCHIVED: 'archived',
+  CANCELLED: 'cancelled',
+  CREATED: 'created',
+  DELETED: 'deleted',
+  EARLY_END_REMOVED: 'early_end_removed',
+  ENDED_EARLY: 'ended_early',
+  EXPENSE_LINKED: 'expense_linked',
+  EXPENSE_UNLINKED: 'expense_unlinked',
+  INVITATION_ACCEPTED: 'invitation_accepted',
+  INVITATION_CREATED: 'invitation_created',
+  INVITATION_RESENT: 'invitation_resent',
+  INVITATION_REVOKED: 'invitation_revoked',
+  MEMBER_ACCESS_CHANGED: 'member_access_changed',
+  MEMBER_REMOVED: 'member_removed',
+  NON_RENEWAL_RECORDED: 'non_renewal_recorded',
+  NON_RENEWAL_REMOVED: 'non_renewal_removed',
+  PURGED: 'purged',
+  REDUCTION_ADDED: 'reduction_added',
+  REDUCTION_CHANGED: 'reduction_changed',
+  REDUCTION_REMOVED: 'reduction_removed',
+  RENEWAL_CONFIRMED: 'renewal_confirmed',
+  RENEWAL_UNDONE: 'renewal_undone',
+  RENT_CHANGE_APPLIED: 'rent_change_applied',
+  RENT_GENERATED: 'rent_generated',
+  RENT_PERIOD_REENABLED: 'rent_period_reenabled',
+  RENT_SCHEDULE_CHANGED: 'rent_schedule_changed',
+  RESTORED: 'restored',
+  RETURNED_TO_DRAFT: 'returned_to_draft',
+  SIGNED: 'signed',
+  TENANT_LINKED: 'tenant_linked',
+  TENANT_UNLINKED: 'tenant_unlinked',
+  UNARCHIVED: 'unarchived',
+  UPDATED: 'updated',
+} as const;
+
+export type ActivityAction =
+  (typeof ActivityActionEnum)[keyof typeof ActivityActionEnum];
+
+// The kind of resource an activity entry or a deleted item is about.
+export const ActivityResourceEnum = {
+  ACCOUNT: 'account',
+  CONTRACT: 'contract',
+  DEPOSIT_MOVEMENT: 'deposit_movement',
+  DOCUMENT: 'document',
+  EXPECTED_RENT: 'expected_rent',
+  EXPENSE: 'expense',
+  INVITATION: 'invitation',
+  MAINTENANCE: 'maintenance',
+  MEMBER: 'member',
+  PROPERTY: 'property',
+  RENT_CHANGE: 'rent_change',
+  RENT_RECEIPT: 'rent_receipt',
+  ROOM: 'room',
+  TENANT: 'tenant',
+} as const;
+
+export type ActivityResource =
+  (typeof ActivityResourceEnum)[keyof typeof ActivityResourceEnum];
+
 export interface ResourceReference {
   resourceId: string;
   resourceType: string;
@@ -224,17 +314,38 @@ export const PASSWORD_MINIMUM_LENGTH = 12;
 
 export const PASSWORD_MAXIMUM_LENGTH = 128;
 
-export const THEMES = ['ledger', 'atlantic', 'bento', 'casa', 'dark'] as const;
+// Keys are declared in the order the values are listed and offered.
+export const ThemeEnum = {
+  LEDGER: 'ledger',
+  ATLANTIC: 'atlantic',
+  BENTO: 'bento',
+  CASA: 'casa',
+  DARK: 'dark',
+} as const;
 
-export type Theme = (typeof THEMES)[number];
+export type Theme = (typeof ThemeEnum)[keyof typeof ThemeEnum];
 
-export const LOCALES = ['pt-PT'] as const;
+export const THEMES: readonly Theme[] = Object.values(ThemeEnum);
 
-export type Locale = (typeof LOCALES)[number];
+// Keys are declared in the order the values are listed and offered.
+export const LocaleEnum = {
+  PT_PT: 'pt-PT',
+} as const;
 
-export const DATE_FORMATS = ['DD/MM/YYYY', 'YYYY-MM-DD'] as const;
+export type Locale = (typeof LocaleEnum)[keyof typeof LocaleEnum];
 
-export type DateFormat = (typeof DATE_FORMATS)[number];
+export const LOCALES: readonly Locale[] = Object.values(LocaleEnum);
+
+// Keys are declared in the order the values are listed and offered.
+export const DateFormatEnum = {
+  DD_MM_YYYY: 'DD/MM/YYYY',
+  YYYY_MM_DD: 'YYYY-MM-DD',
+} as const;
+
+export type DateFormat = (typeof DateFormatEnum)[keyof typeof DateFormatEnum];
+
+export const DATE_FORMATS: readonly DateFormat[] =
+  Object.values(DateFormatEnum);
 
 export interface Preferences {
   dateFormat: DateFormat;
@@ -256,16 +367,23 @@ export interface PreferencesResponse {
 
 export type PreferencesRequest = Partial<Preferences>;
 
-export const PROPERTY_TYPES = [
-  'apartment',
-  'house',
-  'commercial',
-  'garage',
-  'land',
-  'other',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const PropertyTypeEnum = {
+  APARTMENT: 'apartment',
+  HOUSE: 'house',
+  COMMERCIAL: 'commercial',
+  GARAGE: 'garage',
+  LAND: 'land',
+  OTHER: 'other',
+} as const;
 
-export type PropertyType = (typeof PROPERTY_TYPES)[number];
+export type PropertyType =
+  (typeof PropertyTypeEnum)[keyof typeof PropertyTypeEnum];
+
+export const PROPERTY_TYPES: readonly PropertyType[] =
+  Object.values(PropertyTypeEnum);
+
+export const ACCOUNT_NAME_MAXIMUM_LENGTH = 100;
 
 export const PROPERTY_NAME_MAXIMUM_LENGTH = 100;
 
@@ -367,39 +485,59 @@ export interface TenantResponse {
   data: Tenant;
 }
 
-export const CONTRACT_STATUSES = [
-  'draft',
-  'signed',
-  'ended',
-  'ended_early',
-  'cancelled',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const ContractStatusEnum = {
+  DRAFT: 'draft',
+  SIGNED: 'signed',
+  ENDED: 'ended',
+  ENDED_EARLY: 'ended_early',
+  CANCELLED: 'cancelled',
+} as const;
 
-export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
+export type ContractStatus =
+  (typeof ContractStatusEnum)[keyof typeof ContractStatusEnum];
 
-export const PET_ANSWERS = ['yes', 'no', 'unknown'] as const;
+export const CONTRACT_STATUSES: readonly ContractStatus[] =
+  Object.values(ContractStatusEnum);
 
-export type PetAnswer = (typeof PET_ANSWERS)[number];
+// Keys are declared in the order the values are listed and offered.
+export const PetAnswerEnum = {
+  YES: 'yes',
+  NO: 'no',
+  UNKNOWN: 'unknown',
+} as const;
 
-export const RENT_FREQUENCIES = [
-  'weekly',
-  'monthly',
-  'quarterly',
-  'semiannual',
-  'yearly',
-] as const;
+export type PetAnswer = (typeof PetAnswerEnum)[keyof typeof PetAnswerEnum];
 
-export type RentFrequency = (typeof RENT_FREQUENCIES)[number];
+export const PET_ANSWERS: readonly PetAnswer[] = Object.values(PetAnswerEnum);
 
-export const RENEWAL_STATES = [
-  'none',
-  'upcoming',
-  'non_renewal_recorded',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentFrequencyEnum = {
+  WEEKLY: 'weekly',
+  MONTHLY: 'monthly',
+  QUARTERLY: 'quarterly',
+  SEMIANNUAL: 'semiannual',
+  YEARLY: 'yearly',
+} as const;
 
-export type RenewalState = (typeof RENEWAL_STATES)[number];
+export type RentFrequency =
+  (typeof RentFrequencyEnum)[keyof typeof RentFrequencyEnum];
 
-export const CONTRACT_CURRENCY = 'EUR';
+export const RENT_FREQUENCIES: readonly RentFrequency[] =
+  Object.values(RentFrequencyEnum);
+
+// Keys are declared in the order the values are listed and offered.
+export const RenewalStateEnum = {
+  NONE: 'none',
+  UPCOMING: 'upcoming',
+  NON_RENEWAL_RECORDED: 'non_renewal_recorded',
+} as const;
+
+export type RenewalState =
+  (typeof RenewalStateEnum)[keyof typeof RenewalStateEnum];
+
+export const RENEWAL_STATES: readonly RenewalState[] =
+  Object.values(RenewalStateEnum);
 
 export const OCCUPANTS_MAXIMUM = 99;
 
@@ -461,7 +599,7 @@ export interface Contract extends Omit<
 > {
   cancelledAt: string | null;
   createdAt: string;
-  currency: typeof CONTRACT_CURRENCY;
+  currency: typeof CURRENCY;
   // The scheduled end: the signed end date, or the end of the last confirmed renewal.
   currentEndDate: string;
   earlyEndDate: string | null;
@@ -505,34 +643,63 @@ export interface ContractConflict extends DatePeriod {
 
 // Open: nothing settled and not yet late. Partial: partly settled and not yet late.
 // Overdue: an amount remains after the due date. Settled: nothing remains.
-export const RENT_STATUSES = ['open', 'partial', 'overdue', 'settled'] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentStatusEnum = {
+  OPEN: 'open',
+  PARTIAL: 'partial',
+  OVERDUE: 'overdue',
+  SETTLED: 'settled',
+} as const;
 
-export type RentStatus = (typeof RENT_STATUSES)[number];
+export type RentStatus = (typeof RentStatusEnum)[keyof typeof RentStatusEnum];
 
-export const PAYMENT_METHODS = [
-  'bank_transfer',
-  'cash',
-  'mb_way',
-  'cheque',
-  'direct_debit',
-  'other',
-] as const;
+export const RENT_STATUSES: readonly RentStatus[] =
+  Object.values(RentStatusEnum);
 
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+// Keys are declared in the order the values are listed and offered.
+export const PaymentMethodEnum = {
+  BANK_TRANSFER: 'bank_transfer',
+  CASH: 'cash',
+  MB_WAY: 'mb_way',
+  CHEQUE: 'cheque',
+  DIRECT_DEBIT: 'direct_debit',
+  OTHER: 'other',
+} as const;
 
-export const RENT_HISTORY_SUBJECTS = [
-  'expected_rent',
-  'rent_receipt',
-  'rent_reduction',
-  'rent_allocation',
-  'deposit_movement',
-] as const;
+export type PaymentMethod =
+  (typeof PaymentMethodEnum)[keyof typeof PaymentMethodEnum];
 
-export type RentHistorySubject = (typeof RENT_HISTORY_SUBJECTS)[number];
+export const PAYMENT_METHODS: readonly PaymentMethod[] =
+  Object.values(PaymentMethodEnum);
 
-export const RENT_HISTORY_ACTIONS = ['added', 'changed', 'removed'] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentHistorySubjectEnum = {
+  EXPECTED_RENT: 'expected_rent',
+  RENT_RECEIPT: 'rent_receipt',
+  RENT_REDUCTION: 'rent_reduction',
+  RENT_ALLOCATION: 'rent_allocation',
+  DEPOSIT_MOVEMENT: 'deposit_movement',
+} as const;
 
-export type RentHistoryAction = (typeof RENT_HISTORY_ACTIONS)[number];
+export type RentHistorySubject =
+  (typeof RentHistorySubjectEnum)[keyof typeof RentHistorySubjectEnum];
+
+export const RENT_HISTORY_SUBJECTS: readonly RentHistorySubject[] =
+  Object.values(RentHistorySubjectEnum);
+
+// Keys are declared in the order the values are listed and offered.
+export const RentHistoryActionEnum = {
+  ADDED: 'added',
+  CHANGED: 'changed',
+  REMOVED: 'removed',
+} as const;
+
+export type RentHistoryAction =
+  (typeof RentHistoryActionEnum)[keyof typeof RentHistoryActionEnum];
+
+export const RENT_HISTORY_ACTIONS: readonly RentHistoryAction[] = Object.values(
+  RentHistoryActionEnum,
+);
 
 export const RENT_NOTE_MAXIMUM_LENGTH = 500;
 
@@ -629,13 +796,18 @@ export interface RentContract extends DatePeriod {
   status: ContractStatus;
 }
 
-export const DEPOSIT_MOVEMENT_KINDS = [
-  'received',
-  'returned',
-  'deducted',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const DepositMovementKindEnum = {
+  RECEIVED: 'received',
+  RETURNED: 'returned',
+  DEDUCTED: 'deducted',
+} as const;
 
-export type DepositMovementKind = (typeof DEPOSIT_MOVEMENT_KINDS)[number];
+export type DepositMovementKind =
+  (typeof DepositMovementKindEnum)[keyof typeof DepositMovementKindEnum];
+
+export const DEPOSIT_MOVEMENT_KINDS: readonly DepositMovementKind[] =
+  Object.values(DepositMovementKindEnum);
 
 export interface DepositMovementFields {
   amount: number;
@@ -672,13 +844,18 @@ export interface DepositBalanceDetails {
   resultingBalance: number;
 }
 
-export const RENT_CHANGE_STATUSES = [
-  'proposed',
-  'applied',
-  'cancelled',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentChangeStatusEnum = {
+  PROPOSED: 'proposed',
+  APPLIED: 'applied',
+  CANCELLED: 'cancelled',
+} as const;
 
-export type RentChangeStatus = (typeof RENT_CHANGE_STATUSES)[number];
+export type RentChangeStatus =
+  (typeof RentChangeStatusEnum)[keyof typeof RentChangeStatusEnum];
+
+export const RENT_CHANGE_STATUSES: readonly RentChangeStatus[] =
+  Object.values(RentChangeStatusEnum);
 
 export interface RentChangeFields {
   // The first day the new amount applies to.
@@ -700,12 +877,17 @@ export interface RentChange extends RentChangeFields {
   updatedAt: string;
 }
 
-export const RENT_CHANGE_SKIP_REASONS = [
-  'has_activity',
-  'different_amount',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentChangeSkipReasonEnum = {
+  HAS_ACTIVITY: 'has_activity',
+  DIFFERENT_AMOUNT: 'different_amount',
+} as const;
 
-export type RentChangeSkipReason = (typeof RENT_CHANGE_SKIP_REASONS)[number];
+export type RentChangeSkipReason =
+  (typeof RentChangeSkipReasonEnum)[keyof typeof RentChangeSkipReasonEnum];
+
+export const RENT_CHANGE_SKIP_REASONS: readonly RentChangeSkipReason[] =
+  Object.values(RentChangeSkipReasonEnum);
 
 export interface RentChangeUpdate {
   amount: number;
@@ -755,8 +937,6 @@ const MONTHS_PER_QUARTER = 3;
 
 const MONTHS_PER_HALF_YEAR = 6;
 
-const MONTHS_PER_YEAR = 12;
-
 // Calendar months covered by one period of each month-based frequency.
 export const RENT_PERIOD_MONTHS: Record<
   Exclude<RentFrequency, 'weekly'>,
@@ -770,9 +950,8 @@ export const RENT_PERIOD_MONTHS: Record<
 
 export const SCHEDULE_ENTRIES_MAXIMUM = 600;
 
-export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
-
-export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+/** Idempotency keys are opaque tokens. */
+export const IDEMPOTENCY_KEY_PATTERN = TOKEN_PATTERN;
 
 export interface RentScheduleFields {
   amount: number;
@@ -806,14 +985,19 @@ export interface ScheduledRent {
   periodStart: string;
 }
 
-export const RENT_SKIP_REASONS = [
-  'existing',
-  'overlapping',
-  'deleted',
-  'suppressed',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const RentSkipReasonEnum = {
+  EXISTING: 'existing',
+  OVERLAPPING: 'overlapping',
+  DELETED: 'deleted',
+  SUPPRESSED: 'suppressed',
+} as const;
 
-export type RentSkipReason = (typeof RENT_SKIP_REASONS)[number];
+export type RentSkipReason =
+  (typeof RentSkipReasonEnum)[keyof typeof RentSkipReasonEnum];
+
+export const RENT_SKIP_REASONS: readonly RentSkipReason[] =
+  Object.values(RentSkipReasonEnum);
 
 export interface SkippedRentPeriod {
   // The entry that holds the period; null for a suppressed period.
@@ -838,7 +1022,7 @@ export interface RentGenerationResponse {
 
 export interface RentLedger {
   contract: RentContract;
-  currency: typeof CONTRACT_CURRENCY;
+  currency: typeof CURRENCY;
   // Periods of deleted entries that can still be restored. A new entry for them is refused.
   deletedPeriods: DeletedRentPeriod[];
   // Deposit money, tracked apart from rent.
@@ -892,30 +1076,38 @@ export interface AllocationSuggestionResponse {
   data: AllocationRequest[];
 }
 
-export const DOCUMENT_RECORD_TYPES = [
-  'contract',
-  'expense',
-  'maintenance',
-  'property',
-  'tenant',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const DocumentRecordTypeEnum = {
+  CONTRACT: 'contract',
+  EXPENSE: 'expense',
+  MAINTENANCE: 'maintenance',
+  PROPERTY: 'property',
+  TENANT: 'tenant',
+} as const;
 
-export type DocumentRecordType = (typeof DOCUMENT_RECORD_TYPES)[number];
+export type DocumentRecordType =
+  (typeof DocumentRecordTypeEnum)[keyof typeof DocumentRecordTypeEnum];
 
-export const DOCUMENT_MEDIA_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/png',
-] as const;
+export const DOCUMENT_RECORD_TYPES: readonly DocumentRecordType[] =
+  Object.values(DocumentRecordTypeEnum);
 
-export type DocumentMediaType = (typeof DOCUMENT_MEDIA_TYPES)[number];
+// Keys are declared in the order the values are listed and offered.
+export const DocumentMediaTypeEnum = {
+  PDF: MediaTypeEnum.PDF,
+  JPEG: MediaTypeEnum.JPEG,
+  PNG: MediaTypeEnum.PNG,
+} as const;
+
+export type DocumentMediaType =
+  (typeof DocumentMediaTypeEnum)[keyof typeof DocumentMediaTypeEnum];
+
+export const DOCUMENT_MEDIA_TYPES: readonly DocumentMediaType[] = Object.values(
+  DocumentMediaTypeEnum,
+);
 
 export const DOCUMENT_MAXIMUM_BYTES = 20_971_520;
 
 export const DOCUMENT_NAME_MAXIMUM_LENGTH = 200;
-
-// Carries the file name of an upload, percent-encoded as UTF-8.
-export const DOCUMENT_NAME_HEADER = 'x-document-name';
 
 export interface DocumentFile {
   createdAt: string;
@@ -955,18 +1147,21 @@ export interface DocumentStatusResponse {
   data: DocumentStatus;
 }
 
-export const EXPENSE_CATEGORIES = [
-  'maintenance',
-  'utilities',
-  'insurance',
-  'condominium',
-  'taxes',
-  'other',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const ExpenseCategoryEnum = {
+  MAINTENANCE: 'maintenance',
+  UTILITIES: 'utilities',
+  INSURANCE: 'insurance',
+  CONDOMINIUM: 'condominium',
+  TAXES: 'taxes',
+  OTHER: 'other',
+} as const;
 
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+export type ExpenseCategory =
+  (typeof ExpenseCategoryEnum)[keyof typeof ExpenseCategoryEnum];
 
-export const EXPENSE_CURRENCY = 'EUR';
+export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] =
+  Object.values(ExpenseCategoryEnum);
 
 // Amounts are whole cents.
 export const EXPENSE_AMOUNT_MAXIMUM = 100_000_000;
@@ -983,14 +1178,14 @@ export interface ExpenseFields {
 
 export interface Expense extends ExpenseFields {
   createdAt: string;
-  currency: typeof EXPENSE_CURRENCY;
+  currency: typeof CURRENCY;
   id: string;
   propertyId: string;
   updatedAt: string;
 }
 
 export type ExpenseRequest = Partial<ExpenseFields> & {
-  currency?: typeof EXPENSE_CURRENCY;
+  currency?: typeof CURRENCY;
 };
 
 export interface ExpenseTotals {
@@ -1010,14 +1205,20 @@ export interface ExpenseListResponse {
   totals: ExpenseTotals;
 }
 
-export const MAINTENANCE_STATUSES = [
-  'open',
-  'in_progress',
-  'completed',
-  'cancelled',
-] as const;
+// Keys are declared in the order the values are listed and offered.
+export const MaintenanceStatusEnum = {
+  OPEN: 'open',
+  IN_PROGRESS: 'in_progress',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+} as const;
 
-export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
+export type MaintenanceStatus =
+  (typeof MaintenanceStatusEnum)[keyof typeof MaintenanceStatusEnum];
+
+export const MAINTENANCE_STATUSES: readonly MaintenanceStatus[] = Object.values(
+  MaintenanceStatusEnum,
+);
 
 export const MAINTENANCE_TITLE_MAXIMUM_LENGTH = 120;
 
@@ -1047,7 +1248,7 @@ export interface Maintenance extends MaintenanceFields, MaintenanceState {
   // The sum of the linked expenses; null when the member cannot read expenses.
   actualAmount: number | null;
   createdAt: string;
-  currency: typeof EXPENSE_CURRENCY;
+  currency: typeof CURRENCY;
   // The expenses linked as actual costs; null when the member cannot read expenses.
   expenses: Expense[] | null;
   id: string;
@@ -1058,7 +1259,7 @@ export interface Maintenance extends MaintenanceFields, MaintenanceState {
 export type MaintenanceRequest = Partial<
   MaintenanceFields & MaintenanceState
 > & {
-  currency?: typeof EXPENSE_CURRENCY;
+  currency?: typeof CURRENCY;
 };
 
 export interface MaintenanceResponse {

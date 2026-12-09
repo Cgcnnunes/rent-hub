@@ -1,6 +1,7 @@
 import {
   MAINTENANCE_ESTIMATE_MAXIMUM,
   MAINTENANCE_STATUSES,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type { MaintenanceStatus } from '@rent-hub/contracts';
 
@@ -13,13 +14,11 @@ const CLOSED_STATUSES: readonly MaintenanceStatus[] = [
   'cancelled',
 ];
 
-export const PLANNED_DATE_FIELD = 'plannedDate';
-
-export const COMPLETED_DATE_FIELD = 'completedDate';
-
 /** A date that is missing where one is needed, or that does not fit the others. */
 export interface MaintenanceProblem {
-  field: typeof COMPLETED_DATE_FIELD | typeof PLANNED_DATE_FIELD;
+  field:
+    | typeof RequestFieldEnum.COMPLETED_DATE
+    | typeof RequestFieldEnum.PLANNED_DATE;
   kind: 'invalid' | 'missing';
 }
 
@@ -70,18 +69,18 @@ export function timingProblems(
   const { completedDate, plannedDate, reportedDate, status } = timing;
 
   if (plannedDate !== null && plannedDate < reportedDate) {
-    problems.push({ field: PLANNED_DATE_FIELD, kind: 'invalid' });
+    problems.push({ field: RequestFieldEnum.PLANNED_DATE, kind: 'invalid' });
   }
 
   if (status === COMPLETED_STATUS && completedDate === null) {
-    problems.push({ field: COMPLETED_DATE_FIELD, kind: 'missing' });
+    problems.push({ field: RequestFieldEnum.COMPLETED_DATE, kind: 'missing' });
   }
 
   if (
     completedDate !== null &&
     (status !== COMPLETED_STATUS || completedDate < reportedDate)
   ) {
-    problems.push({ field: COMPLETED_DATE_FIELD, kind: 'invalid' });
+    problems.push({ field: RequestFieldEnum.COMPLETED_DATE, kind: 'invalid' });
   }
 
   return problems;

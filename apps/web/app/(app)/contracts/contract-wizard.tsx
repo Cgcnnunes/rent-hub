@@ -1,9 +1,12 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   CONTRACT_SIGNERS_MAXIMUM,
+  ContractStatusEnum,
   OCCUPANTS_MAXIMUM,
   PET_ANSWERS,
+  PetAnswerEnum,
   RENEWAL_MONTHS_MAXIMUM,
   RENT_FREQUENCIES,
 } from '@rent-hub/contracts';
@@ -39,9 +42,6 @@ import {
   listTenants,
 } from '../../_lib/portfolio-api';
 import {
-  EDITOR_LEVEL,
-  NEW_PROPERTY_PATH,
-  NO_ACCESS_LEVEL,
   TextField,
   portfolioFailure,
   useLoad,
@@ -55,17 +55,14 @@ import {
   toTenantFields,
 } from '../properties/tenant-fields';
 import type { TenantProblems } from '../properties/tenant-fields';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToContracts,
-  CANCELLED_STATUS,
-  CONTRACTS_PATH,
   ContractLoadFailure,
-  DRAFT_STATUS,
   DateField,
   FREQUENCY_LABELS,
   PET_LABELS,
-  SIGNED_STATUS,
   byName,
   contractFailure,
   fromCents,
@@ -137,10 +134,6 @@ const WHOLE_SCOPE = 'whole';
 
 const ROOM_SCOPE = 'room';
 
-const YES = 'yes';
-
-const NO = 'no';
-
 const DEFAULT_FREQUENCY: RentFrequency = 'monthly';
 
 const DEFAULT_PETS: PetAnswer = 'unknown';
@@ -160,7 +153,7 @@ interface Draft {
   pets: PetAnswer;
   propertyId: string;
   renewalMonths: string;
-  renews: typeof NO | typeof YES;
+  renews: typeof PetAnswerEnum.NO | typeof PetAnswerEnum.YES;
   rentAmount: string;
   rentFrequency: RentFrequency;
   roomId: string;
@@ -193,7 +186,7 @@ const EMPTY: Draft = {
   pets: DEFAULT_PETS,
   propertyId: '',
   renewalMonths: '',
-  renews: NO,
+  renews: PetAnswerEnum.NO,
   rentAmount: '',
   rentFrequency: DEFAULT_FREQUENCY,
   roomId: '',
@@ -216,7 +209,8 @@ function toDraft(contract: Contract): Draft {
     pets: contract.pets,
     propertyId: contract.property.id,
     renewalMonths: text(contract.renewalMonths),
-    renews: contract.renewalMonths === null ? NO : YES,
+    renews:
+      contract.renewalMonths === null ? PetAnswerEnum.NO : PetAnswerEnum.YES,
     rentAmount: fromCents(contract.rentAmount),
     rentFrequency: contract.rentFrequency ?? DEFAULT_FREQUENCY,
     roomId: contract.room?.id ?? '',
@@ -250,7 +244,7 @@ function isCount(value: string, minimum: number, maximum: number): boolean {
 
 // The fields a signed contract still accepts.
 function toOpenFields(draft: Draft): ContractRequest {
-  const renews = draft.renews === YES;
+  const renews = draft.renews === PetAnswerEnum.YES;
 
   return {
     children: count(draft.children),
@@ -265,7 +259,7 @@ function toOpenFields(draft: Draft): ContractRequest {
 function toFields(draft: Draft): ContractFields {
   const rentAmount = amount(draft.rentAmount);
 
-  const renews = draft.renews === YES;
+  const renews = draft.renews === PetAnswerEnum.YES;
 
   return {
     children: count(draft.children),
@@ -336,7 +330,7 @@ function check(step: Step, draft: Draft): Problems {
     }
   }
 
-  if (step === RENEWAL_STEP && draft.renews === YES) {
+  if (step === RENEWAL_STEP && draft.renews === PetAnswerEnum.YES) {
     if (!isCount(draft.renewalMonths, 1, RENEWAL_MONTHS_MAXIMUM)) {
       problems.renewalMonths = MESSAGES.contractInvalidMonths;
     }
@@ -548,8 +542,8 @@ function ConflictHint({
     .filter(
       (contract) =>
         contract.id !== contractId &&
-        contract.status !== DRAFT_STATUS &&
-        contract.status !== CANCELLED_STATUS &&
+        contract.status !== ContractStatusEnum.DRAFT &&
+        contract.status !== ContractStatusEnum.CANCELLED &&
         (roomId === null ||
           contract.room === null ||
           contract.room.id === roomId),
@@ -758,12 +752,12 @@ function RenewalStep({ change, draft, problems }: StepProps): ReactNode {
         legend={MESSAGES.contractRenewsLabel}
         onChange={(renews) => change({ renews })}
         options={[
-          { label: MESSAGES.contractRenewsYes, value: YES },
-          { label: MESSAGES.contractRenewsNo, value: NO },
+          { label: MESSAGES.contractRenewsYes, value: PetAnswerEnum.YES },
+          { label: MESSAGES.contractRenewsNo, value: PetAnswerEnum.NO },
         ]}
         value={draft.renews}
       />
-      {draft.renews === YES ? (
+      {draft.renews === PetAnswerEnum.YES ? (
         <>
           <TextField
             error={problems.renewalMonths}
@@ -1005,7 +999,7 @@ function Wizard({
             adding={adding}
             newTenant={newTenant}
             onAdding={
-              account.access.tenants === EDITOR_LEVEL
+              account.access.tenants === AccessLevelEnum.EDITOR
                 ? (value) => {
                     setError(null);
 
@@ -1091,9 +1085,12 @@ function NewLoaded(): ReactNode {
     return (
       <>
         <p className="notice">{MESSAGES.contractNoProperties}</p>
-        {account.access.properties === EDITOR_LEVEL ? (
+        {account.access.properties === AccessLevelEnum.EDITOR ? (
           <div className="form__actions">
-            <Link className="button button--primary" href={NEW_PROPERTY_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_PROPERTY}
+            >
               {MESSAGES.portfolioAddProperty}
             </Link>
           </div>
@@ -1104,7 +1101,7 @@ function NewLoaded(): ReactNode {
 
   return (
     <Wizard
-      cancelHref={CONTRACTS_PATH}
+      cancelHref={PagePathEnum.CONTRACTS}
       contractId={null}
       initial={EMPTY}
       lists={state.data}
@@ -1120,9 +1117,9 @@ function canUseLists(access: {
   tenants: string;
 }): boolean {
   return (
-    access.contracts === EDITOR_LEVEL &&
-    access.properties !== NO_ACCESS_LEVEL &&
-    access.tenants !== NO_ACCESS_LEVEL
+    access.contracts === AccessLevelEnum.EDITOR &&
+    access.properties !== AccessLevelEnum.NO_ACCESS &&
+    access.tenants !== AccessLevelEnum.NO_ACCESS
   );
 }
 
@@ -1158,7 +1155,7 @@ async function loadEditing(
 
   if (!contract.ok) return contract;
 
-  if (contract.data.status !== DRAFT_STATUS || !withLists) {
+  if (contract.data.status !== ContractStatusEnum.DRAFT || !withLists) {
     return {
       data: { contract: contract.data, properties: [], tenants: [] },
       ok: true,
@@ -1191,11 +1188,11 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
 
   const { contract } = state.data;
 
-  if (account.access.contracts !== EDITOR_LEVEL) {
+  if (account.access.contracts !== AccessLevelEnum.EDITOR) {
     return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
   }
 
-  if (contract.status === DRAFT_STATUS) {
+  if (contract.status === ContractStatusEnum.DRAFT) {
     return withLists ? (
       <Wizard
         cancelHref={viewContractPath(contractId)}
@@ -1212,7 +1209,7 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
     );
   }
 
-  if (contract.status !== SIGNED_STATUS) {
+  if (contract.status !== ContractStatusEnum.SIGNED) {
     return <p className="notice">{MESSAGES.contractErrorState}</p>;
   }
 

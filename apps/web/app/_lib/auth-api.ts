@@ -1,25 +1,18 @@
 import {
+  ErrorCodeEnum,
+  HttpMethodEnum,
   PASSWORD_MAXIMUM_LENGTH,
   PASSWORD_MINIMUM_LENGTH,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 
 import { apiRequest, parseNothing } from './api';
 import type { ApiFailure, ApiResult } from './api';
 
-const POST_METHOD = 'POST';
-
-export const CHALLENGE_INVALID_CODE = 'CHALLENGE_INVALID';
-
-export const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
-
-export const TOKEN_FIELD = 'token';
-
-export const CURRENT_PASSWORD_FIELD = 'currentPassword';
-
 export type Outcome = ApiResult<true>;
 
 function post(path: string, body: unknown): Promise<Outcome> {
-  return apiRequest(POST_METHOD, path, parseNothing, body);
+  return apiRequest(HttpMethodEnum.POST, path, parseNothing, body);
 }
 
 export function register(email: string, password: string): Promise<Outcome> {
@@ -62,8 +55,8 @@ export function isAcceptablePassword(password: string): boolean {
 // The API answers a malformed token as a validation failure and a used or expired one as an invalid challenge.
 export function isInvalidLink(failure: ApiFailure): boolean {
   return (
-    failure.code === CHALLENGE_INVALID_CODE ||
-    (failure.code === VALIDATION_FAILED_CODE &&
-      failure.fields.includes(TOKEN_FIELD))
+    failure.code === ErrorCodeEnum.CHALLENGE_INVALID ||
+    (failure.code === ErrorCodeEnum.VALIDATION_FAILED &&
+      failure.fields.includes(RequestFieldEnum.TOKEN))
   );
 }

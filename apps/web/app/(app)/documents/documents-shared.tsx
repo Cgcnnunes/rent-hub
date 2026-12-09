@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   AreaAccess,
@@ -17,44 +20,15 @@ import type { ReactNode } from 'react';
 import { useSession } from '../../_components/session';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { listContracts } from '../../_lib/contracts-api';
-import {
-  FILE_FIELD,
-  FILE_REJECTED_CODE,
-  FILE_TOO_LARGE_CODE,
-  NAME_FIELD,
-  RECORD_ID_FIELD,
-  SCAN_UNAVAILABLE_CODE,
-  UNSUPPORTED_MEDIA_TYPE_CODE,
-  UPLOADS_UNAVAILABLE_CODE,
-} from '../../_lib/documents-api';
 import type { RecordReference } from '../../_lib/documents-api';
 import { listExpenses } from '../../_lib/expenses-api';
 import { listMaintenance } from '../../_lib/maintenance-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-  listProperties,
-  listTenants,
-} from '../../_lib/portfolio-api';
+import { listProperties, listTenants } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
 import { expenseTitle } from '../expenses/expenses-shared';
-import { NO_ACCESS_LEVEL } from '../properties/portfolio-shared';
-
-export const DOCUMENTS_PATH = '/documents';
-
-export const NEW_DOCUMENT_PATH = '/documents/new';
-
-const EDIT_DOCUMENT_PATH = '/documents/edit';
-
-const RECORD_PARAMETER = 'id';
-
-export const RECORD_TYPE_PARAMETER = 'recordType';
-
-export const RECORD_ID_PARAMETER = 'recordId';
-
-const NAME_SEPARATOR = ' · ';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import { SeparatorEnum } from '../../_lib/text';
 
 const PATH_SEPARATORS = ['/', '\\'];
 
@@ -122,23 +96,23 @@ const RECORD_AREAS: Record<DocumentRecordType, keyof AreaAccess> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [FILE_REJECTED_CODE]: MESSAGES.documentErrorRejected,
-  [FILE_TOO_LARGE_CODE]: MESSAGES.documentErrorTooLarge,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NOT_FOUND_CODE]: MESSAGES.documentErrorMissing,
-  [SCAN_UNAVAILABLE_CODE]: MESSAGES.documentErrorScan,
-  [UNSUPPORTED_MEDIA_TYPE_CODE]: MESSAGES.documentErrorType,
-  [UPLOADS_UNAVAILABLE_CODE]: MESSAGES.documentErrorUnavailable,
+  [ErrorCodeEnum.FILE_REJECTED]: MESSAGES.documentErrorRejected,
+  [ErrorCodeEnum.FILE_TOO_LARGE]: MESSAGES.documentErrorTooLarge,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.documentErrorMissing,
+  [ErrorCodeEnum.SCAN_UNAVAILABLE]: MESSAGES.documentErrorScan,
+  [ErrorCodeEnum.UNSUPPORTED_MEDIA_TYPE]: MESSAGES.documentErrorType,
+  [ErrorCodeEnum.UPLOADS_UNAVAILABLE]: MESSAGES.documentErrorUnavailable,
 };
 
 const FIELD_MESSAGES: Record<string, string> = {
-  [FILE_FIELD]: MESSAGES.documentErrorContent,
-  [NAME_FIELD]: MESSAGES.documentNameInvalid,
-  [RECORD_ID_FIELD]: MESSAGES.documentErrorRecord,
+  [RequestFieldEnum.FILE]: MESSAGES.documentErrorContent,
+  [RequestFieldEnum.NAME]: MESSAGES.documentNameInvalid,
+  [RequestFieldEnum.RECORD_ID]: MESSAGES.documentErrorRecord,
 };
 
 export function documentFailure(failure: ApiFailure): string {
-  if (failure.code === VALIDATION_FAILED_CODE) {
+  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
     const field = failure.fields.find((name) => name in FIELD_MESSAGES);
 
     return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;
@@ -148,11 +122,11 @@ export function documentFailure(failure: ApiFailure): string {
 }
 
 export function editDocumentPath(documentId: string): string {
-  return `${EDIT_DOCUMENT_PATH}?${RECORD_PARAMETER}=${documentId}`;
+  return `${PagePathEnum.EDIT_DOCUMENT}?${PageParameterEnum.ID}=${documentId}`;
 }
 
 export function newDocumentPath(record: RecordReference): string {
-  return `${NEW_DOCUMENT_PATH}?${RECORD_TYPE_PARAMETER}=${record.recordType}&${RECORD_ID_PARAMETER}=${record.recordId}`;
+  return `${PagePathEnum.NEW_DOCUMENT}?${PageParameterEnum.RECORD_TYPE}=${record.recordType}&${PageParameterEnum.RECORD_ID}=${record.recordId}`;
 }
 
 export function isDocumentName(value: string): boolean {
@@ -233,7 +207,7 @@ export function canSee(
   access: AreaAccess,
   recordType: DocumentRecordType,
 ): boolean {
-  return access[RECORD_AREAS[recordType]] !== NO_ACCESS_LEVEL;
+  return access[RECORD_AREAS[recordType]] !== AccessLevelEnum.NO_ACCESS;
 }
 
 async function options<Item>(
@@ -264,7 +238,7 @@ export async function loadRecords(
       () => listMaintenance(accountId),
       (item) => ({
         id: item.id,
-        label: `${item.title}${NAME_SEPARATOR}${day(item.reportedDate)}`,
+        label: `${item.title}${SeparatorEnum.LABEL}${day(item.reportedDate)}`,
       }),
     ),
     options(
@@ -282,7 +256,7 @@ export async function loadRecords(
       () => listContracts(accountId),
       (item) => ({
         id: item.id,
-        label: `${spaceName(item)}${NAME_SEPARATOR}${signerNames(item)}`,
+        label: `${spaceName(item)}${SeparatorEnum.LABEL}${signerNames(item)}`,
       }),
     ),
     options(
@@ -294,7 +268,7 @@ export async function loadRecords(
       },
       (item) => ({
         id: item.id,
-        label: `${expenseTitle(item)}${NAME_SEPARATOR}${day(item.expenseDate)}`,
+        label: `${expenseTitle(item)}${SeparatorEnum.LABEL}${day(item.expenseDate)}`,
       }),
     ),
   ]);
@@ -331,7 +305,7 @@ export function recordLabel(records: Records, record: RecordReference): string {
 export function BackToDocuments(): ReactNode {
   return (
     <p>
-      <Link className="link" href={DOCUMENTS_PATH}>
+      <Link className="link" href={PagePathEnum.DOCUMENTS}>
         {MESSAGES.documentBackToList}
       </Link>
     </p>

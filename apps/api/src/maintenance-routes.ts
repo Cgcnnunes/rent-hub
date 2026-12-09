@@ -1,6 +1,15 @@
 import {
+  API_BASE_PATH,
+  DATE_LENGTH,
+  ErrorCodeEnum,
+  FieldErrorCodeEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_TITLE_MAXIMUM_LENGTH,
+  QueryParameterEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   FieldError,
@@ -34,7 +43,6 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,
@@ -43,17 +51,8 @@ import {
   requiredText,
 } from './field-reader.ts';
 import type { Input } from './field-reader.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import {
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  PATCH_METHOD,
-  POST_METHOD,
-  PUT_METHOD,
-} from './http.ts';
-import { INVALID_CODE, REQUIRED_CODE, readJsonObject } from './request-body.ts';
+import { readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -63,36 +62,38 @@ const MAINTENANCE_LIST_PATH = `${ACCOUNT_PATH}/maintenance`;
 const MAINTENANCE_PATH = `${MAINTENANCE_LIST_PATH}/:maintenanceId`;
 const MAINTENANCE_EXPENSE_PATH = `${MAINTENANCE_PATH}/expenses/:expenseId`;
 
-const COMPLETED_DATE_FIELD = 'completedDate';
-const CURRENCY_FIELD = 'currency';
-const DESCRIPTION_FIELD = 'description';
-const ESTIMATED_AMOUNT_FIELD = 'estimatedAmount';
-const PLANNED_DATE_FIELD = 'plannedDate';
-const REPORTED_DATE_FIELD = 'reportedDate';
-const STATUS_FIELD = 'status';
-const TITLE_FIELD = 'title';
 const MAINTENANCE_FIELDS = [
-  COMPLETED_DATE_FIELD,
-  CURRENCY_FIELD,
-  DESCRIPTION_FIELD,
-  ESTIMATED_AMOUNT_FIELD,
-  PLANNED_DATE_FIELD,
-  REPORTED_DATE_FIELD,
-  STATUS_FIELD,
-  TITLE_FIELD,
+  RequestFieldEnum.COMPLETED_DATE,
+  RequestFieldEnum.CURRENCY,
+  RequestFieldEnum.DESCRIPTION,
+  RequestFieldEnum.ESTIMATED_AMOUNT,
+  RequestFieldEnum.PLANNED_DATE,
+  RequestFieldEnum.REPORTED_DATE,
+  RequestFieldEnum.STATUS,
+  RequestFieldEnum.TITLE,
 ];
 
-const PROPERTY_PARAMETER = 'propertyId';
-const PROPERTY_LIST_PARAMETERS = [STATUS_FIELD];
-const ACCOUNT_LIST_PARAMETERS = [STATUS_FIELD, PROPERTY_PARAMETER];
+// The fields whose problems the status rules report.
+const STATE_FIELDS: readonly string[] = [
+  RequestFieldEnum.COMPLETED_DATE,
+  RequestFieldEnum.STATUS,
+];
 
-const DATE_LENGTH = 10;
+const PROPERTY_LIST_PARAMETERS: readonly string[] = [QueryParameterEnum.STATUS];
+const ACCOUNT_LIST_PARAMETERS: readonly string[] = [
+  QueryParameterEnum.STATUS,
+  QueryParameterEnum.PROPERTY_ID,
+];
+
 const STATUS_MAXIMUM_LENGTH = 20;
 const LAST_PAGE = { nextCursor: null };
 
 function toFieldError(problem: MaintenanceProblem): FieldError {
   return {
-    code: problem.kind === 'missing' ? REQUIRED_CODE : INVALID_CODE,
+    code:
+      problem.kind === 'missing'
+        ? FieldErrorCodeEnum.REQUIRED
+        : FieldErrorCodeEnum.INVALID,
     field: problem.field,
   };
 }
@@ -103,27 +104,27 @@ function toApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'archived':
       return conflict(
-        'ARCHIVED',
+        ErrorCodeEnum.ARCHIVED,
         'Restore this property from the archive before adding maintenance.',
       );
     case 'changed':
       return conflict(
-        'MAINTENANCE_CHANGED',
+        ErrorCodeEnum.MAINTENANCE_CHANGED,
         'This maintenance record changed meanwhile. Read it again and repeat.',
       );
     case 'documents':
       return conflict(
-        'DOCUMENTS_ATTACHED',
+        ErrorCodeEnum.DOCUMENTS_ATTACHED,
         'Move or delete the attached documents first.',
       );
     case 'expense_linked':
       return conflict(
-        'EXPENSE_ALREADY_LINKED',
+        ErrorCodeEnum.EXPENSE_ALREADY_LINKED,
         'This expense is already the cost of another maintenance record.',
       );
     case 'expense_property':
       return conflict(
-        'EXPENSE_OTHER_PROPERTY',
+        ErrorCodeEnum.EXPENSE_OTHER_PROPERTY,
         'This expense belongs to another property.',
       );
     case 'forbidden':
@@ -134,7 +135,7 @@ function toApiError(error: unknown): ApiError | null {
       return apiNotFound();
     case 'status':
       return conflict(
-        'INVALID_STATUS_CHANGE',
+        ErrorCodeEnum.INVALID_STATUS_CHANGE,
         'A completed or cancelled maintenance record can only be reopened.',
       );
   }
@@ -149,33 +150,33 @@ function readFields(input: Input, partial: boolean): MaintenanceChanges {
 
   const title = requiredText(
     reader,
-    TITLE_FIELD,
+    RequestFieldEnum.TITLE,
     MAINTENANCE_TITLE_MAXIMUM_LENGTH,
   );
 
   const reportedDate = requiredText(
     reader,
-    REPORTED_DATE_FIELD,
+    RequestFieldEnum.REPORTED_DATE,
     DATE_LENGTH,
     isDate,
   );
 
   const description = optionalText(
     reader,
-    DESCRIPTION_FIELD,
+    RequestFieldEnum.DESCRIPTION,
     MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   );
 
   const plannedDate = optionalText(
     reader,
-    PLANNED_DATE_FIELD,
+    RequestFieldEnum.PLANNED_DATE,
     DATE_LENGTH,
     isDate,
   );
 
   const estimatedAmount = optionalNumber(
     reader,
-    ESTIMATED_AMOUNT_FIELD,
+    RequestFieldEnum.ESTIMATED_AMOUNT,
     isMaintenanceEstimate,
   );
 
@@ -184,29 +185,30 @@ function readFields(input: Input, partial: boolean): MaintenanceChanges {
 
   const status = requiredText(
     state,
-    STATUS_FIELD,
+    RequestFieldEnum.STATUS,
     STATUS_MAXIMUM_LENGTH,
     isMaintenanceStatus,
   );
 
   const completedDate = optionalText(
     state,
-    COMPLETED_DATE_FIELD,
+    RequestFieldEnum.COMPLETED_DATE,
     DATE_LENGTH,
     isDate,
   );
 
-  const currency = input[CURRENCY_FIELD];
+  const currency = input[RequestFieldEnum.CURRENCY];
 
   // Only euros exist; a request may say so, and nothing else.
   if (currency !== undefined && !isExpenseCurrency(currency)) {
-    reader.problems.push({ code: INVALID_CODE, field: CURRENCY_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.CURRENCY,
+    });
   }
 
   reader.problems.push(
-    ...state.problems.filter((problem) =>
-      [STATUS_FIELD, COMPLETED_DATE_FIELD].includes(problem.field),
-    ),
+    ...state.problems.filter((problem) => STATE_FIELDS.includes(problem.field)),
   );
 
   finish(reader);
@@ -241,14 +243,17 @@ function parseNew(input: Input): NewMaintenance {
   };
 }
 
-function readStatus(url: URL, known: string[]): MaintenanceStatus | null {
+function readStatus(
+  url: URL,
+  known: readonly string[],
+): MaintenanceStatus | null {
   for (const name of url.searchParams.keys()) {
     if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
 
-  const status = url.searchParams.get(STATUS_FIELD);
+  const status = url.searchParams.get(QueryParameterEnum.STATUS);
 
   if (status !== null && !isMaintenanceStatus(status)) {
     throw malformedRequest();
@@ -258,7 +263,7 @@ function readStatus(url: URL, known: string[]): MaintenanceStatus | null {
 }
 
 function readProperty(url: URL): string | null {
-  const propertyId = url.searchParams.get(PROPERTY_PARAMETER);
+  const propertyId = url.searchParams.get(QueryParameterEnum.PROPERTY_ID);
 
   if (propertyId !== null && !IDENTIFIER_PATTERN.test(propertyId)) {
     throw malformedRequest();
@@ -294,7 +299,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: PROPERTY_MAINTENANCE_PATH,
     },
     {
@@ -308,10 +313,10 @@ export function createMaintenanceRoutes(
               parseNew(await readJsonObject(request)),
             ),
           ),
-          CREATED_STATUS,
+          HttpStatusEnum.CREATED,
         );
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: PROPERTY_MAINTENANCE_PATH,
     },
     {
@@ -327,7 +332,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: MAINTENANCE_LIST_PATH,
     },
     {
@@ -342,7 +347,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: MAINTENANCE_PATH,
     },
     {
@@ -358,7 +363,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: MAINTENANCE_PATH,
     },
     {
@@ -371,7 +376,7 @@ export function createMaintenanceRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: MAINTENANCE_PATH,
     },
     {
@@ -387,7 +392,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: PUT_METHOD,
+      method: HttpMethodEnum.PUT,
       pattern: MAINTENANCE_EXPENSE_PATH,
     },
     {
@@ -403,7 +408,7 @@ export function createMaintenanceRoutes(
           ),
         );
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: MAINTENANCE_EXPENSE_PATH,
     },
   ];

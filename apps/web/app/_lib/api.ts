@@ -1,9 +1,13 @@
 import {
   ACCESS_LEVELS,
+  API_BASE_PATH,
   AREAS,
   DATE_FORMATS,
-  IDEMPOTENCY_KEY_HEADER,
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
   LOCALES,
+  MediaTypeEnum,
   THEMES,
 } from '@rent-hub/contracts';
 import type {
@@ -16,29 +20,13 @@ import type {
   UserSummary,
 } from '@rent-hub/contracts';
 
-const API_BASE_PATH = '/api/v1';
-
-const JSON_MEDIA_TYPE = 'application/json';
-
-const NO_CONTENT_STATUS = 204;
-
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
 const NETWORK_STATUS = 0;
 
-export const UNAUTHORIZED_STATUS = 401;
-
-export const NETWORK_ERROR_CODE = 'NETWORK_ERROR';
-
-export const INVALID_RESPONSE_CODE = 'INVALID_RESPONSE';
-
-export const RATE_LIMITED_CODE = 'RATE_LIMITED';
-
-export const INVALID_CREDENTIALS_CODE = 'INVALID_CREDENTIALS';
-
-export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
+// Failures that the website records itself, when no answer from the API could be read.
+export const ClientErrorCodeEnum = {
+  INVALID_RESPONSE: 'INVALID_RESPONSE',
+  NETWORK_ERROR: 'NETWORK_ERROR',
+} as const;
 
 export interface ApiFailure {
   code: string;
@@ -273,7 +261,7 @@ function errorCode(value: unknown): string {
 
   return isObject(error) && typeof error.code === 'string'
     ? error.code
-    : INVALID_RESPONSE_CODE;
+    : ClientErrorCodeEnum.INVALID_RESPONSE;
 }
 
 async function send(
@@ -306,22 +294,23 @@ async function failureOf(response: Response): Promise<ApiFailure> {
       errorBalances(payload),
     );
   } catch {
-    return failure(response.status, INVALID_RESPONSE_CODE);
+    return failure(response.status, ClientErrorCodeEnum.INVALID_RESPONSE);
   }
 }
 
 // Downloads a file. A refusal still arrives as JSON and is read like any other.
 export async function apiDownload(path: string): Promise<ApiResult<Blob>> {
-  const response = await send(GET_METHOD, path, {});
+  const response = await send(HttpMethodEnum.GET, path, {});
 
-  if (!response) return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+  if (!response)
+    return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
 
   if (!response.ok) return failureOf(response);
 
   try {
     return { data: await response.blob(), ok: true };
   } catch {
-    return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+    return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
   }
 }
 
@@ -332,7 +321,7 @@ export function apiUpload<Data>(
   file: Blob,
   headers: Record<string, string>,
 ): Promise<ApiResult<Data>> {
-  return apiSend(POST_METHOD, path, parse, headers, file);
+  return apiSend(HttpMethodEnum.POST, path, parse, headers, file);
 }
 
 export function apiRequest<Data>(
@@ -345,10 +334,10 @@ export function apiRequest<Data>(
 ): Promise<ApiResult<Data>> {
   const headers: Record<string, string> = {};
 
-  if (body !== undefined) headers['content-type'] = JSON_MEDIA_TYPE;
+  if (body !== undefined) headers['content-type'] = MediaTypeEnum.JSON;
 
   if (idempotencyKey !== undefined) {
-    headers[IDEMPOTENCY_KEY_HEADER] = idempotencyKey;
+    headers[HttpHeaderEnum.IDEMPOTENCY_KEY] = idempotencyKey;
   }
 
   return apiSend(
@@ -369,15 +358,16 @@ async function apiSend<Data>(
 ): Promise<ApiResult<Data>> {
   const response = await send(method, path, headers, body);
 
-  if (!response) return failure(NETWORK_STATUS, NETWORK_ERROR_CODE);
+  if (!response)
+    return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
 
   let payload: unknown = null;
 
-  if (response.status !== NO_CONTENT_STATUS) {
+  if (response.status !== HttpStatusEnum.NO_CONTENT) {
     try {
       payload = await response.json();
     } catch {
-      return failure(response.status, INVALID_RESPONSE_CODE);
+      return failure(response.status, ClientErrorCodeEnum.INVALID_RESPONSE);
     }
   }
 
@@ -394,6 +384,6 @@ async function apiSend<Data>(
   const data = parse(payload);
 
   return data === null
-    ? failure(response.status, INVALID_RESPONSE_CODE)
+    ? failure(response.status, ClientErrorCodeEnum.INVALID_RESPONSE)
     : { data, ok: true };
 }

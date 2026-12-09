@@ -1,13 +1,16 @@
 import type { ContractConflict, ContractPeriod } from '@rent-hub/contracts';
+import {
+  ActivityResourceEnum,
+  ContractStatusEnum,
+  PetAnswerEnum,
+} from '@rent-hub/contracts';
 
-import { CONTRACT_RESOURCE } from '../../application/activity.ts';
 import type {
   ContractRecord,
   ContractRepository,
   SignerRecord,
 } from '../../application/contracts/ports.ts';
 import {
-  DRAFT_STATUS,
   isPetAnswer,
   isRentFrequency,
   isStoredStatus,
@@ -31,16 +34,7 @@ import type {
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
-
-const PLACEHOLDER = '?';
-
-const LIST_SEPARATOR = ', ';
-
-const AND_SEPARATOR = ' AND ';
-
-const UNKNOWN_PETS = 'unknown';
-
-const TRUE_FLAG = 1;
+import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
 
 const CONTRACT_COLUMNS = `
   SELECT c.id, c.account_id, c.property_id, c.room_id, c.status, c.start_date, c.end_date,
@@ -63,8 +57,6 @@ const SELECT_SIGNERS_SQL = `
   JOIN contracts c ON c.account_id = s.account_id AND c.id = s.contract_id
   WHERE s.account_id = ? AND c.deleted_at IS NULL
 `;
-
-const SIGNER_ORDER_SQL = 'ORDER BY t.name COLLATE NOCASE, t.id';
 
 const SELECT_PERIODS_SQL = `
   SELECT d.contract_id, d.sequence, d.start_date, d.end_date, d.confirmed_at
@@ -228,14 +220,16 @@ const RESTORE_CONTRACT_SQL =
   'UPDATE contracts SET deleted_at = NULL WHERE account_id = ? AND id = ? AND';
 
 function placeholders(count: number): string {
-  return Array.from({ length: count }, () => PLACEHOLDER).join(LIST_SEPARATOR);
+  return Array.from({ length: count }, () => SqlFragmentEnum.PLACEHOLDER).join(
+    SqlFragmentEnum.LIST_SEPARATOR,
+  );
 }
 
 function all(conditions: SqlCondition[]): SqlCondition {
   return {
     sql: conditions
       .map((condition) => `(${condition.sql})`)
-      .join(AND_SEPARATOR),
+      .join(SqlFragmentEnum.AND_SEPARATOR),
     values: conditions.flatMap((condition) => condition.values),
   };
 }
@@ -368,7 +362,7 @@ function toRecord(
     noticeDeadline: optionalTextColumn(row, 'notice_deadline'),
     otherAdults: optionalNumberColumn(row, 'other_adults'),
     periods,
-    pets: isPetAnswer(pets) ? pets : UNKNOWN_PETS,
+    pets: isPetAnswer(pets) ? pets : PetAnswerEnum.UNKNOWN,
     propertyId: textColumn(row, 'property_id'),
     propertyName: textColumn(row, 'property_name'),
     renewalMonths: optionalNumberColumn(row, 'renewal_months'),
@@ -380,7 +374,7 @@ function toRecord(
     signedAt: optionalTextColumn(row, 'signed_at'),
     signers,
     startDate: textColumn(row, 'start_date'),
-    status: isStoredStatus(status) ? status : DRAFT_STATUS,
+    status: isStoredStatus(status) ? status : ContractStatusEnum.DRAFT,
     updatedAt: textColumn(row, 'updated_at'),
     version: numberColumn(row, 'version'),
   };
@@ -421,7 +415,7 @@ function toConflict(row: SqlRow): ContractConflict {
   return {
     contractId: textColumn(row, 'id'),
     endDate: textColumn(row, 'reserved_end_date'),
-    pendingRenewal: numberColumn(row, 'pending_renewal') === TRUE_FLAG,
+    pendingRenewal: numberColumn(row, 'pending_renewal') === SQL_TRUE,
     roomId: optionalTextColumn(row, 'room_id'),
     startDate: textColumn(row, 'start_date'),
   };
@@ -456,7 +450,7 @@ export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
       PURGE_STATEMENTS.map((statement) =>
         statement(item.accountId, item.resourceId, condition),
       ),
-    resourceType: CONTRACT_RESOURCE,
+    resourceType: ActivityResourceEnum.CONTRACT,
     restore: (item, condition) => [
       conditional(
         RESTORE_CONTRACT_SQL,
@@ -482,7 +476,7 @@ export function createSqlContractRepository(
       values,
     });
 
-    return numberColumn(rows[0], 'found') === TRUE_FLAG;
+    return numberColumn(rows[0], 'found') === SQL_TRUE;
   }
 
   async function load(
@@ -498,7 +492,7 @@ export function createSqlContractRepository(
         values,
       }),
       database.query({
-        sql: `${SELECT_SIGNERS_SQL} ${filterSql} ${SIGNER_ORDER_SQL}`,
+        sql: `${SELECT_SIGNERS_SQL} ${filterSql} ${SqlFragmentEnum.TENANT_ORDER}`,
         values,
       }),
       database.query({
@@ -561,7 +555,7 @@ export function createSqlContractRepository(
         values: condition.values,
       });
 
-      return numberColumn(rows[0], 'active') === TRUE_FLAG;
+      return numberColumn(rows[0], 'active') === SQL_TRUE;
     },
 
     async hasPayments(accountId, id) {
@@ -570,7 +564,7 @@ export function createSqlContractRepository(
         values: [accountId, id, accountId, id, accountId, id],
       });
 
-      return numberColumn(rows[0], 'found') === TRUE_FLAG;
+      return numberColumn(rows[0], 'found') === SQL_TRUE;
     },
 
     async insert(record, activity) {
@@ -704,7 +698,7 @@ export function createSqlContractRepository(
 
       const attached = noAttachedDocuments(
         item.accountId,
-        CONTRACT_RESOURCE,
+        ActivityResourceEnum.CONTRACT,
         item.resourceId,
       );
 

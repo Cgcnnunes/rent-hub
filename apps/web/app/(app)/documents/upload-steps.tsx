@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   DOCUMENT_MEDIA_TYPES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  QueryParameterEnum,
 } from '@rent-hub/contracts';
 import type { DocumentRecordType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
@@ -26,21 +28,15 @@ import {
   RadioChoice,
   SelectField,
 } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  TextField,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { TextField, useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BELONGS_LABELS,
   BackToDocuments,
-  DOCUMENTS_PATH,
   DocumentLoadFailure,
-  RECORD_ID_PARAMETER,
   RECORD_QUESTIONS,
   RECORD_TYPES,
-  RECORD_TYPE_PARAMETER,
   canSee,
   documentFailure,
   formatSize,
@@ -248,7 +244,10 @@ function Steps({
           {recordLabel(records, record)}.
         </p>
         <div className="form__actions">
-          <Link className="button button--primary" href={DOCUMENTS_PATH}>
+          <Link
+            className="button button--primary"
+            href={PagePathEnum.DOCUMENTS}
+          >
             {MESSAGES.documentBackToList}
           </Link>
         </div>
@@ -261,7 +260,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(DOCUMENTS_PATH)}
+        onBack={() => router.push(PagePathEnum.DOCUMENTS)}
         onSubmit={afterFile}
         step={FILE_STEP}
         submitLabel={MESSAGES.contractContinue}
@@ -354,13 +353,13 @@ export function UploadSteps(): ReactNode {
     loadSetup(account.id, account.access, day),
   );
 
-  const canUpload = account.access.documents === EDITOR_LEVEL;
+  const canUpload = account.access.documents === AccessLevelEnum.EDITOR;
 
   const firstKind = RECORD_TYPES.find((type) => canSee(account.access, type));
 
-  const asked = recordTypeOf(parameters.get(RECORD_TYPE_PARAMETER));
+  const asked = recordTypeOf(parameters.get(QueryParameterEnum.RECORD_TYPE));
 
-  const askedId = parameters.get(RECORD_ID_PARAMETER);
+  const askedId = parameters.get(QueryParameterEnum.RECORD_ID);
 
   const setup = state.status === 'ready' ? state.data : null;
 

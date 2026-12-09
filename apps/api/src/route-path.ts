@@ -1,10 +1,10 @@
+import { IDENTIFIER_PATTERN } from '@rent-hub/contracts';
+
 import { malformedRequest } from './errors.ts';
 
 const SEGMENT_SEPARATOR = '/';
 
 const PARAMETER_PREFIX = ':';
-
-const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type PathParameters = Record<string, string>;
 

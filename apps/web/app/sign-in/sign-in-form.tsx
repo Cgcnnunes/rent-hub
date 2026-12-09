@@ -5,40 +5,32 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-
-import { DASHBOARD_PATH } from '../_components/navigation';
 import {
-  EMAIL_NOT_VERIFIED_CODE,
-  INVALID_CREDENTIALS_CODE,
-  apiRequest,
-  parseNothing,
-} from '../_lib/api';
+  EmailLinkPathEnum,
+  ErrorCodeEnum,
+  HttpMethodEnum,
+  TOKEN_FRAGMENT_PREFIX,
+} from '@rent-hub/contracts';
+
+import { apiRequest, parseNothing } from '../_lib/api';
 import type { ApiFailure } from '../_lib/api';
-import { VALIDATION_FAILED_CODE, resendVerification } from '../_lib/auth-api';
+import { resendVerification } from '../_lib/auth-api';
 import { useLocationHash } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
-import {
-  ACCEPT_INVITATION_PATH,
-  FORGOT_PASSWORD_PATH,
-  PASSWORD_CHANGED_HASH,
-  REGISTER_PATH,
-  TOKEN_HASH_PREFIX,
-} from '../_lib/paths';
+import { PASSWORD_CHANGED_HASH, PagePathEnum } from '../_lib/paths';
 import { takeInvitation } from '../_lib/storage';
-
-const POST_METHOD = 'POST';
 
 type Resend = 'failed' | 'hidden' | 'offered' | 'sending' | 'sent';
 
 function signInMessage(failure: ApiFailure): string {
   if (
-    failure.code === INVALID_CREDENTIALS_CODE ||
-    failure.code === VALIDATION_FAILED_CODE
+    failure.code === ErrorCodeEnum.INVALID_CREDENTIALS ||
+    failure.code === ErrorCodeEnum.VALIDATION_FAILED
   ) {
     return MESSAGES.signInInvalid;
   }
 
-  if (failure.code === EMAIL_NOT_VERIFIED_CODE) {
+  if (failure.code === ErrorCodeEnum.EMAIL_NOT_VERIFIED) {
     return MESSAGES.signInUnverified;
   }
 
@@ -81,7 +73,7 @@ export function SignInForm(): ReactNode {
 
     setResend('hidden');
 
-    void apiRequest(POST_METHOD, '/auth/login', parseNothing, {
+    void apiRequest(HttpMethodEnum.POST, '/auth/login', parseNothing, {
       email: email.trim(),
       password,
     }).then((result) => {
@@ -91,8 +83,8 @@ export function SignInForm(): ReactNode {
 
         router.replace(
           invitation
-            ? `${ACCEPT_INVITATION_PATH}${TOKEN_HASH_PREFIX}${invitation}`
-            : DASHBOARD_PATH,
+            ? `${EmailLinkPathEnum.ACCEPT_INVITATION}${TOKEN_FRAGMENT_PREFIX}${invitation}`
+            : PagePathEnum.DASHBOARD,
         );
 
         return;
@@ -102,7 +94,8 @@ export function SignInForm(): ReactNode {
 
       setError(signInMessage(result));
 
-      if (result.code === EMAIL_NOT_VERIFIED_CODE) setResend('offered');
+      if (result.code === ErrorCodeEnum.EMAIL_NOT_VERIFIED)
+        setResend('offered');
     });
   };
 
@@ -195,8 +188,10 @@ export function SignInForm(): ReactNode {
         </div>
       </form>
       <p className="form__links">
-        <Link href={FORGOT_PASSWORD_PATH}>{MESSAGES.signInForgotLink}</Link>
-        <Link href={REGISTER_PATH}>{MESSAGES.signInRegisterLink}</Link>
+        <Link href={PagePathEnum.FORGOT_PASSWORD}>
+          {MESSAGES.signInForgotLink}
+        </Link>
+        <Link href={PagePathEnum.REGISTER}>{MESSAGES.signInRegisterLink}</Link>
       </p>
     </>
   );

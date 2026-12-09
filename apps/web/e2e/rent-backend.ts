@@ -1,19 +1,17 @@
 import type { Page, Route } from '@playwright/test';
+import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
 import { error } from './backend';
 import { ROOM_ID, SIGNED_CONTRACT_ID } from './contracts-backend';
 import { PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
+import { IDEMPOTENCY_KEY_HEADER, NOW } from './fixtures';
 
-const NOW = '2026-12-08T12:00:00.000Z';
 const TODAY = NOW.slice(0, 10);
 const RENT_ROUTE =
   /\/api\/v1\/accounts\/[^/]+\/(rent$|rent\?|contracts\/[^/]+\/(rent|expected-rents|rent-receipts|deposit-movements|rent-changes)|expected-rents\/|rent-reductions\/|rent-receipts\/|deposit-movements\/|rent-changes\/)/;
-const KEY_HEADER = 'idempotency-key';
 const CONTRACT_START = '2026-01-01';
 const CONTRACT_END = '2026-12-31';
-const MONTHS = 12;
-
 export const PAID_RENT_ID = 'rent-10';
 export const LATE_RENT_ID = 'rent-11';
 export const OPEN_RENT_ID = 'rent-12';
@@ -355,7 +353,7 @@ function generationOf(rent: Rent, body: Fields) {
   const skipped: Fields[] = [];
   const dueDay = String(body.dueDay ?? 1).padStart(2, '0');
 
-  for (let month = 1; month <= MONTHS; month += 1) {
+  for (let month = 1; month <= MONTHS_PER_YEAR; month += 1) {
     const periodStart = monthStart(2026, month);
     const periodEnd = monthEnd(2026, month);
     const existing = rent.rents.find(
@@ -456,7 +454,7 @@ export async function mockRent(
 
     rent.requests.push({
       body,
-      key: request.headers()[KEY_HEADER] ?? null,
+      key: request.headers()[IDEMPOTENCY_KEY_HEADER] ?? null,
       method,
       path,
     });

@@ -3,6 +3,7 @@ import {
   DUE_DAY_MINIMUM,
   FIRST_DUE_MONTH,
   RENT_PERIOD_MONTHS,
+  RentFrequencyEnum,
   WEEKDAY_MAXIMUM,
   WEEKDAY_MINIMUM,
 } from '@rent-hub/contracts';
@@ -15,8 +16,6 @@ import type {
 import { addDays, addMonths } from './contracts.ts';
 import { amountOn } from './rent-changes.ts';
 import type { AmountChange } from './rent-changes.ts';
-
-const WEEKLY = 'weekly';
 
 const LAST = -1;
 
@@ -100,7 +99,7 @@ function isWholeBetween(
  * month of its calendar period.
  */
 export function invalidScheduleField(terms: ScheduleTerms): string | null {
-  if (terms.frequency === WEEKLY) {
+  if (terms.frequency === RentFrequencyEnum.WEEKLY) {
     if (terms.dueDay !== null) return 'dueDay';
 
     if (terms.dueMonth !== FIRST_DUE_MONTH) return 'dueMonth';
@@ -177,7 +176,7 @@ function monthsOf(
 }
 
 function calendarPeriod(terms: ScheduleTerms, date: string): CalendarPeriod {
-  if (terms.frequency === WEEKLY) {
+  if (terms.frequency === RentFrequencyEnum.WEEKLY) {
     return weekOf(date, terms.dueWeekday ?? WEEKDAY_MINIMUM);
   }
 

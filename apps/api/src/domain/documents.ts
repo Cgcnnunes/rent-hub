@@ -18,7 +18,7 @@ const JPEG_SIGNATURE = 'ffd8ff';
 
 const PNG_SIGNATURE = '89504e470d0a1a0a';
 
-const HEXADECIMAL = 16;
+export const HEXADECIMAL = 16;
 
 const HEXADECIMAL_DIGITS_PER_BYTE = 2;
 

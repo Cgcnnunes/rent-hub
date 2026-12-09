@@ -11,10 +11,10 @@ import { FormError } from '../../_components/fields';
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { getTenant, updateTenant } from '../../_lib/portfolio-api';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   LoadFailure,
-  PROPERTIES_PATH,
   portfolioFailure,
   useLoad,
   usePropertyId,
@@ -144,7 +144,7 @@ export function EditTenant(): ReactNode {
 
   const returnHref = propertyId
     ? viewPropertyPath(propertyId)
-    : PROPERTIES_PATH;
+    : PagePathEnum.PROPERTIES;
 
   return (
     <>

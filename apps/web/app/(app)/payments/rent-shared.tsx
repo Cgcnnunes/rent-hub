@@ -11,71 +11,21 @@ import { LOCALE, MESSAGES, formatMoney } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import {
+  ErrorCodeEnum,
+  MillisecondsPerEnum,
+  RentStatusEnum,
+  TimeZoneEnum,
+} from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
-import {
-  ALLOCATIONS_EXCEED_RECEIPT_CODE,
-  ALLOCATION_TOO_LARGE_CODE,
-  AMOUNT_BELOW_SETTLED_CODE,
-  CONTRACT_NOT_SIGNED_CODE,
-  DEPOSIT_BALANCE_NEGATIVE_CODE,
-  IDEMPOTENCY_KEY_REUSED_CODE,
-  RECEIPT_ALLOCATED_CODE,
-  REDUCTION_TOO_LARGE_CODE,
-  RENT_CHANGED_CODE,
-  RENT_CHANGE_DATE_TAKEN_CODE,
-  RENT_CHANGE_NOT_PROPOSED_CODE,
-  RENT_CHANGE_PREVIEW_OUTDATED_CODE,
-  RENT_HAS_ACTIVITY_CODE,
-  RENT_PERIOD_DELETED_CODE,
-  RENT_PERIOD_SUPPRESSED_CODE,
-  RENT_PERIOD_TAKEN_CODE,
-  RENT_SCHEDULE_TOO_LONG_CODE,
-  newRequestKey,
-} from '../../_lib/rent-api';
-
-export const PAYMENTS_PATH = '/payments';
-
-const VIEW_RENT_PATH = '/payments/view';
-
-const RECORD_PARAMETER = 'id';
-
-const NAME_SEPARATOR = ' · ';
-
-const LIST_SEPARATOR = ', ';
-
-const MONTH_TIME_ZONE = 'UTC';
-
-const MIDDAY_SUFFIX = 'T12:00:00Z';
+import { newRequestKey } from '../../_lib/rent-api';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import { MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
 
 const FIRST_DAY = 1;
-
-const DAY_MILLISECONDS = 86_400_000;
-
-export const SETTLED_STATUS = 'settled';
-
-export const OVERDUE_STATUS = 'overdue';
-
-export const PARTIAL_STATUS = 'partial';
-
-export const PROPOSED_STATUS = 'proposed';
-
-export const APPLIED_STATUS = 'applied';
-
-export const DEDUCTED_KIND = 'deducted';
-
-export const RECEIVED_KIND = 'received';
-
-export const WEEKLY_FREQUENCY = 'weekly';
-
-export const MONTHLY_FREQUENCY = 'monthly';
 
 export type Day = (date: string) => string;
 
@@ -98,26 +48,28 @@ export const DEPOSIT_KIND_LABELS: Record<DepositMovementKind, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ALLOCATION_TOO_LARGE_CODE]: MESSAGES.rentErrorAllocationTooLarge,
-  [ALLOCATIONS_EXCEED_RECEIPT_CODE]: MESSAGES.rentErrorAllocationsExceed,
-  [AMOUNT_BELOW_SETTLED_CODE]: MESSAGES.rentErrorAmountBelowSettled,
-  [CONTRACT_NOT_SIGNED_CODE]: MESSAGES.rentErrorNotSigned,
-  [DEPOSIT_BALANCE_NEGATIVE_CODE]: MESSAGES.rentErrorDepositNegative,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [IDEMPOTENCY_KEY_REUSED_CODE]: MESSAGES.rentErrorChanged,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [RECEIPT_ALLOCATED_CODE]: MESSAGES.rentErrorReceiptAllocated,
-  [REDUCTION_TOO_LARGE_CODE]: MESSAGES.rentErrorReductionTooLarge,
-  [RENT_CHANGE_DATE_TAKEN_CODE]: MESSAGES.rentErrorChangeDateTaken,
-  [RENT_CHANGE_NOT_PROPOSED_CODE]: MESSAGES.rentErrorChangeNotProposed,
-  [RENT_CHANGE_PREVIEW_OUTDATED_CODE]: MESSAGES.rentErrorPreviewOutdated,
-  [RENT_CHANGED_CODE]: MESSAGES.rentErrorChanged,
-  [RENT_HAS_ACTIVITY_CODE]: MESSAGES.rentErrorHasActivity,
-  [RENT_PERIOD_DELETED_CODE]: MESSAGES.rentErrorPeriodDeleted,
-  [RENT_PERIOD_SUPPRESSED_CODE]: MESSAGES.rentErrorPeriodSuppressed,
-  [RENT_PERIOD_TAKEN_CODE]: MESSAGES.rentErrorPeriodTaken,
-  [RENT_SCHEDULE_TOO_LONG_CODE]: MESSAGES.rentErrorScheduleTooLong,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ALLOCATION_TOO_LARGE]: MESSAGES.rentErrorAllocationTooLarge,
+  [ErrorCodeEnum.ALLOCATIONS_EXCEED_RECEIPT]:
+    MESSAGES.rentErrorAllocationsExceed,
+  [ErrorCodeEnum.AMOUNT_BELOW_SETTLED]: MESSAGES.rentErrorAmountBelowSettled,
+  [ErrorCodeEnum.CONTRACT_NOT_SIGNED]: MESSAGES.rentErrorNotSigned,
+  [ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE]: MESSAGES.rentErrorDepositNegative,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED]: MESSAGES.rentErrorChanged,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.RECEIPT_ALLOCATED]: MESSAGES.rentErrorReceiptAllocated,
+  [ErrorCodeEnum.REDUCTION_TOO_LARGE]: MESSAGES.rentErrorReductionTooLarge,
+  [ErrorCodeEnum.RENT_CHANGE_DATE_TAKEN]: MESSAGES.rentErrorChangeDateTaken,
+  [ErrorCodeEnum.RENT_CHANGE_NOT_PROPOSED]: MESSAGES.rentErrorChangeNotProposed,
+  [ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED]:
+    MESSAGES.rentErrorPreviewOutdated,
+  [ErrorCodeEnum.RENT_CHANGED]: MESSAGES.rentErrorChanged,
+  [ErrorCodeEnum.RENT_HAS_ACTIVITY]: MESSAGES.rentErrorHasActivity,
+  [ErrorCodeEnum.RENT_PERIOD_DELETED]: MESSAGES.rentErrorPeriodDeleted,
+  [ErrorCodeEnum.RENT_PERIOD_SUPPRESSED]: MESSAGES.rentErrorPeriodSuppressed,
+  [ErrorCodeEnum.RENT_PERIOD_TAKEN]: MESSAGES.rentErrorPeriodTaken,
+  [ErrorCodeEnum.RENT_SCHEDULE_TOO_LONG]: MESSAGES.rentErrorScheduleTooLong,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function rentFailure(failure: ApiFailure): string {
@@ -125,7 +77,7 @@ export function rentFailure(failure: ApiFailure): string {
 }
 
 export function viewRentPath(contractId: string): string {
-  return `${VIEW_RENT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.VIEW_RENT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 export function money(amount: number): string {
@@ -136,14 +88,14 @@ export function rentSpaceName(contract: RentContract): string {
   const property = contract.property.name ?? MESSAGES.contractHiddenName;
 
   return contract.room
-    ? `${property}${NAME_SEPARATOR}${contract.room.name ?? MESSAGES.contractHiddenName}`
+    ? `${property}${SeparatorEnum.LABEL}${contract.room.name ?? MESSAGES.contractHiddenName}`
     : property;
 }
 
 export function rentSignerNames(contract: RentContract): string {
   return contract.signers
     .map((signer) => signer.name ?? MESSAGES.contractHiddenName)
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 }
 
 function instantOf(date: string): Date {
@@ -153,7 +105,7 @@ function instantOf(date: string): Date {
 function isWholeMonth(start: string, end: string): boolean {
   const first = instantOf(start);
 
-  const dayAfter = new Date(instantOf(end).getTime() + DAY_MILLISECONDS);
+  const dayAfter = new Date(instantOf(end).getTime() + MillisecondsPerEnum.DAY);
 
   return (
     first.getUTCDate() === FIRST_DAY &&
@@ -167,7 +119,7 @@ function isWholeMonth(start: string, end: string): boolean {
 export function monthName(date: string): string {
   const name = new Intl.DateTimeFormat(LOCALE, {
     month: 'long',
-    timeZone: MONTH_TIME_ZONE,
+    timeZone: TimeZoneEnum.UTC,
     year: 'numeric',
   }).format(instantOf(date));
 
@@ -187,12 +139,12 @@ export function rentLabel(rent: ExpectedRent, day: Day): string {
 
 // Says in one sentence how much of a rent is still to pay and by when.
 export function rentSentence(rent: ExpectedRent, day: Day): string {
-  if (rent.status === SETTLED_STATUS) {
+  if (rent.status === RentStatusEnum.SETTLED) {
     return `${MESSAGES.rentEntryPaid} ${money(rent.amount)}.`;
   }
 
   const due =
-    rent.status === OVERDUE_STATUS
+    rent.status === RentStatusEnum.OVERDUE
       ? `${MESSAGES.rentEntryLateSince} ${day(rent.dueDate)}.`
       : `${MESSAGES.rentEntryDueOn} ${day(rent.dueDate)}.`;
 
@@ -383,7 +335,7 @@ export function RadioChoice<Value extends string>({
 export function BackToPayments(): ReactNode {
   return (
     <p>
-      <Link className="link" href={PAYMENTS_PATH}>
+      <Link className="link" href={PagePathEnum.PAYMENTS}>
         {MESSAGES.rentBackToList}
       </Link>
     </p>

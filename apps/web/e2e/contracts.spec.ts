@@ -15,14 +15,14 @@ import type { Contracts } from './contracts-backend';
 import {
   OTHER_TENANT_ID,
   PROPERTY_ID,
+  PROPERTY_NAME,
+  SPACE_NAME,
   createPortfolio,
   mockPortfolio,
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
+import { ALERT } from './fixtures';
 
-const ALERT = '.notice[role=alert]';
-const SIGNED_NAME = 'Apartamento da Baixa · Quarto azul';
-const DRAFT_NAME = 'Apartamento da Baixa';
 const CONTRACTS_URL = /\/contracts\/?$/;
 const VIEW_URL = /\/contracts\/view\/?\?id=/;
 const SIGNED_PATH = `/accounts/own/contracts/${SIGNED_CONTRACT_ID}`;
@@ -89,7 +89,7 @@ test.describe('contracts', () => {
       .click();
     await page.waitForURL(CONTRACTS_URL);
 
-    const signed = page.getByRole('row', { name: SIGNED_NAME });
+    const signed = page.getByRole('row', { name: SPACE_NAME });
 
     await expect(signed).toContainText('Maria Santos');
     await expect(signed).toContainText('01/01/2026 a 31/12/2026');
@@ -100,11 +100,11 @@ test.describe('contracts', () => {
     );
     await expect(page.getByText('Terminado', { exact: true })).toHaveCount(0);
 
-    await page.getByRole('link', { name: SIGNED_NAME }).click();
+    await page.getByRole('link', { name: SPACE_NAME }).click();
     await page.waitForURL(VIEW_URL);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      SIGNED_NAME,
+      SPACE_NAME,
     );
 
     const details = panel(page, 'Dados do contrato');
@@ -120,7 +120,7 @@ test.describe('contracts', () => {
     await page.getByRole('link', { name: 'Terminados' }).click();
     await page.waitForURL(/\/contracts\/past\/?$/);
 
-    await expect(page.getByRole('row', { name: DRAFT_NAME })).toContainText(
+    await expect(page.getByRole('row', { name: PROPERTY_NAME })).toContainText(
       '01/01/2024 a 31/12/2024',
     );
     await expect(page.getByText('Rascunho')).toHaveCount(0);
@@ -132,7 +132,7 @@ test.describe('contracts', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/contracts');
 
-    await expect(page.getByRole('link', { name: SIGNED_NAME })).toBeVisible();
+    await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
     await expect(
       page.getByRole('columnheader', { name: 'Estado' }),
     ).toBeVisible();
@@ -321,7 +321,7 @@ test.describe('contracts', () => {
       .click();
     await page.waitForURL(CONTRACTS_URL);
 
-    await expect(page.getByRole('link', { name: SIGNED_NAME })).toBeVisible();
+    await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
     await expect(page.getByText('Bruno Costa')).toHaveCount(0);
   });
 
@@ -560,7 +560,7 @@ test.describe('contracts', () => {
 
     await page.goto('/contracts');
 
-    await expect(page.getByRole('link', { name: SIGNED_NAME })).toBeVisible();
+    await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Novo contrato' })).toHaveCount(
       0,
     );

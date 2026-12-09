@@ -2,16 +2,7 @@ import type { Area, AreaAccess } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 
 import { AREA_LABELS } from '../_lib/messages';
-
-export const DASHBOARD_PATH = '/dashboard';
-
-export const SETTINGS_PATH = '/settings';
-
-export const ACCOUNT_SETTINGS_PATH = '/settings/account';
-
-export const SECURITY_SETTINGS_PATH = '/settings/security';
-
-export const MEMBERS_SETTINGS_PATH = '/settings/members';
+import { PagePathEnum } from '../_lib/paths';
 
 export type IconName =
   | 'activity'
@@ -38,18 +29,6 @@ export interface NavigationItem {
   primary: boolean;
 }
 
-export const PROPERTIES_PATH = '/properties';
-
-export const CONTRACTS_PATH = '/contracts';
-
-export const PAYMENTS_PATH = '/payments';
-
-export const EXPENSES_PATH = '/expenses';
-
-export const MAINTENANCE_PATH = '/maintenance';
-
-export const DOCUMENTS_PATH = '/documents';
-
 function areaItem(
   area: Area,
   primary: boolean,
@@ -68,19 +47,19 @@ function areaItem(
 const ITEMS: NavigationItem[] = [
   {
     area: null,
-    href: DASHBOARD_PATH,
+    href: PagePathEnum.DASHBOARD,
     icon: 'dashboard',
     key: 'dashboard',
     label: MESSAGES.dashboardTitle,
     primary: true,
   },
-  areaItem('properties', true, PROPERTIES_PATH),
+  areaItem('properties', true, PagePathEnum.PROPERTIES),
   areaItem('tenants', false),
-  areaItem('contracts', true, CONTRACTS_PATH),
-  areaItem('payments', true, PAYMENTS_PATH),
-  areaItem('expenses', false, EXPENSES_PATH),
-  areaItem('maintenance', false, MAINTENANCE_PATH),
-  areaItem('documents', false, DOCUMENTS_PATH),
+  areaItem('contracts', true, PagePathEnum.CONTRACTS),
+  areaItem('payments', true, PagePathEnum.PAYMENTS),
+  areaItem('expenses', false, PagePathEnum.EXPENSES),
+  areaItem('maintenance', false, PagePathEnum.MAINTENANCE),
+  areaItem('documents', false, PagePathEnum.DOCUMENTS),
   areaItem('notifications', false),
   {
     area: null,
@@ -101,7 +80,7 @@ const ITEMS: NavigationItem[] = [
   },
   {
     area: null,
-    href: SETTINGS_PATH,
+    href: PagePathEnum.SETTINGS,
     icon: 'settings',
     key: 'settings',
     label: MESSAGES.navSettings,

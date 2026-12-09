@@ -1,7 +1,11 @@
 import {
   CONTRACT_STATUSES,
+  ContractStatusEnum,
+  DATE_LENGTH,
+  ISO_DATE_LOCALE,
   PET_ANSWERS,
   RENT_FREQUENCIES,
+  TimeZoneEnum,
 } from '@rent-hub/contracts';
 import type {
   ContractStatus,
@@ -12,8 +16,6 @@ import type {
 } from '@rent-hub/contracts';
 
 const DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
-
-const DATE_LENGTH = 10;
 
 const YEAR_GROUP = 1;
 
@@ -27,20 +29,10 @@ const NEXT_DAY = 1;
 
 const LAST_DAY_OF_PREVIOUS_MONTH = 0;
 
-// Business days, such as "today" for a contract, follow the calendar of mainland Portugal.
-const BUSINESS_TIME_ZONE = 'Europe/Lisbon';
-
-// A locale whose date format is YYYY-MM-DD.
-const ISO_DATE_LOCALE = 'en-CA';
-
-export const DRAFT_STATUS = 'draft';
-
-export const SIGNED_STATUS = 'signed';
-
-export const CANCELLED_STATUS = 'cancelled';
-
 export type StoredStatus =
-  typeof CANCELLED_STATUS | typeof DRAFT_STATUS | typeof SIGNED_STATUS;
+  | typeof ContractStatusEnum.CANCELLED
+  | typeof ContractStatusEnum.DRAFT
+  | typeof ContractStatusEnum.SIGNED;
 
 // The facts that decide which days a contract holds its space.
 export interface ContractTerms {
@@ -110,7 +102,7 @@ export function businessDate(now: Date): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
-    timeZone: BUSINESS_TIME_ZONE,
+    timeZone: TimeZoneEnum.BUSINESS,
     year: 'numeric',
   }).format(now);
 }
@@ -129,16 +121,16 @@ export function isContractStatus(value: unknown): value is ContractStatus {
 
 export function isStoredStatus(value: unknown): value is StoredStatus {
   return (
-    value === DRAFT_STATUS ||
-    value === SIGNED_STATUS ||
-    value === CANCELLED_STATUS
+    value === ContractStatusEnum.DRAFT ||
+    value === ContractStatusEnum.SIGNED ||
+    value === ContractStatusEnum.CANCELLED
   );
 }
 
 // A renewal is unresolved until the landlord confirms it, records non-renewal, or the contract ends early.
 export function isRenewalPending(terms: ContractTerms): boolean {
   return (
-    terms.status === SIGNED_STATUS &&
+    terms.status === ContractStatusEnum.SIGNED &&
     terms.renewalMonths !== null &&
     terms.earlyEndDate === null &&
     terms.nonRenewalNoticeDate === null
@@ -168,7 +160,7 @@ export function effectiveEnd(terms: ContractTerms): string {
  * unresolved renewal.
  */
 export function reservedEnd(terms: ContractTerms): string {
-  const signed: ContractTerms = { ...terms, status: SIGNED_STATUS };
+  const signed: ContractTerms = { ...terms, status: ContractStatusEnum.SIGNED };
 
   if (!isRenewalPending(signed) || signed.renewalMonths === null) {
     return effectiveEnd(signed);
@@ -178,7 +170,10 @@ export function reservedEnd(terms: ContractTerms): string {
 }
 
 export function renewalState(terms: ContractTerms): RenewalState {
-  if (terms.status === SIGNED_STATUS && terms.nonRenewalNoticeDate !== null) {
+  if (
+    terms.status === ContractStatusEnum.SIGNED &&
+    terms.nonRenewalNoticeDate !== null
+  ) {
     return 'non_renewal_recorded';
   }
 
@@ -190,13 +185,13 @@ export function contractStatus(
   terms: ContractTerms,
   today: string,
 ): ContractStatus {
-  if (terms.status !== SIGNED_STATUS) return terms.status;
+  if (terms.status !== ContractStatusEnum.SIGNED) return terms.status;
 
   if (terms.earlyEndDate !== null && today > terms.earlyEndDate) {
     return 'ended_early';
   }
 
-  return today > terms.currentEndDate ? 'ended' : SIGNED_STATUS;
+  return today > terms.currentEndDate ? 'ended' : ContractStatusEnum.SIGNED;
 }
 
 export function hasStarted(terms: ContractTerms, today: string): boolean {

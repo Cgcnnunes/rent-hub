@@ -1,15 +1,17 @@
 import type { HealthResponse } from '@rent-hub/contracts';
+import {
+  API_BASE_PATH,
+  HttpHeaderEnum,
+  HttpMethodEnum,
+} from '@rent-hub/contracts';
 
 import { getHealth } from './application/health.ts';
 import type { HealthStatus } from './application/health.ts';
 import type { Logger } from './application/logger.ts';
 import { ApiError, errorResponse, internalError, notFound } from './errors.ts';
-import { GET_METHOD, REQUEST_ID_HEADER } from './http.ts';
 import type { RequestContext } from './http.ts';
 import { consoleLogger } from './infrastructure/console-logger.ts';
 import { REQUEST_FAILED_EVENT } from './log-events.ts';
-
-export const API_BASE_PATH = '/api/v1';
 
 const HEALTH_PATH = `${API_BASE_PATH}/health`;
 
@@ -39,7 +41,10 @@ export function createHandler(
     try {
       const url = new URL(request.url);
 
-      if (request.method === GET_METHOD && url.pathname === HEALTH_PATH) {
+      if (
+        request.method === HttpMethodEnum.GET &&
+        url.pathname === HEALTH_PATH
+      ) {
         const body: HealthResponse = { data: health() };
 
         return Response.json(body);
@@ -66,7 +71,7 @@ export function createHandler(
 
     const response = await respond(request, context, requestId);
 
-    response.headers.set(REQUEST_ID_HEADER, requestId);
+    response.headers.set(HttpHeaderEnum.REQUEST_ID, requestId);
 
     return response;
   };

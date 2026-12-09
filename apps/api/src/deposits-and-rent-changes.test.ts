@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
 import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
 import type { Harness } from './testing/auth-harness.ts';
+import {
+  DEPOSIT,
+  NEW_RENT,
+  RENT,
+  RENT_REQUEST_KEY,
+} from './testing/fixtures.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const RENT = 50_000;
-const NEW_RENT = 55_000;
-const DEPOSIT = 100_000;
-const MONTHS = 12;
-const KEY = 'request-key-0000-0001';
-
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
 const YEAR_2027 = { endDate: '2027-12-31', startDate: '2027-01-01' };
 const RECEIVED = { amount: DEPOSIT, date: '2026-01-02', kind: 'received' };
@@ -551,14 +551,16 @@ describe('deposits and rent changes', () => {
     });
 
     it('record a movement once when the same request is sent twice', async () => {
-      expect(await status(move(RECEIVED, owner, KEY))).toBe(201);
+      expect(await status(move(RECEIVED, owner, RENT_REQUEST_KEY))).toBe(201);
 
-      const second = await move(RECEIVED, owner, KEY);
+      const second = await move(RECEIVED, owner, RENT_REQUEST_KEY);
 
       expect(second.status).toBe(201);
       expect((await data<Ledger>(second)).deposit.movements).toHaveLength(1);
       expect(
-        await code(move({ ...RECEIVED, amount: DEPOSIT + 1 }, owner, KEY)),
+        await code(
+          move({ ...RECEIVED, amount: DEPOSIT + 1 }, owner, RENT_REQUEST_KEY),
+        ),
       ).toBe('IDEMPOTENCY_KEY_REUSED');
     });
 
@@ -895,7 +897,10 @@ describe('deposits and rent changes', () => {
     });
 
     it('give the entries of an automatic renewal the changed amount', async () => {
-      const renewing = await contract({ ...YEAR_2027, renewalMonths: MONTHS });
+      const renewing = await contract({
+        ...YEAR_2027,
+        renewalMonths: MONTHS_PER_YEAR,
+      });
 
       await generate({ ...MONTHLY, automatic: true }, renewing);
 
@@ -910,8 +915,8 @@ describe('deposits and rent changes', () => {
         await status(send('POST', `/contracts/${renewing}/renewals`, {})),
       ).toBe(201);
       expect(amounts((await ledger(owner, renewing)).expectedRents)).toEqual([
-        ...Array<number>(MONTHS).fill(RENT),
-        ...Array<number>(MONTHS).fill(NEW_RENT),
+        ...Array<number>(MONTHS_PER_YEAR).fill(RENT),
+        ...Array<number>(MONTHS_PER_YEAR).fill(NEW_RENT),
       ]);
     });
 

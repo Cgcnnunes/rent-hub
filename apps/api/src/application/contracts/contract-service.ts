@@ -1,4 +1,11 @@
-import { CONTRACT_CURRENCY } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+  CURRENCY,
+  ContractStatusEnum,
+  LABEL_SEPARATOR,
+} from '@rent-hub/contracts';
 import type {
   Contract,
   ContractConflict,
@@ -12,9 +19,6 @@ import type {
 import { allows } from '../../domain/access.ts';
 import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
 import {
-  CANCELLED_STATUS,
-  DRAFT_STATUS,
-  SIGNED_STATUS,
   businessDate,
   contractStatus,
   effectiveEnd,
@@ -26,21 +30,6 @@ import {
 } from '../../domain/contracts.ts';
 import { NO_BLOCKS } from '../../domain/portfolio.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import {
-  CANCELLED_ACTION,
-  CONTRACT_RESOURCE,
-  CREATED_ACTION,
-  EARLY_END_REMOVED_ACTION,
-  ENDED_EARLY_ACTION,
-  NON_RENEWAL_RECORDED_ACTION,
-  NON_RENEWAL_REMOVED_ACTION,
-  PROPERTY_RESOURCE,
-  RENEWAL_CONFIRMED_ACTION,
-  RENEWAL_UNDONE_ACTION,
-  RETURNED_TO_DRAFT_ACTION,
-  SIGNED_ACTION,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import type { DocumentAttachments } from '../documents/ports.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
@@ -58,12 +47,6 @@ import type {
   SignerRecord,
 } from './ports.ts';
 
-const CONTRACTS_AREA: Area = 'contracts';
-
-const PROPERTIES_AREA: Area = 'properties';
-
-const TENANTS_AREA: Area = 'tenants';
-
 const READ: Operation = 'read';
 
 const WRITE: Operation = 'write';
@@ -71,8 +54,6 @@ const WRITE: Operation = 'write';
 const FIRST_VERSION = 1;
 
 const LAST = -1;
-
-const LABEL_SEPARATOR = ' · ';
 
 // Signers are listed by name without regard to letter case, as the database lists them.
 const SORT_LOCALE = 'en';
@@ -252,9 +233,9 @@ function toContract(
   today: string,
   access: AreaAccess,
 ): Contract {
-  const showsProperty = allows(access[PROPERTIES_AREA], READ);
+  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
 
-  const showsTenants = allows(access[TENANTS_AREA], READ);
+  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
 
   const state = renewalState(record);
 
@@ -262,7 +243,7 @@ function toContract(
     cancelledAt: record.cancelledAt,
     children: record.children,
     createdAt: record.createdAt,
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     currentEndDate: record.currentEndDate,
     depositAmount: record.depositAmount,
     earlyEndDate: record.earlyEndDate,
@@ -340,7 +321,7 @@ export function createContractService(
     const { access } = await accounts.getAccess(user, accountId);
 
     const isAllowed =
-      allows(access[CONTRACTS_AREA], operation) &&
+      allows(access[AreaEnum.CONTRACTS], operation) &&
       alsoRead.every((area) => allows(access[area], READ));
 
     if (!isAllowed) throw new ContractError('forbidden');
@@ -360,7 +341,8 @@ export function createContractService(
   }
 
   function requireSigned(record: ContractRecord): void {
-    if (record.status !== SIGNED_STATUS) throw new ContractError('state');
+    if (record.status !== ContractStatusEnum.SIGNED)
+      throw new ContractError('state');
   }
 
   // Fills the names and refuses a property, room, or signer that is missing or archived.
@@ -445,12 +427,12 @@ export function createContractService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: CONTRACTS_AREA,
+      area: AreaEnum.CONTRACTS,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt: now,
       resourceId: record.id,
-      resourceType: CONTRACT_RESOURCE,
+      resourceType: ActivityResourceEnum.CONTRACT,
     };
   }
 
@@ -511,7 +493,8 @@ export function createContractService(
       activity: activity(user, updated, step.action, now),
       addPeriod: step.addPeriod ?? null,
       checkConflict:
-        (step.checkConflict ?? false) && updated.status === SIGNED_STATUS,
+        (step.checkConflict ?? false) &&
+        updated.status === ContractStatusEnum.SIGNED,
       expectedVersion: record.version,
       record: updated,
       removePeriod: step.removePeriod ?? null,
@@ -557,19 +540,25 @@ export function createContractService(
   return {
     cancel(user, accountId, contractId) {
       return change(user, accountId, contractId, (record) => {
-        if (record.status === CANCELLED_STATUS) return null;
+        if (record.status === ContractStatusEnum.CANCELLED) return null;
 
-        if (record.status === SIGNED_STATUS && hasStarted(record, today())) {
+        if (
+          record.status === ContractStatusEnum.SIGNED &&
+          hasStarted(record, today())
+        ) {
           throw new ContractError('started');
         }
 
         return {
           next: {
             cancelledAt: clock.now().toISOString(),
-            status: CANCELLED_STATUS,
+            status: ContractStatusEnum.CANCELLED,
           },
           // Rent already recorded would be left without a signed contract.
-          step: { action: CANCELLED_ACTION, requireNoPayments: true },
+          step: {
+            action: ActivityActionEnum.CANCELLED,
+            requireNoPayments: true,
+          },
         };
       });
     },
@@ -598,7 +587,7 @@ export function createContractService(
                 : terms.renewalMonths,
           },
           step: {
-            action: RENEWAL_CONFIRMED_ACTION,
+            action: ActivityActionEnum.RENEWAL_CONFIRMED,
             addPeriod: period,
             checkConflict: true,
           },
@@ -612,8 +601,8 @@ export function createContractService(
 
     async create(user, accountId, fields) {
       const access = await authorize(user, accountId, WRITE, [
-        PROPERTIES_AREA,
-        TENANTS_AREA,
+        AreaEnum.PROPERTIES,
+        AreaEnum.TENANTS,
       ]);
 
       const now = clock.now().toISOString();
@@ -636,7 +625,7 @@ export function createContractService(
         roomName: null,
         signedAt: null,
         signers: [],
-        status: DRAFT_STATUS,
+        status: ContractStatusEnum.DRAFT,
         updatedAt: now,
         version: FIRST_VERSION,
       };
@@ -652,7 +641,7 @@ export function createContractService(
 
       const inserted = await repository.insert(
         record,
-        activity(user, record, CREATED_ACTION, now),
+        activity(user, record, ActivityActionEnum.CREATED, now),
       );
 
       if (!inserted) throw new ContractError('archived');
@@ -684,7 +673,7 @@ export function createContractService(
       return change(user, accountId, contractId, (record) => {
         const isOpen =
           isRenewalPending(record) ||
-          (record.status === SIGNED_STATUS &&
+          (record.status === ContractStatusEnum.SIGNED &&
             record.earlyEndDate === null &&
             record.nonRenewalNoticeDate !== null);
 
@@ -704,7 +693,7 @@ export function createContractService(
             nonRenewalEndDate: nonRenewal.intendedEndDate,
             nonRenewalNoticeDate: nonRenewal.noticeSentDate,
           },
-          step: { action: NON_RENEWAL_RECORDED_ACTION },
+          step: { action: ActivityActionEnum.NON_RENEWAL_RECORDED },
         };
       });
     },
@@ -714,11 +703,17 @@ export function createContractService(
 
       const record = await contract(accountId, contractId);
 
-      if (record.status === SIGNED_STATUS) {
+      if (record.status === ContractStatusEnum.SIGNED) {
         throw new ContractError('not_deletable');
       }
 
-      if (await documents.hasActive(accountId, CONTRACT_RESOURCE, record.id)) {
+      if (
+        await documents.hasActive(
+          accountId,
+          ActivityResourceEnum.CONTRACT,
+          record.id,
+        )
+      ) {
         throw new ContractError('documents');
       }
 
@@ -726,15 +721,15 @@ export function createContractService(
         newDeletion(
           {
             accountId,
-            area: CONTRACTS_AREA,
+            area: AreaEnum.CONTRACTS,
             associatedArea: null,
             label: label(record),
             parent: {
               resourceId: record.propertyId,
-              resourceType: PROPERTY_RESOURCE,
+              resourceType: ActivityResourceEnum.PROPERTY,
             },
             resourceId: record.id,
-            resourceType: CONTRACT_RESOURCE,
+            resourceType: ActivityResourceEnum.CONTRACT,
           },
           user.userId,
           secrets.createId(),
@@ -754,7 +749,10 @@ export function createContractService(
 
         return {
           next: { earlyEndDate: null },
-          step: { action: EARLY_END_REMOVED_ACTION, checkConflict: true },
+          step: {
+            action: ActivityActionEnum.EARLY_END_REMOVED,
+            checkConflict: true,
+          },
         };
       });
     },
@@ -767,14 +765,17 @@ export function createContractService(
 
         return {
           next: { nonRenewalEndDate: null, nonRenewalNoticeDate: null },
-          step: { action: NON_RENEWAL_REMOVED_ACTION, checkConflict: true },
+          step: {
+            action: ActivityActionEnum.NON_RENEWAL_REMOVED,
+            checkConflict: true,
+          },
         };
       });
     },
 
     returnToDraft(user, accountId, contractId) {
       return change(user, accountId, contractId, (record) => {
-        if (record.status === DRAFT_STATUS) return null;
+        if (record.status === ContractStatusEnum.DRAFT) return null;
 
         requireSigned(record);
 
@@ -786,8 +787,11 @@ export function createContractService(
         if (hasEvents) throw new ContractError('events');
 
         return {
-          next: { signedAt: null, status: DRAFT_STATUS },
-          step: { action: RETURNED_TO_DRAFT_ACTION, requireNoPayments: true },
+          next: { signedAt: null, status: ContractStatusEnum.DRAFT },
+          step: {
+            action: ActivityActionEnum.RETURNED_TO_DRAFT,
+            requireNoPayments: true,
+          },
         };
       });
     },
@@ -804,24 +808,25 @@ export function createContractService(
 
         return {
           next: { earlyEndDate: date },
-          step: { action: ENDED_EARLY_ACTION, checkConflict: true },
+          step: { action: ActivityActionEnum.ENDED_EARLY, checkConflict: true },
         };
       });
     },
 
     sign(user, accountId, contractId) {
       return change(user, accountId, contractId, (record) => {
-        if (record.status === SIGNED_STATUS) return null;
+        if (record.status === ContractStatusEnum.SIGNED) return null;
 
-        if (record.status !== DRAFT_STATUS) throw new ContractError('state');
+        if (record.status !== ContractStatusEnum.DRAFT)
+          throw new ContractError('state');
 
         return {
           next: {
             signedAt: clock.now().toISOString(),
-            status: SIGNED_STATUS,
+            status: ContractStatusEnum.SIGNED,
           },
           step: {
-            action: SIGNED_ACTION,
+            action: ActivityActionEnum.SIGNED,
             checkConflict: true,
             requireActiveParties: true,
           },
@@ -852,7 +857,7 @@ export function createContractService(
             periods,
           },
           step: {
-            action: RENEWAL_UNDONE_ACTION,
+            action: ActivityActionEnum.RENEWAL_UNDONE,
             checkConflict: true,
             removePeriod: last.sequence,
           },
@@ -865,16 +870,17 @@ export function createContractService(
 
       const access = await authorize(user, accountId, WRITE, [
         ...(terms.propertyId !== undefined || terms.roomId !== undefined
-          ? [PROPERTIES_AREA]
+          ? [AreaEnum.PROPERTIES]
           : []),
-        ...(tenantIds === undefined ? [] : [TENANTS_AREA]),
+        ...(tenantIds === undefined ? [] : [AreaEnum.TENANTS]),
       ]);
 
       const record = await contract(accountId, contractId);
 
-      if (record.status === CANCELLED_STATUS) throw new ContractError('state');
+      if (record.status === ContractStatusEnum.CANCELLED)
+        throw new ContractError('state');
 
-      if (record.status === SIGNED_STATUS) {
+      if (record.status === ContractStatusEnum.SIGNED) {
         const isLocked = Object.keys(changes).some(
           (field) => !OPEN_WHEN_SIGNED.some((open) => open === field),
         );
@@ -883,7 +889,7 @@ export function createContractService(
 
         return toContract(
           await apply(user, record, terms, {
-            action: UPDATED_ACTION,
+            action: ActivityActionEnum.UPDATED,
             checkConflict: true,
           }),
           today(),
@@ -912,7 +918,7 @@ export function createContractService(
 
       return toContract(
         await apply(user, record, next, {
-          action: UPDATED_ACTION,
+          action: ActivityActionEnum.UPDATED,
           replaceSigners: true,
           requireActiveParties: true,
         }),

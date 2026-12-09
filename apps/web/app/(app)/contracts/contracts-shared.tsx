@@ -11,76 +11,23 @@ import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import {
+  CENTS_PER_UNIT,
+  ErrorCodeEnum,
+  ISO_DATE_LOCALE,
+  RenewalStateEnum,
+  TimeZoneEnum,
+} from '@rent-hub/contracts';
 
 import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
-import {
-  CONTRACT_ARCHIVED_CODE,
-  CONTRACT_CHANGED_CODE,
-  CONTRACT_CONFLICT_CODE,
-  CONTRACT_HAS_EVENTS_CODE,
-  CONTRACT_HAS_PAYMENTS_CODE,
-  CONTRACT_RETAINED_CODE,
-  CONTRACT_SIGNED_CODE,
-  CONTRACT_STARTED_CODE,
-  CONTRACT_STATE_CODE,
-  NO_PENDING_RENEWAL_CODE,
-} from '../../_lib/contracts-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
-
-export const CONTRACTS_PATH = '/contracts';
-
-export const PAST_CONTRACTS_PATH = '/contracts/past';
-
-export const NEW_CONTRACT_PATH = '/contracts/new';
-
-const VIEW_CONTRACT_PATH = '/contracts/view';
-
-const EDIT_CONTRACT_PATH = '/contracts/edit';
-
-const RECORD_PARAMETER = 'id';
-
-// Contract days are calendar days in Portugal, whatever time zone the person prefers for timestamps.
-const BUSINESS_TIME_ZONE = 'Europe/Lisbon';
-
-const DATE_TIME_ZONE = 'UTC';
-
-const ISO_DATE_LOCALE = 'en-CA';
-
-const MIDDAY_SUFFIX = 'T12:00:00Z';
-
-const NAME_SEPARATOR = ' · ';
-
-const LIST_SEPARATOR = ', ';
-
-const CENTS_PER_EURO = 100;
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import { DecimalMarkEnum, MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
 
 const MONEY_DECIMALS = 2;
 
-const DECIMAL_COMMA = ',';
-
-const DECIMAL_POINT = '.';
-
 const MONEY_PATTERN = /^[0-9]{1,7}([.,][0-9]{1,2})?$/;
-
-export const DRAFT_STATUS = 'draft';
-
-export const SIGNED_STATUS = 'signed';
-
-export const CANCELLED_STATUS = 'cancelled';
-
-export const ENDED_STATUS = 'ended';
-
-export const ENDED_EARLY_STATUS = 'ended_early';
-
-export const RENEWAL_UPCOMING = 'upcoming';
-
-export const NON_RENEWAL_RECORDED = 'non_renewal_recorded';
 
 export const STATUS_LABELS: Record<ContractStatus, string> = {
   cancelled: MESSAGES.contractStatusCancelled,
@@ -105,27 +52,27 @@ export const PET_LABELS: Record<PetAnswer, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [CONTRACT_ARCHIVED_CODE]: MESSAGES.contractErrorArchived,
-  [CONTRACT_CHANGED_CODE]: MESSAGES.contractErrorChanged,
-  [CONTRACT_CONFLICT_CODE]: MESSAGES.contractErrorConflict,
-  [CONTRACT_HAS_EVENTS_CODE]: MESSAGES.contractErrorEvents,
-  [CONTRACT_HAS_PAYMENTS_CODE]: MESSAGES.contractErrorPayments,
-  [CONTRACT_RETAINED_CODE]: MESSAGES.contractErrorRetained,
-  [CONTRACT_SIGNED_CODE]: MESSAGES.contractErrorSigned,
-  [CONTRACT_STARTED_CODE]: MESSAGES.contractErrorStarted,
-  [CONTRACT_STATE_CODE]: MESSAGES.contractErrorState,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NO_PENDING_RENEWAL_CODE]: MESSAGES.contractErrorNoRenewal,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.contractErrorArchived,
+  [ErrorCodeEnum.CONTRACT_CHANGED]: MESSAGES.contractErrorChanged,
+  [ErrorCodeEnum.CONTRACT_CONFLICT]: MESSAGES.contractErrorConflict,
+  [ErrorCodeEnum.CONTRACT_HAS_EVENTS]: MESSAGES.contractErrorEvents,
+  [ErrorCodeEnum.CONTRACT_HAS_PAYMENTS]: MESSAGES.contractErrorPayments,
+  [ErrorCodeEnum.CONTRACT_RETAINED]: MESSAGES.contractErrorRetained,
+  [ErrorCodeEnum.CONTRACT_SIGNED]: MESSAGES.contractErrorSigned,
+  [ErrorCodeEnum.CONTRACT_STARTED]: MESSAGES.contractErrorStarted,
+  [ErrorCodeEnum.CONTRACT_STATE]: MESSAGES.contractErrorState,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NO_PENDING_RENEWAL]: MESSAGES.contractErrorNoRenewal,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function viewContractPath(contractId: string): string {
-  return `${VIEW_CONTRACT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.VIEW_CONTRACT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 export function editContractPath(contractId: string): string {
-  return `${EDIT_CONTRACT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.EDIT_CONTRACT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 // The current calendar day in Portugal, as YYYY-MM-DD.
@@ -133,7 +80,7 @@ export function today(): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
-    timeZone: BUSINESS_TIME_ZONE,
+    timeZone: TimeZoneEnum.BUSINESS,
     year: 'numeric',
   }).format(new Date());
 }
@@ -145,7 +92,7 @@ export function useDay(): (date: string) => string {
   return (date) =>
     formatDate(new Date(`${date}${MIDDAY_SUFFIX}`), {
       dateFormat: preferences.dateFormat,
-      timeZone: DATE_TIME_ZONE,
+      timeZone: TimeZoneEnum.UTC,
     });
 }
 
@@ -153,14 +100,14 @@ export function spaceName(contract: Contract): string {
   const property = contract.property.name ?? MESSAGES.contractHiddenName;
 
   return contract.room
-    ? `${property}${NAME_SEPARATOR}${contract.room.name ?? MESSAGES.contractHiddenName}`
+    ? `${property}${SeparatorEnum.LABEL}${contract.room.name ?? MESSAGES.contractHiddenName}`
     : property;
 }
 
 export function signerNames(contract: Contract): string {
   return contract.signers
     .map((signer) => signer.name ?? MESSAGES.contractHiddenName)
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 }
 
 // The last day a signed contract keeps its space: the proposed renewal counts until it is decided.
@@ -169,7 +116,7 @@ export function reservedPeriod(contract: Contract): DatePeriod {
 
   return {
     endDate:
-      state === RENEWAL_UPCOMING && proposed
+      state === RenewalStateEnum.UPCOMING && proposed
         ? proposed.endDate
         : contract.effectiveEndDate,
     startDate: contract.startDate,
@@ -182,16 +129,17 @@ export function isMoney(value: string): boolean {
 
 export function toCents(value: string): number {
   return Math.round(
-    Number(value.replace(DECIMAL_COMMA, DECIMAL_POINT)) * CENTS_PER_EURO,
+    Number(value.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) *
+      CENTS_PER_UNIT,
   );
 }
 
 export function fromCents(amount: number | null): string {
   return amount === null
     ? ''
-    : (amount / CENTS_PER_EURO)
+    : (amount / CENTS_PER_UNIT)
         .toFixed(MONEY_DECIMALS)
-        .replace(DECIMAL_POINT, DECIMAL_COMMA);
+        .replace(DecimalMarkEnum.POINT, DecimalMarkEnum.COMMA);
 }
 
 export function byName(
@@ -214,7 +162,7 @@ export function contractFailure(
       (period) =>
         `${day(period.startDate)} ${MESSAGES.contractDateTo} ${day(period.endDate)}`,
     )
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 
   return `${message} ${MESSAGES.contractErrorConflictPeriods} ${periods}.`;
 }
@@ -245,7 +193,7 @@ export function ContractLoadFailure({
 export function BackToContracts(): ReactNode {
   return (
     <p>
-      <Link className="link" href={CONTRACTS_PATH}>
+      <Link className="link" href={PagePathEnum.CONTRACTS}>
         {MESSAGES.contractBackToList}
       </Link>
     </p>

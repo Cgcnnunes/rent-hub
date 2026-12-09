@@ -3,9 +3,18 @@ import type {
   LoginResponse,
   ProfileResponse,
 } from '@rent-hub/contracts';
+import {
+  API_BASE_PATH,
+  FieldErrorCodeEnum,
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+  RequestFieldEnum,
+  TOKEN_PATTERN,
+  isEmailAddress,
+} from '@rent-hub/contracts';
 
 import {
-  EMAIL_MAXIMUM_LENGTH,
   PASSWORD_MAXIMUM_LENGTH,
   PASSWORD_MINIMUM_LENGTH,
 } from './application/auth/auth-policy.ts';
@@ -24,20 +33,10 @@ import {
   unauthenticated,
   validationFailed,
 } from './errors.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import {
-  ACCEPTED_STATUS,
-  CACHE_CONTROL_HEADER,
-  GET_METHOD,
-  NO_CONTENT_STATUS,
-  NO_STORE,
-  ORIGIN_HEADER,
-  POST_METHOD,
-  SET_COOKIE_HEADER,
-} from './http.ts';
+import { NO_STORE } from './http.ts';
 import type { RequestContext } from './http.ts';
-import { INVALID_CODE, readFields } from './request-body.ts';
+import { readFields } from './request-body.ts';
 import type { FieldValidator } from './request-body.ts';
 import {
   clearedSessionCookie,
@@ -67,42 +66,31 @@ const PASSWORD_RESET_CONFIRM_PATH = `${AUTH_PATH}/password-reset/confirm`;
 
 const PROFILE_PATH = `${API_BASE_PATH}/me`;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
-
-const TOO_SHORT_CODE = 'TOO_SHORT';
-
-const TOO_LONG_CODE = 'TOO_LONG';
-
-const CURRENT_PASSWORD_FIELD = 'currentPassword';
-
-const NO_STORE_HEADERS = { [CACHE_CONTROL_HEADER]: NO_STORE };
+const NO_STORE_HEADERS = { [HttpHeaderEnum.CACHE_CONTROL]: NO_STORE };
 
 const CLEAR_COOKIE_HEADERS = {
   ...NO_STORE_HEADERS,
-  [SET_COOKIE_HEADER]: clearedSessionCookie(),
+  [HttpHeaderEnum.SET_COOKIE]: clearedSessionCookie(),
 };
 
 const validateEmail: FieldValidator = (value) =>
-  value.trim().length > EMAIL_MAXIMUM_LENGTH ||
-  !EMAIL_PATTERN.test(value.trim())
-    ? INVALID_CODE
-    : null;
+  isEmailAddress(value.trim()) ? null : FieldErrorCodeEnum.INVALID;
 
 const validateNewPassword: FieldValidator = (value) => {
   const length = [...value].length;
 
-  if (length < PASSWORD_MINIMUM_LENGTH) return TOO_SHORT_CODE;
+  if (length < PASSWORD_MINIMUM_LENGTH) return FieldErrorCodeEnum.TOO_SHORT;
 
-  return length > PASSWORD_MAXIMUM_LENGTH ? TOO_LONG_CODE : null;
+  return length > PASSWORD_MAXIMUM_LENGTH ? FieldErrorCodeEnum.TOO_LONG : null;
 };
 
 const validateSubmittedPassword: FieldValidator = (value) =>
-  [...value].length > PASSWORD_MAXIMUM_LENGTH ? INVALID_CODE : null;
+  [...value].length > PASSWORD_MAXIMUM_LENGTH
+    ? FieldErrorCodeEnum.INVALID
+    : null;
 
 const validateToken: FieldValidator = (value) =>
-  TOKEN_PATTERN.test(value) ? null : INVALID_CODE;
+  TOKEN_PATTERN.test(value) ? null : FieldErrorCodeEnum.INVALID;
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -115,7 +103,7 @@ function accepted(result: AcceptedResult): Response {
 
   return Response.json(body, {
     headers: NO_STORE_HEADERS,
-    status: ACCEPTED_STATUS,
+    status: HttpStatusEnum.ACCEPTED,
   });
 }
 
@@ -126,7 +114,7 @@ function confirmed(result: ConfirmResult): Response {
 
   return new Response(null, {
     headers: NO_STORE_HEADERS,
-    status: NO_CONTENT_STATUS,
+    status: HttpStatusEnum.NO_CONTENT,
   });
 }
 
@@ -210,7 +198,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       return Response.json(body, {
         headers: {
           ...NO_STORE_HEADERS,
-          [SET_COOKIE_HEADER]: sessionCookie(
+          [HttpHeaderEnum.SET_COOKIE]: sessionCookie(
             result.token,
             result.maxAgeSeconds,
           ),
@@ -223,7 +211,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
 
       return new Response(null, {
         headers: CLEAR_COOKIE_HEADERS,
-        status: NO_CONTENT_STATUS,
+        status: HttpStatusEnum.NO_CONTENT,
       });
     },
 
@@ -232,7 +220,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
 
       return new Response(null, {
         headers: CLEAR_COOKIE_HEADERS,
-        status: NO_CONTENT_STATUS,
+        status: HttpStatusEnum.NO_CONTENT,
       });
     },
 
@@ -252,13 +240,16 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
 
       if (result.kind === 'invalid') {
         throw validationFailed([
-          { code: INVALID_CODE, field: CURRENT_PASSWORD_FIELD },
+          {
+            code: FieldErrorCodeEnum.INVALID,
+            field: RequestFieldEnum.CURRENT_PASSWORD,
+          },
         ]);
       }
 
       return new Response(null, {
         headers: CLEAR_COOKIE_HEADERS,
-        status: NO_CONTENT_STATUS,
+        status: HttpStatusEnum.NO_CONTENT,
       });
     },
 
@@ -290,7 +281,10 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
   };
 
   return async (request, url, context) => {
-    if (request.method === GET_METHOD && url.pathname === PROFILE_PATH) {
+    if (
+      request.method === HttpMethodEnum.GET &&
+      url.pathname === PROFILE_PATH
+    ) {
       const profile = await auth.getProfile(await requireUser(request));
 
       const body: ProfileResponse = { data: profile };
@@ -298,11 +292,14 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       return Response.json(body, { headers: NO_STORE_HEADERS });
     }
 
-    if (request.method !== POST_METHOD || !Object.hasOwn(posts, url.pathname)) {
+    if (
+      request.method !== HttpMethodEnum.POST ||
+      !Object.hasOwn(posts, url.pathname)
+    ) {
       return null;
     }
 
-    if (request.headers.get(ORIGIN_HEADER) !== appOrigin) {
+    if (request.headers.get(HttpHeaderEnum.ORIGIN) !== appOrigin) {
       throw originNotAllowed();
     }
 

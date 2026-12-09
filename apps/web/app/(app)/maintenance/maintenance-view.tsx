@@ -11,6 +11,7 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
 import { PageHeader, Panel } from '../../_components/page-header';
@@ -32,29 +33,17 @@ import {
   propertyName,
 } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField, money } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+import { useLoad, useRecordId } from '../properties/portfolio-shared';
+import { SeparatorEnum, isSingular } from '../../_lib/text';
 
 import {
   BackToMaintenance,
-  CANCELLED_STATUS,
-  COMPLETED_STATUS,
-  IN_PROGRESS_STATUS,
   MaintenanceLoadFailure,
-  OPEN_STATUS,
   editMaintenancePath,
   isPending,
   maintenanceFailure,
   statusSentence,
 } from './maintenance-shared';
-
-const SINGLE = 1;
-
-const NAME_SEPARATOR = ' · ';
 
 interface Viewing {
   // The expenses of the same property, from which a cost can be chosen; empty when the member cannot link.
@@ -73,7 +62,8 @@ type Send = (
 
 function canLink(access: AreaAccess): boolean {
   return (
-    access.maintenance === EDITOR_LEVEL && access.expenses !== NO_ACCESS_LEVEL
+    access.maintenance === AccessLevelEnum.EDITOR &&
+    access.expenses !== AccessLevelEnum.NO_ACCESS
   );
 }
 
@@ -113,13 +103,14 @@ async function loadViewing(
 }
 
 function expenseLabel(expense: Expense, day: Day): string {
-  return `${expenseTitle(expense)}${NAME_SEPARATOR}${day(expense.expenseDate)}`;
+  return `${expenseTitle(expense)}${SeparatorEnum.LABEL}${day(expense.expenseDate)}`;
 }
 
 // Says what the linked expenses add up to: "Custou até agora 420,00 €, em 2 despesas."
 function actualSentence(amount: number, count: number): string {
-  const noun =
-    count === SINGLE ? MESSAGES.expenseCountOne : MESSAGES.expenseCountMany;
+  const noun = isSingular(count)
+    ? MESSAGES.expenseCountOne
+    : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.maintenanceActualStart} ${money(amount)}, ${MESSAGES.maintenanceActualIn} ${count} ${noun}.`;
 }
@@ -167,7 +158,7 @@ function NextStep({
     setProblem(null);
 
     const changed = await change(
-      { completedDate: date, status: COMPLETED_STATUS },
+      { completedDate: date, status: MaintenanceStatusEnum.COMPLETED },
       MESSAGES.maintenanceCompleted,
     );
 
@@ -199,13 +190,13 @@ function NextStep({
     <section className="next">
       <h2 className="panel__title">{MESSAGES.maintenanceWhatNext}</h2>
       <div className="form__actions">
-        {record.status === OPEN_STATUS ? (
+        {record.status === MaintenanceStatusEnum.OPEN ? (
           <button
             className="button button--primary"
             disabled={busy}
             onClick={() =>
               void change(
-                { status: IN_PROGRESS_STATUS },
+                { status: MaintenanceStatusEnum.IN_PROGRESS },
                 MESSAGES.maintenanceStarted,
               )
             }
@@ -217,7 +208,7 @@ function NextStep({
         {isPending(record) ? (
           <button
             className={
-              record.status === IN_PROGRESS_STATUS
+              record.status === MaintenanceStatusEnum.IN_PROGRESS
                 ? 'button button--primary'
                 : 'button'
             }
@@ -231,12 +222,15 @@ function NextStep({
             {MESSAGES.maintenanceComplete}
           </button>
         ) : null}
-        {record.status === IN_PROGRESS_STATUS ? (
+        {record.status === MaintenanceStatusEnum.IN_PROGRESS ? (
           <button
             className="button"
             disabled={busy}
             onClick={() =>
-              void change({ status: OPEN_STATUS }, MESSAGES.maintenanceStopped)
+              void change(
+                { status: MaintenanceStatusEnum.OPEN },
+                MESSAGES.maintenanceStopped,
+              )
             }
             type="button"
           >
@@ -249,7 +243,7 @@ function NextStep({
             disabled={busy}
             onClick={() =>
               void change(
-                { status: CANCELLED_STATUS },
+                { status: MaintenanceStatusEnum.CANCELLED },
                 MESSAGES.maintenanceCancelled,
               )
             }
@@ -262,7 +256,10 @@ function NextStep({
             className="button button--primary"
             disabled={busy}
             onClick={() =>
-              void change({ status: OPEN_STATUS }, MESSAGES.maintenanceReopened)
+              void change(
+                { status: MaintenanceStatusEnum.OPEN },
+                MESSAGES.maintenanceReopened,
+              )
             }
             type="button"
           >
@@ -357,8 +354,8 @@ function Costs({
   const linking = canLink(account.access);
 
   const canRecordExpense =
-    account.access.expenses === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.expenses === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   return (
     <Panel title={MESSAGES.maintenanceCostsTitle}>
@@ -454,7 +451,7 @@ function Record({
 
   const [busy, setBusy] = useState(false);
 
-  const isEditor = account.access.maintenance === EDITOR_LEVEL;
+  const isEditor = account.access.maintenance === AccessLevelEnum.EDITOR;
 
   const send: Send = async (request, done) => {
     setBusy(true);

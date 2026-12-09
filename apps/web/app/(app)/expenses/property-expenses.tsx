@@ -3,16 +3,13 @@
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { NO_FILTERS, listExpenses } from '../../_lib/expenses-api';
 import { useDay } from '../contracts/contracts-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import {
   ExpenseLoadFailure,
@@ -46,7 +43,7 @@ function List({
 
   const { expenses, totals } = state.data;
 
-  const isEditor = account.access.expenses === EDITOR_LEVEL;
+  const isEditor = account.access.expenses === AccessLevelEnum.EDITOR;
 
   return (
     <>
@@ -84,7 +81,7 @@ export function PropertyExpenses({
 }): ReactNode {
   const { account } = useSession();
 
-  if (account.access.expenses === NO_ACCESS_LEVEL) return null;
+  if (account.access.expenses === AccessLevelEnum.NO_ACCESS) return null;
 
   return (
     <Panel title={MESSAGES.areaExpenses}>

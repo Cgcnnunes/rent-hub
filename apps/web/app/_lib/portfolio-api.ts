@@ -1,4 +1,4 @@
-import { PROPERTY_TYPES } from '@rent-hub/contracts';
+import { HttpMethodEnum, PROPERTY_TYPES } from '@rent-hub/contracts';
 import type {
   Property,
   PropertyDetail,
@@ -12,31 +12,7 @@ import type {
 import { apiRequest, dataOf, isObject, parseNothing } from './api';
 import type { ApiResult } from './api';
 
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
 const ARCHIVED_QUERY = '?archived=true';
-
-export const ARCHIVED_CODE = 'ARCHIVED';
-
-export const ACTIVE_COMMITMENTS_CODE = 'ACTIVE_COMMITMENTS';
-
-export const RETAINED_HISTORY_CODE = 'RETAINED_HISTORY';
-
-export const DOCUMENTS_ATTACHED_CODE = 'DOCUMENTS_ATTACHED';
-
-export const ROOM_NAME_TAKEN_CODE = 'ROOM_NAME_TAKEN';
-
-export const FORBIDDEN_CODE = 'FORBIDDEN';
-
-export const NOT_FOUND_CODE = 'NOT_FOUND';
-
-export const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
 
 type Json = Record<string, unknown>;
 
@@ -213,7 +189,7 @@ export function listProperties(
   archived: boolean,
 ): Promise<ApiResult<Property[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${propertiesPath(accountId)}${archived ? ARCHIVED_QUERY : ''}`,
     listOf(propertyOf),
   );
@@ -224,7 +200,7 @@ export function getProperty(
   propertyId: string,
 ): Promise<ApiResult<PropertyDetail>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     propertyPath(accountId, propertyId),
     parseDetail,
   );
@@ -235,7 +211,7 @@ export function createProperty(
   fields: PropertyFields,
 ): Promise<ApiResult<PropertyDetail>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     propertiesPath(accountId),
     parseDetail,
     fields,
@@ -248,7 +224,7 @@ export function updateProperty(
   fields: PropertyFields,
 ): Promise<ApiResult<PropertyDetail>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     propertyPath(accountId, propertyId),
     parseDetail,
     fields,
@@ -261,7 +237,7 @@ export function setPropertyArchived(
   archived: boolean,
 ): Promise<ApiResult<PropertyDetail>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${propertyPath(accountId, propertyId)}/${archived ? 'archive' : 'unarchive'}`,
     parseDetail,
     {},
@@ -273,7 +249,7 @@ export function deleteProperty(
   propertyId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     propertyPath(accountId, propertyId),
     parseNothing,
     {},
@@ -286,7 +262,7 @@ export function createRoom(
   name: string,
 ): Promise<ApiResult<Room>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${propertyPath(accountId, propertyId)}/rooms`,
     parseRoom,
     { name },
@@ -300,7 +276,7 @@ export function renameRoom(
   name: string,
 ): Promise<ApiResult<Room>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `${propertyPath(accountId, propertyId)}/rooms/${roomId}`,
     parseRoom,
     { name },
@@ -314,7 +290,7 @@ export function setRoomArchived(
   archived: boolean,
 ): Promise<ApiResult<Room>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${propertyPath(accountId, propertyId)}/rooms/${roomId}/${archived ? 'archive' : 'unarchive'}`,
     parseRoom,
     {},
@@ -327,7 +303,7 @@ export function deleteRoom(
   roomId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${propertyPath(accountId, propertyId)}/rooms/${roomId}`,
     parseNothing,
     {},
@@ -339,7 +315,7 @@ export function listPropertyTenants(
   propertyId: string,
 ): Promise<ApiResult<Tenant[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${propertyPath(accountId, propertyId)}/tenants`,
     listOf(tenantOf),
   );
@@ -347,7 +323,7 @@ export function listPropertyTenants(
 
 export function listTenants(accountId: string): Promise<ApiResult<Tenant[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `/accounts/${accountId}/tenants`,
     listOf(tenantOf),
   );
@@ -359,7 +335,7 @@ export function addPropertyTenant(
   tenant: Json,
 ): Promise<ApiResult<Tenant>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${propertyPath(accountId, propertyId)}/tenants`,
     parseTenant,
     tenant,
@@ -372,7 +348,7 @@ export function removePropertyTenant(
   tenantId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${propertyPath(accountId, propertyId)}/tenants/${tenantId}`,
     parseNothing,
     {},
@@ -383,7 +359,11 @@ export function getTenant(
   accountId: string,
   tenantId: string,
 ): Promise<ApiResult<Tenant>> {
-  return apiRequest(GET_METHOD, tenantPath(accountId, tenantId), parseTenant);
+  return apiRequest(
+    HttpMethodEnum.GET,
+    tenantPath(accountId, tenantId),
+    parseTenant,
+  );
 }
 
 export function updateTenant(
@@ -392,7 +372,7 @@ export function updateTenant(
   fields: TenantFields,
 ): Promise<ApiResult<Tenant>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     tenantPath(accountId, tenantId),
     parseTenant,
     fields,

@@ -2,6 +2,13 @@ import type {
   ActivityListResponse,
   DeletedItemListResponse,
 } from '@rent-hub/contracts';
+import {
+  API_BASE_PATH,
+  ErrorCodeEnum,
+  HttpMethodEnum,
+  IDENTIFIER_PATTERN,
+  QueryParameterEnum,
+} from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
 import { LifecycleError } from './application/lifecycle/lifecycle-service.ts';
@@ -18,9 +25,7 @@ import {
   malformedRequest,
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import { GET_METHOD, POST_METHOD } from './http.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 
 const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
@@ -31,15 +36,12 @@ const RESTORE_PATH = `${DELETED_ITEMS_PATH}/:resourceType/:resourceId/restore`;
 
 const ACTIVITY_PATH = `${ACCOUNT_PATH}/activity`;
 
-const LIMIT_PARAMETER = 'limit';
-
-const CURSOR_PARAMETER = 'cursor';
-
-const PAGE_PARAMETERS = [CURSOR_PARAMETER, LIMIT_PARAMETER];
+const PAGE_PARAMETERS: readonly string[] = [
+  QueryParameterEnum.CURSOR,
+  QueryParameterEnum.LIMIT,
+];
 
 const LIMIT_PATTERN = /^[1-9][0-9]{0,2}$/;
-
-const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -60,7 +62,7 @@ function toApiError(error: unknown): ApiError | null {
       return apiNotFound();
     case 'parent_deleted':
       return conflict(
-        'PARENT_DELETED',
+        ErrorCodeEnum.PARENT_DELETED,
         'Restore the record this item belongs to first.',
       );
   }
@@ -76,15 +78,16 @@ function readPage(url: URL): PageRequest {
     }
   }
 
-  const rawLimit = url.searchParams.get(LIMIT_PARAMETER);
+  const rawLimit = url.searchParams.get(QueryParameterEnum.LIMIT);
 
-  const cursor = url.searchParams.get(CURSOR_PARAMETER);
+  const cursor = url.searchParams.get(QueryParameterEnum.CURSOR);
 
   if (rawLimit !== null && !LIMIT_PATTERN.test(rawLimit)) {
     throw malformedRequest();
   }
 
-  if (cursor !== null && !CURSOR_PATTERN.test(cursor)) throw malformedRequest();
+  if (cursor !== null && !IDENTIFIER_PATTERN.test(cursor))
+    throw malformedRequest();
 
   const limit = rawLimit === null ? DEFAULT_PAGE_SIZE : Number(rawLimit);
 
@@ -109,7 +112,7 @@ export function createLifecycleRoutes(
 
           return json(body);
         },
-        method: GET_METHOD,
+        method: HttpMethodEnum.GET,
         pattern: DELETED_ITEMS_PATH,
       },
       {
@@ -121,7 +124,7 @@ export function createLifecycleRoutes(
 
           return noContent();
         },
-        method: POST_METHOD,
+        method: HttpMethodEnum.POST,
         pattern: RESTORE_PATH,
       },
       {
@@ -142,7 +145,7 @@ export function createLifecycleRoutes(
 
           return json(body);
         },
-        method: GET_METHOD,
+        method: HttpMethodEnum.GET,
         pattern: ACTIVITY_PATH,
       },
     ],

@@ -1,4 +1,5 @@
-import { MAINTENANCE_RESOURCE } from '../../application/activity.ts';
+import { ActivityResourceEnum } from '@rent-hub/contracts';
+
 import type {
   MaintenanceRecord,
   MaintenanceRepository,
@@ -22,8 +23,9 @@ import { noAttachedDocuments } from './sql-document-repository.ts';
 import { toExpenseRecord } from './sql-expense-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
+import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
 
-const MAINTENANCE_RECORD_TYPE = MAINTENANCE_RESOURCE;
+const MAINTENANCE_RECORD_TYPE = ActivityResourceEnum.MAINTENANCE;
 
 const MAINTENANCE_COLUMNS = `
   SELECT id, account_id, property_id, title, description, status, reported_date,
@@ -31,15 +33,11 @@ const MAINTENANCE_COLUMNS = `
   FROM maintenance
 `;
 
-const MAINTENANCE_MATCH_SQL = 'account_id = ? AND id = ?';
-
-const ACTIVE_MAINTENANCE_SQL = `${MAINTENANCE_MATCH_SQL} AND deleted_at IS NULL`;
+const ACTIVE_MAINTENANCE_SQL = `${SqlFragmentEnum.RECORD_MATCH} AND deleted_at IS NULL`;
 
 const SELECT_MAINTENANCE_SQL = `${MAINTENANCE_COLUMNS} WHERE ${ACTIVE_MAINTENANCE_SQL}`;
 
 const LIST_ORDER_SQL = 'ORDER BY reported_date DESC, created_at DESC, id';
-
-const PROPERTY_FILTER_SQL = 'property_id = ?';
 
 const STATUS_FILTER_SQL = 'status = ?';
 
@@ -72,9 +70,9 @@ const UPDATE_MAINTENANCE_SQL = `
 
 const DELETE_MAINTENANCE_SQL = `UPDATE maintenance SET deleted_at = ? WHERE ${ACTIVE_MAINTENANCE_SQL} AND`;
 
-const RESTORE_MAINTENANCE_SQL = `UPDATE maintenance SET deleted_at = NULL WHERE ${MAINTENANCE_MATCH_SQL} AND`;
+const RESTORE_MAINTENANCE_SQL = `UPDATE maintenance SET deleted_at = NULL WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
-const PURGE_MAINTENANCE_SQL = `DELETE FROM maintenance WHERE ${MAINTENANCE_MATCH_SQL} AND`;
+const PURGE_MAINTENANCE_SQL = `DELETE FROM maintenance WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
 const LINK_MATCH_SQL = 'account_id = ? AND expense_id = ?';
 
@@ -128,10 +126,6 @@ const LINK_RECORD_FILTER_SQL = 'AND links.maintenance_id = ?';
 const LINKED_ORDER_SQL =
   'ORDER BY expenses.expense_date DESC, expenses.created_at DESC, expenses.id';
 
-const AND_SEPARATOR = ' AND ';
-
-const TRUE_FLAG = 1;
-
 /**
  * Holds only while the property has no maintenance record that is not deleted.
  * The deletion of a property includes it so that a record added at the same
@@ -149,7 +143,9 @@ export function noActiveMaintenance(
 
 function all(conditions: SqlCondition[]): SqlCondition {
   return {
-    sql: conditions.map((condition) => condition.sql).join(AND_SEPARATOR),
+    sql: conditions
+      .map((condition) => condition.sql)
+      .join(SqlFragmentEnum.AND_SEPARATOR),
     values: conditions.flatMap((condition) => condition.values),
   };
 }
@@ -204,7 +200,7 @@ export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: MAINTENANCE_RESOURCE,
+    resourceType: ActivityResourceEnum.MAINTENANCE,
     restore: (item, condition) => [
       conditional(
         RESTORE_MAINTENANCE_SQL,
@@ -249,7 +245,7 @@ export function createSqlMaintenanceRepository(
         values: [accountId, propertyId],
       });
 
-      return numberColumn(rows[0], 'found') === TRUE_FLAG;
+      return numberColumn(rows[0], 'found') === SQL_TRUE;
     },
 
     insert(record, activity) {
@@ -308,7 +304,7 @@ export function createSqlMaintenanceRepository(
 
     async list(accountId, filter) {
       const filters: [string, string | null][] = [
-        [PROPERTY_FILTER_SQL, filter.propertyId],
+        [SqlFragmentEnum.PROPERTY_FILTER, filter.propertyId],
         [STATUS_FILTER_SQL, filter.status],
       ];
 
@@ -319,7 +315,7 @@ export function createSqlMaintenanceRepository(
       const rows = await database.query({
         sql: `
           ${MAINTENANCE_COLUMNS}
-          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(AND_SEPARATOR)}
+          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(SqlFragmentEnum.AND_SEPARATOR)}
           ${LIST_ORDER_SQL}
         `,
         values: [accountId, ...applied.map(({ value }) => value)],

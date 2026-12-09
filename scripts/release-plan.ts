@@ -52,7 +52,7 @@ const DEPLOYED_OPTION = '--deployed';
 
 const FIELD_SEPARATOR = '\t';
 
-const LIST_SEPARATOR = ',';
+export const LIST_SEPARATOR = ',';
 
 export function parseVersion(tag: string): Version | null {
   const match = TAG_PATTERN.exec(tag);

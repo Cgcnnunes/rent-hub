@@ -1,8 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-
-import { TOKEN_HASH_PREFIX } from './paths';
+import { TOKEN_FRAGMENT_PREFIX } from '@rent-hub/contracts';
 
 const HASH_EVENT = 'hashchange';
 
@@ -38,8 +37,8 @@ export function useLinkToken(): LinkToken {
 
   if (hash === null) return { ready: false, token: null };
 
-  const token = hash.startsWith(TOKEN_HASH_PREFIX)
-    ? hash.slice(TOKEN_HASH_PREFIX.length)
+  const token = hash.startsWith(TOKEN_FRAGMENT_PREFIX)
+    ? hash.slice(TOKEN_FRAGMENT_PREFIX.length)
     : '';
 
   return { ready: true, token: token.length > 0 ? token : null };

@@ -3,9 +3,7 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { applyMigrationsToD1 } from './testing/d1.ts';
-
-const ORIGIN = 'https://app.rent-hub.test';
-const BASE_URL = 'http://localhost/api/v1';
+import { TEST_APP_ORIGIN, TEST_BASE_URL } from './testing/fixtures.ts';
 
 describe('authentication in workerd with D1', () => {
   let worker: Miniflare;
@@ -15,12 +13,12 @@ describe('authentication in workerd with D1', () => {
     body: unknown,
     cookie?: string,
   ): ReturnType<Miniflare['dispatchFetch']> {
-    return worker.dispatchFetch(`${BASE_URL}${path}`, {
+    return worker.dispatchFetch(`${TEST_BASE_URL}${path}`, {
       body: JSON.stringify(body),
       headers: {
         'cf-connecting-ip': '203.0.113.20',
         'content-type': 'application/json',
-        origin: ORIGIN,
+        origin: TEST_APP_ORIGIN,
         ...(cookie ? { cookie } : {}),
       },
       method: 'POST',
@@ -38,7 +36,7 @@ describe('authentication in workerd with D1', () => {
 
     worker = new Miniflare({
       bindings: {
-        APP_ORIGIN: ORIGIN,
+        APP_ORIGIN: TEST_APP_ORIGIN,
         IDENTIFIER_KEY: 'workerd-test-identifier-key',
         PASSWORD_ITERATIONS: '100000',
       },
@@ -89,7 +87,7 @@ describe('authentication in workerd with D1', () => {
     expect(signedIn.status).toBe(200);
     expect(setCookie).toContain('HttpOnly; Secure; SameSite=Strict');
 
-    const profile = await worker.dispatchFetch(`${BASE_URL}/me`, {
+    const profile = await worker.dispatchFetch(`${TEST_BASE_URL}/me`, {
       headers: { cookie },
     });
 
@@ -99,10 +97,14 @@ describe('authentication in workerd with D1', () => {
     });
 
     const preferences = await worker.dispatchFetch(
-      `${BASE_URL}/me/preferences`,
+      `${TEST_BASE_URL}/me/preferences`,
       {
         body: JSON.stringify({ timeZone: 'Atlantic/Madeira' }),
-        headers: { 'content-type': 'application/json', cookie, origin: ORIGIN },
+        headers: {
+          'content-type': 'application/json',
+          cookie,
+          origin: TEST_APP_ORIGIN,
+        },
         method: 'PATCH',
       },
     );
@@ -110,12 +112,12 @@ describe('authentication in workerd with D1', () => {
     expect(preferences.status).toBe(200);
     expect(
       (
-        await worker.dispatchFetch(`${BASE_URL}/me/preferences`, {
+        await worker.dispatchFetch(`${TEST_BASE_URL}/me/preferences`, {
           body: JSON.stringify({ timeZone: 'Mars/Olympus' }),
           headers: {
             'content-type': 'application/json',
             cookie,
-            origin: ORIGIN,
+            origin: TEST_APP_ORIGIN,
           },
           method: 'PATCH',
         })
@@ -123,8 +125,11 @@ describe('authentication in workerd with D1', () => {
     ).toBe(422);
     expect((await post('/auth/logout', {}, cookie)).status).toBe(204);
     expect(
-      (await worker.dispatchFetch(`${BASE_URL}/me`, { headers: { cookie } }))
-        .status,
+      (
+        await worker.dispatchFetch(`${TEST_BASE_URL}/me`, {
+          headers: { cookie },
+        })
+      ).status,
     ).toBe(401);
   }, 30_000);
 
@@ -152,7 +157,7 @@ describe('authentication in workerd with D1', () => {
   }, 30_000);
 
   it('rejects a request from another origin in the Worker runtime', async () => {
-    const response = await worker.dispatchFetch(`${BASE_URL}/auth/login`, {
+    const response = await worker.dispatchFetch(`${TEST_BASE_URL}/auth/login`, {
       body: '{}',
       headers: {
         'content-type': 'application/json',

@@ -5,6 +5,7 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
 import { ConfirmDialog } from '../../_components/confirm-dialog';
 import { FormError } from '../../_components/fields';
@@ -18,15 +19,10 @@ import {
 } from '../../_lib/maintenance-api';
 import { DateField, fromCents } from '../contracts/contracts-shared';
 import { loadProperties, propertyName } from '../expenses/expenses-shared';
-import {
-  EDITOR_LEVEL,
-  useLoad,
-  useRecordId,
-} from '../properties/portfolio-shared';
+import { useLoad, useRecordId } from '../properties/portfolio-shared';
 
 import {
   BackToMaintenance,
-  COMPLETED_STATUS,
   MaintenanceLoadFailure,
   WhatFields,
   WhenFields,
@@ -82,7 +78,7 @@ function Form({
 }): ReactNode {
   const { properties, record } = editing;
 
-  const isCompleted = record.status === COMPLETED_STATUS;
+  const isCompleted = record.status === MaintenanceStatusEnum.COMPLETED;
 
   const [answers, setAnswers] = useState<Answers>({
     description: record.description ?? '',
@@ -274,7 +270,7 @@ function Loaded({ maintenanceId }: { maintenanceId: string }): ReactNode {
     return <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />;
   }
 
-  if (account.access.maintenance !== EDITOR_LEVEL) {
+  if (account.access.maintenance !== AccessLevelEnum.EDITOR) {
     return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
   }
 

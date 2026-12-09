@@ -1,6 +1,8 @@
 import {
   DOCUMENT_MAXIMUM_BYTES,
-  DOCUMENT_NAME_HEADER,
+  DOCUMENT_NAME_MAXIMUM_LENGTH,
+  HttpHeaderEnum,
+  SecondsPerEnum,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -12,23 +14,18 @@ import type {
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
+import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
+import type { Harness } from './testing/auth-harness.ts';
 import {
+  CLIENT_ADDRESS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  createHarness,
-  createMemoryDatabase,
-} from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+} from './testing/fixtures.ts';
 
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const MINUTE = 60;
+const RECOVERY = 30 * SecondsPerEnum.DAY;
 const PDF = 'application/pdf';
 const PNG = 'image/png';
 const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const CLIENT_ADDRESS = '203.0.113.10';
-const LONGEST_NAME = 200;
-
 const HOUSE = {
   address: 'Rua das Flores',
   locality: 'Lisboa',
@@ -163,7 +160,7 @@ describe('documents', () => {
     if (mediaType !== null) headers.set('content-type', mediaType);
 
     if (name !== null) {
-      headers.set(DOCUMENT_NAME_HEADER, encodeURIComponent(name));
+      headers.set(HttpHeaderEnum.DOCUMENT_NAME, encodeURIComponent(name));
     }
 
     const query = new URLSearchParams({
@@ -409,7 +406,7 @@ describe('documents', () => {
 
       for (const name of [
         '../../etc/passwd',
-        'a'.repeat(LONGEST_NAME + 1),
+        'a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH + 1),
         'x\r\ny.pdf',
       ]) {
         expect(await fields(await upload({ name }))).toEqual([
@@ -484,7 +481,7 @@ describe('documents', () => {
     it('lists the newest first and filters by record', async () => {
       const first = await uploaded({ name: 'Primeiro.pdf' });
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       const second = await uploaded({
         name: 'Segundo.pdf',
@@ -662,7 +659,7 @@ describe('documents', () => {
     it('renames a document', async () => {
       const document = await uploaded();
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       const renamed = await send('PATCH', `/documents/${document.id}`, {
         name: '  Recibo de março.pdf ',
@@ -970,11 +967,11 @@ describe('documents', () => {
     it('records who uploaded, changed, and deleted a document', async () => {
       const document = await uploaded();
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       await send('PATCH', `/documents/${document.id}`, { name: 'Novo.pdf' });
 
-      harness.advance(MINUTE);
+      harness.advance(SecondsPerEnum.MINUTE);
 
       await remove(`/documents/${document.id}`);
 

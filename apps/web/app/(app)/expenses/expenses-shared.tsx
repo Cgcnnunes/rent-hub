@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  AccessLevelEnum,
   EXPENSE_AMOUNT_MAXIMUM,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   AreaAccess,
@@ -16,17 +19,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
-import { AMOUNT_FIELD, EXPENSE_DATE_FIELD } from '../../_lib/expenses-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  ARCHIVED_CODE,
-  DOCUMENTS_ATTACHED_CODE,
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-  listProperties,
-} from '../../_lib/portfolio-api';
-import { IDEMPOTENCY_KEY_REUSED_CODE } from '../../_lib/rent-api';
+import { listProperties } from '../../_lib/portfolio-api';
 import {
   DateField,
   byName,
@@ -34,21 +28,9 @@ import {
   toCents,
 } from '../contracts/contracts-shared';
 import { money } from '../payments/rent-shared';
-import { NO_ACCESS_LEVEL, TextField } from '../properties/portfolio-shared';
-
-export const EXPENSES_PATH = '/expenses';
-
-export const NEW_EXPENSE_PATH = '/expenses/new';
-
-const EDIT_EXPENSE_PATH = '/expenses/edit';
-
-const RECORD_PARAMETER = 'id';
-
-const PROPERTY_PARAMETER = 'property';
-
-const TITLE_SEPARATOR = ' · ';
-
-const SINGLE = 1;
+import { TextField } from '../properties/portfolio-shared';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
+import { SeparatorEnum, isSingular } from '../../_lib/text';
 
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   condominium: MESSAGES.expenseCategoryCondominium,
@@ -60,20 +42,20 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ARCHIVED_CODE]: MESSAGES.expenseErrorArchived,
-  [DOCUMENTS_ATTACHED_CODE]: MESSAGES.expenseErrorDocuments,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [IDEMPOTENCY_KEY_REUSED_CODE]: MESSAGES.expenseErrorRepeated,
-  [NOT_FOUND_CODE]: MESSAGES.expenseErrorMissing,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.expenseErrorArchived,
+  [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.expenseErrorDocuments,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED]: MESSAGES.expenseErrorRepeated,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.expenseErrorMissing,
 };
 
 const FIELD_MESSAGES: Record<string, string> = {
-  [AMOUNT_FIELD]: MESSAGES.rentAmountInvalid,
-  [EXPENSE_DATE_FIELD]: MESSAGES.rentDateRequired,
+  [RequestFieldEnum.AMOUNT]: MESSAGES.rentAmountInvalid,
+  [RequestFieldEnum.EXPENSE_DATE]: MESSAGES.rentDateRequired,
 };
 
 export function expenseFailure(failure: ApiFailure): string {
-  if (failure.code === VALIDATION_FAILED_CODE) {
+  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
     const field = failure.fields.find((name) => name in FIELD_MESSAGES);
 
     return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;
@@ -83,25 +65,24 @@ export function expenseFailure(failure: ApiFailure): string {
 }
 
 export function editExpensePath(expenseId: string): string {
-  return `${EDIT_EXPENSE_PATH}?${RECORD_PARAMETER}=${expenseId}`;
+  return `${PagePathEnum.EDIT_EXPENSE}?${PageParameterEnum.ID}=${expenseId}`;
 }
 
 // Opens the steps with the property already chosen.
 export function newExpensePath(propertyId: string): string {
-  return `${NEW_EXPENSE_PATH}?${PROPERTY_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.NEW_EXPENSE}?${PageParameterEnum.PROPERTY}=${propertyId}`;
 }
 
 // Names an expense by what it was and how much: "Seguros · 310,00 €".
 export function expenseTitle(expense: Expense): string {
-  return `${CATEGORY_LABELS[expense.category]}${TITLE_SEPARATOR}${money(expense.amount)}`;
+  return `${CATEGORY_LABELS[expense.category]}${SeparatorEnum.LABEL}${money(expense.amount)}`;
 }
 
 // Says in one sentence how many expenses there are and what they add up to.
 export function totalsSentence(totals: ExpenseTotals): string {
-  const noun =
-    totals.count === SINGLE
-      ? MESSAGES.expenseCountOne
-      : MESSAGES.expenseCountMany;
+  const noun = isSingular(totals.count)
+    ? MESSAGES.expenseCountOne
+    : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.expenseTotalStart} ${totals.count} ${noun}, ${MESSAGES.expenseTotalAmount} ${money(totals.amount)}.`;
 }
@@ -115,7 +96,8 @@ export async function loadProperties(
   accountId: string,
   access: AreaAccess,
 ): Promise<ApiResult<Property[]>> {
-  if (access.properties === NO_ACCESS_LEVEL) return { data: [], ok: true };
+  if (access.properties === AccessLevelEnum.NO_ACCESS)
+    return { data: [], ok: true };
 
   const [active, archived] = await Promise.all([
     listProperties(accountId, false),
@@ -262,7 +244,7 @@ export function ExpenseRows({
 export function BackToExpenses(): ReactNode {
   return (
     <p>
-      <Link className="link" href={EXPENSES_PATH}>
+      <Link className="link" href={PagePathEnum.EXPENSES}>
         {MESSAGES.expenseBackToList}
       </Link>
     </p>

@@ -1,7 +1,12 @@
 import {
-  CONTRACT_CURRENCY,
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+  CURRENCY,
+  ContractStatusEnum,
   SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
 import type {
   AllocationRequest,
   DatePeriod,
@@ -21,9 +26,8 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, AreaAccess, Operation } from '../../domain/access.ts';
+import type { AreaAccess, Operation } from '../../domain/access.ts';
 import {
-  SIGNED_STATUS,
   businessDate,
   contractStatus,
   effectiveEnd,
@@ -48,19 +52,6 @@ import {
 } from '../../domain/rent.ts';
 import type { RentBalance } from '../../domain/rent.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import {
-  CONTRACT_RESOURCE,
-  CREATED_ACTION,
-  EXPECTED_RENT_RESOURCE,
-  REDUCTION_ADDED_ACTION,
-  REDUCTION_CHANGED_ACTION,
-  REDUCTION_REMOVED_ACTION,
-  RENT_GENERATED_ACTION,
-  RENT_PERIOD_REENABLED_ACTION,
-  RENT_RECEIPT_RESOURCE,
-  RENT_SCHEDULE_CHANGED_ACTION,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
 import type { ContractRecord, ContractRepository } from '../contracts/ports.ts';
@@ -99,22 +90,11 @@ import type {
 export { RentError } from './rent-kit.ts';
 export type { RentErrorReason } from './rent-kit.ts';
 
-const PAYMENTS_AREA: Area = 'payments';
-
-const PROPERTIES_AREA: Area = 'properties';
-
-const TENANTS_AREA: Area = 'tenants';
-
 const READ: Operation = 'read';
 
 const WRITE: Operation = 'write';
 
 const LABEL_SEPARATOR = ' – ';
-
-const MILLISECONDS_PER_HOUR = 3_600_000;
-
-// How long a request key keeps a repeated request from recording money again.
-const REQUEST_KEY_RETENTION_HOURS = 24;
 
 // Another change to the same rent records can overtake the generation for a renewal this many times.
 const RENEWAL_GENERATION_ATTEMPTS = 3;
@@ -375,9 +355,9 @@ function toRentContract(
   access: AreaAccess,
   today: string,
 ): RentContract {
-  const showsProperty = allows(access[PROPERTIES_AREA], READ);
+  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
 
-  const showsTenants = allows(access[TENANTS_AREA], READ);
+  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
 
   return {
     endDate: record.currentEndDate,
@@ -414,7 +394,7 @@ function toLedger(context: Context, today: string): RentLedger {
 
   return {
     contract: toRentContract(contract, access, today),
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     deletedPeriods: ledger.deletedPeriods,
     deposit: toDepositLedger(contract, ledger.deposits),
     expectedRents: ledger.expected.map((entry) =>
@@ -481,7 +461,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   ): Promise<Context> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[PAYMENTS_AREA], operation)) {
+    if (!allows(access[AreaEnum.PAYMENTS], operation)) {
       throw new RentError('forbidden');
     }
 
@@ -490,7 +470,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     if (!contract) throw new RentError('not_found');
 
     // Rent is recorded only against a signed contract, including one that has ended.
-    if (operation === WRITE && contract.status !== SIGNED_STATUS) {
+    if (operation === WRITE && contract.status !== ContractStatusEnum.SIGNED) {
       throw new RentError('contract_state');
     }
 
@@ -510,7 +490,8 @@ export function createRentService(dependencies: RentDependencies): RentService {
   ): Promise<Context> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[PAYMENTS_AREA], WRITE)) throw new RentError('forbidden');
+    if (!allows(access[AreaEnum.PAYMENTS], WRITE))
+      throw new RentError('forbidden');
 
     const contractId = await repository.contractOf(accountId, resource, id);
 
@@ -552,7 +533,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         accountId: contract.accountId,
         action: step.action,
         actorUserId: user.userId,
-        area: PAYMENTS_AREA,
+        area: AreaEnum.PAYMENTS,
         associatedArea: null,
         id: secrets.createId(),
         occurredAt: now,
@@ -582,7 +563,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
 
       if (!current) throw new RentError('not_found');
 
-      if (current.status !== SIGNED_STATUS) {
+      if (current.status !== ContractStatusEnum.SIGNED) {
         throw new RentError('contract_state');
       }
 
@@ -613,8 +594,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     const { contract } = context;
 
     const expiredBefore = new Date(
-      clock.now().getTime() -
-        REQUEST_KEY_RETENTION_HOURS * MILLISECONDS_PER_HOUR,
+      clock.now().getTime() - REQUEST_KEY_RETENTION_MILLISECONDS,
     ).toISOString();
 
     const fingerprint = await secrets.hashToken(JSON.stringify(content));
@@ -702,7 +682,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     }));
 
     return {
-      action: RENT_GENERATED_ACTION,
+      action: ActivityActionEnum.RENT_GENERATED,
       history: records.map((record) =>
         entry(user, now, {
           action: 'added',
@@ -721,7 +701,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           : [{ kind: 'save_schedule' as const, record: schedule }]),
       ],
       resourceId: contractId,
-      resourceType: CONTRACT_RESOURCE,
+      resourceType: ActivityResourceEnum.CONTRACT,
     };
   }
 
@@ -885,7 +865,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     return newDeletion(
       {
         accountId: context.contract.accountId,
-        area: PAYMENTS_AREA,
+        area: AreaEnum.PAYMENTS,
         associatedArea: null,
         label,
         parent: null,
@@ -945,7 +925,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       };
 
       return commit(user, context, now, {
-        action: REDUCTION_ADDED_ACTION,
+        action: ActivityActionEnum.REDUCTION_ADDED,
         history: [
           entry(user, now, {
             action: 'added',
@@ -960,7 +940,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           ...keyOperations(request, now),
         ],
         resourceId: expectedRentId,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
 
@@ -987,7 +967,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       };
 
       return commit(user, context, now, {
-        action: CREATED_ACTION,
+        action: ActivityActionEnum.CREATED,
         history: [
           entry(user, now, {
             action: 'added',
@@ -999,7 +979,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         ],
         operations: [{ kind: 'insert_expected', record }],
         resourceId: record.id,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
 
@@ -1047,7 +1027,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       );
 
       return commit(user, context, now, {
-        action: CREATED_ACTION,
+        action: ActivityActionEnum.CREATED,
         history: [
           entry(user, now, {
             action: 'added',
@@ -1072,7 +1052,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           ...keyOperations(request, now),
         ],
         resourceId: record.id,
-        resourceType: RENT_RECEIPT_RESOURCE,
+        resourceType: ActivityResourceEnum.RENT_RECEIPT,
       });
     },
 
@@ -1112,7 +1092,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       ) {
         const contract = await contracts.find(accountId, contractId);
 
-        if (!contract || contract.status !== SIGNED_STATUS) return;
+        if (!contract || contract.status !== ContractStatusEnum.SIGNED) return;
 
         const ledger = await repository.ledger(accountId, contractId);
 
@@ -1155,7 +1135,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     async overview(user, accountId) {
       const { access } = await accounts.getAccess(user, accountId);
 
-      if (!allows(access[PAYMENTS_AREA], READ))
+      if (!allows(access[AreaEnum.PAYMENTS], READ))
         throw new RentError('forbidden');
 
       const [records, ledgers] = await Promise.all([
@@ -1166,7 +1146,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       const day = today();
 
       return records
-        .filter((record) => record.status === SIGNED_STATUS)
+        .filter((record) => record.status === ContractStatusEnum.SIGNED)
         .map((record) => {
           const ledger = ledgers.get(record.id);
 
@@ -1193,11 +1173,11 @@ export function createRentService(dependencies: RentDependencies): RentService {
       if (!isSuppressed) throw new RentError('not_found');
 
       return commit(user, context, clock.now().toISOString(), {
-        action: RENT_PERIOD_REENABLED_ACTION,
+        action: ActivityActionEnum.RENT_PERIOD_REENABLED,
         history: [],
         operations: [{ kind: 'remove_suppression', period }],
         resourceId: contractId,
-        resourceType: CONTRACT_RESOURCE,
+        resourceType: ActivityResourceEnum.CONTRACT,
       });
     },
 
@@ -1216,7 +1196,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       const removal = deletion(
         user,
         context,
-        EXPECTED_RENT_RESOURCE,
+        ActivityResourceEnum.EXPECTED_RENT,
         expectedRentId,
         `${target.startDate}${LABEL_SEPARATOR}${target.endDate}`,
       );
@@ -1233,7 +1213,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           },
         ],
         resourceId: expectedRentId,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
 
@@ -1251,7 +1231,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       const removal = deletion(
         user,
         context,
-        RENT_RECEIPT_RESOURCE,
+        ActivityResourceEnum.RENT_RECEIPT,
         receiptId,
         target.receivedDate,
       );
@@ -1268,7 +1248,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           },
         ],
         resourceId: receiptId,
-        resourceType: RENT_RECEIPT_RESOURCE,
+        resourceType: ActivityResourceEnum.RENT_RECEIPT,
       });
     },
 
@@ -1280,7 +1260,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       const now = clock.now().toISOString();
 
       return commit(user, context, now, {
-        action: REDUCTION_REMOVED_ACTION,
+        action: ActivityActionEnum.REDUCTION_REMOVED,
         history: [
           entry(user, now, {
             action: 'removed',
@@ -1292,7 +1272,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         ],
         operations: [{ id: reductionId, kind: 'delete_reduction' }],
         resourceId: target.expectedRentId,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
 
@@ -1304,13 +1284,13 @@ export function createRentService(dependencies: RentDependencies): RentService {
       const now = clock.now().toISOString();
 
       return commit(user, context, now, {
-        action: RENT_SCHEDULE_CHANGED_ACTION,
+        action: ActivityActionEnum.RENT_SCHEDULE_CHANGED,
         history: [],
         operations: [
           { automatic, kind: 'set_schedule_automatic', updatedAt: now },
         ],
         resourceId: contractId,
-        resourceType: CONTRACT_RESOURCE,
+        resourceType: ActivityResourceEnum.CONTRACT,
       });
     },
 
@@ -1368,7 +1348,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         record.amount !== current.amount || record.dueDate !== current.dueDate;
 
       return commit(user, context, now, {
-        action: UPDATED_ACTION,
+        action: ActivityActionEnum.UPDATED,
         history: isCorrected
           ? [
               entry(user, now, {
@@ -1384,7 +1364,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
           : [],
         operations: [{ kind: 'update_expected', record }],
         resourceId: record.id,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
 
@@ -1423,7 +1403,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         record.receivedDate !== current.receivedDate;
 
       return commit(user, context, now, {
-        action: UPDATED_ACTION,
+        action: ActivityActionEnum.UPDATED,
         history: [
           ...(isCorrected
             ? [
@@ -1453,7 +1433,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
               ]),
         ],
         resourceId: record.id,
-        resourceType: RENT_RECEIPT_RESOURCE,
+        resourceType: ActivityResourceEnum.RENT_RECEIPT,
       });
     },
 
@@ -1479,7 +1459,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       if (record.amount > available) throw new RentError('reduction_too_large');
 
       return commit(user, context, now, {
-        action: REDUCTION_CHANGED_ACTION,
+        action: ActivityActionEnum.REDUCTION_CHANGED,
         history:
           record.amount === current.amount
             ? []
@@ -1495,7 +1475,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
               ],
         operations: [{ kind: 'update_reduction', record }],
         resourceId: target.id,
-        resourceType: EXPECTED_RENT_RESOURCE,
+        resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
     },
   };

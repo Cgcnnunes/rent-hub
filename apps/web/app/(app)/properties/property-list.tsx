@@ -4,17 +4,15 @@ import type { Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { listProperties } from '../../_lib/portfolio-api';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
-  ARCHIVED_PROPERTIES_PATH,
-  EDITOR_LEVEL,
   LoadFailure,
-  NEW_PROPERTY_PATH,
-  PROPERTIES_PATH,
   TYPE_LABELS,
   useLoad,
   viewPropertyPath,
@@ -23,12 +21,12 @@ import {
 const TABS = [
   {
     archived: false,
-    href: PROPERTIES_PATH,
+    href: PagePathEnum.PROPERTIES,
     label: MESSAGES.portfolioListActive,
   },
   {
     archived: true,
-    href: ARCHIVED_PROPERTIES_PATH,
+    href: PagePathEnum.ARCHIVED_PROPERTIES,
     label: MESSAGES.portfolioListArchived,
   },
 ];
@@ -81,14 +79,17 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
     listProperties(account.id, archived),
   );
 
-  const canEdit = account.access.properties === EDITOR_LEVEL;
+  const canEdit = account.access.properties === AccessLevelEnum.EDITOR;
 
   return (
     <>
       <PageHeader
         actions={
           canEdit ? (
-            <Link className="button button--primary" href={NEW_PROPERTY_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_PROPERTY}
+            >
               {MESSAGES.portfolioAddProperty}
             </Link>
           ) : undefined

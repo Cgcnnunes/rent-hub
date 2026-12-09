@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, ExpenseTotals } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
@@ -13,23 +13,17 @@ import { categoryOf, listExpenses } from '../../_lib/expenses-api';
 import type { ExpenseFilters } from '../../_lib/expenses-api';
 import { today, useDay } from '../contracts/contracts-shared';
 import { SelectField, money, monthName } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
+import { EVERYTHING, SeparatorEnum } from '../../_lib/text';
 
 import {
   CATEGORY_LABELS,
   ExpenseLoadFailure,
   ExpenseRows,
-  NEW_EXPENSE_PATH,
   loadProperties,
   totalsSentence,
 } from './expenses-shared';
-
-// The value of a choice that leaves everything in.
-const EVERYTHING = '';
 
 // How many calendar years the period choice offers, counting the current one.
 const PERIOD_YEARS = 5;
@@ -41,8 +35,6 @@ const MONTH_LENGTH = 7;
 const YEAR_START = '-01-01';
 
 const YEAR_END = '-12-31';
-
-const KEY_SEPARATOR = ':';
 
 interface MonthGroup {
   amount: number;
@@ -127,13 +119,14 @@ export function ExpensesOverview(): ReactNode {
   };
 
   const { retry, state } = useLoad(
-    [account.id, period, propertyId, filters.category].join(KEY_SEPARATOR),
+    [account.id, period, propertyId, filters.category].join(SeparatorEnum.KEY),
     () => listExpenses(account.id, filters),
   );
 
-  const canChange = account.access.expenses === EDITOR_LEVEL;
+  const canChange = account.access.expenses === AccessLevelEnum.EDITOR;
 
-  const seesProperties = account.access.properties !== NO_ACCESS_LEVEL;
+  const seesProperties =
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   const list = state.status === 'ready' ? state.data : null;
 
@@ -151,7 +144,10 @@ export function ExpensesOverview(): ReactNode {
           <h2 className="panel__title">{MESSAGES.expenseNextTitle}</h2>
           <p>{MESSAGES.expenseNextText}</p>
           <div className="form__actions">
-            <Link className="button button--primary" href={NEW_EXPENSE_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_EXPENSE}
+            >
               {MESSAGES.expenseAdd}
             </Link>
           </div>

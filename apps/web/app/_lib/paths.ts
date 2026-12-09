@@ -1,16 +1,52 @@
-export const SIGN_IN_PATH = '/sign-in';
+import { EmailLinkPathEnum } from '@rent-hub/contracts';
 
-export const REGISTER_PATH = '/register';
+// Every page of the website. The pages that emails link to are defined with the API contract.
+export const PagePathEnum = {
+  ACCEPT_INVITATION: EmailLinkPathEnum.ACCEPT_INVITATION,
+  ACCOUNT_SETTINGS: '/settings/account',
+  ARCHIVED_PROPERTIES: '/properties/archived',
+  CONTRACTS: '/contracts',
+  DASHBOARD: '/dashboard',
+  DOCUMENTS: '/documents',
+  EDIT_CONTRACT: '/contracts/edit',
+  EDIT_DOCUMENT: '/documents/edit',
+  EDIT_EXPENSE: '/expenses/edit',
+  EDIT_MAINTENANCE: '/maintenance/edit',
+  EDIT_PROPERTY: '/properties/edit',
+  EDIT_TENANT: '/properties/tenant',
+  EXPENSES: '/expenses',
+  FORGOT_PASSWORD: '/forgot-password',
+  MAINTENANCE: '/maintenance',
+  MEMBERS_SETTINGS: '/settings/members',
+  NEW_CONTRACT: '/contracts/new',
+  NEW_DOCUMENT: '/documents/new',
+  NEW_EXPENSE: '/expenses/new',
+  NEW_MAINTENANCE: '/maintenance/new',
+  NEW_PROPERTY: '/properties/new',
+  PAST_CONTRACTS: '/contracts/past',
+  PAYMENTS: '/payments',
+  PROPERTIES: '/properties',
+  REGISTER: '/register',
+  RESET_PASSWORD: EmailLinkPathEnum.RESET_PASSWORD,
+  SECURITY_SETTINGS: '/settings/security',
+  SETTINGS: '/settings',
+  SIGN_IN: '/sign-in',
+  VERIFY_EMAIL: EmailLinkPathEnum.VERIFY_EMAIL,
+  VIEW_CONTRACT: '/contracts/view',
+  VIEW_MAINTENANCE: '/maintenance/view',
+  VIEW_PROPERTY: '/properties/view',
+  VIEW_RENT: '/payments/view',
+} as const;
 
-export const VERIFY_EMAIL_PATH = '/verify-email';
+export type PagePath = (typeof PagePathEnum)[keyof typeof PagePathEnum];
 
-export const FORGOT_PASSWORD_PATH = '/forgot-password';
-
-export const RESET_PASSWORD_PATH = '/reset-password';
-
-export const ACCEPT_INVITATION_PATH = '/accept-invitation';
-
-export const TOKEN_HASH_PREFIX = '#token=';
+// Parameters of a page address, after the question mark.
+export const PageParameterEnum = {
+  ID: 'id',
+  PROPERTY: 'property',
+  RECORD_ID: 'recordId',
+  RECORD_TYPE: 'recordType',
+} as const;
 
 // Fragment added to the sign-in address after a password change ended the session.
 export const PASSWORD_CHANGED_HASH = '#password-changed';

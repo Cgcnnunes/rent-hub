@@ -1,4 +1,10 @@
-import { EXPENSE_CURRENCY } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+  CURRENCY,
+} from '@rent-hub/contracts';
+import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../request-keys.ts';
 import type {
   Expense,
   ExpenseFields,
@@ -6,15 +12,9 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, Operation } from '../../domain/access.ts';
+import type { Operation } from '../../domain/access.ts';
 import { expenseTotals } from '../../domain/expenses.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import {
-  CREATED_ACTION,
-  EXPENSE_RESOURCE,
-  PROPERTY_RESOURCE,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
@@ -33,13 +33,7 @@ import type {
   PropertyExpenses,
 } from './ports.ts';
 
-const EXPENSES_AREA: Area = 'expenses';
-
-const EXPENSE_RECORD_TYPE = EXPENSE_RESOURCE;
-
-const REQUEST_KEY_RETENTION_HOURS = 24;
-
-const MILLISECONDS_PER_HOUR = 3_600_000;
+const EXPENSE_RECORD_TYPE = ActivityResourceEnum.EXPENSE;
 
 export type ExpenseErrorReason =
   'archived' | 'documents' | 'forbidden' | 'key_reused' | 'not_found';
@@ -120,7 +114,7 @@ export function toExpense(record: ExpenseRecord): Expense {
     amount: record.amount,
     category: record.category,
     createdAt: record.createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description: record.description,
     expenseDate: record.expenseDate,
     id: record.id,
@@ -176,7 +170,7 @@ export function createExpenseService(
   ): Promise<void> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[EXPENSES_AREA], operation)) {
+    if (!allows(access[AreaEnum.EXPENSES], operation)) {
       throw new ExpenseError('forbidden');
     }
   }
@@ -202,12 +196,12 @@ export function createExpenseService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: EXPENSES_AREA,
+      area: AreaEnum.EXPENSES,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt,
       resourceId: record.id,
-      resourceType: EXPENSE_RESOURCE,
+      resourceType: ActivityResourceEnum.EXPENSE,
     };
   }
 
@@ -219,8 +213,7 @@ export function createExpenseService(
     if (key === null) return null;
 
     const expiredBefore = new Date(
-      clock.now().getTime() -
-        REQUEST_KEY_RETENTION_HOURS * MILLISECONDS_PER_HOUR,
+      clock.now().getTime() - REQUEST_KEY_RETENTION_MILLISECONDS,
     ).toISOString();
 
     const fingerprint = await secrets.hashToken(
@@ -284,7 +277,7 @@ export function createExpenseService(
       const inserted = await repository.insert(
         record,
         request,
-        activity(record, CREATED_ACTION, user, now),
+        activity(record, ActivityActionEnum.CREATED, user, now),
       );
 
       if (inserted) return toExpense(record);
@@ -339,15 +332,15 @@ export function createExpenseService(
         newDeletion(
           {
             accountId,
-            area: EXPENSES_AREA,
+            area: AreaEnum.EXPENSES,
             associatedArea: null,
             label: record.description ?? record.expenseDate,
             parent: {
               resourceId: record.propertyId,
-              resourceType: PROPERTY_RESOURCE,
+              resourceType: ActivityResourceEnum.PROPERTY,
             },
             resourceId: record.id,
-            resourceType: EXPENSE_RESOURCE,
+            resourceType: ActivityResourceEnum.EXPENSE,
           },
           user.userId,
           secrets.createId(),
@@ -373,7 +366,7 @@ export function createExpenseService(
 
       const updated = await repository.update(
         next,
-        activity(next, UPDATED_ACTION, user, now),
+        activity(next, ActivityActionEnum.UPDATED, user, now),
       );
 
       if (!updated) throw new ExpenseError('not_found');

@@ -1,9 +1,8 @@
+import { HttpStatusEnum } from '@rent-hub/contracts';
+
 import { sessionCookieFrom } from './auth-harness.ts';
 import type { Harness } from './auth-harness.ts';
-
-const TEST_PASSWORD = 'correct horse battery';
-
-const OK_STATUS = 200;
+import { TEST_PASSWORD } from './fixtures.ts';
 
 export interface TestUser {
   accountId: string;
@@ -35,7 +34,8 @@ export async function signIn(
     { clientAddress: user.clientAddress },
   );
 
-  if (signedIn.status !== OK_STATUS) throw new Error('Test sign-in failed');
+  if (signedIn.status !== HttpStatusEnum.OK)
+    throw new Error('Test sign-in failed');
 
   return sessionCookieFrom(signedIn);
 }
@@ -59,7 +59,8 @@ export async function createUser(
     clientAddress,
   });
 
-  if (signedIn.status !== OK_STATUS) throw new Error('Test sign-in failed');
+  if (signedIn.status !== HttpStatusEnum.OK)
+    throw new Error('Test sign-in failed');
 
   const cookie = sessionCookieFrom(signedIn);
 

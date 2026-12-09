@@ -4,17 +4,14 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import type { ApiResult } from '../../_lib/api';
 import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
 import type { RecordReference } from '../../_lib/documents-api';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import { DocumentRows } from './document-rows';
 import { DocumentLoadFailure, newDocumentPath } from './documents-shared';
@@ -62,7 +59,7 @@ function List({ record }: { record: RecordReference }): ReactNode {
 
   const [error, setError] = useState<string | null>(null);
 
-  const canChange = account.access.documents === EDITOR_LEVEL;
+  const canChange = account.access.documents === AccessLevelEnum.EDITOR;
 
   if (state.status === 'loading') {
     return <p role="status">{MESSAGES.loading}</p>;
@@ -123,7 +120,7 @@ export function RecordDocuments({
 }): ReactNode {
   const { account } = useSession();
 
-  if (account.access.documents === NO_ACCESS_LEVEL) return null;
+  if (account.access.documents === AccessLevelEnum.NO_ACCESS) return null;
 
   return (
     <Panel title={MESSAGES.areaDocuments}>

@@ -1,23 +1,20 @@
-import { DOCUMENT_NAME_HEADER } from '@rent-hub/contracts';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HttpHeaderEnum } from '@rent-hub/contracts';
 
 import type { FileStorage } from '../../application/file-storage.ts';
 import { createUser, signIn } from '../../testing/account-helpers.ts';
+import { createHarness } from '../../testing/auth-harness.ts';
+import { applyMigrationsToD1 } from '../../testing/d1.ts';
 import {
+  LOCAL_D1_TIMEOUT,
+  RECOVERY_SECONDS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  createHarness,
-} from '../../testing/auth-harness.ts';
-import { applyMigrationsToD1 } from '../../testing/d1.ts';
+} from '../../testing/fixtures.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const RECOVERY_SECONDS = 2_592_000;
-
-const JOURNEY_TIMEOUT = 30_000;
-const SETUP_TIMEOUT = 30_000;
 
 interface Json<Data> {
   data: Data;
@@ -46,7 +43,7 @@ describe('documents in local D1', () => {
     await applyMigrationsToD1(d1);
 
     database = createD1Database(d1);
-  }, SETUP_TIMEOUT);
+  }, LOCAL_D1_TIMEOUT);
 
   afterAll(async () => {
     await worker?.dispose();
@@ -120,7 +117,7 @@ describe('documents in local D1', () => {
           headers: {
             'content-type': 'application/pdf',
             cookie: owner.cookie,
-            [DOCUMENT_NAME_HEADER]: encodeURIComponent('Recibo.pdf'),
+            [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Recibo.pdf'),
             origin: TEST_APP_ORIGIN,
           },
           method: 'POST',
@@ -188,6 +185,6 @@ describe('documents in local D1', () => {
         await read(await harness.get(`${base}/documents/status`, cookie)),
       ).toMatchObject({ documentCount: 0, usedBytes: 0 });
     },
-    JOURNEY_TIMEOUT,
+    LOCAL_D1_TIMEOUT,
   );
 });

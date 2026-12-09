@@ -4,14 +4,15 @@ import type {
   DocumentRecordType,
   DocumentStatus,
 } from '@rent-hub/contracts';
-import { DOCUMENT_RECORD_TYPES } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+  DOCUMENT_RECORD_TYPES,
+} from '@rent-hub/contracts';
 
 import { allows, allowsDocument } from '../../domain/access.ts';
-import type {
-  Area,
-  AreaAccess,
-  DocumentOperation,
-} from '../../domain/access.ts';
+import type { AreaAccess, DocumentOperation } from '../../domain/access.ts';
 import {
   RECORD_AREAS,
   detectMediaType,
@@ -19,11 +20,6 @@ import {
   storageKey,
 } from '../../domain/documents.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import {
-  CREATED_ACTION,
-  DOCUMENT_RESOURCE,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
@@ -37,8 +33,6 @@ import type {
   DocumentRecord,
   DocumentRepository,
 } from './ports.ts';
-
-const DOCUMENTS_AREA: Area = 'documents';
 
 export type DocumentErrorReason =
   | 'file_rejected'
@@ -162,12 +156,12 @@ function activity(
     accountId: record.accountId,
     action,
     actorUserId,
-    area: DOCUMENTS_AREA,
+    area: AreaEnum.DOCUMENTS,
     associatedArea: RECORD_AREAS[record.recordType],
     id,
     occurredAt,
     resourceId: record.id,
-    resourceType: DOCUMENT_RESOURCE,
+    resourceType: ActivityResourceEnum.DOCUMENT,
   };
 }
 
@@ -212,7 +206,7 @@ export function createDocumentService(
   ): Promise<AreaAccess> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[DOCUMENTS_AREA], 'read')) {
+    if (!allows(access[AreaEnum.DOCUMENTS], 'read')) {
       throw new DocumentError('forbidden');
     }
 
@@ -309,7 +303,7 @@ export function createDocumentService(
         newDeletion(
           {
             accountId,
-            area: DOCUMENTS_AREA,
+            area: AreaEnum.DOCUMENTS,
             associatedArea: RECORD_AREAS[record.recordType],
             label: record.name,
             parent: {
@@ -317,7 +311,7 @@ export function createDocumentService(
               resourceType: record.recordType,
             },
             resourceId: record.id,
-            resourceType: DOCUMENT_RESOURCE,
+            resourceType: ActivityResourceEnum.DOCUMENT,
           },
           user.userId,
           secrets.createId(),
@@ -375,7 +369,13 @@ export function createDocumentService(
 
       const updated = await repository.update(
         next,
-        activity(next, UPDATED_ACTION, user.userId, secrets.createId(), now),
+        activity(
+          next,
+          ActivityActionEnum.UPDATED,
+          user.userId,
+          secrets.createId(),
+          now,
+        ),
       );
 
       if (!updated) {
@@ -447,7 +447,7 @@ export function createDocumentService(
           record,
           activity(
             record,
-            CREATED_ACTION,
+            ActivityActionEnum.CREATED,
             user.userId,
             secrets.createId(),
             now,

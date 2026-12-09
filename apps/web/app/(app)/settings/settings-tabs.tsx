@@ -5,18 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import {
-  ACCOUNT_SETTINGS_PATH,
-  MEMBERS_SETTINGS_PATH,
-  SECURITY_SETTINGS_PATH,
-  SETTINGS_PATH,
-} from '../../_components/navigation';
+import { PagePathEnum } from '../../_lib/paths';
 
 const TABS = [
-  { href: SETTINGS_PATH, label: MESSAGES.preferencesTitle },
-  { href: ACCOUNT_SETTINGS_PATH, label: MESSAGES.accountSettingsTitle },
-  { href: MEMBERS_SETTINGS_PATH, label: MESSAGES.membersTitle },
-  { href: SECURITY_SETTINGS_PATH, label: MESSAGES.securityTitle },
+  { href: PagePathEnum.SETTINGS, label: MESSAGES.preferencesTitle },
+  { href: PagePathEnum.ACCOUNT_SETTINGS, label: MESSAGES.accountSettingsTitle },
+  { href: PagePathEnum.MEMBERS_SETTINGS, label: MESSAGES.membersTitle },
+  { href: PagePathEnum.SECURITY_SETTINGS, label: MESSAGES.securityTitle },
 ];
 
 export function SettingsTabs(): ReactNode {

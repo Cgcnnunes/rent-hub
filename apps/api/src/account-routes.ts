@@ -9,13 +9,22 @@ import type {
   MemberListResponse,
   MemberResponse,
 } from '@rent-hub/contracts';
+import {
+  ACCOUNT_NAME_MAXIMUM_LENGTH,
+  API_BASE_PATH,
+  ErrorCodeEnum,
+  FieldErrorCodeEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+  RequestFieldEnum,
+  TOKEN_PATTERN,
+  isEmailAddress,
+} from '@rent-hub/contracts';
 
 import { AccountError } from './application/accounts/account-service.ts';
 import type { AccountService } from './application/accounts/account-service.ts';
-import { EMAIL_MAXIMUM_LENGTH } from './application/auth/auth-policy.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isAccessLevel, isArea } from './domain/access.ts';
-import { ACCOUNT_NAME_MAXIMUM_LENGTH } from './domain/preferences.ts';
 import type { AreaAccess } from './domain/access.ts';
 import {
   ApiError,
@@ -27,23 +36,8 @@ import {
   rateLimited,
   validationFailed,
 } from './errors.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import {
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  PATCH_METHOD,
-  POST_METHOD,
-} from './http.ts';
-import {
-  INVALID_CODE,
-  REQUIRED_CODE,
-  UNKNOWN_FIELD_CODE,
-  isObject,
-  readFields,
-  readJsonObject,
-} from './request-body.ts';
+import { isObject, readFields, readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -67,16 +61,6 @@ const INVITATION_RESEND_PATH = `${INVITATION_PATH}/resend`;
 
 const INVITATION_ACCEPT_PATH = `${API_BASE_PATH}/invitations/accept`;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
-
-const EMAIL_FIELD = 'email';
-
-const ACCESS_FIELD = 'access';
-
-const NAME_FIELD = 'name';
-
 const FIELD_SEPARATOR = '.';
 
 const LAST_PAGE = { nextCursor: null };
@@ -87,7 +71,7 @@ export function accountApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'already_member':
       return conflict(
-        'ALREADY_MEMBER',
+        ErrorCodeEnum.ALREADY_MEMBER,
         'This person is already a member of the account.',
       );
     case 'challenge_invalid':
@@ -98,7 +82,7 @@ export function accountApiError(error: unknown): ApiError | null {
       return forbidden();
     case 'invitation_pending':
       return conflict(
-        'INVITATION_PENDING',
+        ErrorCodeEnum.INVITATION_PENDING,
         'An invitation for this address is already pending.',
       );
     case 'limited':
@@ -107,11 +91,13 @@ export function accountApiError(error: unknown): ApiError | null {
       return apiNotFound();
     case 'owner_fixed':
       return conflict(
-        'OWNER_CANNOT_CHANGE',
+        ErrorCodeEnum.OWNER_CANNOT_CHANGE,
         'The account owner cannot be removed or have reduced access.',
       );
     case 'self_invitation':
-      return validationFailed([{ code: INVALID_CODE, field: EMAIL_FIELD }]);
+      return validationFailed([
+        { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.EMAIL },
+      ]);
   }
 }
 
@@ -123,23 +109,31 @@ function parseAccess(
   const access: Partial<AreaAccess> = {};
 
   if (value === undefined) {
-    if (required) problems.push({ code: REQUIRED_CODE, field: ACCESS_FIELD });
+    if (required)
+      problems.push({
+        code: FieldErrorCodeEnum.REQUIRED,
+        field: RequestFieldEnum.ACCESS,
+      });
 
     return access;
   }
 
   if (!isObject(value) || (required && Object.keys(value).length === 0)) {
-    problems.push({ code: INVALID_CODE, field: ACCESS_FIELD });
+    problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.ACCESS,
+    });
 
     return access;
   }
 
   for (const [area, level] of Object.entries(value)) {
-    const field = `${ACCESS_FIELD}${FIELD_SEPARATOR}${area}`;
+    const field = `${RequestFieldEnum.ACCESS}${FIELD_SEPARATOR}${area}`;
 
-    if (!isArea(area)) problems.push({ code: UNKNOWN_FIELD_CODE, field });
+    if (!isArea(area))
+      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
     else if (!isAccessLevel(level))
-      problems.push({ code: INVALID_CODE, field });
+      problems.push({ code: FieldErrorCodeEnum.INVALID, field });
     else access[area] = level;
   }
 
@@ -153,7 +147,7 @@ function rejectUnknownFields(
 ): void {
   for (const field of Object.keys(body)) {
     if (!allowed.includes(field)) {
-      problems.push({ code: UNKNOWN_FIELD_CODE, field });
+      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
     }
   }
 }
@@ -173,7 +167,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: ACCOUNTS_PATH,
     },
     {
@@ -184,7 +178,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: ACCESS_PATH,
     },
     {
@@ -195,7 +189,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: SETTINGS_PATH,
     },
     {
@@ -204,19 +198,25 @@ export function createAccountRoutes(
 
         const problems: FieldError[] = [];
 
-        rejectUnknownFields(input, [NAME_FIELD], problems);
+        rejectUnknownFields(input, [RequestFieldEnum.NAME], problems);
 
-        const rawName = input[NAME_FIELD];
+        const rawName = input[RequestFieldEnum.NAME];
 
         const name = typeof rawName === 'string' ? rawName.trim() : '';
 
         if (rawName === undefined) {
-          problems.push({ code: REQUIRED_CODE, field: NAME_FIELD });
+          problems.push({
+            code: FieldErrorCodeEnum.REQUIRED,
+            field: RequestFieldEnum.NAME,
+          });
         } else if (
           name.length === 0 ||
           [...name].length > ACCOUNT_NAME_MAXIMUM_LENGTH
         ) {
-          problems.push({ code: INVALID_CODE, field: NAME_FIELD });
+          problems.push({
+            code: FieldErrorCodeEnum.INVALID,
+            field: RequestFieldEnum.NAME,
+          });
         }
 
         if (problems.length > 0) throw validationFailed(problems);
@@ -227,7 +227,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: SETTINGS_PATH,
     },
     {
@@ -239,7 +239,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: MEMBERS_PATH,
     },
     {
@@ -248,9 +248,13 @@ export function createAccountRoutes(
 
         const problems: FieldError[] = [];
 
-        rejectUnknownFields(input, [ACCESS_FIELD], problems);
+        rejectUnknownFields(input, [RequestFieldEnum.ACCESS], problems);
 
-        const access = parseAccess(input[ACCESS_FIELD], true, problems);
+        const access = parseAccess(
+          input[RequestFieldEnum.ACCESS],
+          true,
+          problems,
+        );
 
         if (problems.length > 0) throw validationFailed(problems);
 
@@ -265,7 +269,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: MEMBER_PATH,
     },
     {
@@ -278,7 +282,7 @@ export function createAccountRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: MEMBER_PATH,
     },
     {
@@ -290,7 +294,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: INVITATIONS_PATH,
     },
     {
@@ -299,22 +303,33 @@ export function createAccountRoutes(
 
         const problems: FieldError[] = [];
 
-        rejectUnknownFields(input, [ACCESS_FIELD, EMAIL_FIELD], problems);
+        rejectUnknownFields(
+          input,
+          [RequestFieldEnum.ACCESS, RequestFieldEnum.EMAIL],
+          problems,
+        );
 
-        const access = parseAccess(input[ACCESS_FIELD], false, problems);
+        const access = parseAccess(
+          input[RequestFieldEnum.ACCESS],
+          false,
+          problems,
+        );
 
-        const rawEmail = input[EMAIL_FIELD];
+        const rawEmail = input[RequestFieldEnum.EMAIL];
 
         const email =
           typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
 
         if (email.length === 0) {
-          problems.push({ code: REQUIRED_CODE, field: EMAIL_FIELD });
-        } else if (
-          email.length > EMAIL_MAXIMUM_LENGTH ||
-          !EMAIL_PATTERN.test(email)
-        ) {
-          problems.push({ code: INVALID_CODE, field: EMAIL_FIELD });
+          problems.push({
+            code: FieldErrorCodeEnum.REQUIRED,
+            field: RequestFieldEnum.EMAIL,
+          });
+        } else if (!isEmailAddress(email)) {
+          problems.push({
+            code: FieldErrorCodeEnum.INVALID,
+            field: RequestFieldEnum.EMAIL,
+          });
         }
 
         if (problems.length > 0) throw validationFailed(problems);
@@ -328,9 +343,9 @@ export function createAccountRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: INVITATIONS_PATH,
     },
     {
@@ -345,7 +360,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: INVITATION_RESEND_PATH,
     },
     {
@@ -358,13 +373,14 @@ export function createAccountRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: INVITATION_PATH,
     },
     {
       async handle({ context, request, user }) {
         const fields = await readFields(request, {
-          token: (value) => (TOKEN_PATTERN.test(value) ? null : INVALID_CODE),
+          token: (value) =>
+            TOKEN_PATTERN.test(value) ? null : FieldErrorCodeEnum.INVALID,
         });
 
         const body: InvitationAcceptedResponse = {
@@ -377,7 +393,7 @@ export function createAccountRoutes(
 
         return json(body);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: INVITATION_ACCEPT_PATH,
     },
   ];

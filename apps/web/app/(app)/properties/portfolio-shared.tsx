@@ -5,43 +5,13 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ErrorCodeEnum, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  ACTIVE_COMMITMENTS_CODE,
-  ARCHIVED_CODE,
-  DOCUMENTS_ATTACHED_CODE,
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  RETAINED_HISTORY_CODE,
-  ROOM_NAME_TAKEN_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
-
-export const PROPERTIES_PATH = '/properties';
-
-export const ARCHIVED_PROPERTIES_PATH = '/properties/archived';
-
-export const NEW_PROPERTY_PATH = '/properties/new';
-
-const VIEW_PROPERTY_PATH = '/properties/view';
-
-const EDIT_PROPERTY_PATH = '/properties/edit';
-
-const EDIT_TENANT_PATH = '/properties/tenant';
-
-const RECORD_PARAMETER = 'id';
-
-const PROPERTY_PARAMETER = 'property';
-
-const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 const MULTILINE_ROWS = 4;
-
-export const EDITOR_LEVEL = 'editor';
-
-export const NO_ACCESS_LEVEL = 'no_access';
 
 export const TYPE_LABELS: Record<PropertyType, string> = {
   apartment: MESSAGES.portfolioTypeApartment,
@@ -53,14 +23,14 @@ export const TYPE_LABELS: Record<PropertyType, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ACTIVE_COMMITMENTS_CODE]: MESSAGES.portfolioErrorCommitments,
-  [ARCHIVED_CODE]: MESSAGES.portfolioErrorArchived,
-  [DOCUMENTS_ATTACHED_CODE]: MESSAGES.portfolioErrorDocuments,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [RETAINED_HISTORY_CODE]: MESSAGES.portfolioErrorHistory,
-  [ROOM_NAME_TAKEN_CODE]: MESSAGES.portfolioErrorRoomName,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ACTIVE_COMMITMENTS]: MESSAGES.portfolioErrorCommitments,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.portfolioErrorArchived,
+  [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.portfolioErrorDocuments,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.RETAINED_HISTORY]: MESSAGES.portfolioErrorHistory,
+  [ErrorCodeEnum.ROOM_NAME_TAKEN]: MESSAGES.portfolioErrorRoomName,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function portfolioFailure(failure: ApiFailure): string {
@@ -68,15 +38,15 @@ export function portfolioFailure(failure: ApiFailure): string {
 }
 
 export function viewPropertyPath(propertyId: string): string {
-  return `${VIEW_PROPERTY_PATH}?${RECORD_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.VIEW_PROPERTY}?${PageParameterEnum.ID}=${propertyId}`;
 }
 
 export function editPropertyPath(propertyId: string): string {
-  return `${EDIT_PROPERTY_PATH}?${RECORD_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.EDIT_PROPERTY}?${PageParameterEnum.ID}=${propertyId}`;
 }
 
 export function editTenantPath(tenantId: string, propertyId: string): string {
-  return `${EDIT_TENANT_PATH}?${RECORD_PARAMETER}=${tenantId}&${PROPERTY_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.EDIT_TENANT}?${PageParameterEnum.ID}=${tenantId}&${PageParameterEnum.PROPERTY}=${propertyId}`;
 }
 
 function identifier(value: string | null): string | null {
@@ -84,11 +54,11 @@ function identifier(value: string | null): string | null {
 }
 
 export function useRecordId(): string | null {
-  return identifier(useSearchParams().get(RECORD_PARAMETER));
+  return identifier(useSearchParams().get(PageParameterEnum.ID));
 }
 
 export function usePropertyId(): string | null {
-  return identifier(useSearchParams().get(PROPERTY_PARAMETER));
+  return identifier(useSearchParams().get(PageParameterEnum.PROPERTY));
 }
 
 export type Load<Data> =

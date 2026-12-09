@@ -1,4 +1,9 @@
-import { EXPENSE_CURRENCY } from '@rent-hub/contracts';
+import {
+  ActivityActionEnum,
+  ActivityResourceEnum,
+  AreaEnum,
+  CURRENCY,
+} from '@rent-hub/contracts';
 import type {
   Maintenance,
   MaintenanceFields,
@@ -6,7 +11,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { allows } from '../../domain/access.ts';
-import type { Area, Operation } from '../../domain/access.ts';
+import type { Operation } from '../../domain/access.ts';
 import {
   COMPLETED_STATUS,
   canChangeStatus,
@@ -14,14 +19,6 @@ import {
 } from '../../domain/maintenance.ts';
 import type { MaintenanceProblem } from '../../domain/maintenance.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import {
-  CREATED_ACTION,
-  EXPENSE_LINKED_ACTION,
-  EXPENSE_UNLINKED_ACTION,
-  MAINTENANCE_RESOURCE,
-  PROPERTY_RESOURCE,
-  UPDATED_ACTION,
-} from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
@@ -41,11 +38,7 @@ import type {
   PropertyMaintenance,
 } from './ports.ts';
 
-const MAINTENANCE_AREA: Area = 'maintenance';
-
-const EXPENSES_AREA: Area = 'expenses';
-
-const MAINTENANCE_RECORD_TYPE = MAINTENANCE_RESOURCE;
+const MAINTENANCE_RECORD_TYPE = ActivityResourceEnum.MAINTENANCE;
 
 export type MaintenanceErrorReason =
   | 'archived'
@@ -161,7 +154,7 @@ function toMaintenance(
       expenses?.reduce((sum, expense) => sum + expense.amount, 0) ?? null,
     completedDate: record.completedDate,
     createdAt: record.createdAt,
-    currency: EXPENSE_CURRENCY,
+    currency: CURRENCY,
     description: record.description,
     estimatedAmount: record.estimatedAmount,
     expenses,
@@ -237,10 +230,10 @@ export function createMaintenanceService(
   ): Promise<boolean> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    const readsExpenses = allows(access[EXPENSES_AREA], 'read');
+    const readsExpenses = allows(access[AreaEnum.EXPENSES], 'read');
 
     if (
-      !allows(access[MAINTENANCE_AREA], operation) ||
+      !allows(access[AreaEnum.MAINTENANCE], operation) ||
       (needsExpenses && !readsExpenses)
     ) {
       throw new MaintenanceError('forbidden');
@@ -270,12 +263,12 @@ export function createMaintenanceService(
       accountId: record.accountId,
       action,
       actorUserId: user.userId,
-      area: MAINTENANCE_AREA,
+      area: AreaEnum.MAINTENANCE,
       associatedArea: null,
       id: secrets.createId(),
       occurredAt,
       resourceId: record.id,
-      resourceType: MAINTENANCE_RESOURCE,
+      resourceType: ActivityResourceEnum.MAINTENANCE,
     };
   }
 
@@ -338,7 +331,7 @@ export function createMaintenanceService(
 
       const inserted = await repository.insert(
         record,
-        activity(record, CREATED_ACTION, user, now),
+        activity(record, ActivityActionEnum.CREATED, user, now),
       );
 
       if (inserted) return toMaintenance(record, readsExpenses ? [] : null);
@@ -387,7 +380,7 @@ export function createMaintenanceService(
           maintenanceId,
           propertyId: record.propertyId,
         },
-        activity(record, EXPENSE_LINKED_ACTION, user, now),
+        activity(record, ActivityActionEnum.EXPENSE_LINKED, user, now),
       );
 
       if (linked) return withExpenses(record, true);
@@ -432,15 +425,15 @@ export function createMaintenanceService(
         newDeletion(
           {
             accountId,
-            area: MAINTENANCE_AREA,
+            area: AreaEnum.MAINTENANCE,
             associatedArea: null,
             label: record.title,
             parent: {
               resourceId: record.propertyId,
-              resourceType: PROPERTY_RESOURCE,
+              resourceType: ActivityResourceEnum.PROPERTY,
             },
             resourceId: record.id,
-            resourceType: MAINTENANCE_RESOURCE,
+            resourceType: ActivityResourceEnum.MAINTENANCE,
           },
           user.userId,
           secrets.createId(),
@@ -466,7 +459,7 @@ export function createMaintenanceService(
         expenseId,
         activity(
           record,
-          EXPENSE_UNLINKED_ACTION,
+          ActivityActionEnum.EXPENSE_UNLINKED,
           user,
           clock.now().toISOString(),
         ),
@@ -503,7 +496,7 @@ export function createMaintenanceService(
       const updated = await repository.update(
         next,
         record.status,
-        activity(next, UPDATED_ACTION, user, now),
+        activity(next, ActivityActionEnum.UPDATED, user, now),
       );
 
       if (updated) return withExpenses(next, readsExpenses);

@@ -1,4 +1,5 @@
 import {
+  ActivityResourceEnum,
   DEPOSIT_MOVEMENT_KINDS,
   RENT_CHANGE_STATUSES,
   RENT_HISTORY_ACTIONS,
@@ -12,11 +13,6 @@ import type {
   RentSchedule,
 } from '@rent-hub/contracts';
 
-import {
-  DEPOSIT_MOVEMENT_RESOURCE,
-  EXPECTED_RENT_RESOURCE,
-  RENT_RECEIPT_RESOURCE,
-} from '../../application/activity.ts';
 import type {
   AllocationRecord,
   ExpectedRentRecord,
@@ -891,7 +887,7 @@ export const RENT_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: EXPECTED_RENT_RESOURCE,
+    resourceType: ActivityResourceEnum.EXPECTED_RENT,
     restore: restoreStatement('expected_rents'),
   },
   {
@@ -903,7 +899,7 @@ export const RENT_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: RENT_RECEIPT_RESOURCE,
+    resourceType: ActivityResourceEnum.RENT_RECEIPT,
     restore: restoreStatement('rent_receipts'),
   },
   {
@@ -915,7 +911,7 @@ export const RENT_LIFECYCLES: SqlResourceLifecycle[] = [
         condition,
       ),
     ],
-    resourceType: DEPOSIT_MOVEMENT_RESOURCE,
+    resourceType: ActivityResourceEnum.DEPOSIT_MOVEMENT,
     restore: restoreStatement('deposit_movements'),
   },
 ];

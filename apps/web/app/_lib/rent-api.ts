@@ -1,7 +1,8 @@
 import {
-  CONTRACT_CURRENCY,
   CONTRACT_STATUSES,
+  CURRENCY,
   DEPOSIT_MOVEMENT_KINDS,
+  HttpMethodEnum,
   PAYMENT_METHODS,
   RENT_CHANGE_SKIP_REASONS,
   RENT_CHANGE_STATUSES,
@@ -56,48 +57,6 @@ import {
   partyOf,
   periodOf,
 } from './contracts-api';
-
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
-export const ALLOCATION_TOO_LARGE_CODE = 'ALLOCATION_TOO_LARGE';
-
-export const ALLOCATIONS_EXCEED_RECEIPT_CODE = 'ALLOCATIONS_EXCEED_RECEIPT';
-
-export const AMOUNT_BELOW_SETTLED_CODE = 'AMOUNT_BELOW_SETTLED';
-
-export const CONTRACT_NOT_SIGNED_CODE = 'CONTRACT_NOT_SIGNED';
-
-export const DEPOSIT_BALANCE_NEGATIVE_CODE = 'DEPOSIT_BALANCE_NEGATIVE';
-
-export const IDEMPOTENCY_KEY_REUSED_CODE = 'IDEMPOTENCY_KEY_REUSED';
-
-export const RECEIPT_ALLOCATED_CODE = 'RECEIPT_ALLOCATED';
-
-export const REDUCTION_TOO_LARGE_CODE = 'REDUCTION_TOO_LARGE';
-
-export const RENT_CHANGE_DATE_TAKEN_CODE = 'RENT_CHANGE_DATE_TAKEN';
-
-export const RENT_CHANGE_NOT_PROPOSED_CODE = 'RENT_CHANGE_NOT_PROPOSED';
-
-export const RENT_CHANGE_PREVIEW_OUTDATED_CODE = 'RENT_CHANGE_PREVIEW_OUTDATED';
-
-export const RENT_CHANGED_CODE = 'RENT_CHANGED';
-
-export const RENT_HAS_ACTIVITY_CODE = 'RENT_HAS_ACTIVITY';
-
-export const RENT_PERIOD_DELETED_CODE = 'RENT_PERIOD_DELETED';
-
-export const RENT_PERIOD_SUPPRESSED_CODE = 'RENT_PERIOD_SUPPRESSED';
-
-export const RENT_PERIOD_TAKEN_CODE = 'RENT_PERIOD_TAKEN';
-
-export const RENT_SCHEDULE_TOO_LONG_CODE = 'RENT_SCHEDULE_TOO_LONG';
 
 const REQUEST_KEY_BYTES = 16;
 
@@ -526,7 +485,7 @@ function ledgerOf(value: unknown): RentLedger | null {
 
   return {
     contract,
-    currency: CONTRACT_CURRENCY,
+    currency: CURRENCY,
     deletedPeriods,
     deposit,
     expectedRents,
@@ -737,7 +696,7 @@ export function getRentOverview(
   accountId: string,
 ): Promise<ApiResult<RentOverviewEntry[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${accountPath(accountId)}/rent`,
     parseOverview,
   );
@@ -747,7 +706,11 @@ export function getRentLedger(
   accountId: string,
   contractId: string,
 ): Promise<ApiResult<RentLedger>> {
-  return apiRequest(GET_METHOD, rentPath(accountId, contractId), parseLedger);
+  return apiRequest(
+    HttpMethodEnum.GET,
+    rentPath(accountId, contractId),
+    parseLedger,
+  );
 }
 
 export function getRentHistory(
@@ -755,7 +718,7 @@ export function getRentHistory(
   contractId: string,
 ): Promise<ApiResult<RentHistoryEntry[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${rentPath(accountId, contractId)}/history`,
     parseHistory,
   );
@@ -768,7 +731,7 @@ export function suggestAllocation(
   amount: number,
 ): Promise<ApiResult<AllocationRequest[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${rentPath(accountId, contractId)}/allocation-suggestion?amount=${String(amount)}`,
     parseSuggestion,
   );
@@ -780,7 +743,7 @@ export function reenableRentPeriod(
   period: DatePeriod,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${rentPath(accountId, contractId)}/suppressed-periods/re-enable`,
     parseLedger,
     { periodEnd: period.endDate, periodStart: period.startDate },
@@ -793,7 +756,7 @@ export function previewRentSchedule(
   schedule: RentScheduleRequest,
 ): Promise<ApiResult<RentGeneration>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${rentPath(accountId, contractId)}/schedule/preview`,
     parseGeneration,
     schedule,
@@ -806,7 +769,7 @@ export function generateRent(
   schedule: RentScheduleRequest,
 ): Promise<ApiResult<GeneratedRent>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${rentPath(accountId, contractId)}/schedule`,
     parseGenerated,
     schedule,
@@ -819,7 +782,7 @@ export function setRentScheduleAutomatic(
   automatic: boolean,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `${rentPath(accountId, contractId)}/schedule`,
     parseLedger,
     { automatic },
@@ -832,7 +795,7 @@ export function createExpectedRent(
   fields: ExpectedRentFields,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${contractPath(accountId, contractId)}/expected-rents`,
     parseLedger,
     fields,
@@ -845,7 +808,7 @@ export function updateExpectedRent(
   changes: ExpectedRentRequest,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `${accountPath(accountId)}/expected-rents/${expectedRentId}`,
     parseLedger,
     changes,
@@ -857,7 +820,7 @@ export function deleteExpectedRent(
   expectedRentId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${accountPath(accountId)}/expected-rents/${expectedRentId}`,
     parseNothing,
     {},
@@ -871,7 +834,7 @@ export function addRentReduction(
   requestKey: string,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${accountPath(accountId)}/expected-rents/${expectedRentId}/reductions`,
     parseLedger,
     fields,
@@ -885,7 +848,7 @@ export function updateRentReduction(
   changes: RentReductionRequest,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `${accountPath(accountId)}/rent-reductions/${reductionId}`,
     parseLedger,
     changes,
@@ -897,7 +860,7 @@ export function deleteRentReduction(
   reductionId: string,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${accountPath(accountId)}/rent-reductions/${reductionId}`,
     parseLedger,
     {},
@@ -912,7 +875,7 @@ export function createRentReceipt(
   requestKey: string,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${contractPath(accountId, contractId)}/rent-receipts`,
     parseLedger,
     { ...fields, allocations },
@@ -926,7 +889,7 @@ export function updateRentReceipt(
   changes: RentReceiptRequest,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `${accountPath(accountId)}/rent-receipts/${receiptId}`,
     parseLedger,
     changes,
@@ -938,7 +901,7 @@ export function deleteRentReceipt(
   receiptId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${accountPath(accountId)}/rent-receipts/${receiptId}`,
     parseNothing,
     {},
@@ -958,7 +921,7 @@ export function addDepositMovement(
   confirmedBalance: number | null = null,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${contractPath(accountId, contractId)}/deposit-movements`,
     parseLedger,
     confirmedBalance === null ? fields : { ...fields, confirmedBalance },
@@ -977,7 +940,7 @@ export function deleteDepositMovement(
       : `?confirmedBalance=${String(confirmedBalance)}`;
 
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${accountPath(accountId)}/deposit-movements/${movementId}${query}`,
     parseNothing,
     {},
@@ -990,7 +953,7 @@ export function proposeRentChange(
   fields: RentChangeFields,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${contractPath(accountId, contractId)}/rent-changes`,
     parseLedger,
     fields,
@@ -1006,7 +969,7 @@ export function previewRentChange(
   rentChangeId: string,
 ): Promise<ApiResult<RentChangePreview>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${rentChangePath(accountId, rentChangeId)}/preview`,
     parseChangePreview,
   );
@@ -1019,7 +982,7 @@ export function applyRentChange(
   expectedRentIds: readonly string[],
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${rentChangePath(accountId, rentChangeId)}/apply`,
     parseLedger,
     { expectedRentIds },
@@ -1031,7 +994,7 @@ export function cancelRentChange(
   rentChangeId: string,
 ): Promise<ApiResult<RentLedger>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${rentChangePath(accountId, rentChangeId)}/cancel`,
     parseLedger,
     {},

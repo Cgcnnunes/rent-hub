@@ -1,6 +1,6 @@
 'use client';
 
-import { MAINTENANCE_STATUSES } from '@rent-hub/contracts';
+import { AccessLevelEnum, MAINTENANCE_STATUSES } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -13,33 +13,22 @@ import type { MaintenanceFilters } from '../../_lib/maintenance-api';
 import { useDay } from '../contracts/contracts-shared';
 import { loadProperties } from '../expenses/expenses-shared';
 import { SelectField } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
+import { EVERYTHING, SeparatorEnum, isSingular } from '../../_lib/text';
 
 import {
   MaintenanceLoadFailure,
   MaintenanceRows,
-  NEW_MAINTENANCE_PATH,
   STATUS_LABELS,
   isPending,
 } from './maintenance-shared';
 
-// The value of a choice that leaves everything in.
-const EVERYTHING = '';
-
-const KEY_SEPARATOR = ':';
-
-const SINGLE = 1;
-
 // Says how many pieces of work still need attention: "Há 2 trabalhos por tratar."
 export function pendingSentence(count: number): string {
-  const noun =
-    count === SINGLE
-      ? MESSAGES.maintenanceCountOne
-      : MESSAGES.maintenanceCountMany;
+  const noun = isSingular(count)
+    ? MESSAGES.maintenanceCountOne
+    : MESSAGES.maintenanceCountMany;
 
   return `${MESSAGES.maintenanceCountStart} ${count} ${noun}.`;
 }
@@ -69,13 +58,13 @@ export function MaintenanceOverview(): ReactNode {
   };
 
   const { retry, state } = useLoad(
-    [account.id, propertyId, filters.status].join(KEY_SEPARATOR),
+    [account.id, propertyId, filters.status].join(SeparatorEnum.KEY),
     () => listMaintenance(account.id, filters),
   );
 
   const canRecord =
-    account.access.maintenance === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.maintenance === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   const records = state.status === 'ready' ? state.data : null;
 
@@ -98,7 +87,7 @@ export function MaintenanceOverview(): ReactNode {
           <div className="form__actions">
             <Link
               className="button button--primary"
-              href={NEW_MAINTENANCE_PATH}
+              href={PagePathEnum.NEW_MAINTENANCE}
             >
               {MESSAGES.maintenanceAdd}
             </Link>

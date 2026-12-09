@@ -5,26 +5,26 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import type { ApiResult } from '../../_lib/api';
 import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
 import { useDay } from '../contracts/contracts-shared';
-import { EDITOR_LEVEL, useLoad } from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
+import { SeparatorEnum } from '../../_lib/text';
 
 import { DocumentRows } from './document-rows';
 import {
   DocumentLoadFailure,
   KIND_LABELS,
-  NEW_DOCUMENT_PATH,
   formatSize,
   loadRecords,
   recordLabel,
 } from './documents-shared';
 import type { Records } from './documents-shared';
-
-const KEY_SEPARATOR = ':';
 
 interface Overview {
   documents: DocumentFile[];
@@ -71,7 +71,7 @@ function groupsOf(overview: Overview): Group[] {
   const groups = new Map<string, Group>();
 
   for (const document of overview.documents) {
-    const key = `${document.recordType}${KEY_SEPARATOR}${document.recordId}`;
+    const key = `${document.recordType}${SeparatorEnum.KEY}${document.recordId}`;
 
     const group = groups.get(key) ?? {
       documents: [],
@@ -110,7 +110,10 @@ function Next({
       <h2 className="panel__title">{MESSAGES.documentNextTitle}</h2>
       <p>{MESSAGES.documentNextText}</p>
       <div className="form__actions">
-        <Link className="button button--primary" href={NEW_DOCUMENT_PATH}>
+        <Link
+          className="button button--primary"
+          href={PagePathEnum.NEW_DOCUMENT}
+        >
           {MESSAGES.documentNew}
         </Link>
       </div>
@@ -131,7 +134,7 @@ export function DocumentsOverview(): ReactNode {
 
   const [error, setError] = useState<string | null>(null);
 
-  const canChange = account.access.documents === EDITOR_LEVEL;
+  const canChange = account.access.documents === AccessLevelEnum.EDITOR;
 
   const overview = state.status === 'ready' ? state.data : null;
 

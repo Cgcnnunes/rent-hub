@@ -17,7 +17,7 @@ import {
   NODE_SERVER_STARTED_EVENT,
   PURGE_FAILED_EVENT,
 } from './log-events.ts';
-import { createNodeServer } from './node-server.ts';
+import { ERROR_EVENT, createNodeServer } from './node-server.ts';
 
 const FAILURE_EXIT_CODE = 1;
 
@@ -30,8 +30,6 @@ const LOCAL_IDENTIFIER_KEY = 'local-development-only-key';
 const LOCAL_PORT = 8787;
 
 const PURGE_INTERVAL_MILLISECONDS = 3_600_000;
-
-const SERVER_ERROR_EVENT = 'error';
 
 assertLocalEnvironment(process.env);
 
@@ -58,7 +56,7 @@ function purgeExpired(): void {
   });
 }
 
-server.on(SERVER_ERROR_EVENT, () => {
+server.on(ERROR_EVENT, () => {
   consoleLogger.error(NODE_SERVER_FAILED_EVENT);
 
   process.exitCode = FAILURE_EXIT_CODE;

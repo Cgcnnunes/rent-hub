@@ -3,16 +3,13 @@
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { NO_FILTERS, listMaintenance } from '../../_lib/maintenance-api';
 import { useDay } from '../contracts/contracts-shared';
-import {
-  EDITOR_LEVEL,
-  NO_ACCESS_LEVEL,
-  useLoad,
-} from '../properties/portfolio-shared';
+import { useLoad } from '../properties/portfolio-shared';
 
 import {
   MaintenanceLoadFailure,
@@ -50,7 +47,7 @@ function List({
       ) : (
         <MaintenanceRows day={day} properties={null} records={state.data} />
       )}
-      {account.access.maintenance === EDITOR_LEVEL && canAdd ? (
+      {account.access.maintenance === AccessLevelEnum.EDITOR && canAdd ? (
         <div className="form__actions">
           <Link className="button" href={newMaintenancePath(propertyId)}>
             {MESSAGES.maintenanceAddHere}
@@ -71,7 +68,7 @@ export function PropertyMaintenance({
 }): ReactNode {
   const { account } = useSession();
 
-  if (account.access.maintenance === NO_ACCESS_LEVEL) return null;
+  if (account.access.maintenance === AccessLevelEnum.NO_ACCESS) return null;
 
   return (
     <Panel title={MESSAGES.areaMaintenance}>

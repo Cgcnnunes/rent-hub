@@ -6,6 +6,8 @@ import {
   FIRST_DUE_MONTH,
   RENT_FREQUENCIES,
   RENT_PERIOD_MONTHS,
+  RentFrequencyEnum,
+  TimeZoneEnum,
   WEEKDAY_MAXIMUM,
   WEEKDAY_MINIMUM,
 } from '@rent-hub/contracts';
@@ -31,11 +33,9 @@ import {
 import { TextField } from '../properties/portfolio-shared';
 
 import {
-  MONTHLY_FREQUENCY,
   QuestionPanel,
   RadioChoice,
   SelectField,
-  WEEKLY_FREQUENCY,
   money,
   periodLabel,
   rentFailure,
@@ -54,8 +54,6 @@ const WHOLE_NUMBER_PATTERN = /^[0-9]{1,2}$/;
 const REFERENCE_YEAR = 2024;
 
 const REFERENCE_MONTH = 0;
-
-const WEEKDAY_TIME_ZONE = 'UTC';
 
 const SKIP_LABELS: Record<RentSkipReason, string> = {
   deleted: MESSAGES.rentSkipDeleted,
@@ -85,13 +83,13 @@ function range(first: number, last: number): number[] {
 
 function weekdayName(weekday: number): string {
   return new Intl.DateTimeFormat(LOCALE, {
-    timeZone: WEEKDAY_TIME_ZONE,
+    timeZone: TimeZoneEnum.UTC,
     weekday: 'long',
   }).format(new Date(Date.UTC(REFERENCE_YEAR, REFERENCE_MONTH, weekday)));
 }
 
 function monthsOf(frequency: RentFrequency): number {
-  return frequency === WEEKLY_FREQUENCY
+  return frequency === RentFrequencyEnum.WEEKLY
     ? FIRST_DUE_MONTH
     : RENT_PERIOD_MONTHS[frequency];
 }
@@ -161,7 +159,7 @@ export function ScheduleSteps({
   );
 
   const [frequency, setFrequency] = useState<RentFrequency>(
-    schedule?.frequency ?? contract.rentFrequency ?? MONTHLY_FREQUENCY,
+    schedule?.frequency ?? contract.rentFrequency ?? RentFrequencyEnum.MONTHLY,
   );
 
   const [dueDay, setDueDay] = useState(
@@ -190,7 +188,7 @@ export function ScheduleSteps({
 
   const [busy, setBusy] = useState(false);
 
-  const isWeekly = frequency === WEEKLY_FREQUENCY;
+  const isWeekly = frequency === RentFrequencyEnum.WEEKLY;
 
   const months = monthsOf(frequency);
 

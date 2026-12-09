@@ -1,6 +1,6 @@
 'use client';
 
-import { EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, ExpenseCategory, Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
@@ -20,19 +20,13 @@ import {
   SelectField,
   useRequestKey,
 } from '../payments/rent-shared';
-import {
-  EDITOR_LEVEL,
-  NEW_PROPERTY_PATH,
-  NO_ACCESS_LEVEL,
-  useLoad,
-  usePropertyId,
-} from '../properties/portfolio-shared';
+import { useLoad, usePropertyId } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToExpenses,
   CATEGORY_LABELS,
   DetailFields,
-  EXPENSES_PATH,
   ExpenseLoadFailure,
   detailProblems,
   expenseFailure,
@@ -142,10 +136,10 @@ function Steps({
           .
         </p>
         <div className="form__actions">
-          <Link className="button button--primary" href={EXPENSES_PATH}>
+          <Link className="button button--primary" href={PagePathEnum.EXPENSES}>
             {MESSAGES.expenseBackToList}
           </Link>
-          {account.access.documents === EDITOR_LEVEL ? (
+          {account.access.documents === AccessLevelEnum.EDITOR ? (
             <Link
               className="button"
               href={newDocumentPath({
@@ -166,7 +160,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(EXPENSES_PATH)}
+        onBack={() => router.push(PagePathEnum.EXPENSES)}
         onSubmit={() => go(CATEGORY_STEP)}
         step={PROPERTY_STEP}
         submitLabel={MESSAGES.contractContinue}
@@ -269,7 +263,7 @@ function Loaded({ accountId }: { accountId: string }): ReactNode {
       <>
         <p className="notice">{MESSAGES.expenseNoProperties}</p>
         <div className="form__actions">
-          <Link className="button" href={NEW_PROPERTY_PATH}>
+          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
             {MESSAGES.portfolioAddProperty}
           </Link>
         </div>
@@ -293,8 +287,8 @@ export function ExpenseSteps(): ReactNode {
   const { account } = useSession();
 
   const canRecord =
-    account.access.expenses === EDITOR_LEVEL &&
-    account.access.properties !== NO_ACCESS_LEVEL;
+    account.access.expenses === AccessLevelEnum.EDITOR &&
+    account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   return (
     <>

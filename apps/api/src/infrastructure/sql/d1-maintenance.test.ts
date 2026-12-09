@@ -4,14 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createUser, signIn } from '../../testing/account-helpers.ts';
 import { createHarness } from '../../testing/auth-harness.ts';
 import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import { LOCAL_D1_TIMEOUT, RECOVERY_SECONDS } from '../../testing/fixtures.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const RECOVERY_SECONDS = 2_592_000;
-
-const JOURNEY_TIMEOUT = 30_000;
-const SETUP_TIMEOUT = 30_000;
 
 const REQUEST = {
   estimatedAmount: 15_000,
@@ -55,7 +51,7 @@ describe('maintenance in local D1', () => {
     await applyMigrationsToD1(d1);
 
     database = createD1Database(d1);
-  }, SETUP_TIMEOUT);
+  }, LOCAL_D1_TIMEOUT);
 
   afterAll(async () => {
     await worker?.dispose();
@@ -189,6 +185,6 @@ describe('maintenance in local D1', () => {
 
       expect(left.data).toEqual([]);
     },
-    JOURNEY_TIMEOUT,
+    LOCAL_D1_TIMEOUT,
   );
 });

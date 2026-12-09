@@ -1,3 +1,5 @@
+import { AccountRoleEnum, MillisecondsPerEnum } from '@rent-hub/contracts';
+
 import {
   accountExistsEmail,
   passwordChangedEmail,
@@ -12,7 +14,6 @@ import {
   EMAIL_VERIFICATION_SECONDS,
   LOGIN_CLIENT_LIMIT,
   LOGIN_FAILURE_LIMIT,
-  MILLISECONDS_PER_SECOND,
   PASSWORD_RESET_SECONDS,
   REGISTER_CLIENT_LIMIT,
   SESSION_ABSOLUTE_SECONDS,
@@ -20,7 +21,11 @@ import {
   SESSION_TOUCH_INTERVAL_SECONDS,
 } from './auth-policy.ts';
 import type { RateLimit } from './auth-policy.ts';
-import { createLimitChecker, retryAfterSeconds } from '../rate-limit.ts';
+import {
+  UNKNOWN_CLIENT,
+  createLimitChecker,
+  retryAfterSeconds,
+} from '../rate-limit.ts';
 import type {
   AuthRepository,
   ChallengePurpose,
@@ -35,13 +40,7 @@ const EMAIL_VERIFICATION_PURPOSE: ChallengePurpose = 'email_verification';
 
 const PASSWORD_RESET_PURPOSE: ChallengePurpose = 'password_reset';
 
-const UNKNOWN_CLIENT = 'unknown';
-
 const DUMMY_PASSWORD = 'timing-equalization-only';
-
-const OWNER_ROLE = 'owner';
-
-const MEMBER_ROLE = 'member';
 
 export interface AuthDependencies {
   appOrigin: string;
@@ -138,7 +137,7 @@ export interface AuthService {
 }
 
 function addSeconds(date: Date, seconds: number): Date {
-  return new Date(date.getTime() + seconds * MILLISECONDS_PER_SECOND);
+  return new Date(date.getTime() + seconds * MillisecondsPerEnum.SECOND);
 }
 
 export function createAuthService(dependencies: AuthDependencies): AuthService {
@@ -315,7 +314,10 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
       return {
         accounts: accounts.map((account) => ({
           id: account.id,
-          role: account.ownerUserId === user.userId ? OWNER_ROLE : MEMBER_ROLE,
+          role:
+            account.ownerUserId === user.userId
+              ? AccountRoleEnum.OWNER
+              : AccountRoleEnum.MEMBER,
         })),
         email: user.email,
         id: user.userId,

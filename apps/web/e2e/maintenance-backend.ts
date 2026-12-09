@@ -4,13 +4,12 @@ import { error } from './backend';
 import { REPAIR_ID } from './expenses-backend';
 import type { Expenses } from './expenses-backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
+import { NOW } from './fixtures';
 
 const MAINTENANCE_ROUTE =
   /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?maintenance/;
 const MAINTENANCE_PATH =
   /^\/accounts\/[^/]+\/(?:properties\/([^/]+)\/)?maintenance(?:\/([^/]+))?(?:\/expenses\/([^/]+))?$/;
-const NOW = '2026-12-08T12:00:00.000Z';
-
 export const TAP_ID = 'maintenance-1';
 export const PAINT_ID = 'maintenance-2';
 export const HEATER_ID = 'maintenance-3';

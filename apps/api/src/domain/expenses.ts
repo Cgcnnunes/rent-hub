@@ -1,7 +1,7 @@
 import {
+  CURRENCY,
   EXPENSE_AMOUNT_MAXIMUM,
   EXPENSE_CATEGORIES,
-  EXPENSE_CURRENCY,
 } from '@rent-hub/contracts';
 import type { ExpenseCategory, ExpenseTotals } from '@rent-hub/contracts';
 
@@ -24,10 +24,8 @@ export function isExpenseAmount(value: unknown): value is number {
   );
 }
 
-export function isExpenseCurrency(
-  value: unknown,
-): value is typeof EXPENSE_CURRENCY {
-  return value === EXPENSE_CURRENCY;
+export function isExpenseCurrency(value: unknown): value is typeof CURRENCY {
+  return value === CURRENCY;
 }
 
 /** Adds the expenses up, in total and for each category, including those with none. */

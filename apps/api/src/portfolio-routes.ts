@@ -1,14 +1,30 @@
 import {
+  API_BASE_PATH,
   AREA_MAXIMUM_SQUARE_METERS,
   BEDROOMS_MAXIMUM,
   BUILDING_NUMBER_MAXIMUM_LENGTH,
+  EMAIL_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
   FLOOR_DOOR_MAXIMUM_LENGTH,
+  FieldErrorCodeEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   LOCALITY_MAXIMUM_LENGTH,
+  NIF_LENGTH,
+  PHONE_MAXIMUM_LENGTH,
+  POSTAL_CODE_LENGTH,
   PROPERTY_ADDRESS_MAXIMUM_LENGTH,
   PROPERTY_NAME_MAXIMUM_LENGTH,
   PROPERTY_NOTES_MAXIMUM_LENGTH,
+  QueryParameterEnum,
   ROOM_NAME_MAXIMUM_LENGTH,
+  RequestFieldEnum,
   TENANT_NAME_MAXIMUM_LENGTH,
+  isEmailAddress,
+  isNif,
+  isPhone,
+  isPostalCode,
 } from '@rent-hub/contracts';
 import type {
   PropertyFields,
@@ -27,14 +43,7 @@ import type {
   PortfolioService,
 } from './application/portfolio/portfolio-service.ts';
 import type { RequireUser } from './auth-routes.ts';
-import {
-  TENANT_EMAIL_MAXIMUM_LENGTH,
-  isNif,
-  isPhone,
-  isPostalCode,
-  isPropertyType,
-  isTenantEmail,
-} from './domain/portfolio.ts';
+import { isPropertyType } from './domain/portfolio.ts';
 import {
   apiNotFound,
   conflict,
@@ -43,17 +52,8 @@ import {
   validationFailed,
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
 import {
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  PATCH_METHOD,
-  POST_METHOD,
-} from './http.ts';
-import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,
@@ -62,7 +62,7 @@ import {
   requiredText,
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
-import { INVALID_CODE, readJsonObject } from './request-body.ts';
+import { readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -88,21 +88,9 @@ const ARCHIVE_SEGMENT = '/archive';
 
 const UNARCHIVE_SEGMENT = '/unarchive';
 
-const ARCHIVED_PARAMETER = 'archived';
-
 const TRUE_TEXT = 'true';
 
 const FALSE_TEXT = 'false';
-
-const TENANT_ID_FIELD = 'tenantId';
-
-const NAME_FIELD = 'name';
-
-const PHONE_MAXIMUM_LENGTH = 20;
-
-const NIF_LENGTH = 9;
-
-const POSTAL_CODE_LENGTH = 8;
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -112,29 +100,29 @@ function toApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'archived':
       return conflict(
-        'ARCHIVED',
+        ErrorCodeEnum.ARCHIVED,
         'Restore this record from the archive before changing it.',
       );
     case 'commitments':
       return conflict(
-        'ACTIVE_COMMITMENTS',
+        ErrorCodeEnum.ACTIVE_COMMITMENTS,
         'This record has an active or future contract or an unresolved renewal.',
       );
     case 'documents':
       return conflict(
-        'DOCUMENTS_ATTACHED',
+        ErrorCodeEnum.DOCUMENTS_ATTACHED,
         'Move or delete the attached documents first.',
       );
     case 'duplicate_room':
       return conflict(
-        'ROOM_NAME_TAKEN',
+        ErrorCodeEnum.ROOM_NAME_TAKEN,
         'This property already has a room with this name.',
       );
     case 'forbidden':
       return forbidden();
     case 'history':
       return conflict(
-        'RETAINED_HISTORY',
+        ErrorCodeEnum.RETAINED_HISTORY,
         'This record has contract or financial history. Archive it instead.',
       );
     case 'not_found':
@@ -175,7 +163,7 @@ function readType(reader: Reader): PropertyFields['type'] | undefined {
   if (value === null) return null;
 
   if (!isPropertyType(value)) {
-    reader.problems.push({ code: INVALID_CODE, field: 'type' });
+    reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field: 'type' });
 
     return undefined;
   }
@@ -200,7 +188,11 @@ function parseProperty(
     ),
     floorDoor: optionalText(reader, 'floorDoor', FLOOR_DOOR_MAXIMUM_LENGTH),
     locality: requiredText(reader, 'locality', LOCALITY_MAXIMUM_LENGTH),
-    name: requiredText(reader, NAME_FIELD, PROPERTY_NAME_MAXIMUM_LENGTH),
+    name: requiredText(
+      reader,
+      RequestFieldEnum.NAME,
+      PROPERTY_NAME_MAXIMUM_LENGTH,
+    ),
     notes: optionalText(reader, 'notes', PROPERTY_NOTES_MAXIMUM_LENGTH),
     postalCode: requiredText(
       reader,
@@ -234,13 +226,12 @@ function parseTenant(input: Input, partial: boolean): Partial<TenantFields> {
   const reader = createReader(input, TENANT_FIELDS, partial);
 
   const changes = defined({
-    email: optionalText(
+    email: optionalText(reader, 'email', EMAIL_MAXIMUM_LENGTH, isEmailAddress),
+    name: requiredText(
       reader,
-      'email',
-      TENANT_EMAIL_MAXIMUM_LENGTH,
-      isTenantEmail,
+      RequestFieldEnum.NAME,
+      TENANT_NAME_MAXIMUM_LENGTH,
     ),
-    name: requiredText(reader, NAME_FIELD, TENANT_NAME_MAXIMUM_LENGTH),
     nif: optionalText(reader, 'nif', NIF_LENGTH, isNif),
     phone: optionalText(reader, 'phone', PHONE_MAXIMUM_LENGTH, isPhone),
   });
@@ -263,16 +254,19 @@ function newTenant(input: Input): TenantFields {
 }
 
 function parsePropertyTenant(input: Input): NewPropertyTenant {
-  if (!Object.hasOwn(input, TENANT_ID_FIELD)) {
+  if (!Object.hasOwn(input, RequestFieldEnum.TENANT_ID)) {
     return { fields: newTenant(input) };
   }
 
-  const reader = createReader(input, [TENANT_ID_FIELD], false);
+  const reader = createReader(input, [RequestFieldEnum.TENANT_ID], false);
 
-  const tenantId = input[TENANT_ID_FIELD];
+  const tenantId = input[RequestFieldEnum.TENANT_ID];
 
   if (typeof tenantId !== 'string' || !IDENTIFIER_PATTERN.test(tenantId)) {
-    reader.problems.push({ code: INVALID_CODE, field: TENANT_ID_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.TENANT_ID,
+    });
 
     throw validationFailed(reader.problems);
   }
@@ -283,9 +277,13 @@ function parsePropertyTenant(input: Input): NewPropertyTenant {
 }
 
 function parseRoomName(input: Input): string {
-  const reader = createReader(input, [NAME_FIELD], false);
+  const reader = createReader(input, [RequestFieldEnum.NAME], false);
 
-  const name = requiredText(reader, NAME_FIELD, ROOM_NAME_MAXIMUM_LENGTH);
+  const name = requiredText(
+    reader,
+    RequestFieldEnum.NAME,
+    ROOM_NAME_MAXIMUM_LENGTH,
+  );
 
   finish(reader);
 
@@ -297,14 +295,14 @@ function parseRoomName(input: Input): string {
 function readArchived(url: URL): boolean {
   for (const name of url.searchParams.keys()) {
     if (
-      name !== ARCHIVED_PARAMETER ||
+      name !== QueryParameterEnum.ARCHIVED ||
       url.searchParams.getAll(name).length > 1
     ) {
       throw malformedRequest();
     }
   }
 
-  const value = url.searchParams.get(ARCHIVED_PARAMETER);
+  const value = url.searchParams.get(QueryParameterEnum.ARCHIVED);
 
   if (value !== null && value !== TRUE_TEXT && value !== FALSE_TEXT) {
     throw malformedRequest();
@@ -327,7 +325,7 @@ function archiveRoutes(
     async handle(input) {
       return json({ data: await setArchived(input, archived) });
     },
-    method: POST_METHOD,
+    method: HttpMethodEnum.POST,
     pattern: `${path}${segment}`,
   }));
 }
@@ -351,7 +349,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: PROPERTIES_PATH,
     },
     {
@@ -364,9 +362,9 @@ export function createPortfolioRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: PROPERTIES_PATH,
     },
     {
@@ -381,7 +379,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: PROPERTY_PATH,
     },
     {
@@ -397,7 +395,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: PROPERTY_PATH,
     },
     {
@@ -410,7 +408,7 @@ export function createPortfolioRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: PROPERTY_PATH,
     },
     ...archiveRoutes(PROPERTY_PATH, ({ parameters, user }, archived) =>
@@ -435,9 +433,9 @@ export function createPortfolioRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: ROOMS_PATH,
     },
     {
@@ -454,7 +452,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: ROOM_PATH,
     },
     {
@@ -468,7 +466,7 @@ export function createPortfolioRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: ROOM_PATH,
     },
     ...archiveRoutes(ROOM_PATH, ({ parameters, user }, archived) =>
@@ -496,7 +494,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: PROPERTY_TENANTS_PATH,
     },
     {
@@ -510,9 +508,9 @@ export function createPortfolioRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: PROPERTY_TENANTS_PATH,
     },
     {
@@ -526,7 +524,7 @@ export function createPortfolioRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: PROPERTY_TENANT_PATH,
     },
   ];
@@ -545,7 +543,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: TENANTS_PATH,
     },
     {
@@ -558,9 +556,9 @@ export function createPortfolioRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: TENANTS_PATH,
     },
     {
@@ -575,7 +573,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: TENANT_PATH,
     },
     {
@@ -591,7 +589,7 @@ export function createPortfolioRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: TENANT_PATH,
     },
     {
@@ -604,7 +602,7 @@ export function createPortfolioRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: TENANT_PATH,
     },
     ...archiveRoutes(TENANT_PATH, ({ parameters, user }, archived) =>

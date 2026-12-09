@@ -1,31 +1,19 @@
 'use client';
 
-import { TENANT_NAME_MAXIMUM_LENGTH } from '@rent-hub/contracts';
+import {
+  EMAIL_MAXIMUM_LENGTH,
+  NIF_LENGTH,
+  PHONE_MAXIMUM_LENGTH,
+  TENANT_NAME_MAXIMUM_LENGTH,
+  isEmailAddress,
+  isNif,
+  isPhone,
+} from '@rent-hub/contracts';
 import type { TenantFields } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
 import { TextField } from './portfolio-shared';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const PHONE_PATTERN = /^\+?[0-9][0-9 ]{4,18}[0-9]$/;
-
-const NIF_PATTERN = /^[0-9]{9}$/;
-
-const EMAIL_MAXIMUM_LENGTH = 254;
-
-const PHONE_MAXIMUM_LENGTH = 20;
-
-const NIF_LENGTH = 9;
-
-const NIF_CHECK_MODULUS = 11;
-
-const NIF_FIRST_WEIGHT = 9;
-
-const NIF_PAYLOAD_LENGTH = 8;
-
-const NIF_HIGHEST_CHECK_DIGIT = 9;
 
 export type TenantField = keyof TenantFields;
 
@@ -53,25 +41,6 @@ export function toTenantDraft(tenant: TenantFields): TenantDraft {
   };
 }
 
-function isNif(value: string): boolean {
-  if (!NIF_PATTERN.test(value)) return false;
-
-  const digits = [...value].map(Number);
-
-  const sum = digits
-    .slice(0, NIF_PAYLOAD_LENGTH)
-    .reduce(
-      (total, digit, index) => total + digit * (NIF_FIRST_WEIGHT - index),
-      0,
-    );
-
-  const remainder = NIF_CHECK_MODULUS - (sum % NIF_CHECK_MODULUS);
-
-  const expected = remainder > NIF_HIGHEST_CHECK_DIGIT ? 0 : remainder;
-
-  return digits[NIF_PAYLOAD_LENGTH] === expected;
-}
-
 export function checkTenant(draft: TenantDraft): TenantProblems {
   const problems: TenantProblems = {};
 
@@ -85,11 +54,11 @@ export function checkTenant(draft: TenantDraft): TenantProblems {
     problems.name = MESSAGES.portfolioRequired;
   }
 
-  if (email.length > 0 && !EMAIL_PATTERN.test(email)) {
+  if (email.length > 0 && !isEmailAddress(email)) {
     problems.email = MESSAGES.portfolioInvalidEmail;
   }
 
-  if (phone.length > 0 && !PHONE_PATTERN.test(phone)) {
+  if (phone.length > 0 && !isPhone(phone)) {
     problems.phone = MESSAGES.portfolioInvalidPhone;
   }
 

@@ -1,3 +1,9 @@
+import {
+  AccountRoleEnum,
+  ActivityActionEnum,
+  AreaEnum,
+} from '@rent-hub/contracts';
+
 import { AREAS, allows, allowsRecord, isArea } from '../../domain/access.ts';
 import type { Area } from '../../domain/access.ts';
 import {
@@ -6,7 +12,6 @@ import {
   purgeDeadline,
 } from '../../domain/retention.ts';
 import type { AccountService } from '../accounts/account-service.ts';
-import { DELETED_ACTION, PURGED_ACTION, RESTORED_ACTION } from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
@@ -24,10 +29,6 @@ export const PURGE_BATCH_SIZE = 25;
 export const PURGE_COMPLETED_EVENT = 'api.lifecycle.purge.completed';
 
 export const PURGE_ITEM_FAILED_EVENT = 'api.lifecycle.purge.item_failed';
-
-const ACTIVITY_AREA: Area = 'activity';
-
-const OWNER_ROLE = 'owner';
 
 export type LifecycleErrorReason =
   'forbidden' | 'invalid_cursor' | 'not_found' | 'parent_deleted';
@@ -154,7 +155,7 @@ export function newDeletion(
   return {
     activity: itemActivity(
       item,
-      DELETED_ACTION,
+      ActivityActionEnum.DELETED,
       actorUserId,
       activityId,
       item.deletedAt,
@@ -213,7 +214,13 @@ export function createLifecycleService(
     return repository.purge(
       item,
       now,
-      itemActivity(item, PURGED_ACTION, null, secrets.createId(), now),
+      itemActivity(
+        item,
+        ActivityActionEnum.PURGED,
+        null,
+        secrets.createId(),
+        now,
+      ),
     );
   }
 
@@ -222,7 +229,7 @@ export function createLifecycleService(
       const { access, role } = await accounts.authorizeArea(
         user,
         accountId,
-        ACTIVITY_AREA,
+        AreaEnum.ACTIVITY,
         'read',
       );
 
@@ -239,7 +246,7 @@ export function createLifecycleService(
         accountId,
         areas: AREAS.filter((area) => allows(access[area], 'read')),
         before,
-        includeAccountEntries: role === OWNER_ROLE,
+        includeAccountEntries: role === AccountRoleEnum.OWNER,
         limit: limit + 1,
       });
 
@@ -332,7 +339,7 @@ export function createLifecycleService(
         now.toISOString(),
         itemActivity(
           item,
-          RESTORED_ACTION,
+          ActivityActionEnum.RESTORED,
           user.userId,
           secrets.createId(),
           now.toISOString(),

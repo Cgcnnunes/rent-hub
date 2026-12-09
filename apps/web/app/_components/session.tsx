@@ -1,6 +1,10 @@
 'use client';
 
-import { DEFAULT_PREFERENCES } from '@rent-hub/contracts';
+import {
+  DEFAULT_PREFERENCES,
+  HttpMethodEnum,
+  HttpStatusEnum,
+} from '@rent-hub/contracts';
 import type {
   AccountSettings,
   AccountSummary,
@@ -21,7 +25,6 @@ import {
 import type { ReactNode } from 'react';
 
 import {
-  UNAUTHORIZED_STATUS,
   apiRequest,
   parseAccounts,
   parseNothing,
@@ -33,14 +36,8 @@ import type { ApiFailure, ApiResult } from '../_lib/api';
 import { changePassword } from '../_lib/auth-api';
 import type { Outcome } from '../_lib/auth-api';
 import { failureMessage } from '../_lib/messages';
-import { PASSWORD_CHANGED_HASH, SIGN_IN_PATH } from '../_lib/paths';
+import { PASSWORD_CHANGED_HASH, PagePathEnum } from '../_lib/paths';
 import { ACCOUNT_STORAGE_KEY, THEME_STORAGE_KEY } from '../_lib/storage';
-
-const GET_METHOD = 'GET';
-
-const PATCH_METHOD = 'PATCH';
-
-const POST_METHOD = 'POST';
 
 interface SessionData {
   accounts: AccountSummary[];
@@ -83,9 +80,9 @@ function forgetTheme(): void {
 
 async function loadSession(): Promise<ApiResult<SessionData>> {
   const [user, accounts, preferences] = await Promise.all([
-    apiRequest(GET_METHOD, '/me', parseUser),
-    apiRequest(GET_METHOD, '/accounts', parseAccounts),
-    apiRequest(GET_METHOD, '/me/preferences', parsePreferences),
+    apiRequest(HttpMethodEnum.GET, '/me', parseUser),
+    apiRequest(HttpMethodEnum.GET, '/accounts', parseAccounts),
+    apiRequest(HttpMethodEnum.GET, '/me/preferences', parsePreferences),
   ]);
 
   if (!user.ok) return user;
@@ -137,10 +134,10 @@ export function SessionProvider({
 
       if (result.ok) {
         setState({ data: result.data, status: 'ready' });
-      } else if (result.status === UNAUTHORIZED_STATUS) {
+      } else if (result.status === HttpStatusEnum.UNAUTHORIZED) {
         forgetTheme();
 
-        router.replace(SIGN_IN_PATH);
+        router.replace(PagePathEnum.SIGN_IN);
       } else {
         setState({ failure: result, status: 'failed' });
       }
@@ -199,7 +196,7 @@ export function SessionProvider({
 
           forgetTheme();
 
-          router.replace(`${SIGN_IN_PATH}${PASSWORD_CHANGED_HASH}`);
+          router.replace(`${PagePathEnum.SIGN_IN}${PASSWORD_CHANGED_HASH}`);
         }
 
         return result;
@@ -209,7 +206,11 @@ export function SessionProvider({
       previewTheme: setPreview,
 
       async reloadAccounts() {
-        const result = await apiRequest(GET_METHOD, '/accounts', parseAccounts);
+        const result = await apiRequest(
+          HttpMethodEnum.GET,
+          '/accounts',
+          parseAccounts,
+        );
 
         if (!result.ok) return;
 
@@ -229,7 +230,7 @@ export function SessionProvider({
 
       async renameAccount(name) {
         const result = await apiRequest(
-          PATCH_METHOD,
+          HttpMethodEnum.PATCH,
           `/accounts/${account.id}/settings`,
           parseSettings,
           { name },
@@ -251,7 +252,7 @@ export function SessionProvider({
 
       async savePreferences(changes) {
         const result = await apiRequest(
-          PATCH_METHOD,
+          HttpMethodEnum.PATCH,
           '/me/preferences',
           parsePreferences,
           changes,
@@ -271,7 +272,7 @@ export function SessionProvider({
       },
 
       async signOut() {
-        await apiRequest(POST_METHOD, '/auth/logout', parseNothing, {});
+        await apiRequest(HttpMethodEnum.POST, '/auth/logout', parseNothing, {});
 
         window.localStorage.removeItem(ACCOUNT_STORAGE_KEY);
 
@@ -279,7 +280,7 @@ export function SessionProvider({
 
         forgetTheme();
 
-        router.replace(SIGN_IN_PATH);
+        router.replace(PagePathEnum.SIGN_IN);
       },
 
       user: data.user,

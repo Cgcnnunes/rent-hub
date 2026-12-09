@@ -1,6 +1,6 @@
 'use client';
 
-import { AREAS } from '@rent-hub/contracts';
+import { AREAS, MillisecondsPerEnum } from '@rent-hub/contracts';
 import { MESSAGES, formatDate } from '@rent-hub/localization';
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -14,16 +14,14 @@ import {
   accountName,
 } from '../../_lib/messages';
 
-const MILLISECONDS_PER_MINUTE = 60_000;
-
 function subscribeToMinutes(notify: () => void): () => void {
-  const timer = window.setInterval(notify, MILLISECONDS_PER_MINUTE);
+  const timer = window.setInterval(notify, MillisecondsPerEnum.MINUTE);
 
   return () => window.clearInterval(timer);
 }
 
 function currentMinute(): number {
-  return Math.floor(Date.now() / MILLISECONDS_PER_MINUTE);
+  return Math.floor(Date.now() / MillisecondsPerEnum.MINUTE);
 }
 
 export function DashboardOverview(): ReactNode {
@@ -53,7 +51,7 @@ export function DashboardOverview(): ReactNode {
         <Card
           label={MESSAGES.dashboardTodayLabel}
           value={formatDate(
-            new Date(minute * MILLISECONDS_PER_MINUTE),
+            new Date(minute * MillisecondsPerEnum.MINUTE),
             preferences,
           )}
         />

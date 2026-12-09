@@ -1,18 +1,14 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
 import { createUser } from '../../testing/account-helpers.ts';
 import { createHarness } from '../../testing/auth-harness.ts';
 import { applyMigrationsToD1 } from '../../testing/d1.ts';
+import { RENT, RENT_REQUEST_KEY } from '../../testing/fixtures.ts';
 
 import { createD1Database } from './d1-database.ts';
 import type { SqlDatabase } from './sql-database.ts';
-
-const RENT = 50_000;
-
-const MONTHS = 12;
-
-const KEY = 'request-key-0000-0001';
 
 interface Ledger {
   expectedRents: { id: string; status: string }[];
@@ -99,7 +95,7 @@ describe('rent records in local D1', () => {
       { amount: RENT, dueDay: 8, frequency: 'monthly' },
     );
 
-    expect(generated.ledger.expectedRents).toHaveLength(MONTHS);
+    expect(generated.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
 
     const receipt = {
       allocations: [
@@ -109,25 +105,29 @@ describe('rent records in local D1', () => {
       receivedDate: '2026-01-08',
     };
 
-    await post(`/contracts/${contract.id}/rent-receipts`, receipt, KEY);
+    await post(
+      `/contracts/${contract.id}/rent-receipts`,
+      receipt,
+      RENT_REQUEST_KEY,
+    );
 
     const ledger = await post<Ledger>(
       `/contracts/${contract.id}/rent-receipts`,
       receipt,
-      KEY,
+      RENT_REQUEST_KEY,
     );
 
     expect(ledger.receipts).toHaveLength(1);
     expect(ledger.expectedRents[0].status).toBe('settled');
     expect(ledger.summary).toMatchObject({
       creditAmount: 1,
-      outstandingAmount: RENT * (MONTHS - 1),
+      outstandingAmount: RENT * (MONTHS_PER_YEAR - 1),
     });
     expect(
       await database.query({
         sql: 'SELECT COUNT(*) AS entries FROM rent_history',
         values: [],
       }),
-    ).toEqual([{ entries: MONTHS + 2 }]);
+    ).toEqual([{ entries: MONTHS_PER_YEAR + 2 }]);
   }, 30_000);
 });

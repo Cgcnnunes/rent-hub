@@ -1,11 +1,11 @@
-const MILLISECONDS_PER_DAY = 86_400_000;
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
 export const RECOVERY_DAYS = 30;
 
 export const ACTIVITY_RETENTION_DAYS = 365;
 
 function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * MILLISECONDS_PER_DAY);
+  return new Date(date.getTime() + days * MillisecondsPerEnum.DAY);
 }
 
 export function purgeDeadline(deletedAt: Date): Date {

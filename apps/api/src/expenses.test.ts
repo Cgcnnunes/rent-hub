@@ -1,29 +1,26 @@
 import {
-  DOCUMENT_NAME_HEADER,
   EXPENSE_AMOUNT_MAXIMUM,
+  EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
+  HttpHeaderEnum,
+  SecondsPerEnum,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
 import { createUser, signIn } from './testing/account-helpers.ts';
 import type { TestUser } from './testing/account-helpers.ts';
+import { createHarness, createMemoryDatabase } from './testing/auth-harness.ts';
+import type { Harness } from './testing/auth-harness.ts';
 import {
+  CLIENT_ADDRESS,
+  EXPENSE_REQUEST_KEY,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  createHarness,
-  createMemoryDatabase,
-} from './testing/auth-harness.ts';
-import type { Harness } from './testing/auth-harness.ts';
+} from './testing/fixtures.ts';
 
-const HOUR = 3_600;
-const DAY = 86_400;
-const RECOVERY = 30 * DAY;
-const KEY_RETENTION = 24 * HOUR;
-const CLIENT_ADDRESS = '203.0.113.10';
-const KEY = 'expense-key-0000001';
+const RECOVERY = 30 * SecondsPerEnum.DAY;
+const KEY_RETENTION = 24 * SecondsPerEnum.HOUR;
 const OTHER_KEY = 'expense-key-0000002';
-const LONGEST_DESCRIPTION = 500;
-
 const HOUSE = {
   address: 'Rua das Flores',
   locality: 'Lisboa',
@@ -202,7 +199,7 @@ describe('expenses', () => {
           'content-type': 'application/pdf',
           cookie: user.cookie,
           origin: TEST_APP_ORIGIN,
-          [DOCUMENT_NAME_HEADER]: encodeURIComponent('Fatura.pdf'),
+          [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Fatura.pdf'),
         },
         method: 'POST',
       }),
@@ -273,7 +270,7 @@ describe('expenses', () => {
     it('accepts the largest amount and the longest description', async () => {
       const expense = await recorded({
         amount: EXPENSE_AMOUNT_MAXIMUM,
-        description: 'a'.repeat(LONGEST_DESCRIPTION),
+        description: 'a'.repeat(EXPENSE_DESCRIPTION_MAXIMUM_LENGTH),
       });
 
       expect(expense.amount).toBe(EXPENSE_AMOUNT_MAXIMUM);
@@ -292,7 +289,7 @@ describe('expenses', () => {
             amount: 45.5,
             category: 'cleaning',
             currency: 'USD',
-            description: 'a'.repeat(LONGEST_DESCRIPTION + 1),
+            description: 'a'.repeat(EXPENSE_DESCRIPTION_MAXIMUM_LENGTH + 1),
             expenseDate: '2026-02-30',
             paidDate: '2026-03-01',
           }),
@@ -349,11 +346,18 @@ describe('expenses', () => {
 
   describe('request keys', () => {
     it('records one expense when the same request arrives twice', async () => {
-      const first = await data(record(CONDOMINIUM, houseId, owner, KEY));
+      const first = await data(
+        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+      );
 
-      harness.advance(HOUR);
+      harness.advance(SecondsPerEnum.HOUR);
 
-      const again = await record(CONDOMINIUM, houseId, owner, KEY);
+      const again = await record(
+        CONDOMINIUM,
+        houseId,
+        owner,
+        EXPENSE_REQUEST_KEY,
+      );
 
       expect(again.status).toBe(201);
       expect(await data(again)).toEqual(first);
@@ -361,13 +365,18 @@ describe('expenses', () => {
     });
 
     it('refuses the same key for a different request', async () => {
-      await record(CONDOMINIUM, houseId, owner, KEY);
+      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
 
       for (const [body, propertyId] of [
         [{ ...CONDOMINIUM, amount: 4_501 }, houseId],
         [CONDOMINIUM, garageId],
       ] as const) {
-        const response = await record(body, propertyId, owner, KEY);
+        const response = await record(
+          body,
+          propertyId,
+          owner,
+          EXPENSE_REQUEST_KEY,
+        );
 
         expect(response.status).toBe(409);
         expect(await code(response)).toBe('IDEMPOTENCY_KEY_REUSED');
@@ -377,7 +386,7 @@ describe('expenses', () => {
     });
 
     it('records the same expense again under another key or without one', async () => {
-      await record(CONDOMINIUM, houseId, owner, KEY);
+      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
       await record(CONDOMINIUM, houseId, owner, OTHER_KEY);
       await record(CONDOMINIUM);
 
@@ -385,13 +394,16 @@ describe('expenses', () => {
     });
 
     it('forgets a key after a day', async () => {
-      const first = await data(record(CONDOMINIUM, houseId, owner, KEY));
+      const first = await data(
+        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+      );
 
       harness.advance(KEY_RETENTION - 1);
 
-      expect((await data(record(CONDOMINIUM, houseId, owner, KEY))).id).toBe(
-        first.id,
-      );
+      expect(
+        (await data(record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY)))
+          .id,
+      ).toBe(first.id);
 
       harness.advance(2);
       owner.cookie = await signIn(harness, owner);
@@ -400,7 +412,7 @@ describe('expenses', () => {
         { ...CONDOMINIUM, amount: 9_900 },
         houseId,
         owner,
-        KEY,
+        EXPENSE_REQUEST_KEY,
       );
 
       expect(later.status).toBe(201);
@@ -409,19 +421,22 @@ describe('expenses', () => {
     });
 
     it('does not record again when the first expense was deleted since', async () => {
-      const first = await data(record(CONDOMINIUM, houseId, owner, KEY));
+      const first = await data(
+        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+      );
 
       expect(await remove(`/expenses/${first.id}`)).toBe(204);
 
-      expect((await data(record(CONDOMINIUM, houseId, owner, KEY))).id).toBe(
-        first.id,
-      );
+      expect(
+        (await data(record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY)))
+          .id,
+      ).toBe(first.id);
 
       expect((await list()).data).toEqual([]);
     });
 
     it('keeps keys apart between accounts and refuses a malformed key', async () => {
-      await record(CONDOMINIUM, houseId, owner, KEY);
+      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
 
       const theirs = await harness.post(path('/properties', outsider), HOUSE, {
         cookie: outsider.cookie,
@@ -430,7 +445,7 @@ describe('expenses', () => {
       const response = await harness.post(
         path(`/properties/${(await data(theirs)).id}/expenses`, outsider),
         { ...CONDOMINIUM, amount: 1 },
-        { cookie: outsider.cookie, idempotencyKey: KEY },
+        { cookie: outsider.cookie, idempotencyKey: EXPENSE_REQUEST_KEY },
       );
 
       expect(response.status).toBe(201);
@@ -577,7 +592,7 @@ describe('expenses', () => {
     it('changes only the fields that are sent', async () => {
       const expense = await recorded();
 
-      harness.advance(HOUR);
+      harness.advance(SecondsPerEnum.HOUR);
 
       const changed = await data(
         send('PATCH', `/expenses/${expense.id}`, {

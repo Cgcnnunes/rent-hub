@@ -1,19 +1,15 @@
+import { CENTS_PER_UNIT, CURRENCY, ISO_DATE_LOCALE } from '@rent-hub/contracts';
+
 export interface DateFormatting {
   dateFormat: string;
   timeZone: string;
 }
-
-const PARTS_LOCALE = 'en-CA';
 
 const DAY_TOKEN = 'DD';
 
 const MONTH_TOKEN = 'MM';
 
 const YEAR_TOKEN = 'YYYY';
-
-const CENTS_PER_UNIT = 100;
-
-export const CURRENCY = 'EUR';
 
 function part(
   parts: Intl.DateTimeFormatPart[],
@@ -23,7 +19,7 @@ function part(
 }
 
 export function formatDate(value: Date, formatting: DateFormatting): string {
-  const parts = new Intl.DateTimeFormat(PARTS_LOCALE, {
+  const parts = new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
     timeZone: formatting.timeZone,

@@ -1,8 +1,12 @@
-import { MILLISECONDS_PER_SECOND } from './auth/auth-policy.ts';
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
+
 import type { RateLimit } from './auth/auth-policy.ts';
 import type { RateLimiter, Secrets } from './auth/ports.ts';
 
 const KEY_SEPARATOR = ':';
+
+/** Stands in for the client address when the request does not carry one. */
+export const UNKNOWN_CLIENT = 'unknown';
 
 export interface LimitChecker {
   exceeds(limit: RateLimit, subject: string, now: Date): Promise<boolean>;
@@ -11,7 +15,7 @@ export interface LimitChecker {
 }
 
 export function retryAfterSeconds(limit: RateLimit, now: Date): number {
-  const nowSeconds = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
+  const nowSeconds = Math.floor(now.getTime() / MillisecondsPerEnum.SECOND);
 
   return limit.windowSeconds - (nowSeconds % limit.windowSeconds);
 }

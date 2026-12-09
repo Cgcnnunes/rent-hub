@@ -1,27 +1,18 @@
-import { AREAS } from '@rent-hub/contracts';
-import type { Area } from '@rent-hub/contracts';
+import {
+  ACCESS_LEVELS,
+  AREAS,
+  AccessLevelEnum,
+  AreaEnum,
+} from '@rent-hub/contracts';
+import type { AccessLevel, Area, AreaAccess } from '@rent-hub/contracts';
 
-export { AREAS };
+export { ACCESS_LEVELS, AREAS };
 
-export type { Area };
-
-export const NO_ACCESS = 'no_access';
-
-export const VIEWER = 'viewer';
-
-export const EDITOR = 'editor';
-
-export const ACCESS_LEVELS = [NO_ACCESS, VIEWER, EDITOR] as const;
-
-export type AccessLevel = (typeof ACCESS_LEVELS)[number];
-
-export type AreaAccess = Record<Area, AccessLevel>;
+export type { AccessLevel, Area, AreaAccess };
 
 export type Operation = 'read' | 'write';
 
 export type DocumentOperation = 'change' | 'delete' | 'read';
-
-const DOCUMENTS_AREA: Area = 'documents';
 
 export function isArea(value: string): value is Area {
   return AREAS.some((area) => area === value);
@@ -49,9 +40,9 @@ export function effectiveAccess(
   isOwner: boolean,
   entries: { area: string; level: string }[],
 ): AreaAccess {
-  if (isOwner) return uniformAccess(EDITOR);
+  if (isOwner) return uniformAccess(AccessLevelEnum.EDITOR);
 
-  const access = uniformAccess(NO_ACCESS);
+  const access = uniformAccess(AccessLevelEnum.NO_ACCESS);
 
   for (const entry of entries) {
     if (isArea(entry.area) && isAccessLevel(entry.level)) {
@@ -63,7 +54,9 @@ export function effectiveAccess(
 }
 
 export function allows(level: AccessLevel, operation: Operation): boolean {
-  return operation === 'read' ? level !== NO_ACCESS : level === EDITOR;
+  return operation === 'read'
+    ? level !== AccessLevelEnum.NO_ACCESS
+    : level === AccessLevelEnum.EDITOR;
 }
 
 export function allowsRecord(
@@ -84,7 +77,7 @@ export function allowsDocument(
   associatedArea: Area,
   operation: DocumentOperation,
 ): boolean {
-  const documents = access[DOCUMENTS_AREA];
+  const documents = access[AreaEnum.DOCUMENTS];
 
   const canSeeRecord = allows(access[associatedArea], 'read');
 
