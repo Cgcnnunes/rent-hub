@@ -30,6 +30,7 @@ import type {
   AuthRepository,
   ChallengePurpose,
   Clock,
+  Credentials,
   EmailSender,
   PasswordHasher,
   RateLimiter,
@@ -40,6 +41,8 @@ const EMAIL_VERIFICATION_PURPOSE: ChallengePurpose = 'email_verification';
 
 const PASSWORD_RESET_PURPOSE: ChallengePurpose = 'password_reset';
 
+// Not a credential: hashed when no user matches, so a failed sign-in takes as long either way.
+// eslint-disable-next-line sonarjs/no-hardcoded-passwords
 const DUMMY_PASSWORD = 'timing-equalization-only';
 
 export interface AuthDependencies {
@@ -172,6 +175,32 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     const overDay = await exceeds(EMAIL_ADDRESS_DAY_LIMIT, email, now);
 
     return !overMinute && !overDay;
+  }
+
+  // Sends a challenge to a registered address that needs one. The answer is the same either way, so it never shows whether the address is registered.
+  async function challengeByEmail(
+    email: string,
+    clientAddress: string | null,
+    purpose: ChallengePurpose,
+    needsChallenge: (credentials: Credentials) => boolean = () => true,
+  ): Promise<AcceptedResult> {
+    const now = clock.now();
+
+    if (
+      await exceeds(EMAIL_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)
+    ) {
+      return limited(EMAIL_CLIENT_LIMIT, now);
+    }
+
+    if (!(await addressAllowed(email, now))) return { kind: 'accepted' };
+
+    const credentials = await repository.findCredentialsByEmail(email);
+
+    if (credentials && needsChallenge(credentials)) {
+      await sendChallenge(credentials.userId, email, purpose, now);
+    }
+
+    return { kind: 'accepted' };
   }
 
   async function sendChallenge(
@@ -447,54 +476,17 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
       return { kind: 'accepted' };
     },
 
-    async requestPasswordReset(email, clientAddress) {
-      const now = clock.now();
-
-      if (
-        await exceeds(EMAIL_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)
-      ) {
-        return limited(EMAIL_CLIENT_LIMIT, now);
-      }
-
-      if (!(await addressAllowed(email, now))) return { kind: 'accepted' };
-
-      const credentials = await repository.findCredentialsByEmail(email);
-
-      if (credentials) {
-        await sendChallenge(
-          credentials.userId,
-          email,
-          PASSWORD_RESET_PURPOSE,
-          now,
-        );
-      }
-
-      return { kind: 'accepted' };
+    requestPasswordReset(email, clientAddress) {
+      return challengeByEmail(email, clientAddress, PASSWORD_RESET_PURPOSE);
     },
 
-    async resendVerification(email, clientAddress) {
-      const now = clock.now();
-
-      if (
-        await exceeds(EMAIL_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)
-      ) {
-        return limited(EMAIL_CLIENT_LIMIT, now);
-      }
-
-      if (!(await addressAllowed(email, now))) return { kind: 'accepted' };
-
-      const credentials = await repository.findCredentialsByEmail(email);
-
-      if (credentials && credentials.emailVerifiedAt === null) {
-        await sendChallenge(
-          credentials.userId,
-          email,
-          EMAIL_VERIFICATION_PURPOSE,
-          now,
-        );
-      }
-
-      return { kind: 'accepted' };
+    resendVerification(email, clientAddress) {
+      return challengeByEmail(
+        email,
+        clientAddress,
+        EMAIL_VERIFICATION_PURPOSE,
+        (credentials) => credentials.emailVerifiedAt === null,
+      );
     },
   };
 }

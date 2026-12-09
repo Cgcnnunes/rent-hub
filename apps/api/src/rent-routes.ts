@@ -6,10 +6,8 @@ import {
   ErrorCodeEnum,
   FIRST_DUE_MONTH,
   FieldErrorCodeEnum,
-  HttpHeaderEnum,
   HttpMethodEnum,
   HttpStatusEnum,
-  IDEMPOTENCY_KEY_PATTERN,
   IDENTIFIER_PATTERN,
   QueryParameterEnum,
   RECEIPT_ALLOCATIONS_MAXIMUM,
@@ -64,7 +62,7 @@ import {
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
-import { readJsonObject } from './request-body.ts';
+import { readJsonObject, requestKey } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition, RouteInput } from './user-routes.ts';
 
@@ -114,7 +112,7 @@ const AMOUNT_PARAMETER = 'amount';
 
 const CONFIRMED_BALANCE = 'confirmedBalance';
 
-const SIGNED_NUMBER_PATTERN = /^-?[0-9]{1,10}$/;
+const SIGNED_NUMBER_PATTERN = /^-?\d{1,10}$/;
 
 const DEPOSIT_FIELDS = ['amount', 'date', 'explanation', 'kind'] as const;
 
@@ -127,7 +125,7 @@ const RENT_CHANGE_FIELDS = [
   'noticeSentDate',
 ] as const;
 
-const WHOLE_NUMBER_PATTERN = /^[0-9]{1,9}$/;
+const WHOLE_NUMBER_PATTERN = /^\d{1,9}$/;
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -707,17 +705,6 @@ function parseConfirmedEntries(input: Input): string[] {
   finish(reader);
 
   return isList ? value.map(String) : [];
-}
-
-// The key a client sends so that a repeated request records money only once.
-function requestKey(request: Request): string | null {
-  const key = request.headers.get(HttpHeaderEnum.IDEMPOTENCY_KEY);
-
-  if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key)) {
-    throw malformedRequest();
-  }
-
-  return key;
 }
 
 // Either the amount to place, or the receipt whose amount is to be placed again.

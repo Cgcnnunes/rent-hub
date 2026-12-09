@@ -151,18 +151,81 @@ function identifiers(settings: JsonObject): Map<string, string> {
   return found;
 }
 
-export function findProblems(config: unknown): string[] {
-  if (!isObject(config)) return ['The configuration must be a JSON object.'];
+function topLevelProblems(config: Record<string, unknown>): string[] {
+  return Object.keys(config)
+    .filter((key) => !TOP_LEVEL_KEYS.includes(key))
+    .map(
+      (key) =>
+        `"${key}" is not allowed at the top level; declare it for each environment under "${ENVIRONMENTS_KEY}".`,
+    );
+}
 
+// The problems of one environment's own settings.
+function environmentProblems(
+  environment: string,
+  settings: Record<string, unknown>,
+): string[] {
+  const problems = Object.keys(settings)
+    .filter((key) => !ENVIRONMENT_KEYS.includes(key))
+    .map(
+      (key) =>
+        `env.${environment} uses "${key}", which this check does not cover.`,
+    );
+
+  const variables = settings[VARIABLES_KEY];
+
+  if (!isObject(variables) || variables[ENVIRONMENT_VARIABLE] !== environment) {
+    problems.push(
+      `env.${environment}.${VARIABLES_KEY}.${ENVIRONMENT_VARIABLE} must be "${environment}".`,
+    );
+  }
+
+  return [
+    ...problems,
+    ...checkResources(
+      environment,
+      settings,
+      D1_KEY,
+      D1_NAME_KEY,
+      D1_ENTRY_KEYS,
+    ),
+    ...checkResources(
+      environment,
+      settings,
+      R2_KEY,
+      R2_NAME_KEY,
+      R2_ENTRY_KEYS,
+    ),
+  ];
+}
+
+// Records which environment uses each resource and reports one used by two environments.
+function sharedResourceProblems(
+  owners: Map<string, string>,
+  environment: string,
+  settings: Record<string, unknown>,
+): string[] {
   const problems: string[] = [];
 
-  for (const key of Object.keys(config)) {
-    if (!TOP_LEVEL_KEYS.includes(key)) {
+  for (const identifier of identifiers(settings).keys()) {
+    const owner = owners.get(identifier) ?? environment;
+
+    owners.set(identifier, owner);
+
+    if (owner !== environment) {
       problems.push(
-        `"${key}" is not allowed at the top level; declare it for each environment under "${ENVIRONMENTS_KEY}".`,
+        `${identifier} is used by both ${owner} and ${environment}.`,
       );
     }
   }
+
+  return problems;
+}
+
+export function findProblems(config: unknown): string[] {
+  if (!isObject(config)) return ['The configuration must be a JSON object.'];
+
+  const problems = topLevelProblems(config);
 
   const environments = config[ENVIRONMENTS_KEY];
 
@@ -179,62 +242,13 @@ export function findProblems(config: unknown): string[] {
       problems.push(
         `Unknown environment "${environment}"; use ${ENVIRONMENTS.join(' or ')}.`,
       );
-
-      continue;
-    }
-
-    if (!isObject(settings)) {
-      problems.push(`env.${environment} must be an object.`);
-
-      continue;
-    }
-
-    for (const key of Object.keys(settings)) {
-      if (!ENVIRONMENT_KEYS.includes(key)) {
-        problems.push(
-          `env.${environment} uses "${key}", which this check does not cover.`,
-        );
-      }
-    }
-
-    const variables = settings[VARIABLES_KEY];
-
-    if (
-      !isObject(variables) ||
-      variables[ENVIRONMENT_VARIABLE] !== environment
-    ) {
+    } else if (isObject(settings)) {
       problems.push(
-        `env.${environment}.${VARIABLES_KEY}.${ENVIRONMENT_VARIABLE} must be "${environment}".`,
+        ...environmentProblems(environment, settings),
+        ...sharedResourceProblems(owners, environment, settings),
       );
-    }
-
-    problems.push(
-      ...checkResources(
-        environment,
-        settings,
-        D1_KEY,
-        D1_NAME_KEY,
-        D1_ENTRY_KEYS,
-      ),
-      ...checkResources(
-        environment,
-        settings,
-        R2_KEY,
-        R2_NAME_KEY,
-        R2_ENTRY_KEYS,
-      ),
-    );
-
-    for (const identifier of identifiers(settings).keys()) {
-      const owner = owners.get(identifier);
-
-      if (owner === undefined) {
-        owners.set(identifier, environment);
-      } else if (owner !== environment) {
-        problems.push(
-          `${identifier} is used by both ${owner} and ${environment}.`,
-        );
-      }
+    } else {
+      problems.push(`env.${environment} must be an object.`);
     }
   }
 

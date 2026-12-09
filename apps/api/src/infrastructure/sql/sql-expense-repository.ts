@@ -5,19 +5,20 @@ import type {
   ExpenseRepository,
 } from '../../application/expenses/index.ts';
 import { isExpenseCategory } from '../../domain/index.ts';
-import { activityInsert } from './sql-activity.ts';
+import {
+  activeListQuery,
+  activityInsert,
+  allConditions,
+  conditionalStatement,
+  lastStatementChanged,
+} from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {
   numberColumn,
   optionalTextColumn,
   textColumn,
 } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
@@ -102,30 +103,10 @@ export function noActiveExpenses(
   };
 }
 
-function all(conditions: SqlCondition[]): SqlCondition {
-  return {
-    sql: conditions
-      .map((condition) => condition.sql)
-      .join(SqlFragmentEnum.AND_SEPARATOR),
-    values: conditions.flatMap((condition) => condition.values),
-  };
-}
-
 function expenseActive(accountId: string, id: string): SqlCondition {
   return {
     sql: `EXISTS (SELECT 1 FROM expenses WHERE ${ACTIVE_EXPENSE_SQL})`,
     values: [accountId, id],
-  };
-}
-
-function conditional(
-  sql: string,
-  values: SqlValue[],
-  condition: SqlCondition,
-): SqlStatement {
-  return {
-    sql: `${sql} ${condition.sql}`,
-    values: [...values, ...condition.values],
   };
 }
 
@@ -152,7 +133,7 @@ export function toExpenseRecord(row: SqlRow): ExpenseRecord {
 export const EXPENSE_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) => [
-      conditional(
+      conditionalStatement(
         PURGE_EXPENSE_SQL,
         [item.accountId, item.resourceId],
         condition,
@@ -160,7 +141,7 @@ export const EXPENSE_LIFECYCLES: SqlResourceLifecycle[] = [
     ],
     resourceType: ActivityResourceEnum.EXPENSE,
     restore: (item, condition) => [
-      conditional(
+      conditionalStatement(
         RESTORE_EXPENSE_SQL,
         [item.accountId, item.resourceId],
         condition,
@@ -172,11 +153,8 @@ export const EXPENSE_LIFECYCLES: SqlResourceLifecycle[] = [
 export function createSqlExpenseRepository(
   database: SqlDatabase,
 ): ExpenseRepository {
-  async function changedLast(statements: SqlStatement[]): Promise<boolean> {
-    const changes = await database.batch(statements);
-
-    return changes[changes.length - 1] === 1;
-  }
+  const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
+    lastStatementChanged(database, statements);
 
   return {
     async find(accountId, id) {
@@ -218,7 +196,7 @@ export function createSqlExpenseRepository(
       };
 
       const condition = request
-        ? all([
+        ? allConditions([
             openProperty,
             { sql: KEY_FREE_SQL, values: [record.accountId, request.key] },
           ])
@@ -236,7 +214,7 @@ export function createSqlExpenseRepository(
       return changedLast([
         ...release,
         activityInsert(activity, condition),
-        conditional(
+        conditionalStatement(
           INSERT_EXPENSE_SQL,
           [
             record.id,
@@ -264,18 +242,9 @@ export function createSqlExpenseRepository(
         [TO_FILTER_SQL, filter.to],
       ];
 
-      const applied = filters.flatMap(([sql, value]) =>
-        value === null ? [] : [{ sql, value }],
+      const rows = await database.query(
+        activeListQuery(EXPENSE_COLUMNS, LIST_ORDER_SQL, accountId, filters),
       );
-
-      const rows = await database.query({
-        sql: `
-          ${EXPENSE_COLUMNS}
-          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(SqlFragmentEnum.AND_SEPARATOR)}
-          ${LIST_ORDER_SQL}
-        `,
-        values: [accountId, ...applied.map(({ value }) => value)],
-      });
 
       return rows.map(toExpenseRecord);
     },
@@ -293,9 +262,12 @@ export function createSqlExpenseRepository(
         ...softDeleteStatements(
           item,
           activity,
-          all([expenseActive(item.accountId, item.resourceId), noDocuments]),
+          allConditions([
+            expenseActive(item.accountId, item.resourceId),
+            noDocuments,
+          ]),
         ),
-        conditional(
+        conditionalStatement(
           DELETE_EXPENSE_SQL,
           [item.deletedAt, item.accountId, item.resourceId],
           noDocuments,

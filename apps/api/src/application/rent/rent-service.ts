@@ -4,9 +4,11 @@ import {
   AreaEnum,
   CURRENCY,
   ContractStatusEnum,
+  RentHistoryActionEnum,
   SCHEDULE_ENTRIES_MAXIMUM,
 } from '@rent-hub/contracts';
 import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../index.ts';
+import type { RentHistoryAction } from '@rent-hub/contracts';
 import type {
   AllocationRequest,
   DatePeriod,
@@ -28,7 +30,6 @@ import type {
 import {
   allows,
   businessDate,
-  contractStatus,
   effectiveEnd,
   invalidScheduleField,
   planSchedule,
@@ -50,6 +51,7 @@ import type {
 } from '../../domain/index.ts';
 import type { AccountService } from '../accounts/index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
+import { contractParties } from '../contracts/index.ts';
 import type { ContractRecord, ContractRepository } from '../contracts/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
 import type { Deletion } from '../lifecycle/index.ts';
@@ -345,35 +347,14 @@ function toReceipt(ledger: LedgerRecord, receipt: ReceiptRecord): RentReceipt {
   };
 }
 
-// Names follow the caller's access to properties and tenants, as they do on a contract.
 function toRentContract(
   record: ContractRecord,
   access: AreaAccess,
   today: string,
 ): RentContract {
-  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
-
-  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
-
   return {
+    ...contractParties(record, access, today),
     endDate: record.currentEndDate,
-    id: record.id,
-    property: {
-      id: record.propertyId,
-      name: showsProperty ? record.propertyName : null,
-    },
-    rentAmount: record.rentAmount,
-    rentFrequency: record.rentFrequency,
-    room:
-      record.roomId === null
-        ? null
-        : { id: record.roomId, name: showsProperty ? record.roomName : null },
-    signers: record.signers.map((signer) => ({
-      id: signer.tenantId,
-      name: showsTenants ? signer.name : null,
-    })),
-    startDate: record.startDate,
-    status: contractStatus(record, today),
   };
 }
 
@@ -840,7 +821,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
 
       return [
         entry(user, now, {
-          action: !previous ? 'added' : !next ? 'removed' : 'changed',
+          action: allocationAction(previous, next),
           amountAfter: next?.amount,
           amountBefore: previous?.amount,
           relatedId: expectedRentId,
@@ -1475,4 +1456,15 @@ export function createRentService(dependencies: RentDependencies): RentService {
       });
     },
   };
+}
+
+function allocationAction(
+  previous: AllocationRecord | undefined,
+  next: AllocationRecord | undefined,
+): RentHistoryAction {
+  if (previous === undefined) return RentHistoryActionEnum.ADDED;
+
+  return next === undefined
+    ? RentHistoryActionEnum.REMOVED
+    : RentHistoryActionEnum.CHANGED;
 }

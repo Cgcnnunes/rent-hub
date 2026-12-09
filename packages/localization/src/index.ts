@@ -1,5 +1,7 @@
 export const LOCALE = 'pt-PT';
 
+const CREATE_ACCOUNT = 'Criar conta';
+
 export const MESSAGES = {
   acceptChecking: 'A aceitar o convite…',
   acceptDone: 'Convite aceite. Já tem acesso à conta.',
@@ -746,8 +748,8 @@ export const MESSAGES = {
   registerInvalid:
     'Verifique o endereço de email e a palavra-passe e tente novamente.',
   registerSignInLink: 'Já tem conta? Iniciar sessão',
-  registerSubmit: 'Criar conta',
-  registerTitle: 'Criar conta',
+  registerSubmit: CREATE_ACCOUNT,
+  registerTitle: CREATE_ACCOUNT,
   rentAmountInvalid: 'Indique um valor em euros maior do que zero.',
   rentAutomaticOff: 'As renovações deixam de criar rendas.',
   rentAutomaticOn: 'As renovações voltam a criar rendas.',
@@ -1057,7 +1059,7 @@ export const MESSAGES = {
   signInPasswordChanged:
     'A palavra-passe foi alterada e todas as sessões foram terminadas. Inicie sessão com a nova palavra-passe.',
   signInPasswordLabel: 'Palavra-passe',
-  signInRegisterLink: 'Criar conta',
+  signInRegisterLink: CREATE_ACCOUNT,
   signInRequired: 'Indique o email e a palavra-passe.',
   signInSubmit: 'Entrar',
   signInTitle: 'Iniciar sessão',

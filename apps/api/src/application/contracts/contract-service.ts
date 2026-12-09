@@ -227,18 +227,58 @@ interface Step {
   requireNoPayments?: boolean;
 }
 
+type ContractParties = Pick<
+  Contract,
+  | 'id'
+  | 'property'
+  | 'rentAmount'
+  | 'rentFrequency'
+  | 'room'
+  | 'signers'
+  | 'startDate'
+  | 'status'
+>;
+
+// The space, the signers and the rent of a contract; names follow the caller's access to properties and tenants.
+export function contractParties(
+  record: ContractRecord,
+  access: AreaAccess,
+  today: string,
+): ContractParties {
+  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
+
+  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
+
+  return {
+    id: record.id,
+    property: {
+      id: record.propertyId,
+      name: showsProperty ? record.propertyName : null,
+    },
+    rentAmount: record.rentAmount,
+    rentFrequency: record.rentFrequency,
+    room:
+      record.roomId === null
+        ? null
+        : { id: record.roomId, name: showsProperty ? record.roomName : null },
+    signers: record.signers.map((signer) => ({
+      id: signer.tenantId,
+      name: showsTenants ? signer.name : null,
+    })),
+    startDate: record.startDate,
+    status: contractStatus(record, today),
+  };
+}
+
 function toContract(
   record: ContractRecord,
   today: string,
   access: AreaAccess,
 ): Contract {
-  const showsProperty = allows(access[AreaEnum.PROPERTIES], READ);
-
-  const showsTenants = allows(access[AreaEnum.TENANTS], READ);
-
   const state = renewalState(record);
 
   return {
+    ...contractParties(record, access, today),
     cancelledAt: record.cancelledAt,
     children: record.children,
     createdAt: record.createdAt,
@@ -248,15 +288,10 @@ function toContract(
     earlyEndDate: record.earlyEndDate,
     effectiveEndDate: effectiveEnd(record),
     endDate: record.endDate,
-    id: record.id,
     noticeDeadline: record.noticeDeadline,
     otherAdults: record.otherAdults,
     periods: record.periods,
     pets: record.pets,
-    property: {
-      id: record.propertyId,
-      name: showsProperty ? record.propertyName : null,
-    },
     renewal: {
       nonRenewal:
         record.nonRenewalNoticeDate !== null &&
@@ -273,22 +308,7 @@ function toContract(
       state,
     },
     renewalMonths: record.renewalMonths,
-    rentAmount: record.rentAmount,
-    rentFrequency: record.rentFrequency,
-    room:
-      record.roomId === null
-        ? null
-        : {
-            id: record.roomId,
-            name: showsProperty ? record.roomName : null,
-          },
     signedAt: record.signedAt,
-    signers: record.signers.map((signer) => ({
-      id: signer.tenantId,
-      name: showsTenants ? signer.name : null,
-    })),
-    startDate: record.startDate,
-    status: contractStatus(record, today),
     updatedAt: record.updatedAt,
   };
 }

@@ -4,11 +4,8 @@ import {
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
-  HttpHeaderEnum,
   HttpMethodEnum,
   HttpStatusEnum,
-  IDEMPOTENCY_KEY_PATTERN,
-  IDENTIFIER_PATTERN,
   QueryParameterEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
@@ -49,7 +46,11 @@ import {
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
-import { readJsonObject } from './request-body.ts';
+import {
+  identifierParameter,
+  readJsonObject,
+  requestKey,
+} from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -193,17 +194,6 @@ function parseNew(input: Input): ExpenseFields {
   return { amount, category, description: description ?? null, expenseDate };
 }
 
-// The key a client sends so that a repeated request records the expense only once.
-function requestKey(request: Request): string | null {
-  const key = request.headers.get(HttpHeaderEnum.IDEMPOTENCY_KEY);
-
-  if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key)) {
-    throw malformedRequest();
-  }
-
-  return key;
-}
-
 function requireKnownParameters(url: URL, known: string[]): void {
   for (const name of url.searchParams.keys()) {
     if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
@@ -236,16 +226,6 @@ function readPeriod(url: URL, known: string[]): ExpensePeriod {
   if (from !== null && to !== null && from > to) throw malformedRequest();
 
   return { category, from, to };
-}
-
-function readProperty(url: URL): string | null {
-  const propertyId = url.searchParams.get(QueryParameterEnum.PROPERTY_ID);
-
-  if (propertyId !== null && !IDENTIFIER_PATTERN.test(propertyId)) {
-    throw malformedRequest();
-  }
-
-  return propertyId;
 }
 
 function listBody(list: ExpenseList): ExpenseListResponse {
@@ -301,7 +281,10 @@ export function createExpenseRoutes(
           listBody(
             await expenses.list(user, parameters.accountId, {
               ...period,
-              propertyId: readProperty(url),
+              propertyId: identifierParameter(
+                url,
+                QueryParameterEnum.PROPERTY_ID,
+              ),
             }),
           ),
         );

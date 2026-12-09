@@ -17,7 +17,12 @@ import {
 } from '../../domain/index.ts';
 import type { Blocks } from '../../domain/index.ts';
 
-import { activityInsert } from './sql-activity.ts';
+import {
+  activityInsert,
+  allConditions,
+  conditionalStatement,
+  lastStatementChanged,
+} from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {
   numberColumn,
@@ -225,26 +230,6 @@ function placeholders(count: number): string {
   );
 }
 
-function all(conditions: SqlCondition[]): SqlCondition {
-  return {
-    sql: conditions
-      .map((condition) => `(${condition.sql})`)
-      .join(SqlFragmentEnum.AND_SEPARATOR),
-    values: conditions.flatMap((condition) => condition.values),
-  };
-}
-
-function conditional(
-  sql: string,
-  values: SqlValue[],
-  condition: SqlCondition,
-): SqlStatement {
-  return {
-    sql: `${sql} ${condition.sql}`,
-    values: [...values, ...condition.values],
-  };
-}
-
 function overlapValues(record: ContractRecord): SqlValue[] {
   return [
     record.accountId,
@@ -260,7 +245,7 @@ function overlapValues(record: ContractRecord): SqlValue[] {
 function activeParties(record: ContractRecord): SqlCondition {
   const tenantIds = record.signers.map((signer) => signer.tenantId);
 
-  return all([
+  return allConditions([
     {
       sql: ACTIVE_PROPERTY_SQL,
       values: [record.accountId, record.propertyId],
@@ -315,12 +300,12 @@ function signerStatements(
   condition: SqlCondition,
 ): SqlStatement[] {
   return record.signers.flatMap((signer) => [
-    conditional(
+    conditionalStatement(
       INSERT_SIGNER_SQL,
       [record.accountId, record.id, signer.tenantId, record.updatedAt],
       condition,
     ),
-    conditional(
+    conditionalStatement(
       INSERT_LINK_SQL,
       [
         record.accountId,
@@ -452,7 +437,7 @@ export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
       ),
     resourceType: ActivityResourceEnum.CONTRACT,
     restore: (item, condition) => [
-      conditional(
+      conditionalStatement(
         RESTORE_CONTRACT_SQL,
         [item.accountId, item.resourceId],
         condition,
@@ -464,11 +449,8 @@ export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
 export function createSqlContractRepository(
   database: SqlDatabase,
 ): ContractRepository {
-  async function changedLast(statements: SqlStatement[]): Promise<boolean> {
-    const changes = await database.batch(statements);
-
-    return changes[changes.length - 1] === 1;
-  }
+  const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
+    lastStatementChanged(database, statements);
 
   async function exists(sql: string, values: SqlValue[]): Promise<boolean> {
     const rows = await database.query({
@@ -571,7 +553,7 @@ export function createSqlContractRepository(
       const condition = activeParties(record);
 
       const changes = await database.batch([
-        conditional(
+        conditionalStatement(
           INSERT_CONTRACT_SQL,
           [
             record.id,
@@ -625,7 +607,7 @@ export function createSqlContractRepository(
       const key = [record.accountId, record.id];
 
       // Every statement reads the state from before the last one, which alone changes the version.
-      const condition = all([
+      const condition = allConditions([
         {
           sql: EXPECTED_VERSION_SQL,
           values: [...key, change.expectedVersion],
@@ -643,21 +625,21 @@ export function createSqlContractRepository(
         activityInsert(change.activity, condition),
         ...(change.requireNoPayments
           ? [
-              conditional(DELETE_SCHEDULE_SQL, key, condition),
-              conditional(DELETE_REQUEST_KEYS_SQL, key, condition),
-              conditional(DELETE_RENT_CHANGES_SQL, key, condition),
+              conditionalStatement(DELETE_SCHEDULE_SQL, key, condition),
+              conditionalStatement(DELETE_REQUEST_KEYS_SQL, key, condition),
+              conditionalStatement(DELETE_RENT_CHANGES_SQL, key, condition),
             ]
           : []),
         ...(change.replaceSigners
           ? [
-              conditional(DELETE_SIGNERS_SQL, key, condition),
+              conditionalStatement(DELETE_SIGNERS_SQL, key, condition),
               ...signerStatements(record, condition),
             ]
           : []),
         ...(change.removePeriod === null
           ? []
           : [
-              conditional(
+              conditionalStatement(
                 DELETE_PERIOD_SQL,
                 [...key, change.removePeriod],
                 condition,
@@ -666,7 +648,7 @@ export function createSqlContractRepository(
         ...(change.addPeriod === null
           ? []
           : [
-              conditional(
+              conditionalStatement(
                 INSERT_PERIOD_SQL,
                 [
                   ...key,
@@ -678,7 +660,7 @@ export function createSqlContractRepository(
                 condition,
               ),
             ]),
-        conditional(
+        conditionalStatement(
           UPDATE_CONTRACT_SQL,
           [...contractValues(record), record.updatedAt, ...key],
           condition,
@@ -718,7 +700,7 @@ export function createSqlContractRepository(
 
       return changedLast([
         ...softDeleteStatements(item, activity, condition),
-        conditional(
+        conditionalStatement(
           'UPDATE contracts SET deleted_at = ? WHERE account_id = ? AND id = ? AND',
           [item.deletedAt, item.accountId, item.resourceId],
           condition,

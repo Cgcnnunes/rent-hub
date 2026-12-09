@@ -9,7 +9,7 @@ import {
   isDocumentMediaType,
   isDocumentRecordType,
 } from '../../domain/index.ts';
-import { activityInsert } from './sql-activity.ts';
+import { activityInsert, lastStatementChanged } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import { numberColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
@@ -182,11 +182,8 @@ export const DOCUMENT_LIFECYCLES: SqlResourceLifecycle[] = [
 export function createSqlDocumentRepository(
   database: SqlDatabase,
 ): DocumentRepository {
-  async function changedLast(statements: SqlStatement[]): Promise<boolean> {
-    const changes = await database.batch(statements);
-
-    return changes[changes.length - 1] === 1;
-  }
+  const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
+    lastStatementChanged(database, statements);
 
   async function found(statement: SqlStatement): Promise<boolean> {
     const rows = await database.query(statement);

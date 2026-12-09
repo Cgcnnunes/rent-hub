@@ -11,7 +11,13 @@ import type {
 } from '../../application/portfolio/index.ts';
 import { isPropertyType } from '../../domain/index.ts';
 
-import { ALWAYS, activityInsert } from './sql-activity.ts';
+import {
+  ALWAYS,
+  activityInsert,
+  allConditions,
+  conditionalStatement,
+  lastStatementChanged,
+} from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {
   numberColumn,
@@ -152,32 +158,12 @@ function not(condition: SqlCondition): SqlCondition {
   return { sql: `NOT ${condition.sql}`, values: condition.values };
 }
 
-function all(conditions: SqlCondition[]): SqlCondition {
-  return {
-    sql: conditions
-      .map((condition) => condition.sql)
-      .join(SqlFragmentEnum.AND_SEPARATOR),
-    values: conditions.flatMap((condition) => condition.values),
-  };
-}
-
 function linkValues(link: PropertyTenantLink): SqlValue[] {
   return [link.accountId, link.propertyId, link.tenantId];
 }
 
 function linked(link: PropertyTenantLink): SqlCondition {
   return { sql: LINKED_SQL, values: linkValues(link) };
-}
-
-function conditional(
-  sql: string,
-  values: SqlValue[],
-  condition: SqlCondition,
-): SqlStatement {
-  return {
-    sql: `${sql} ${condition.sql}`,
-    values: [...values, ...condition.values],
-  };
 }
 
 function toTimes(row: SqlRow): RecordTimes {
@@ -304,11 +290,8 @@ export const PORTFOLIO_LIFECYCLES: SqlResourceLifecycle[] = [
 export function createSqlPortfolioRepository(
   database: SqlDatabase,
 ): PortfolioRepository {
-  async function changedLast(statements: SqlStatement[]): Promise<boolean> {
-    const changes = await database.batch(statements);
-
-    return changes[changes.length - 1] === 1;
-  }
+  const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
+    lastStatementChanged(database, statements);
 
   async function first<Result>(
     statement: SqlStatement,
@@ -380,7 +363,7 @@ export function createSqlPortfolioRepository(
 
       return changedLast([
         activityInsert(activity, condition),
-        conditional(
+        conditionalStatement(
           INSERT_ROOM_SQL,
           [
             record.id,
@@ -402,7 +385,7 @@ export function createSqlPortfolioRepository(
 
       const changes = await database.batch([
         ...activities.map((activity) => activityInsert(activity, condition)),
-        conditional(
+        conditionalStatement(
           INSERT_TENANT_SQL,
           [
             record.id,
@@ -418,7 +401,7 @@ export function createSqlPortfolioRepository(
         ),
         ...(link
           ? [
-              conditional(
+              conditionalStatement(
                 INSERT_LINK_SQL,
                 [...linkValues(link), link.createdAt],
                 condition,
@@ -440,7 +423,7 @@ export function createSqlPortfolioRepository(
     },
 
     link(link, activity) {
-      const condition = all([
+      const condition = allConditions([
         rowExists('property', link.accountId, link.propertyId, ACTIVE_SQL),
         rowExists('tenant', link.accountId, link.tenantId, ACTIVE_SQL),
         not(linked(link)),
@@ -448,7 +431,7 @@ export function createSqlPortfolioRepository(
 
       return changedLast([
         activityInsert(activity, condition),
-        conditional(
+        conditionalStatement(
           INSERT_LINK_SQL,
           [...linkValues(link), link.createdAt],
           condition,
@@ -526,17 +509,21 @@ export function createSqlPortfolioRepository(
           : []),
       ];
 
+      const attachedSql = attached
+        .map((condition) => ` AND ${condition.sql}`)
+        .join('');
+
       return changedLast([
         ...softDeleteStatements(
           item,
           activity,
-          all([
+          allConditions([
             rowExists(table, item.accountId, item.resourceId, ACTIVE_SQL),
             ...attached,
           ]),
         ),
         {
-          sql: `UPDATE ${TABLES[table]} SET deleted_at = ? WHERE account_id = ? AND id = ? AND ${ACTIVE_SQL}${attached.map((condition) => ` AND ${condition.sql}`).join('')}`,
+          sql: `UPDATE ${TABLES[table]} SET deleted_at = ? WHERE account_id = ? AND id = ? AND ${ACTIVE_SQL}${attachedSql}`,
           values: [
             item.deletedAt,
             item.accountId,
