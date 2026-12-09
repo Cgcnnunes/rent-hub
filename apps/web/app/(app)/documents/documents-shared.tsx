@@ -29,6 +29,7 @@ import {
 } from '../../_lib/documents-api';
 import type { RecordReference } from '../../_lib/documents-api';
 import { listExpenses } from '../../_lib/expenses-api';
+import { listMaintenance } from '../../_lib/maintenance-api';
 import { failureMessage } from '../../_lib/messages';
 import {
   FORBIDDEN_CODE,
@@ -79,13 +80,13 @@ const TYPE_LABELS: Record<DocumentMediaType, string> = {
   'image/png': MESSAGES.documentTypeImage,
 };
 
-// The records a document can be given to here. Documents of a maintenance
-// record are only listed, until its pages exist.
+// The records a document can be given to.
 export const RECORD_TYPES: readonly DocumentRecordType[] = [
   'property',
   'tenant',
   'contract',
   'expense',
+  'maintenance',
 ];
 
 export const KIND_LABELS: Record<DocumentRecordType, string> = {
@@ -257,7 +258,15 @@ export async function loadRecords(
   access: AreaAccess,
   day: (date: string) => string,
 ): Promise<ApiResult<Records>> {
-  const [property, tenant, contract, expense] = await Promise.all([
+  const [maintenance, property, tenant, contract, expense] = await Promise.all([
+    options(
+      canSee(access, 'maintenance'),
+      () => listMaintenance(accountId),
+      (item) => ({
+        id: item.id,
+        label: `${item.title}${NAME_SEPARATOR}${day(item.reportedDate)}`,
+      }),
+    ),
     options(
       canSee(access, 'property'),
       () => listProperties(accountId, false),
@@ -298,11 +307,13 @@ export async function loadRecords(
 
   if (!expense.ok) return expense;
 
+  if (!maintenance.ok) return maintenance;
+
   return {
     data: {
       contract: contract.data,
       expense: expense.data,
-      maintenance: [],
+      maintenance: maintenance.data,
       property: property.data,
       tenant: tenant.data,
     },

@@ -122,16 +122,16 @@ Recovering a deleted rent or receipt has no page yet, and neither do changing a 
 
 Documentos is one list of every saved document, grouped by the record it belongs to, and saving a document asks one question per step. Four variants were drawn (a table, step by step, folders, and documents only on each record's page); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
 
-- **Documentos** (`/documents`): a box asks "Tem um papel para guardar?" and holds the main button. Below it the saved documents are listed under the name of their property, tenant, or contract, each with its type, size, and the date it was saved. A document whose record is archived, deleted, or outside the member's access is listed under "Registo arquivado ou indisponível". The last line says how much space the account's documents use.
-- **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property, a tenant, a contract, or an expense, then which one); and the name it is saved under, with the chosen file and record repeated. The file's type and size are checked before continuing, and nothing is sent before the last step.
+- **Documentos** (`/documents`): a box asks "Tem um papel para guardar?" and holds the main button. Below it the saved documents are listed under the name of their property, tenant, contract, expense, or maintenance record, each with its type, size, and the date it was saved. A document whose record is archived, deleted, or outside the member's access is listed under "Registo arquivado ou indisponível". The last line says how much space the account's documents use.
+- **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property, a tenant, a contract, an expense, or a maintenance record, then which one); and the name it is saved under, with the chosen file and record repeated. The file's type and size are checked before continuing, and nothing is sent before the last step.
 - **Refused files:** a file that fails the security check, a check that could not be done, a file that is not what its type says, and a file that is too large each get their own sentence, and the answers stay so the person can try again.
 - **When uploads are not available:** the box and the first step are replaced by "Ainda não é possível guardar documentos", which also says that saved documents stay available. This is the state of every deployed environment until a malware scanner is selected.
 - **Downloading:** "Descarregar" saves the file to the device under the document's name, with the extension of its type added when the name lacks it. Documents never open inside the website.
 - **Changing a document** (`/documents/edit?id=`): one form with the name and the record it belongs to; the file itself cannot be replaced. "Apagar documento" asks for confirmation and says that the document can be recovered for 30 days.
-- **On a record's page:** the property page, the contract page, and the page that changes an expense have a "Documentos" panel that lists that record's documents and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
+- **On a record's page:** the property page, the contract page, the page that changes an expense, and the page of a maintenance record have a "Documentos" panel that lists that record's documents and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
 - **Access:** a Viewer of documents sees and downloads them without any button that saves or changes. A member with No access does not see the area or the panels. The records offered in the second step are those the member can see.
 
-Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's documents appear only in Documentos. Maintenance will add its own documents with its feature.
+Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's documents appear only in Documentos.
 
 ## Implemented expense pages
 
@@ -148,7 +148,23 @@ Despesas is one list of the expenses of a period, grouped by month, and recordin
 - **In Documentos:** an expense's documents are listed under its type, amount, and date, and "A uma despesa" is one of the records a document can be given to.
 - **Access:** a Viewer of expenses sees everything without any button that records or changes. Recording also needs access to Imóveis, because the property is chosen from a list; without it the page explains why. A member without access to Imóveis sees "Nome reservado" instead of property names and no property choice.
 
-Recovering a deleted expense has no page yet. The lists are not paged, the period choice offers whole years only, and the expense report and the link to maintenance belong to their own features.
+Recovering a deleted expense has no page yet. The lists are not paged, the period choice offers whole years only, and the expense report belongs to its own feature. An expense is linked to a piece of work on the [maintenance pages](#implemented-maintenance-pages).
+
+## Implemented maintenance pages
+
+Manutenção lists the work that still needs attention first, and each piece of work has a page that offers its next step as a button. Four variants were drawn (a table with filters, step by step with sentences, a board by status, and by property); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites. The pages call a maintenance record "trabalho".
+
+- **Manutenção** (`/maintenance`): a box asks "Há alguma coisa para arranjar?" and holds the main button. A panel "O que quer ver?" has two choices, the property and the status. Changing a choice loads the list again.
+- **The list:** "Por tratar" holds the work that is Por fazer or Em curso, under a sentence that says how many there are; "Já fechados" holds the completed and the cancelled. Each piece of work is named by its title, followed by a sentence with the property, the status, and the date that matters for it: when it was reported and is planned for, or when it was completed and what it cost. "Abrir" opens its page.
+- **Recording** (`/maintenance/new`): three steps: which property (only active ones); what has to be done, in a few words, with an optional description; and the reported date (today at first), an optional planned date, and an optional estimate, with the chosen property and title repeated. A planned date before the reported date is refused before sending. Nothing is sent before the last step, and new work is always Por fazer.
+- **The page of a piece of work** (`/maintenance/view?id=`): its title, property, status sentence, and description. For an Editor a box asks "O que quer fazer a seguir?" with one button for each allowed change: "Começar o trabalho", "Marcar como concluído", "Voltar a por fazer", "Cancelar o trabalho", or, once closed, only "Reabrir o trabalho". Completing first asks "Em que dia ficou concluído?" (today at first, never before the reported date); the other changes apply at once and can be undone by reopening. A sentence confirms each change.
+- **Custos:** the estimate comes first, in its own sentence. Below it a sentence says what the linked expenses add up to, followed by each expense with "Desligar". "Despesa já registada" lists the other expenses of the same property and "Juntar esta despesa" links the chosen one; "Registar uma despesa nova" opens the expense steps with the property chosen. The page says so when an expense already belongs to other work.
+- **Changing** (`/maintenance/edit?id=`): one form with the title, the description, the dates, and the estimate, under the name of the property, plus the completion date while the work is completed. The page says that work does not move to another property. "Apagar trabalho" asks for confirmation, says that it can be recovered for 30 days and that the linked expenses stay, and is refused while the work has documents.
+- **On the property page:** a "Manutenção" panel lists every piece of work of that property and offers "Registar um trabalho aqui". An archived property keeps the list and loses the button.
+- **In Documentos:** a document of a piece of work is listed under its title and reported date, and "A uma manutenção" is one of the records a document can be given to.
+- **Access:** a Viewer of maintenance sees everything without any button that records or changes. Recording also needs access to Imóveis. Linking and unlinking need Editor access to Manutenção and at least Viewer access to Despesas; a member without access to Despesas is told that the actual costs are not shown. A member without access to Imóveis sees "Nome reservado" instead of property names.
+
+Recovering deleted work has no page yet. The list is not paged, the steps always record open work (work that is already done is recorded and then completed), and maintenance does not appear in the dashboard or the reports yet.
 
 ## Implemented themes
 

@@ -12,6 +12,7 @@ import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { RecordDocuments } from '../documents/record-documents';
 import { PropertyExpenses } from '../expenses/property-expenses';
+import { PropertyMaintenance } from '../maintenance/property-maintenance';
 import {
   deleteProperty,
   getProperty,
@@ -277,6 +278,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         />
       )}
       <PropertyExpenses canAdd={isActive} propertyId={propertyId} />
+      <PropertyMaintenance canAdd={isActive} propertyId={propertyId} />
       <RecordDocuments
         record={{ recordId: propertyId, recordType: 'property' }}
       />
