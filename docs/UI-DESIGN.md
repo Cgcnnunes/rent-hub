@@ -35,7 +35,7 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Desktop, 1024 pixels and wider:** labelled side navigation, a top bar with the account selector, the user's email address and sign-out, and the page content.
 - **Tablet, 640 to 1023 pixels:** the side navigation becomes an icon rail. Each item keeps its name for assistive technology and as a tooltip.
 - **Phone, below 640 pixels:** a bottom bar holds Painel, Imóveis, Contratos, Pagamentos, and "Mais", which opens a sheet with the remaining areas.
-- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis, Contratos, Pagamentos, and Documentos are the business areas with pages.
+- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis, Contratos, Pagamentos, Despesas, and Documentos are the business areas with pages.
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
@@ -123,15 +123,32 @@ Recovering a deleted rent or receipt has no page yet, and neither do changing a 
 Documentos is one list of every saved document, grouped by the record it belongs to, and saving a document asks one question per step. Four variants were drawn (a table, step by step, folders, and documents only on each record's page); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
 
 - **Documentos** (`/documents`): a box asks "Tem um papel para guardar?" and holds the main button. Below it the saved documents are listed under the name of their property, tenant, or contract, each with its type, size, and the date it was saved. A document whose record is archived, deleted, or outside the member's access is listed under "Registo arquivado ou indisponível". The last line says how much space the account's documents use.
-- **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property, a tenant, or a contract, then which one); and the name it is saved under, with the chosen file and record repeated. The file's type and size are checked before continuing, and nothing is sent before the last step.
+- **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property, a tenant, a contract, or an expense, then which one); and the name it is saved under, with the chosen file and record repeated. The file's type and size are checked before continuing, and nothing is sent before the last step.
 - **Refused files:** a file that fails the security check, a check that could not be done, a file that is not what its type says, and a file that is too large each get their own sentence, and the answers stay so the person can try again.
 - **When uploads are not available:** the box and the first step are replaced by "Ainda não é possível guardar documentos", which also says that saved documents stay available. This is the state of every deployed environment until a malware scanner is selected.
 - **Downloading:** "Descarregar" saves the file to the device under the document's name, with the extension of its type added when the name lacks it. Documents never open inside the website.
 - **Changing a document** (`/documents/edit?id=`): one form with the name and the record it belongs to; the file itself cannot be replaced. "Apagar documento" asks for confirmation and says that the document can be recovered for 30 days.
-- **On a record's page:** the property page and the contract page end with a "Documentos" panel that lists that record's documents and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
+- **On a record's page:** the property page, the contract page, and the page that changes an expense have a "Documentos" panel that lists that record's documents and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
 - **Access:** a Viewer of documents sees and downloads them without any button that saves or changes. A member with No access does not see the area or the panels. The records offered in the second step are those the member can see.
 
-Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's documents appear only in Documentos. Expenses and maintenance will add their own documents with their features.
+Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's documents appear only in Documentos. Maintenance will add its own documents with its feature.
+
+## Implemented expense pages
+
+Despesas is one list of the expenses of a period, grouped by month, and recording an expense asks one question per step. Four variants were drawn (a table with filters, step by step with sentences, by property, and by type of expense); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
+
+- **Despesas** (`/expenses`): a box asks "Teve uma despesa com um imóvel?" and holds the main button. A panel "O que quer ver?" has three choices, each with its name above it: the period (the current year at first, the four years before it, or "Desde sempre"), the property, and the type of expense. Changing a choice loads the list again.
+- **Totals:** one sentence says how many expenses match and what they add up to, followed by the amount of each type that has any. They come from the API and cover every expense that matches the choices. The amounts by type are left out when one type is chosen.
+- **The list:** expenses are grouped under the month of their expense date, newest first, with the month's amount next to its name. Each expense is named by its type and amount, followed by a sentence with the property, the date, and the description. An Editor sees "Alterar" on each.
+- **Recording an expense** (`/expenses/new`): three steps: which property (only active ones, because an archived property accepts no new expense); which of the six types; and the amount, the expense date (today at first), and an optional description, with the chosen property and type repeated. Nothing is sent before the last step. The request carries a request key, so pressing twice or trying again records one expense.
+- **After recording:** the page names the expense and offers "Guardar a fatura ou o recibo", which opens the document steps with that expense already chosen.
+- **Changing an expense** (`/expenses/edit?id=`): one form with the type, the amount, the date, and the description, under the name of the property. The page says that an expense does not move to another property. Below it are the expense's documents and "Apagar despesa", which asks for confirmation and says that the expense can be recovered for 30 days. An expense with documents is not deleted, and the dialog says why.
+- **Amounts and dates:** an amount is typed in euros with an optional comma and may not exceed 1,000,000 €. The date is the one the landlord gives; the page calls it "Data da despesa" and says that the totals use it.
+- **On the property page:** a "Despesas" panel lists every expense of that property with the sentence of totals, and offers "Registar uma despesa aqui", which opens the steps with the property already chosen. An archived property keeps the list and loses the button.
+- **In Documentos:** an expense's documents are listed under its type, amount, and date, and "A uma despesa" is one of the records a document can be given to.
+- **Access:** a Viewer of expenses sees everything without any button that records or changes. Recording also needs access to Imóveis, because the property is chosen from a list; without it the page explains why. A member without access to Imóveis sees "Nome reservado" instead of property names and no property choice.
+
+Recovering a deleted expense has no page yet. The lists are not paged, the period choice offers whole years only, and the expense report and the link to maintenance belong to their own features.
 
 ## Implemented themes
 

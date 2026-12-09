@@ -20,6 +20,7 @@ import {
   recordTypeOf,
   uploadDocument,
 } from '../../_lib/documents-api';
+import { useDay } from '../contracts/contracts-shared';
 import {
   QuestionPanel,
   RadioChoice,
@@ -68,10 +69,11 @@ interface Setup {
 async function loadSetup(
   accountId: string,
   access: Parameters<typeof loadRecords>[1],
+  day: Parameters<typeof loadRecords>[2],
 ): Promise<ApiResult<Setup>> {
   const [status, records] = await Promise.all([
     getDocumentStatus(accountId),
-    loadRecords(accountId, access),
+    loadRecords(accountId, access, day),
   ]);
 
   if (!status.ok) return status;
@@ -346,8 +348,10 @@ export function UploadSteps(): ReactNode {
 
   const parameters = useSearchParams();
 
+  const day = useDay();
+
   const { retry, state } = useLoad(account.id, () =>
-    loadSetup(account.id, account.access),
+    loadSetup(account.id, account.access, day),
   );
 
   const canUpload = account.access.documents === EDITOR_LEVEL;
