@@ -23,12 +23,7 @@ import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { newRequestKey } from '../../_lib/rent-api';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-const NAME_SEPARATOR = ' · ';
-
-const LIST_SEPARATOR = ', ';
-
-const MIDDAY_SUFFIX = 'T12:00:00Z';
+import { MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
 
 const FIRST_DAY = 1;
 
@@ -93,14 +88,14 @@ export function rentSpaceName(contract: RentContract): string {
   const property = contract.property.name ?? MESSAGES.contractHiddenName;
 
   return contract.room
-    ? `${property}${NAME_SEPARATOR}${contract.room.name ?? MESSAGES.contractHiddenName}`
+    ? `${property}${SeparatorEnum.LABEL}${contract.room.name ?? MESSAGES.contractHiddenName}`
     : property;
 }
 
 export function rentSignerNames(contract: RentContract): string {
   return contract.signers
     .map((signer) => signer.name ?? MESSAGES.contractHiddenName)
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 }
 
 function instantOf(date: string): Date {

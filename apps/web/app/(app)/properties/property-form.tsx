@@ -34,6 +34,7 @@ import {
   updateProperty,
 } from '../../_lib/portfolio-api';
 import { PagePathEnum } from '../../_lib/paths';
+import { DecimalMarkEnum } from '../../_lib/text';
 
 import {
   LoadFailure,
@@ -48,10 +49,6 @@ import {
 const WHOLE_NUMBER_PATTERN = /^[0-9]{1,2}$/;
 
 const DECIMAL_PATTERN = /^[0-9]+([.,][0-9]+)?$/;
-
-const DECIMAL_COMMA = ',';
-
-const DECIMAL_POINT = '.';
 
 const NUMBER_MAXIMUM_LENGTH = 9;
 
@@ -83,8 +80,8 @@ function toDraft(property: PropertyFields): Draft {
       property.areaSquareMeters === null
         ? ''
         : String(property.areaSquareMeters).replace(
-            DECIMAL_POINT,
-            DECIMAL_COMMA,
+            DecimalMarkEnum.POINT,
+            DecimalMarkEnum.COMMA,
           ),
     bedrooms: property.bedrooms === null ? '' : String(property.bedrooms),
     buildingNumber: property.buildingNumber ?? '',
@@ -131,7 +128,9 @@ function check(draft: Draft): Problems {
   const area = draft.areaSquareMeters.trim();
 
   if (area.length > 0) {
-    const value = Number(area.replace(DECIMAL_COMMA, DECIMAL_POINT));
+    const value = Number(
+      area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT),
+    );
 
     if (
       !DECIMAL_PATTERN.test(area) ||
@@ -154,7 +153,7 @@ function toFields(draft: Draft): PropertyFields {
     address: draft.address.trim(),
     areaSquareMeters:
       area.length > 0
-        ? Number(area.replace(DECIMAL_COMMA, DECIMAL_POINT))
+        ? Number(area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT))
         : null,
     bedrooms: bedrooms.length > 0 ? Number(bedrooms) : null,
     buildingNumber: optional(draft.buildingNumber),

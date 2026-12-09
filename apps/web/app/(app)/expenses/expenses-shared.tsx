@@ -30,8 +30,7 @@ import {
 import { money } from '../payments/rent-shared';
 import { TextField } from '../properties/portfolio-shared';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-const TITLE_SEPARATOR = ' · ';
+import { SeparatorEnum } from '../../_lib/text';
 
 const SINGLE = 1;
 
@@ -78,7 +77,7 @@ export function newExpensePath(propertyId: string): string {
 
 // Names an expense by what it was and how much: "Seguros · 310,00 €".
 export function expenseTitle(expense: Expense): string {
-  return `${CATEGORY_LABELS[expense.category]}${TITLE_SEPARATOR}${money(expense.amount)}`;
+  return `${CATEGORY_LABELS[expense.category]}${SeparatorEnum.LABEL}${money(expense.amount)}`;
 }
 
 // Says in one sentence how many expenses there are and what they add up to.

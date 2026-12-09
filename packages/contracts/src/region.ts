@@ -4,6 +4,9 @@ export const CURRENCY = 'EUR';
 /** A locale whose date format is YYYY-MM-DD, used to read the parts of a date. */
 export const ISO_DATE_LOCALE = 'en-CA';
 
+/** Joins the parts of a label, such as "Property · Room". */
+export const LABEL_SEPARATOR = ' · ';
+
 export const TimeZoneEnum = {
   /** Business days, such as "today" for a contract, follow the calendar of mainland Portugal. */
   BUSINESS: 'Europe/Lisbon',

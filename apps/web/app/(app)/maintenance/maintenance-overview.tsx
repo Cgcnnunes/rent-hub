@@ -15,6 +15,7 @@ import { loadProperties } from '../expenses/expenses-shared';
 import { SelectField } from '../payments/rent-shared';
 import { useLoad } from '../properties/portfolio-shared';
 import { PagePathEnum } from '../../_lib/paths';
+import { EVERYTHING, SeparatorEnum } from '../../_lib/text';
 
 import {
   MaintenanceLoadFailure,
@@ -22,11 +23,6 @@ import {
   STATUS_LABELS,
   isPending,
 } from './maintenance-shared';
-
-// The value of a choice that leaves everything in.
-const EVERYTHING = '';
-
-const KEY_SEPARATOR = ':';
 
 const SINGLE = 1;
 
@@ -65,7 +61,7 @@ export function MaintenanceOverview(): ReactNode {
   };
 
   const { retry, state } = useLoad(
-    [account.id, propertyId, filters.status].join(KEY_SEPARATOR),
+    [account.id, propertyId, filters.status].join(SeparatorEnum.KEY),
     () => listMaintenance(account.id, filters),
   );
 

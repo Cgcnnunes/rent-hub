@@ -23,6 +23,7 @@ import { useSession } from '../../_components/session';
 import { getRentHistory } from '../../_lib/rent-api';
 import { useDay } from '../contracts/contracts-shared';
 import { useLoad } from '../properties/portfolio-shared';
+import { SeparatorEnum } from '../../_lib/text';
 
 import {
   DEPOSIT_KIND_LABELS,
@@ -34,8 +35,6 @@ import {
   rentSentence,
 } from './rent-shared';
 import type { Day } from './rent-shared';
-
-const LIST_SEPARATOR = ', ';
 
 const CHANGE_STATUS_LABELS: Record<RentChangeStatus, string> = {
   applied: MESSAGES.rentChangeStatusApplied,
@@ -299,7 +298,7 @@ function receiptText(
         ? `${rentLabel(rent, day)} (${money(allocation.amount)})`
         : money(allocation.amount);
     })
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 
   const method = receipt.method ? `${METHOD_LABELS[receipt.method]}. ` : '';
 

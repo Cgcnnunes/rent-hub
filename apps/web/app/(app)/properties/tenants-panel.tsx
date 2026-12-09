@@ -16,6 +16,7 @@ import {
   listTenants,
   removePropertyTenant,
 } from '../../_lib/portfolio-api';
+import { SeparatorEnum } from '../../_lib/text';
 
 import {
   LoadFailure,
@@ -36,8 +37,6 @@ const EXISTING_MODE = 'existing';
 
 const NEW_MODE = 'new';
 
-const CONTACT_SEPARATOR = ' · ';
-
 type Mode = typeof EXISTING_MODE | typeof NEW_MODE;
 
 interface Data {
@@ -53,7 +52,7 @@ function byName(first: Tenant, second: Tenant): number {
 function contact(tenant: Tenant): string {
   return [tenant.email, tenant.phone]
     .filter((entry) => entry !== null)
-    .join(CONTACT_SEPARATOR);
+    .join(SeparatorEnum.LABEL);
 }
 
 async function load(

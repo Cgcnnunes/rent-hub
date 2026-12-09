@@ -33,6 +33,7 @@ import {
 } from '../../_lib/contracts-api';
 import { useLoad, useRecordId } from '../properties/portfolio-shared';
 import { PagePathEnum } from '../../_lib/paths';
+import { DangerousActionEnum } from '../../_lib/text';
 
 import {
   BackToContracts,
@@ -58,11 +59,8 @@ const EARLY_END_MODE = 'early_end';
 type Mode =
   typeof CONFIRM_MODE | typeof EARLY_END_MODE | typeof NON_RENEWAL_MODE;
 
-const CANCEL_ACTION = 'cancel';
-
-const DELETE_ACTION = 'delete';
-
-type Dangerous = typeof CANCEL_ACTION | typeof DELETE_ACTION;
+type Dangerous =
+  typeof DangerousActionEnum.CANCEL | typeof DangerousActionEnum.DELETE;
 
 const KEEP_RENEWING = 'keep';
 
@@ -710,7 +708,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
           {
             danger: true,
             label: MESSAGES.contractCancel,
-            run: ask(CANCEL_ACTION),
+            run: ask(DangerousActionEnum.CANCEL),
           },
         ]
       : []),
@@ -722,7 +720,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
             label: isDraft
               ? MESSAGES.contractDeleteDraft
               : MESSAGES.contractDelete,
-            run: ask(DELETE_ACTION),
+            run: ask(DangerousActionEnum.DELETE),
           },
         ]),
   ];
@@ -846,19 +844,19 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       <ConfirmDialog
         busy={busy}
         confirmLabel={
-          dangerous === CANCEL_ACTION
+          dangerous === DangerousActionEnum.CANCEL
             ? MESSAGES.contractCancel
             : MESSAGES.contractDelete
         }
         description={
-          dangerous === CANCEL_ACTION
+          dangerous === DangerousActionEnum.CANCEL
             ? MESSAGES.contractCancelConfirm
             : MESSAGES.contractDeleteConfirm
         }
         error={dangerous === null ? null : error}
         onCancel={stop}
         onConfirm={
-          dangerous === CANCEL_ACTION
+          dangerous === DangerousActionEnum.CANCEL
             ? () =>
                 send(
                   cancelContract(account.id, contractId),
@@ -868,7 +866,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         }
         open={dangerous !== null}
         title={
-          dangerous === CANCEL_ACTION
+          dangerous === DangerousActionEnum.CANCEL
             ? MESSAGES.contractCancel
             : MESSAGES.contractDelete
         }

@@ -4,6 +4,7 @@ import {
   AreaEnum,
   CURRENCY,
   ContractStatusEnum,
+  LABEL_SEPARATOR,
 } from '@rent-hub/contracts';
 import type {
   Contract,
@@ -53,8 +54,6 @@ const WRITE: Operation = 'write';
 const FIRST_VERSION = 1;
 
 const LAST = -1;
-
-const LABEL_SEPARATOR = ' · ';
 
 // Signers are listed by name without regard to letter case, as the database lists them.
 const SORT_LOCALE = 'en';

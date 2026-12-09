@@ -7,8 +7,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 
 import { AREA_LABELS, LEVEL_LABELS } from '../_lib/messages';
-
-const SUMMARY_SEPARATOR = ' · ';
+import { SeparatorEnum } from '../_lib/text';
 
 // The summary names the widest access first.
 const SUMMARY_LEVELS = [...ACCESS_LEVELS].reverse();
@@ -42,7 +41,7 @@ export function accessSummary(access: AreaAccess): string {
 
   return counts
     .map((entry) => `${LEVEL_LABELS[entry.level]}: ${entry.count}`)
-    .join(SUMMARY_SEPARATOR);
+    .join(SeparatorEnum.LABEL);
 }
 
 export function AccessDetails({ access }: { access: AreaAccess }): ReactNode {

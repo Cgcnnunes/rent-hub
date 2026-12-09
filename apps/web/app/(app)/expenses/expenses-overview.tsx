@@ -15,6 +15,7 @@ import { today, useDay } from '../contracts/contracts-shared';
 import { SelectField, money, monthName } from '../payments/rent-shared';
 import { useLoad } from '../properties/portfolio-shared';
 import { PagePathEnum } from '../../_lib/paths';
+import { EVERYTHING, SeparatorEnum } from '../../_lib/text';
 
 import {
   CATEGORY_LABELS,
@@ -23,9 +24,6 @@ import {
   loadProperties,
   totalsSentence,
 } from './expenses-shared';
-
-// The value of a choice that leaves everything in.
-const EVERYTHING = '';
 
 // How many calendar years the period choice offers, counting the current one.
 const PERIOD_YEARS = 5;
@@ -37,8 +35,6 @@ const MONTH_LENGTH = 7;
 const YEAR_START = '-01-01';
 
 const YEAR_END = '-12-31';
-
-const KEY_SEPARATOR = ':';
 
 interface MonthGroup {
   amount: number;
@@ -123,7 +119,7 @@ export function ExpensesOverview(): ReactNode {
   };
 
   const { retry, state } = useLoad(
-    [account.id, period, propertyId, filters.category].join(KEY_SEPARATOR),
+    [account.id, period, propertyId, filters.category].join(SeparatorEnum.KEY),
     () => listExpenses(account.id, filters),
   );
 

@@ -34,6 +34,7 @@ import {
 } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField, money } from '../payments/rent-shared';
 import { useLoad, useRecordId } from '../properties/portfolio-shared';
+import { SeparatorEnum } from '../../_lib/text';
 
 import {
   BackToMaintenance,
@@ -45,8 +46,6 @@ import {
 } from './maintenance-shared';
 
 const SINGLE = 1;
-
-const NAME_SEPARATOR = ' · ';
 
 interface Viewing {
   // The expenses of the same property, from which a cost can be chosen; empty when the member cannot link.
@@ -106,7 +105,7 @@ async function loadViewing(
 }
 
 function expenseLabel(expense: Expense, day: Day): string {
-  return `${expenseTitle(expense)}${NAME_SEPARATOR}${day(expense.expenseDate)}`;
+  return `${expenseTitle(expense)}${SeparatorEnum.LABEL}${day(expense.expenseDate)}`;
 }
 
 // Says what the linked expenses add up to: "Custou até agora 420,00 €, em 2 despesas."

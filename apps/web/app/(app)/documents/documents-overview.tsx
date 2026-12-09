@@ -14,6 +14,7 @@ import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
 import { useDay } from '../contracts/contracts-shared';
 import { useLoad } from '../properties/portfolio-shared';
 import { PagePathEnum } from '../../_lib/paths';
+import { SeparatorEnum } from '../../_lib/text';
 
 import { DocumentRows } from './document-rows';
 import {
@@ -24,8 +25,6 @@ import {
   recordLabel,
 } from './documents-shared';
 import type { Records } from './documents-shared';
-
-const KEY_SEPARATOR = ':';
 
 interface Overview {
   documents: DocumentFile[];
@@ -72,7 +71,7 @@ function groupsOf(overview: Overview): Group[] {
   const groups = new Map<string, Group>();
 
   for (const document of overview.documents) {
-    const key = `${document.recordType}${KEY_SEPARATOR}${document.recordId}`;
+    const key = `${document.recordType}${SeparatorEnum.KEY}${document.recordId}`;
 
     const group = groups.get(key) ?? {
       documents: [],

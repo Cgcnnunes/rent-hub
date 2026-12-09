@@ -20,6 +20,7 @@ import {
   setPropertyArchived,
 } from '../../_lib/portfolio-api';
 import { PagePathEnum } from '../../_lib/paths';
+import { DangerousActionEnum } from '../../_lib/text';
 
 import {
   LoadFailure,
@@ -32,11 +33,8 @@ import {
 import { RoomsPanel } from './rooms-panel';
 import { TenantsPanel } from './tenants-panel';
 
-const ARCHIVE_ACTION = 'archive';
-
-const DELETE_ACTION = 'delete';
-
-type Action = typeof ARCHIVE_ACTION | typeof DELETE_ACTION;
+type Action =
+  typeof DangerousActionEnum.ARCHIVE | typeof DangerousActionEnum.DELETE;
 
 function BackToList(): ReactNode {
   return (
@@ -223,7 +221,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
                   onClick={() => {
                     setError(null);
 
-                    setAction(ARCHIVE_ACTION);
+                    setAction(DangerousActionEnum.ARCHIVE);
                   }}
                   type="button"
                 >
@@ -234,7 +232,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
                   onClick={() => {
                     setError(null);
 
-                    setAction(DELETE_ACTION);
+                    setAction(DangerousActionEnum.DELETE);
                   }}
                   type="button"
                 >
@@ -285,21 +283,23 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
       <ConfirmDialog
         busy={busy}
         confirmLabel={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteTitle
             : MESSAGES.portfolioArchiveTitle
         }
         description={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteConfirm
             : MESSAGES.portfolioArchiveConfirm
         }
         error={action === null ? null : error}
         onCancel={stop}
-        onConfirm={action === DELETE_ACTION ? remove : () => archive(true)}
+        onConfirm={
+          action === DangerousActionEnum.DELETE ? remove : () => archive(true)
+        }
         open={action !== null}
         title={
-          action === DELETE_ACTION
+          action === DangerousActionEnum.DELETE
             ? MESSAGES.portfolioDeleteTitle
             : MESSAGES.portfolioArchiveTitle
         }

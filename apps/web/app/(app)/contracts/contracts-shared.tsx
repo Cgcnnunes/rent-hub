@@ -22,20 +22,11 @@ import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-const MIDDAY_SUFFIX = 'T12:00:00Z';
-
-const NAME_SEPARATOR = ' · ';
-
-const LIST_SEPARATOR = ', ';
+import { DecimalMarkEnum, MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
 
 const CENTS_PER_EURO = 100;
 
 const MONEY_DECIMALS = 2;
-
-const DECIMAL_COMMA = ',';
-
-const DECIMAL_POINT = '.';
 
 const MONEY_PATTERN = /^[0-9]{1,7}([.,][0-9]{1,2})?$/;
 
@@ -110,14 +101,14 @@ export function spaceName(contract: Contract): string {
   const property = contract.property.name ?? MESSAGES.contractHiddenName;
 
   return contract.room
-    ? `${property}${NAME_SEPARATOR}${contract.room.name ?? MESSAGES.contractHiddenName}`
+    ? `${property}${SeparatorEnum.LABEL}${contract.room.name ?? MESSAGES.contractHiddenName}`
     : property;
 }
 
 export function signerNames(contract: Contract): string {
   return contract.signers
     .map((signer) => signer.name ?? MESSAGES.contractHiddenName)
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 }
 
 // The last day a signed contract keeps its space: the proposed renewal counts until it is decided.
@@ -139,7 +130,8 @@ export function isMoney(value: string): boolean {
 
 export function toCents(value: string): number {
   return Math.round(
-    Number(value.replace(DECIMAL_COMMA, DECIMAL_POINT)) * CENTS_PER_EURO,
+    Number(value.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) *
+      CENTS_PER_EURO,
   );
 }
 
@@ -148,7 +140,7 @@ export function fromCents(amount: number | null): string {
     ? ''
     : (amount / CENTS_PER_EURO)
         .toFixed(MONEY_DECIMALS)
-        .replace(DECIMAL_POINT, DECIMAL_COMMA);
+        .replace(DecimalMarkEnum.POINT, DecimalMarkEnum.COMMA);
 }
 
 export function byName(
@@ -171,7 +163,7 @@ export function contractFailure(
       (period) =>
         `${day(period.startDate)} ${MESSAGES.contractDateTo} ${day(period.endDate)}`,
     )
-    .join(LIST_SEPARATOR);
+    .join(SeparatorEnum.LIST);
 
   return `${message} ${MESSAGES.contractErrorConflictPeriods} ${periods}.`;
 }

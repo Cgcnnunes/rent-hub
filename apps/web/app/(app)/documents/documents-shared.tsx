@@ -28,8 +28,7 @@ import { listProperties, listTenants } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
 import { expenseTitle } from '../expenses/expenses-shared';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-const NAME_SEPARATOR = ' · ';
+import { SeparatorEnum } from '../../_lib/text';
 
 const PATH_SEPARATORS = ['/', '\\'];
 
@@ -239,7 +238,7 @@ export async function loadRecords(
       () => listMaintenance(accountId),
       (item) => ({
         id: item.id,
-        label: `${item.title}${NAME_SEPARATOR}${day(item.reportedDate)}`,
+        label: `${item.title}${SeparatorEnum.LABEL}${day(item.reportedDate)}`,
       }),
     ),
     options(
@@ -257,7 +256,7 @@ export async function loadRecords(
       () => listContracts(accountId),
       (item) => ({
         id: item.id,
-        label: `${spaceName(item)}${NAME_SEPARATOR}${signerNames(item)}`,
+        label: `${spaceName(item)}${SeparatorEnum.LABEL}${signerNames(item)}`,
       }),
     ),
     options(
@@ -269,7 +268,7 @@ export async function loadRecords(
       },
       (item) => ({
         id: item.id,
-        label: `${expenseTitle(item)}${NAME_SEPARATOR}${day(item.expenseDate)}`,
+        label: `${expenseTitle(item)}${SeparatorEnum.LABEL}${day(item.expenseDate)}`,
       }),
     ),
   ]);
