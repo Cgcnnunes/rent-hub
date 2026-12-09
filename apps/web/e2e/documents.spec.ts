@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, createBackend, memberAccount, mockApi } from './backend';
 import type { Backend } from './backend';
 import {
   SIGNED_CONTRACT_ID,
@@ -23,11 +23,11 @@ import {
   mockPortfolio,
 } from './portfolio-backend';
 import { ALERT } from './fixtures';
+import { fitsAPhone, next, proceed } from './page-helpers';
 
 const DOCUMENTS_URL = /\/documents\/?$/;
 const NEW_URL = /\/documents\/new\/?/;
 const EDIT_URL = /\/documents\/edit\/?\?id=/;
-const PHONE = { height: 800, width: 390 };
 const PDF = {
   buffer: Buffer.from('%PDF-1.7 recibo'),
   mimeType: 'application/pdf',
@@ -37,10 +37,6 @@ const BELONGS_QUESTION = 'A que pertence este documento?';
 const NAME_QUESTION = 'Com que nome fica guardado?';
 const SAVE = 'Guardar um documento';
 const UNAVAILABLE = 'Ainda não é possível guardar documentos';
-
-function next(page: Page): Locator {
-  return page.locator('.next');
-}
 
 function status(page: Page): Locator {
   return page.locator('.form__status');
@@ -54,11 +50,6 @@ function group(page: Page, title: string): Locator {
 
 function uploads(documents: Documents) {
   return documents.requests.filter((request) => request.method === 'POST');
-}
-
-async function proceed(page: Page, question: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: question })).toBeFocused();
 }
 
 async function chooseFile(page: Page, name: string): Promise<void> {
@@ -354,9 +345,7 @@ test.describe('documents', () => {
   test('lets a viewer read and download, but not save or change', async ({
     page,
   }) => {
-    backend.accounts = [
-      { access: access('viewer'), id: 'own', name: null, role: 'member' },
-    ];
+    backend.accounts = [memberAccount(access('viewer'))];
 
     await page.goto('/documents');
 
@@ -411,19 +400,6 @@ test.describe('documents', () => {
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-
-    for (const path of ['/documents', '/documents/new']) {
-      await page.goto(path);
-      await expect(page.locator('.panel').first()).toBeVisible();
-
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <=
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
-    }
+    expect(await fitsAPhone(page, ['/documents', '/documents/new'])).toBe(true);
   });
 });

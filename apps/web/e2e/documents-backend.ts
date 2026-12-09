@@ -1,6 +1,18 @@
 import type { Page } from '@playwright/test';
 
-import { USER_ID, error } from './backend';
+import { USER_ID } from './backend';
+import {
+  data,
+  error,
+  idSequence,
+  listPage,
+  notFound,
+  queuedFailure,
+  readRequest,
+  recordItem,
+  recordOf,
+} from './mock-route';
+import type { Failure, MockRequest, RecordedRequest } from './mock-route';
 import { SIGNED_CONTRACT_ID } from './contracts-backend';
 import {
   ARCHIVED_PROPERTY_ID,
@@ -18,8 +30,6 @@ const FILE_CONTENT = '%PDF-1.7 ficheiro de teste';
 export const PHOTO_ID = 'document-2';
 export const CONTRACT_DOCUMENT_ID = 'document-1';
 
-type Fields = Record<string, unknown>;
-
 interface StoredDocument {
   createdAt: string;
   id: string;
@@ -35,16 +45,12 @@ interface StoredDocument {
 export interface Documents {
   documents: StoredDocument[];
   // Answers the next change with this error instead of applying it.
-  failNext: { code: string; fields?: string[]; status: number } | null;
-  requests: {
-    body: Fields | null;
+  failNext: Failure | null;
+  requests: (RecordedRequest & {
     contentType: string | null;
-    method: string;
     name: string | null;
-    path: string;
-    query: string;
     size: number;
-  }[];
+  })[];
   uploadsAvailable: boolean;
 }
 
@@ -116,121 +122,133 @@ export function createDocuments(): Documents {
   };
 }
 
+interface DocumentsContext {
+  documents: Documents;
+  nextId: (prefix: string) => string;
+}
+
+function uploadSize(request: MockRequest): number {
+  return request.method === 'POST'
+    ? (request.request.postDataBuffer()?.byteLength ?? 0)
+    : 0;
+}
+
+function documentStatus(
+  { documents }: DocumentsContext,
+  { route }: MockRequest,
+): Promise<void> {
+  return data(route, {
+    documentCount: documents.documents.length,
+    uploadsAvailable: documents.uploadsAvailable,
+    usedBytes: documents.documents.reduce(
+      (total, document) => total + document.sizeBytes,
+      0,
+    ),
+  });
+}
+
+function documentList(
+  { documents }: DocumentsContext,
+  { route, url }: MockRequest,
+): Promise<void> {
+  const recordType = url.searchParams.get('recordType');
+  const recordId = url.searchParams.get('recordId');
+
+  return listPage(
+    route,
+    documents.documents.filter(
+      (document) =>
+        (recordType === null || document.recordType === recordType) &&
+        (recordId === null || document.recordId === recordId),
+    ),
+  );
+}
+
+function upload(
+  { documents, nextId }: DocumentsContext,
+  request: MockRequest,
+): Promise<void> {
+  const { route, url } = request;
+  const headers = request.request.headers();
+
+  if (!documents.uploadsAvailable) {
+    return error(route, 503, 'UPLOADS_UNAVAILABLE');
+  }
+
+  const created = stored(
+    nextId('document'),
+    decodeURIComponent(headers[NAME_HEADER] ?? ''),
+    headers['content-type'] ?? '',
+    uploadSize(request),
+    url.searchParams.get('recordType') ?? '',
+    url.searchParams.get('recordId') ?? '',
+    NOW,
+  );
+
+  documents.documents.unshift(created);
+
+  return data(route, created, 201);
+}
+
+function answerDocuments(
+  context: DocumentsContext,
+  request: MockRequest,
+): Promise<void> {
+  const [, documentId, content] = DOCUMENT_PATH.exec(request.path) ?? [];
+  const { documents } = context;
+  const { method, route } = request;
+
+  if (documentId === 'status') return documentStatus(context, request);
+
+  if (documentId === undefined) {
+    return method === 'GET'
+      ? documentList(context, request)
+      : upload(context, request);
+  }
+
+  const found = documents.documents.find(
+    (document) => document.id === documentId,
+  );
+
+  if (!found) return notFound(route);
+
+  if (content) {
+    return route.fulfill({
+      body: FILE_CONTENT,
+      contentType: found.mediaType,
+      headers: { 'content-disposition': 'attachment' },
+    });
+  }
+
+  return recordItem(request, found, {
+    remove: () => {
+      documents.documents = documents.documents.filter(
+        (document) => document !== found,
+      );
+    },
+  });
+}
+
 // Answers the document endpoints. Register it last so that it takes these paths.
 export async function mockDocuments(
   page: Page,
   documents: Documents,
 ): Promise<void> {
-  let sequence = 0;
+  const context = { documents, nextId: idSequence() };
 
-  await page.route(DOCUMENTS_ROUTE, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.replace('/api/v1', '');
-    const method = request.method();
-    const headers = request.headers();
-    const isUpload = method === 'POST';
-    const [, documentId, content] = DOCUMENT_PATH.exec(path) ?? [];
+  await page.route(DOCUMENTS_ROUTE, (route) => {
+    const request = readRequest(route);
+    const headers = request.request.headers();
 
     documents.requests.push({
-      body: isUpload ? null : ((request.postDataJSON() ?? null) as Fields),
+      ...recordOf(request),
       contentType: headers['content-type'] ?? null,
-      method,
       name: headers[NAME_HEADER] ?? null,
-      path,
-      query: url.search,
-      size: isUpload ? (request.postDataBuffer()?.byteLength ?? 0) : 0,
+      size: uploadSize(request),
     });
 
-    if (method !== 'GET' && documents.failNext) {
-      const { code, fields, status } = documents.failNext;
-
-      documents.failNext = null;
-
-      return error(route, status, code, fields);
-    }
-
-    if (documentId === 'status') {
-      return route.fulfill({
-        json: {
-          data: {
-            documentCount: documents.documents.length,
-            uploadsAvailable: documents.uploadsAvailable,
-            usedBytes: documents.documents.reduce(
-              (total, document) => total + document.sizeBytes,
-              0,
-            ),
-          },
-        },
-      });
-    }
-
-    if (documentId === undefined && method === 'GET') {
-      const recordType = url.searchParams.get('recordType');
-      const recordId = url.searchParams.get('recordId');
-
-      return route.fulfill({
-        json: {
-          data: documents.documents.filter(
-            (document) =>
-              (recordType === null || document.recordType === recordType) &&
-              (recordId === null || document.recordId === recordId),
-          ),
-          page: { nextCursor: null },
-        },
-      });
-    }
-
-    if (documentId === undefined) {
-      if (!documents.uploadsAvailable) {
-        return error(route, 503, 'UPLOADS_UNAVAILABLE');
-      }
-
-      sequence += 1;
-
-      const created = stored(
-        `document-new-${sequence}`,
-        decodeURIComponent(headers[NAME_HEADER] ?? ''),
-        headers['content-type'] ?? '',
-        request.postDataBuffer()?.byteLength ?? 0,
-        url.searchParams.get('recordType') ?? '',
-        url.searchParams.get('recordId') ?? '',
-        NOW,
-      );
-
-      documents.documents.unshift(created);
-
-      return route.fulfill({ json: { data: created }, status: 201 });
-    }
-
-    const found = documents.documents.find(
-      (document) => document.id === documentId,
+    return (
+      queuedFailure(documents, request) ?? answerDocuments(context, request)
     );
-
-    if (!found) return error(route, 404, 'NOT_FOUND');
-
-    if (content) {
-      return route.fulfill({
-        body: FILE_CONTENT,
-        contentType: found.mediaType,
-        headers: { 'content-disposition': 'attachment' },
-      });
-    }
-
-    if (method === 'DELETE') {
-      documents.documents = documents.documents.filter(
-        (document) => document !== found,
-      );
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (method === 'PATCH') {
-      Object.assign(found, request.postDataJSON() as Fields, {
-        updatedAt: NOW,
-      });
-    }
-
-    return route.fulfill({ json: { data: found } });
   });
 }

@@ -1,33 +1,21 @@
 import {
   EXPENSE_AMOUNT_MAXIMUM,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
-  HttpHeaderEnum,
   SecondsPerEnum,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
-  CLIENT_ADDRESS,
   EXPENSE_REQUEST_KEY,
-  TEST_APP_ORIGIN,
-  TEST_BASE_URL,
-  createHarness,
-  createMemoryDatabase,
-  createUser,
+  TEST_HOUSE,
+  describePropertyRecordRules,
   signIn,
+  usePropertyTest,
 } from './testing/index.ts';
-import type { Harness, TestUser } from './testing/index.ts';
+import type { PropertySetup, TestUser } from './testing/index.ts';
 
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 const KEY_RETENTION = 24 * SecondsPerEnum.HOUR;
 const OTHER_KEY = 'expense-key-0000002';
-const HOUSE = {
-  address: 'Rua das Flores',
-  locality: 'Lisboa',
-  name: 'Casa Alfama',
-  postalCode: '1100-123',
-};
 
 const CONDOMINIUM = {
   amount: 4_500,
@@ -47,11 +35,6 @@ const NO_TOTALS = {
 
 type Data = Record<string, unknown> & { id: string };
 
-interface Json {
-  data: Data;
-  error: { code: string; details?: { fields: unknown[] } };
-}
-
 interface ListJson {
   data: Data[];
   page: { nextCursor: string | null };
@@ -59,67 +42,31 @@ interface ListJson {
 }
 
 describe('expenses', () => {
-  let database: SqlDatabase;
-  let harness: Harness;
-  let owner: TestUser;
-  let guest: TestUser;
-  let outsider: TestUser;
-  let houseId: string;
-  let garageId: string;
+  const propertyTest = usePropertyTest();
 
-  function path(suffix: string, account: TestUser = owner): string {
-    return `/accounts/${account.accountId}${suffix}`;
-  }
+  // The people and properties of the current test.
+  let given: PropertySetup;
 
-  function send(
-    method: string,
-    suffix: string,
-    body?: unknown,
-    user: TestUser = owner,
-    idempotencyKey?: string,
-  ): Promise<Response> {
-    return harness.send(method, path(suffix), body, {
-      cookie: user.cookie,
-      idempotencyKey,
-    });
-  }
-
-  function get(suffix: string, user: TestUser = owner): Promise<Response> {
-    return harness.get(path(suffix), user.cookie);
-  }
-
-  async function data(response: Response | Promise<Response>): Promise<Data> {
-    const json: Json = await (await response).json();
-
-    return json.data;
-  }
-
-  async function code(response: Response | Promise<Response>): Promise<string> {
-    const json: Json = await (await response).json();
-
-    return json.error.code;
-  }
-
-  async function fields(response: Response): Promise<unknown[] | undefined> {
-    const json: Json = await response.json();
-
-    expect(response.status).toBe(422);
-
-    return json.error.details?.fields;
-  }
-
-  async function created(suffix: string, body: unknown): Promise<Data> {
-    const response = await send('POST', suffix, body);
-
-    expect(response.status).toBe(201);
-
-    return data(response);
-  }
+  const {
+    activity,
+    code,
+    created,
+    data,
+    fields,
+    get,
+    join,
+    path,
+    remove,
+    restore,
+    send,
+    uploadPdf,
+    purgeAfterRecovery,
+  } = propertyTest.api;
 
   function record(
     body: unknown = CONDOMINIUM,
-    propertyId: string = houseId,
-    user: TestUser = owner,
+    propertyId: string = given.houseId,
+    user: TestUser = given.owner,
     key?: string,
   ): Promise<Response> {
     return send('POST', `/properties/${propertyId}/expenses`, body, user, key);
@@ -127,7 +74,7 @@ describe('expenses', () => {
 
   async function recorded(
     changes: Record<string, unknown> = {},
-    propertyId: string = houseId,
+    propertyId: string = given.houseId,
   ): Promise<Data> {
     const response = await record({ ...CONDOMINIUM, ...changes }, propertyId);
 
@@ -136,7 +83,10 @@ describe('expenses', () => {
     return data(response);
   }
 
-  async function list(suffix = '', user: TestUser = owner): Promise<ListJson> {
+  async function list(
+    suffix = '',
+    user: TestUser = given.owner,
+  ): Promise<ListJson> {
     const response = await get(`/expenses${suffix}`, user);
 
     expect(response.status).toBe(200);
@@ -148,85 +98,26 @@ describe('expenses', () => {
     return (await list(suffix)).data.map((expense) => expense.description);
   }
 
-  async function remove(
-    suffix: string,
-    user: TestUser = owner,
-  ): Promise<number> {
-    return (await send('DELETE', suffix, undefined, user)).status;
-  }
-
-  function restore(
-    resourceType: string,
-    id: string,
-    user: TestUser = owner,
+  function upload(
+    expenseId: string,
+    user: TestUser = given.owner,
   ): Promise<Response> {
-    return send(
-      'POST',
-      `/deleted-items/${resourceType}/${id}/restore`,
-      undefined,
+    return uploadPdf(
+      { recordId: expenseId, recordType: 'expense' },
+      { content: '%PDF-1.7\nfatura', name: 'Fatura.pdf' },
       user,
     );
   }
 
-  async function join(access: Record<string, string>): Promise<void> {
-    await harness.post(
-      path('/invitations'),
-      { access, email: guest.email },
-      { cookie: owner.cookie },
-    );
+  beforeEach(() => {
+    given = propertyTest.setup();
+  });
 
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
-
-    expect(accepted.status).toBe(200);
-  }
-
-  function upload(
-    expenseId: string,
-    user: TestUser = owner,
-  ): Promise<Response> {
-    const query = new URLSearchParams({
-      recordId: expenseId,
-      recordType: 'expense',
-    });
-
-    return harness.handler(
-      new Request(`${TEST_BASE_URL}${path('/documents')}?${query.toString()}`, {
-        body: new TextEncoder().encode('%PDF-1.7\nfatura'),
-        headers: {
-          'content-type': 'application/pdf',
-          cookie: user.cookie,
-          origin: TEST_APP_ORIGIN,
-          [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Fatura.pdf'),
-        },
-        method: 'POST',
-      }),
-      { clientAddress: CLIENT_ADDRESS },
-    );
-  }
-
-  beforeEach(async () => {
-    database = createMemoryDatabase();
-
-    harness = createHarness(database, undefined, {
-      malwareScanner: { scan: () => Promise.resolve('clean') },
-    });
-
-    owner = await createUser(harness, 'owner@example.com', '203.0.113.20');
-    guest = await createUser(harness, 'guest@example.com', '203.0.113.21');
-
-    outsider = await createUser(
-      harness,
-      'outsider@example.com',
-      '203.0.113.22',
-    );
-
-    houseId = (await created('/properties', HOUSE)).id;
-
-    garageId = (await created('/properties', { ...HOUSE, name: 'Garagem' })).id;
+  describePropertyRecordRules({
+    ...propertyTest,
+    collection: '/expenses',
+    recorded: () => recorded(),
+    resourceType: 'expense',
   });
 
   describe('recording', () => {
@@ -235,11 +126,11 @@ describe('expenses', () => {
 
       expect(expense).toEqual({
         ...CONDOMINIUM,
-        createdAt: harness.now().toISOString(),
+        createdAt: given.harness.now().toISOString(),
         currency: 'EUR',
         id: expense.id,
-        propertyId: houseId,
-        updatedAt: harness.now().toISOString(),
+        propertyId: given.houseId,
+        updatedAt: given.harness.now().toISOString(),
       });
 
       expect(await data(get(`/expenses/${expense.id}`))).toEqual(expense);
@@ -265,7 +156,7 @@ describe('expenses', () => {
 
       expect(past.expenseDate).toBe('2024-02-29');
       expect(future.expenseDate).toBe('2027-01-15');
-      expect(past.createdAt).toBe(harness.now().toISOString());
+      expect(past.createdAt).toBe(given.harness.now().toISOString());
     });
 
     it('accepts the largest amount and the longest description', async () => {
@@ -316,28 +207,28 @@ describe('expenses', () => {
     it('refuses a property that does not exist, was deleted, or is archived', async () => {
       expect((await record(CONDOMINIUM, 'missing')).status).toBe(404);
 
-      await send('POST', `/properties/${garageId}/archive`);
+      await send('POST', `/properties/${given.garageId}/archive`);
 
-      const archived = await record(CONDOMINIUM, garageId);
+      const archived = await record(CONDOMINIUM, given.garageId);
 
       expect(archived.status).toBe(409);
       expect(await code(archived)).toBe('ARCHIVED');
 
-      await send('POST', `/properties/${garageId}/unarchive`);
+      await send('POST', `/properties/${given.garageId}/unarchive`);
 
-      expect((await record(CONDOMINIUM, garageId)).status).toBe(201);
+      expect((await record(CONDOMINIUM, given.garageId)).status).toBe(201);
 
-      const emptyId = (await created('/properties', HOUSE)).id;
+      const emptyId = (await created('/properties', TEST_HOUSE)).id;
 
       expect(await remove(`/properties/${emptyId}`)).toBe(204);
       expect((await record(CONDOMINIUM, emptyId)).status).toBe(404);
     });
 
     it('requires the origin of the website', async () => {
-      const response = await harness.post(
-        path(`/properties/${houseId}/expenses`),
+      const response = await given.harness.post(
+        path(`/properties/${given.houseId}/expenses`),
         CONDOMINIUM,
-        { cookie: owner.cookie, origin: 'https://elsewhere.example' },
+        { cookie: given.owner.cookie, origin: 'https://elsewhere.example' },
       );
 
       expect(response.status).toBe(403);
@@ -348,15 +239,15 @@ describe('expenses', () => {
   describe('request keys', () => {
     it('records one expense when the same request arrives twice', async () => {
       const first = await data(
-        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+        record(CONDOMINIUM, given.houseId, given.owner, EXPENSE_REQUEST_KEY),
       );
 
-      harness.advance(SecondsPerEnum.HOUR);
+      given.harness.advance(SecondsPerEnum.HOUR);
 
       const again = await record(
         CONDOMINIUM,
-        houseId,
-        owner,
+        given.houseId,
+        given.owner,
         EXPENSE_REQUEST_KEY,
       );
 
@@ -366,16 +257,21 @@ describe('expenses', () => {
     });
 
     it('refuses the same key for a different request', async () => {
-      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
+      await record(
+        CONDOMINIUM,
+        given.houseId,
+        given.owner,
+        EXPENSE_REQUEST_KEY,
+      );
 
       for (const [body, propertyId] of [
-        [{ ...CONDOMINIUM, amount: 4_501 }, houseId],
-        [CONDOMINIUM, garageId],
+        [{ ...CONDOMINIUM, amount: 4_501 }, given.houseId],
+        [CONDOMINIUM, given.garageId],
       ] as const) {
         const response = await record(
           body,
           propertyId,
-          owner,
+          given.owner,
           EXPENSE_REQUEST_KEY,
         );
 
@@ -387,8 +283,13 @@ describe('expenses', () => {
     });
 
     it('records the same expense again under another key or without one', async () => {
-      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
-      await record(CONDOMINIUM, houseId, owner, OTHER_KEY);
+      await record(
+        CONDOMINIUM,
+        given.houseId,
+        given.owner,
+        EXPENSE_REQUEST_KEY,
+      );
+      await record(CONDOMINIUM, given.houseId, given.owner, OTHER_KEY);
       await record(CONDOMINIUM);
 
       expect((await list()).totals.count).toBe(3);
@@ -396,23 +297,31 @@ describe('expenses', () => {
 
     it('forgets a key after a day', async () => {
       const first = await data(
-        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+        record(CONDOMINIUM, given.houseId, given.owner, EXPENSE_REQUEST_KEY),
       );
 
-      harness.advance(KEY_RETENTION - 1);
+      given.harness.advance(KEY_RETENTION - 1);
 
       expect(
-        (await data(record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY)))
-          .id,
+        (
+          await data(
+            record(
+              CONDOMINIUM,
+              given.houseId,
+              given.owner,
+              EXPENSE_REQUEST_KEY,
+            ),
+          )
+        ).id,
       ).toBe(first.id);
 
-      harness.advance(2);
-      owner.cookie = await signIn(harness, owner);
+      given.harness.advance(2);
+      given.owner.cookie = await signIn(given.harness, given.owner);
 
       const later = await record(
         { ...CONDOMINIUM, amount: 9_900 },
-        houseId,
-        owner,
+        given.houseId,
+        given.owner,
         EXPENSE_REQUEST_KEY,
       );
 
@@ -423,37 +332,54 @@ describe('expenses', () => {
 
     it('does not record again when the first expense was deleted since', async () => {
       const first = await data(
-        record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY),
+        record(CONDOMINIUM, given.houseId, given.owner, EXPENSE_REQUEST_KEY),
       );
 
       expect(await remove(`/expenses/${first.id}`)).toBe(204);
 
       expect(
-        (await data(record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY)))
-          .id,
+        (
+          await data(
+            record(
+              CONDOMINIUM,
+              given.houseId,
+              given.owner,
+              EXPENSE_REQUEST_KEY,
+            ),
+          )
+        ).id,
       ).toBe(first.id);
 
       expect((await list()).data).toEqual([]);
     });
 
     it('keeps keys apart between accounts and refuses a malformed key', async () => {
-      await record(CONDOMINIUM, houseId, owner, EXPENSE_REQUEST_KEY);
+      await record(
+        CONDOMINIUM,
+        given.houseId,
+        given.owner,
+        EXPENSE_REQUEST_KEY,
+      );
 
-      const theirs = await harness.post(path('/properties', outsider), HOUSE, {
-        cookie: outsider.cookie,
-      });
+      const theirs = await given.harness.post(
+        path('/properties', given.outsider),
+        TEST_HOUSE,
+        {
+          cookie: given.outsider.cookie,
+        },
+      );
 
-      const response = await harness.post(
-        path(`/properties/${(await data(theirs)).id}/expenses`, outsider),
+      const response = await given.harness.post(
+        path(`/properties/${(await data(theirs)).id}/expenses`, given.outsider),
         { ...CONDOMINIUM, amount: 1 },
-        { cookie: outsider.cookie, idempotencyKey: EXPENSE_REQUEST_KEY },
+        { cookie: given.outsider.cookie, idempotencyKey: EXPENSE_REQUEST_KEY },
       );
 
       expect(response.status).toBe(201);
 
-      expect((await record(CONDOMINIUM, houseId, owner, 'short')).status).toBe(
-        400,
-      );
+      expect(
+        (await record(CONDOMINIUM, given.houseId, given.owner, 'short')).status,
+      ).toBe(400);
     });
   });
 
@@ -482,7 +408,7 @@ describe('expenses', () => {
           description: 'Seguro da garagem',
           expenseDate: '2025-12-31',
         },
-        garageId,
+        given.garageId,
       );
     });
 
@@ -511,7 +437,7 @@ describe('expenses', () => {
     });
 
     it('filters by property, category, and expense dates, ends included', async () => {
-      expect(await descriptions(`?propertyId=${garageId}`)).toEqual([
+      expect(await descriptions(`?propertyId=${given.garageId}`)).toEqual([
         'Seguro da garagem',
       ]);
 
@@ -531,7 +457,7 @@ describe('expenses', () => {
       ]);
 
       const filtered = await list(
-        `?propertyId=${houseId}&category=condominium&from=2026-04-01`,
+        `?propertyId=${given.houseId}&category=condominium&from=2026-04-01`,
       );
 
       expect(filtered.totals).toEqual({
@@ -554,7 +480,7 @@ describe('expenses', () => {
 
     it('lists the expenses of one property under the property', async () => {
       const response = await get(
-        `/properties/${houseId}/expenses?category=taxes`,
+        `/properties/${given.houseId}/expenses?category=taxes`,
       );
 
       const body: ListJson = await response.json();
@@ -565,8 +491,11 @@ describe('expenses', () => {
       expect((await get('/properties/missing/expenses')).status).toBe(404);
 
       expect(
-        (await get(`/properties/${houseId}/expenses?propertyId=${garageId}`))
-          .status,
+        (
+          await get(
+            `/properties/${given.houseId}/expenses?propertyId=${given.garageId}`,
+          )
+        ).status,
       ).toBe(400);
     });
 
@@ -593,7 +522,7 @@ describe('expenses', () => {
     it('changes only the fields that are sent', async () => {
       const expense = await recorded();
 
-      harness.advance(SecondsPerEnum.HOUR);
+      given.harness.advance(SecondsPerEnum.HOUR);
 
       const changed = await data(
         send('PATCH', `/expenses/${expense.id}`, {
@@ -606,7 +535,7 @@ describe('expenses', () => {
         ...expense,
         amount: 5_000,
         expenseDate: '2026-03-06',
-        updatedAt: harness.now().toISOString(),
+        updatedAt: given.harness.now().toISOString(),
       });
 
       const cleared = await data(
@@ -637,7 +566,7 @@ describe('expenses', () => {
           await send('PATCH', expensePath, {
             amount: null,
             category: '',
-            propertyId: garageId,
+            propertyId: given.garageId,
           }),
         ),
       ).toEqual([
@@ -652,7 +581,7 @@ describe('expenses', () => {
     it('still corrects and deletes an expense of an archived property', async () => {
       const expense = await recorded();
 
-      await send('POST', `/properties/${houseId}/archive`);
+      await send('POST', `/properties/${given.houseId}/archive`);
 
       const changed = await send('PATCH', `/expenses/${expense.id}`, {
         amount: 100,
@@ -685,7 +614,7 @@ describe('expenses', () => {
         {
           area: 'expenses',
           label: 'Quota de março',
-          parent: { resourceId: houseId, resourceType: 'property' },
+          parent: { resourceId: given.houseId, resourceType: 'property' },
           resourceId: expense.id,
           resourceType: 'expense',
         },
@@ -695,10 +624,7 @@ describe('expenses', () => {
       expect(await data(get(expensePath))).toEqual(expense);
 
       await remove(expensePath);
-      harness.advance(RECOVERY + 1);
-      owner.cookie = await signIn(harness, owner);
-
-      expect(await harness.purgeExpired()).toMatchObject({
+      expect(await purgeAfterRecovery()).toMatchObject({
         failed: 0,
         purged: 1,
       });
@@ -706,107 +632,34 @@ describe('expenses', () => {
       expect((await restore('expense', expense.id)).status).toBe(404);
 
       expect(
-        await database.query({
+        await given.database.query({
           sql: 'SELECT id FROM expenses',
           values: [],
         }),
       ).toEqual([]);
     });
-
-    it('keeps a property with expenses from being deleted', async () => {
-      const expense = await recorded();
-
-      const blocked = await send('DELETE', `/properties/${houseId}`);
-
-      expect(blocked.status).toBe(409);
-      expect(await code(blocked)).toBe('RETAINED_HISTORY');
-
-      // Archiving stays possible: it is what the refusal asks for.
-      expect(
-        (await send('POST', `/properties/${houseId}/archive`)).status,
-      ).toBe(200);
-
-      await send('POST', `/properties/${houseId}/unarchive`);
-      await remove(`/expenses/${expense.id}`);
-
-      expect(await remove(`/properties/${houseId}`)).toBe(204);
-    });
-
-    it('restores the property before its expense and purges the expense first', async () => {
-      const expense = await recorded();
-
-      await remove(`/expenses/${expense.id}`);
-      await remove(`/properties/${houseId}`);
-
-      const early = await restore('expense', expense.id);
-
-      expect(early.status).toBe(409);
-      expect(await code(early)).toBe('PARENT_DELETED');
-
-      expect((await restore('property', houseId)).status).toBe(204);
-      expect((await restore('expense', expense.id)).status).toBe(204);
-      expect((await list()).totals.count).toBe(1);
-
-      await remove(`/expenses/${expense.id}`);
-      await remove(`/properties/${houseId}`);
-      harness.advance(RECOVERY + 1);
-
-      expect(await harness.purgeExpired()).toMatchObject({
-        failed: 0,
-        purged: 2,
-      });
-    });
   });
 
   describe('documents of an expense', () => {
-    it('attaches a document to an expense and blocks its deletion', async () => {
-      const expense = await recorded();
-
-      const uploaded = await upload(expense.id);
-
-      expect(uploaded.status).toBe(201);
-
-      const document = await data(uploaded);
-
-      expect(document).toMatchObject({
-        recordId: expense.id,
-        recordType: 'expense',
-      });
-
-      const listed: { data: Data[] } = await (
-        await get(`/documents?recordType=expense&recordId=${expense.id}`)
-      ).json();
-
-      expect(listed.data).toEqual([document]);
-
-      const blocked = await send('DELETE', `/expenses/${expense.id}`);
-
-      expect(blocked.status).toBe(409);
-      expect(await code(blocked)).toBe('DOCUMENTS_ATTACHED');
-
-      expect(await remove(`/documents/${document.id}`)).toBe(204);
-      expect(await remove(`/expenses/${expense.id}`)).toBe(204);
-
-      // The expense comes back before its document.
-      const early = await restore('document', document.id);
-
-      expect(await code(early)).toBe('PARENT_DELETED');
-      expect((await restore('expense', expense.id)).status).toBe(204);
-      expect((await restore('document', document.id)).status).toBe(204);
-    });
-
     it('refuses an expense that is missing, deleted, or of another account', async () => {
       const expense = await recorded();
 
-      const theirs = await harness.post(path('/properties', outsider), HOUSE, {
-        cookie: outsider.cookie,
-      });
+      const theirs = await given.harness.post(
+        path('/properties', given.outsider),
+        TEST_HOUSE,
+        {
+          cookie: given.outsider.cookie,
+        },
+      );
 
       const foreign = await data(
-        harness.post(
-          path(`/properties/${(await data(theirs)).id}/expenses`, outsider),
+        given.harness.post(
+          path(
+            `/properties/${(await data(theirs)).id}/expenses`,
+            given.outsider,
+          ),
           CONDOMINIUM,
-          { cookie: outsider.cookie },
+          { cookie: given.outsider.cookie },
         ),
       );
 
@@ -828,14 +681,16 @@ describe('expenses', () => {
         properties: 'viewer',
       });
 
-      expect((await upload(expense.id, guest)).status).toBe(403);
+      expect((await upload(expense.id, given.guest)).status).toBe(403);
 
       const document = await data(upload(expense.id));
 
-      expect((await get(`/documents/${document.id}`, guest)).status).toBe(404);
+      expect((await get(`/documents/${document.id}`, given.guest)).status).toBe(
+        404,
+      );
 
       const visible: { data: Data[] } = await (
-        await get('/documents', guest)
+        await get('/documents', given.guest)
       ).json();
 
       expect(visible.data).toEqual([]);
@@ -848,42 +703,59 @@ describe('expenses', () => {
 
       await join({ expenses: 'viewer', properties: 'no_access' });
 
-      expect(await data(get(`/expenses/${expense.id}`, guest))).toEqual(
+      expect(await data(get(`/expenses/${expense.id}`, given.guest))).toEqual(
         expense,
       );
-      expect((await list('', guest)).totals.count).toBe(1);
-
-      expect((await get(`/properties/${houseId}/expenses`, guest)).status).toBe(
-        200,
-      );
-
-      expect((await record(CONDOMINIUM, houseId, guest)).status).toBe(403);
+      expect((await list('', given.guest)).totals.count).toBe(1);
 
       expect(
-        (await send('PATCH', `/expenses/${expense.id}`, { amount: 1 }, guest))
+        (await get(`/properties/${given.houseId}/expenses`, given.guest))
           .status,
+      ).toBe(200);
+
+      expect(
+        (await record(CONDOMINIUM, given.houseId, given.guest)).status,
       ).toBe(403);
 
-      expect(await remove(`/expenses/${expense.id}`, guest)).toBe(403);
+      expect(
+        (
+          await send(
+            'PATCH',
+            `/expenses/${expense.id}`,
+            { amount: 1 },
+            given.guest,
+          )
+        ).status,
+      ).toBe(403);
+
+      expect(await remove(`/expenses/${expense.id}`, given.guest)).toBe(403);
       expect(await data(get(`/expenses/${expense.id}`))).toEqual(expense);
     });
 
     it('lets an editor record, change, delete, and restore', async () => {
       await join({ expenses: 'editor', properties: 'no_access' });
 
-      const response = await record(CONDOMINIUM, houseId, guest);
+      const response = await record(CONDOMINIUM, given.houseId, given.guest);
 
       expect(response.status).toBe(201);
 
       const expense = await data(response);
 
       expect(
-        (await send('PATCH', `/expenses/${expense.id}`, { amount: 1 }, guest))
-          .status,
+        (
+          await send(
+            'PATCH',
+            `/expenses/${expense.id}`,
+            { amount: 1 },
+            given.guest,
+          )
+        ).status,
       ).toBe(200);
 
-      expect(await remove(`/expenses/${expense.id}`, guest)).toBe(204);
-      expect((await restore('expense', expense.id, guest)).status).toBe(204);
+      expect(await remove(`/expenses/${expense.id}`, given.guest)).toBe(204);
+      expect((await restore('expense', expense.id, given.guest)).status).toBe(
+        204,
+      );
     });
 
     it('shows nothing to a member without access to expenses', async () => {
@@ -896,61 +768,69 @@ describe('expenses', () => {
         properties: 'editor',
       });
 
-      expect((await get('/expenses', guest)).status).toBe(403);
-      expect((await get(`/expenses/${expense.id}`, guest)).status).toBe(403);
-
-      expect((await get(`/properties/${houseId}/expenses`, guest)).status).toBe(
+      expect((await get('/expenses', given.guest)).status).toBe(403);
+      expect((await get(`/expenses/${expense.id}`, given.guest)).status).toBe(
         403,
       );
 
-      expect((await record(CONDOMINIUM, houseId, guest)).status).toBe(403);
-      expect(await remove(`/expenses/${expense.id}`, guest)).toBe(403);
+      expect(
+        (await get(`/properties/${given.houseId}/expenses`, given.guest))
+          .status,
+      ).toBe(403);
+
+      expect(
+        (await record(CONDOMINIUM, given.houseId, given.guest)).status,
+      ).toBe(403);
+      expect(await remove(`/expenses/${expense.id}`, given.guest)).toBe(403);
 
       await remove(`/expenses/${expense.id}`);
 
-      expect((await restore('expense', expense.id, guest)).status).toBe(404);
+      expect((await restore('expense', expense.id, given.guest)).status).toBe(
+        404,
+      );
     });
 
     it('keeps accounts apart', async () => {
       const expense = await recorded();
 
       const outside = (suffix: string): string =>
-        `/accounts/${owner.accountId}${suffix}`;
+        `/accounts/${given.owner.accountId}${suffix}`;
 
       expect(
-        (await harness.get(outside('/expenses'), outsider.cookie)).status,
+        (await given.harness.get(outside('/expenses'), given.outsider.cookie))
+          .status,
       ).toBe(404);
 
       expect(
-        (await harness.get(outside(`/expenses/${expense.id}`), outsider.cookie))
-          .status,
+        (
+          await given.harness.get(
+            outside(`/expenses/${expense.id}`),
+            given.outsider.cookie,
+          )
+        ).status,
       ).toBe(404);
 
       // The expense of one account is not reachable through another account's path.
       for (const method of ['GET', 'PATCH', 'DELETE']) {
-        const response = await harness.send(
+        const response = await given.harness.send(
           method,
-          path(`/expenses/${expense.id}`, outsider),
+          path(`/expenses/${expense.id}`, given.outsider),
           method === 'PATCH' ? { amount: 1 } : undefined,
-          { cookie: outsider.cookie },
+          { cookie: given.outsider.cookie },
         );
 
         expect(response.status).toBe(404);
       }
 
-      const crossed = await harness.post(
-        path(`/properties/${houseId}/expenses`, outsider),
+      const crossed = await given.harness.post(
+        path(`/properties/${given.houseId}/expenses`, given.outsider),
         CONDOMINIUM,
-        { cookie: outsider.cookie },
+        { cookie: given.outsider.cookie },
       );
 
       expect(crossed.status).toBe(404);
       expect(await data(get(`/expenses/${expense.id}`))).toEqual(expense);
       expect((await list()).totals.count).toBe(1);
-    });
-
-    it('requires a signed-in user', async () => {
-      expect((await harness.get(path('/expenses'))).status).toBe(401);
     });
   });
 
@@ -958,20 +838,18 @@ describe('expenses', () => {
     const expense = await recorded();
 
     // Entries of the same instant have no order of their own.
-    harness.advance(1);
+    given.harness.advance(1);
     await send('PATCH', `/expenses/${expense.id}`, { amount: 1 });
-    harness.advance(1);
+    given.harness.advance(1);
     await remove(`/expenses/${expense.id}`);
-    harness.advance(1);
+    given.harness.advance(1);
     await restore('expense', expense.id);
 
-    const activity: { data: Record<string, unknown>[] } = await (
-      await get('/activity')
-    ).json();
-
-    const actions = activity.data
-      .filter((entry) => entry.resourceType === 'expense')
-      .map((entry) => [entry.action, entry.area, entry.resourceId]);
+    const actions = (await activity('expense')).map((entry) => [
+      entry.action,
+      entry.area,
+      entry.resourceId,
+    ]);
 
     expect(actions).toEqual([
       ['restored', 'expenses', expense.id],

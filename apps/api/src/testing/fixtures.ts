@@ -30,3 +30,27 @@ export const RECOVERY_SECONDS = RECOVERY_DAYS * SecondsPerEnum.DAY;
 
 /** Time a test against a local D1 database may take, in milliseconds. */
 export const LOCAL_D1_TIMEOUT = 30_000;
+
+// The body of the error answer for an unknown path, which names the request.
+export function notFoundBody(response: {
+  headers: { get(name: string): string | null };
+}): unknown {
+  return {
+    error: {
+      code: 'NOT_FOUND',
+      message: 'Resource not found.',
+      requestId: response.headers.get('x-request-id'),
+    },
+  };
+}
+
+/** The house most tests create first. */
+export const TEST_HOUSE = {
+  address: 'Rua das Flores',
+  locality: 'Lisboa',
+  name: 'Casa Alfama',
+  postalCode: '1100-123',
+};
+
+/** The tenant most tests create first. */
+export const TEST_TENANT = { name: 'Ana Silva' };

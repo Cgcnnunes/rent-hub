@@ -530,6 +530,40 @@ test of its own, and the tests of `release-plan.ts` do not call it.
 
 [`release-plan.ts`](#release-plants).
 
+## test-repository.ts
+
+### Purpose
+
+[`test-repository.ts`](test-repository.ts) is a shared test module, not an
+executable: it gives `release-plan.test.ts` and `prod-deployment.test.ts` a
+throwaway Git repository to commit and tag in.
+
+### Invocation
+
+Imported only, by tests.
+
+### Inputs and outputs
+
+Takes a folder name prefix. Returns the new folder under the system's
+temporary directory and a `git` function that runs Git there and returns its
+trimmed output.
+
+### Behavior
+
+Runs every Git command with a fixed test identity and without commit signing,
+so the user's own Git settings neither sign nor name the test commits.
+
+### Failure and verification
+
+`git` throws when a Git command fails. The test that creates the repository
+removes the folder when it ends. The module has no test of its own; the two
+tests that use it exercise it.
+
+### Related documentation
+
+[`release-plan.test.ts`](#release-plantestts) and
+[`prod-deployment.test.ts`](#prod-deploymenttestts).
+
 ## prod-deployment.ts
 
 ### Purpose

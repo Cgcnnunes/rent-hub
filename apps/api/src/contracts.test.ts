@@ -4,14 +4,15 @@ import { MONTHS_PER_YEAR, SecondsPerEnum } from '@rent-hub/contracts';
 import { createSqlContractRepository } from './infrastructure/sql/index.ts';
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
+  EXAMPLE_TEST_USERS,
+  RECOVERY_SECONDS,
+  createAccountApi,
   createHarness,
   createMemoryDatabase,
-  createUser,
-  signIn,
+  createTestUsers,
 } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 // The harness clock starts on 2026-03-01.
 const TODAY = '2026-03-01';
 const YEAR_2026 = { endDate: '2026-12-31', startDate: '2026-01-01' };
@@ -43,58 +44,13 @@ describe('contracts', () => {
   let houseId: string;
   let anaId: string;
 
-  function path(suffix: string, account: TestUser = owner): string {
-    return `/accounts/${account.accountId}${suffix}`;
-  }
-
-  function send(
-    method: string,
-    suffix: string,
-    body?: unknown,
-    user: TestUser = owner,
-    account: TestUser = owner,
-  ): Promise<Response> {
-    return harness.send(method, path(suffix, account), body, {
-      cookie: user.cookie,
+  const { code, created, data, fields, get, join, later, rows, send } =
+    createAccountApi({
+      database: () => database,
+      guest: () => guest,
+      harness: () => harness,
+      owner: () => owner,
     });
-  }
-
-  function get(suffix: string, user: TestUser = owner): Promise<Response> {
-    return harness.get(path(suffix), user.cookie);
-  }
-
-  async function data(response: Response | Promise<Response>): Promise<Data> {
-    const json: Json = await (await response).json();
-
-    return json.data;
-  }
-
-  async function created(
-    suffix: string,
-    body: unknown,
-    user: TestUser = owner,
-    account: TestUser = owner,
-  ): Promise<Data> {
-    const response = await send('POST', suffix, body, user, account);
-
-    expect(response.status).toBe(201);
-
-    return data(response);
-  }
-
-  async function code(response: Response | Promise<Response>): Promise<string> {
-    const json: Json = await (await response).json();
-
-    return json.error.code;
-  }
-
-  async function fields(response: Response): Promise<unknown[] | undefined> {
-    const json: Json = await response.json();
-
-    expect(response.status).toBe(422);
-
-    return json.error.details?.fields;
-  }
 
   function draft(overrides: Record<string, unknown> = {}): Promise<Data> {
     return created('/contracts', {
@@ -136,39 +92,14 @@ describe('contracts', () => {
     return data(get(`/contracts/${contractId}`));
   }
 
-  async function join(access: Record<string, string>): Promise<void> {
-    await harness.post(
-      path('/invitations'),
-      { access, email: guest.email },
-      { cookie: owner.cookie },
-    );
-
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
-
-    expect(accepted.status).toBe(200);
-  }
-
   // Sessions end while the clock moves, so the owner signs in again afterwards.
-  async function later(seconds: number): Promise<void> {
-    harness.advance(seconds);
-
-    owner.cookie = await signIn(harness, owner);
-  }
-
-  function rows(sql: string): Promise<Record<string, unknown>[]> {
-    return database.query({ sql, values: [] });
-  }
-
   beforeEach(async () => {
     database = createMemoryDatabase();
     harness = createHarness(database);
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
+    ({ guest, outsider, owner } = await createTestUsers(
+      harness,
+      EXAMPLE_TEST_USERS,
+    ));
     houseId = (await created('/properties', HOUSE)).id;
     anaId = (await created('/tenants', { name: 'Ana Silva' })).id;
   });
@@ -635,6 +566,7 @@ describe('contracts', () => {
             `/contracts/${contract.id}`,
             undefined,
             outsider,
+            undefined,
             outsider,
           )
         ).status,
@@ -646,6 +578,7 @@ describe('contracts', () => {
             `/contracts/${contract.id}/sign`,
             {},
             outsider,
+            undefined,
             outsider,
           )
         ).status,
@@ -1418,7 +1351,7 @@ describe('contracts', () => {
 
       await send('DELETE', `/contracts/${contract.id}`);
 
-      harness.advance(RECOVERY);
+      harness.advance(RECOVERY_SECONDS);
 
       const summary = await harness.purgeExpired();
 
@@ -1429,6 +1362,16 @@ describe('contracts', () => {
   });
 
   describe('what contracts stop in the portfolio', () => {
+    // The property keeps its contract history: it can be archived, not deleted.
+    async function expectArchivedNotDeleted(): Promise<void> {
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
+        'RETAINED_HISTORY',
+      );
+      expect(
+        (await send('POST', `/properties/${houseId}/archive`, {})).status,
+      ).toBe(200);
+    }
+
     it('stops archiving and deleting a property with a signed contract that has not ended', async () => {
       const future = await signed({ ...YEAR_2027 });
 
@@ -1441,12 +1384,7 @@ describe('contracts', () => {
 
       await act(future.id, 'cancel');
 
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
-      expect(
-        (await send('POST', `/properties/${houseId}/archive`, {})).status,
-      ).toBe(200);
+      await expectArchivedNotDeleted();
     });
 
     it('lets a property with only ended contracts be archived, not deleted', async () => {
@@ -1458,12 +1396,7 @@ describe('contracts', () => {
 
       await later(SecondsPerEnum.DAY);
 
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
-      expect(
-        (await send('POST', `/properties/${houseId}/archive`, {})).status,
-      ).toBe(200);
+      await expectArchivedNotDeleted();
     });
 
     it('keeps blocking while a renewal is unresolved, even after the proposed period', async () => {
@@ -1507,7 +1440,7 @@ describe('contracts', () => {
         ),
       ).toBe('PARENT_DELETED');
 
-      harness.advance(RECOVERY);
+      harness.advance(RECOVERY_SECONDS);
 
       await harness.purgeExpired();
       await harness.purgeExpired();

@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { LABEL_SEPARATOR } from '@rent-hub/contracts';
 
-import { error } from './backend';
+import {
+  data,
+  error,
+  idSequence,
+  listPage,
+  noContent,
+  notFound,
+  readRequest,
+} from './mock-route';
+import type { Fields, MockRequest } from './mock-route';
 
 const CREATED_AT = '2026-12-01T12:00:00.000Z';
 const ARCHIVED_AT = '2026-12-05T12:00:00.000Z';
@@ -15,8 +24,6 @@ export const SPACE_NAME = `${PROPERTY_NAME}${LABEL_SEPARATOR}${ROOM_NAME}`;
 export const ARCHIVED_PROPERTY_ID = 'property-2';
 export const TENANT_ID = 'tenant-1';
 export const OTHER_TENANT_ID = 'tenant-2';
-
-type Fields = Record<string, unknown>;
 
 interface Stored {
   archivedAt: string | null;
@@ -125,8 +132,201 @@ function tenant(entry: StoredTenant) {
   return { ...rest, ...fields };
 }
 
-function list(data: unknown[]) {
-  return { json: { data, page: { nextCursor: null } } };
+interface PortfolioContext {
+  nextId: (prefix: string) => string;
+  portfolio: Portfolio;
+}
+
+interface PropertyTarget {
+  child: string | undefined;
+  childAction: string | undefined;
+  childId: string | undefined;
+  found: StoredProperty;
+}
+
+function tenants(
+  { portfolio }: PortfolioContext,
+  { body, method, route }: MockRequest,
+  itemId: string | undefined,
+): Promise<void> {
+  if (!itemId) return listPage(route, portfolio.tenants.map(tenant));
+
+  const found = portfolio.tenants.find((entry) => entry.id === itemId);
+
+  if (!found) return notFound(route);
+
+  if (method === 'PATCH') Object.assign(found.fields, body);
+
+  return data(route, tenant(found));
+}
+
+function propertyList(
+  { portfolio }: PortfolioContext,
+  { route, url }: MockRequest,
+): Promise<void> {
+  const archived = url.searchParams.get('archived') === 'true';
+
+  return listPage(
+    route,
+    portfolio.properties
+      .filter((entry) => (entry.archivedAt !== null) === archived)
+      .map(property),
+  );
+}
+
+function createProperty(
+  { nextId, portfolio }: PortfolioContext,
+  { body, route }: MockRequest,
+): Promise<void> {
+  if (!body.name) return error(route, 422, 'VALIDATION_FAILED', ['name']);
+
+  const created: StoredProperty = {
+    ...stored(nextId('property')),
+    fields: body,
+    rooms: [],
+    tenantIds: [],
+  };
+
+  portfolio.properties.push(created);
+
+  return data(route, property(created), 201);
+}
+
+function rooms(
+  { nextId }: PortfolioContext,
+  { body, method, route }: MockRequest,
+  { childAction, childId, found }: PropertyTarget,
+): Promise<void> {
+  const room = found.rooms.find((entry) => entry.id === childId);
+  const isTaken = found.rooms.some(
+    (entry) => entry !== room && entry.name === body.name,
+  );
+
+  if (method !== 'DELETE' && !childAction && isTaken) {
+    return error(route, 409, 'ROOM_NAME_TAKEN');
+  }
+
+  if (!childId) {
+    const created = { ...stored(nextId('room')), name: String(body.name) };
+
+    found.rooms.push(created);
+
+    return data(route, { ...created, propertyId: found.id }, 201);
+  }
+
+  if (!room) return notFound(route);
+
+  if (method === 'DELETE') {
+    found.rooms = found.rooms.filter((entry) => entry !== room);
+
+    return noContent(route);
+  }
+
+  if (childAction) {
+    room.archivedAt = childAction === 'archive' ? ARCHIVED_AT : null;
+  } else {
+    room.name = String(body.name);
+  }
+
+  return data(route, { ...room, propertyId: found.id });
+}
+
+function propertyTenants(
+  { nextId, portfolio }: PortfolioContext,
+  { body, method, route }: MockRequest,
+  { childId, found }: PropertyTarget,
+): Promise<void> {
+  if (method === 'GET') {
+    return listPage(
+      route,
+      portfolio.tenants
+        .filter((entry) => found.tenantIds.includes(entry.id))
+        .map(tenant),
+    );
+  }
+
+  if (method === 'DELETE') {
+    found.tenantIds = found.tenantIds.filter((id) => id !== childId);
+
+    return noContent(route);
+  }
+
+  let linked = portfolio.tenants.find((entry) => entry.id === body.tenantId);
+
+  if (!linked) {
+    linked = { ...stored(nextId('tenant')), fields: body };
+
+    portfolio.tenants.push(linked);
+  }
+
+  found.tenantIds.push(linked.id);
+
+  return data(route, tenant(linked), 201);
+}
+
+function propertyItem(
+  context: PortfolioContext,
+  request: MockRequest,
+  target: PropertyTarget,
+): Promise<void> {
+  const { portfolio } = context;
+  const { body, method, route } = request;
+  const { child, found } = target;
+
+  if (child === 'archive' || child === 'unarchive') {
+    found.archivedAt = child === 'archive' ? ARCHIVED_AT : null;
+
+    return data(route, property(found));
+  }
+
+  if (child === 'rooms') return rooms(context, request, target);
+
+  if (child === 'tenants') return propertyTenants(context, request, target);
+
+  if (method === 'DELETE' && portfolio.deletionBlock) {
+    return error(route, 409, portfolio.deletionBlock);
+  }
+
+  if (method === 'DELETE') {
+    portfolio.properties = portfolio.properties.filter(
+      (entry) => entry !== found,
+    );
+
+    return noContent(route);
+  }
+
+  if (method === 'PATCH') Object.assign(found.fields, body);
+
+  return data(route, property(found));
+}
+
+function answerPortfolio(
+  context: PortfolioContext,
+  request: MockRequest,
+): Promise<void> {
+  const [, collection, itemId, child, childId, childAction] =
+    PORTFOLIO_PATH.exec(request.path) ?? [];
+
+  if (collection === 'tenants') return tenants(context, request, itemId);
+
+  if (!itemId) {
+    return request.method === 'GET'
+      ? propertyList(context, request)
+      : createProperty(context, request);
+  }
+
+  const found = context.portfolio.properties.find(
+    (entry) => entry.id === itemId,
+  );
+
+  if (!found) return notFound(request.route);
+
+  return propertyItem(context, request, {
+    child,
+    childAction,
+    childId,
+    found,
+  });
 }
 
 // Answers the property, room and tenant endpoints. Register it after mockApi so that it takes these paths.
@@ -134,171 +334,20 @@ export async function mockPortfolio(
   page: Page,
   portfolio: Portfolio,
 ): Promise<void> {
-  let sequence = 0;
-
-  const nextId = (prefix: string): string => {
-    sequence += 1;
-
-    return `${prefix}-new-${sequence}`;
-  };
+  const context = { nextId: idSequence(), portfolio };
 
   await page.route(
     /\/api\/v1\/accounts\/[^/]+\/(properties|tenants)/,
-    async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      const path = url.pathname.replace('/api/v1', '');
-      const method = request.method();
-      const body = (request.postDataJSON() ?? {}) as Fields;
-      const [, collection, itemId, child, childId, childAction] =
-        PORTFOLIO_PATH.exec(path) ?? [];
+    (route) => {
+      const request = readRequest(route);
 
-      portfolio.requests.push({ body, method, path });
+      portfolio.requests.push({
+        body: request.body,
+        method: request.method,
+        path: request.path,
+      });
 
-      if (collection === 'tenants') {
-        const found = portfolio.tenants.find((entry) => entry.id === itemId);
-
-        if (!itemId) {
-          return route.fulfill(list(portfolio.tenants.map(tenant)));
-        }
-
-        if (!found) return error(route, 404, 'NOT_FOUND');
-
-        if (method === 'PATCH') Object.assign(found.fields, body);
-
-        return route.fulfill({ json: { data: tenant(found) } });
-      }
-
-      if (!itemId && method === 'GET') {
-        const archived = url.searchParams.get('archived') === 'true';
-
-        return route.fulfill(
-          list(
-            portfolio.properties
-              .filter((entry) => (entry.archivedAt !== null) === archived)
-              .map(property),
-          ),
-        );
-      }
-
-      if (!itemId) {
-        if (!body.name) return error(route, 422, 'VALIDATION_FAILED', ['name']);
-
-        const created: StoredProperty = {
-          ...stored(nextId('property')),
-          fields: body,
-          rooms: [],
-          tenantIds: [],
-        };
-
-        portfolio.properties.push(created);
-
-        return route.fulfill({
-          json: { data: property(created) },
-          status: 201,
-        });
-      }
-
-      const found = portfolio.properties.find((entry) => entry.id === itemId);
-
-      if (!found) return error(route, 404, 'NOT_FOUND');
-
-      if (child === 'archive' || child === 'unarchive') {
-        found.archivedAt = child === 'archive' ? ARCHIVED_AT : null;
-
-        return route.fulfill({ json: { data: property(found) } });
-      }
-
-      if (child === 'rooms') {
-        const room = found.rooms.find((entry) => entry.id === childId);
-        const isTaken = found.rooms.some(
-          (entry) => entry !== room && entry.name === body.name,
-        );
-
-        if (method !== 'DELETE' && !childAction && isTaken) {
-          return error(route, 409, 'ROOM_NAME_TAKEN');
-        }
-
-        if (!childId) {
-          const created = {
-            ...stored(nextId('room')),
-            name: String(body.name),
-          };
-
-          found.rooms.push(created);
-
-          return route.fulfill({
-            json: { data: { ...created, propertyId: found.id } },
-            status: 201,
-          });
-        }
-
-        if (!room) return error(route, 404, 'NOT_FOUND');
-
-        if (method === 'DELETE') {
-          found.rooms = found.rooms.filter((entry) => entry !== room);
-
-          return route.fulfill({ status: 204 });
-        }
-
-        if (childAction) {
-          room.archivedAt = childAction === 'archive' ? ARCHIVED_AT : null;
-        } else {
-          room.name = String(body.name);
-        }
-
-        return route.fulfill({
-          json: { data: { ...room, propertyId: found.id } },
-        });
-      }
-
-      if (child === 'tenants') {
-        if (method === 'GET') {
-          return route.fulfill(
-            list(
-              portfolio.tenants
-                .filter((entry) => found.tenantIds.includes(entry.id))
-                .map(tenant),
-            ),
-          );
-        }
-
-        if (method === 'DELETE') {
-          found.tenantIds = found.tenantIds.filter((id) => id !== childId);
-
-          return route.fulfill({ status: 204 });
-        }
-
-        let linked = portfolio.tenants.find(
-          (entry) => entry.id === body.tenantId,
-        );
-
-        if (!linked) {
-          linked = { ...stored(nextId('tenant')), fields: body };
-
-          portfolio.tenants.push(linked);
-        }
-
-        found.tenantIds.push(linked.id);
-
-        return route.fulfill({ json: { data: tenant(linked) }, status: 201 });
-      }
-
-      if (method === 'DELETE') {
-        if (portfolio.deletionBlock) {
-          return error(route, 409, portfolio.deletionBlock);
-        }
-
-        portfolio.properties = portfolio.properties.filter(
-          (entry) => entry !== found,
-        );
-
-        return route.fulfill({ status: 204 });
-      }
-
-      if (method === 'PATCH') Object.assign(found.fields, body);
-
-      return route.fulfill({ json: { data: property(found) } });
+      return answerPortfolio(context, request);
     },
   );
 }

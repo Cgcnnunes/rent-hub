@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { IDEMPOTENCY_KEY_PATTERN } from '@rent-hub/contracts';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, createBackend, memberAccount, mockApi } from './backend';
 import type { Backend } from './backend';
 import {
   DRAFT_CONTRACT_ID,
@@ -26,26 +26,24 @@ import {
 } from './rent-backend';
 import type { Rent } from './rent-backend';
 import { ALERT } from './fixtures';
+import {
+  PHONE,
+  fitsTheScreen,
+  next,
+  openLink,
+  panel,
+  press,
+  proceed,
+} from './page-helpers';
 
 const PAYMENTS_URL = /\/payments\/?$/;
 const VIEW_URL = /\/payments\/view\/?\?id=/;
 const CONTRACT_PATH = `/contracts/${SIGNED_CONTRACT_ID}`;
-const PHONE = { height: 800, width: 390 };
 const NO_BREAK_SPACE = ' ';
 
 // Amounts as the pages show them: the browser puts a no-break space before the euro sign.
 function eur(text: string): string {
   return text.replaceAll(' €', `${NO_BREAK_SPACE}€`);
-}
-
-function panel(page: Page, title: string): Locator {
-  return page.locator('.panel', {
-    has: page.getByRole('heading', { exact: true, name: title }),
-  });
-}
-
-function next(page: Page): Locator {
-  return page.locator('.next');
 }
 
 function status(page: Page): Locator {
@@ -61,15 +59,6 @@ function sent(rent: Rent, method: string, path: string) {
 async function openRent(page: Page): Promise<void> {
   await page.goto(`/payments/view?id=${SIGNED_CONTRACT_ID}`);
   await expect(next(page)).toBeVisible();
-}
-
-async function proceed(page: Page, question: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: question })).toBeFocused();
-}
-
-async function press(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { exact: true, name }).click();
 }
 
 test.describe('rent payments', () => {
@@ -110,12 +99,7 @@ test.describe('rent payments', () => {
     await expect(row).toContainText(eur('200,00 €'));
     await expect(row).toContainText(eur('650,00 €'));
 
-    await page.getByRole('link', { name: SPACE_NAME }).click();
-    await page.waitForURL(VIEW_URL);
-
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      SPACE_NAME,
-    );
+    await openLink(page, SPACE_NAME, VIEW_URL);
     await expect(next(page)).toContainText('Há renda em atraso');
     await expect(next(page)).toContainText(
       eur(
@@ -594,9 +578,7 @@ test.describe('rent payments', () => {
   });
 
   test('lets a viewer read without offering changes', async ({ page }) => {
-    backend.accounts = [
-      { access: access('viewer'), id: 'own', name: null, role: 'member' },
-    ];
+    backend.accounts = [memberAccount(access('viewer'))];
 
     await openRent(page);
 
@@ -635,24 +617,12 @@ test.describe('rent payments', () => {
     await openRent(page);
     await page.getByRole('button', { name: 'Ver Novembro de 2026' }).click();
 
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
+    expect(await fitsTheScreen(page)).toBe(true);
 
     await press(page, 'Registar um recebimento');
     await page.getByLabel('Valor recebido').fill('200');
     await proceed(page, eur('A que rendas se destinam os 200,00 €?'));
 
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
+    expect(await fitsTheScreen(page)).toBe(true);
   });
 });

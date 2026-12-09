@@ -6,24 +6,22 @@ import {
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type {
-  FileStorage,
-  MalwareScanner,
-  ScanVerdict,
-} from './application/index.ts';
+import type { MalwareScanner, ScanVerdict } from './application/index.ts';
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
   CLIENT_ADDRESS,
+  RECOVERY_SECONDS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
+  createAccountApi,
   createHarness,
   createMemoryDatabase,
-  createUser,
+  createMemoryFileStorage,
+  createTestUsers,
   signIn,
 } from './testing/index.ts';
-import type { Harness, TestUser } from './testing/index.ts';
+import type { Harness, MemoryFileStorage, TestUser } from './testing/index.ts';
 
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 const PDF = 'application/pdf';
 const PNG = 'image/png';
 const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -35,11 +33,6 @@ const HOUSE = {
 };
 
 type Data = Record<string, unknown> & { id: string };
-
-interface Json {
-  data: Data;
-  error: { code: string; details?: { fields: unknown[] } };
-}
 
 interface Upload {
   body?: Uint8Array<ArrayBuffer> | null;
@@ -63,26 +56,27 @@ describe('documents', () => {
   let outsider: TestUser;
   let houseId: string;
   let anaId: string;
-  let stored: Map<string, Uint8Array>;
+  let fileStorage: MemoryFileStorage;
   let scanned: number;
   let verdict: ScanVerdict | 'unavailable';
-  let failingDeletes: boolean;
 
-  const fileStorage: FileStorage = {
-    delete(key) {
-      if (failingDeletes) return Promise.reject(new Error('storage down'));
-
-      stored.delete(key);
-
-      return Promise.resolve();
-    },
-    get: (key) => Promise.resolve(stored.get(key) ?? null),
-    put(key, content) {
-      stored.set(key, content);
-
-      return Promise.resolve();
-    },
-  };
+  const {
+    activity,
+    code,
+    created,
+    data,
+    fields,
+    get,
+    join,
+    path,
+    remove,
+    send,
+  } = createAccountApi({
+    database: () => database,
+    guest: () => guest,
+    harness: () => harness,
+    owner: () => owner,
+  });
 
   const malwareScanner: MalwareScanner = {
     scan() {
@@ -93,51 +87,6 @@ describe('documents', () => {
         : Promise.resolve(verdict);
     },
   };
-
-  function path(suffix: string, account: TestUser = owner): string {
-    return `/accounts/${account.accountId}${suffix}`;
-  }
-
-  function send(
-    method: string,
-    suffix: string,
-    body?: unknown,
-    user: TestUser = owner,
-  ): Promise<Response> {
-    return harness.send(method, path(suffix), body, { cookie: user.cookie });
-  }
-
-  function get(suffix: string, user: TestUser = owner): Promise<Response> {
-    return harness.get(path(suffix), user.cookie);
-  }
-
-  async function data(response: Response | Promise<Response>): Promise<Data> {
-    const json: Json = await (await response).json();
-
-    return json.data;
-  }
-
-  async function code(response: Response | Promise<Response>): Promise<string> {
-    const json: Json = await (await response).json();
-
-    return json.error.code;
-  }
-
-  async function fields(response: Response): Promise<unknown[] | undefined> {
-    const json: Json = await response.json();
-
-    expect(response.status).toBe(422);
-
-    return json.error.details?.fields;
-  }
-
-  async function created(suffix: string, body: unknown): Promise<Data> {
-    const response = await send('POST', suffix, body);
-
-    expect(response.status).toBe(201);
-
-    return data(response);
-  }
 
   function upload(
     options: Upload = {},
@@ -197,29 +146,6 @@ describe('documents', () => {
     return json.data;
   }
 
-  async function remove(
-    suffix: string,
-    user: TestUser = owner,
-  ): Promise<number> {
-    return (await send('DELETE', suffix, undefined, user)).status;
-  }
-
-  async function join(access: Record<string, string>): Promise<void> {
-    await harness.post(
-      path('/invitations'),
-      { access, email: guest.email },
-      { cookie: owner.cookie },
-    );
-
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
-
-    expect(accepted.status).toBe(200);
-  }
-
   async function draftContract(): Promise<string> {
     const contract = await created('/contracts', {
       endDate: '2026-12-31',
@@ -243,24 +169,16 @@ describe('documents', () => {
 
   beforeEach(async () => {
     database = createMemoryDatabase();
-    stored = new Map();
+    fileStorage = createMemoryFileStorage();
     scanned = 0;
     verdict = 'clean';
-    failingDeletes = false;
 
     harness = createHarness(database, undefined, {
       fileStorage,
       malwareScanner,
     });
 
-    owner = await createUser(harness, 'owner@example.com', '203.0.113.20');
-    guest = await createUser(harness, 'guest@example.com', '203.0.113.21');
-
-    outsider = await createUser(
-      harness,
-      'outsider@example.com',
-      '203.0.113.22',
-    );
+    ({ guest, outsider, owner } = await createTestUsers(harness));
 
     houseId = (await created('/properties', HOUSE)).id;
 
@@ -285,7 +203,7 @@ describe('documents', () => {
 
       expect(scanned).toBe(1);
 
-      expect([...stored.keys()]).toEqual([
+      expect([...fileStorage.files.keys()]).toEqual([
         `accounts/${owner.accountId}/documents/${document.id}`,
       ]);
 
@@ -319,7 +237,7 @@ describe('documents', () => {
 
       expect(response.status).toBe(503);
       expect(await code(response)).toBe('UPLOADS_UNAVAILABLE');
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
 
       const status = await unscanned.get(
         path('/documents/status'),
@@ -336,7 +254,7 @@ describe('documents', () => {
 
       expect(response.status).toBe(422);
       expect(await code(response)).toBe('FILE_REJECTED');
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
       expect(await list()).toEqual([]);
     });
 
@@ -347,7 +265,7 @@ describe('documents', () => {
 
       expect(response.status).toBe(503);
       expect(await code(response)).toBe('SCAN_UNAVAILABLE');
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
       expect(await list()).toEqual([]);
     });
 
@@ -368,7 +286,7 @@ describe('documents', () => {
       expect(await fields(disguised)).toEqual(mismatch);
       expect(await fields(await upload({ mediaType: PNG }))).toEqual(mismatch);
       expect(scanned).toBe(0);
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
     });
 
     it('refuses an empty file', async () => {
@@ -397,7 +315,7 @@ describe('documents', () => {
       expect(response.status).toBe(413);
       expect(await code(response)).toBe('FILE_TOO_LARGE');
       expect(scanned).toBe(1);
-      expect(stored.size).toBe(1);
+      expect(fileStorage.files.size).toBe(1);
     });
 
     it('refuses names that are missing, too long, or carry a path', async () => {
@@ -436,7 +354,7 @@ describe('documents', () => {
         await fields(await upload({ recordType: 'notification' })),
       ).toEqual([{ code: 'INVALID', field: 'recordType' }]);
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
     });
 
     it('needs a session, the application origin, and membership', async () => {
@@ -450,7 +368,7 @@ describe('documents', () => {
         401,
       );
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
     });
   });
 
@@ -781,7 +699,7 @@ describe('documents', () => {
       expect((await get(`/documents/${document.id}`)).status).toBe(404);
       expect((await get(`/documents/${document.id}/content`)).status).toBe(404);
       expect(await remove(`/documents/${document.id}`)).toBe(404);
-      expect(stored.size).toBe(1);
+      expect(fileStorage.files.size).toBe(1);
 
       expect(await deletedItems()).toEqual([
         expect.objectContaining({
@@ -804,10 +722,10 @@ describe('documents', () => {
 
       await remove(`/documents/${document.id}`);
 
-      harness.advance(RECOVERY - 1);
+      harness.advance(RECOVERY_SECONDS - 1);
 
       expect(await harness.purgeExpired()).toMatchObject({ purged: 0 });
-      expect(stored.size).toBe(1);
+      expect(fileStorage.files.size).toBe(1);
 
       harness.advance(1);
 
@@ -819,7 +737,7 @@ describe('documents', () => {
       // The session ended during the recovery period.
       owner.cookie = await signIn(harness, owner);
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
       expect((await restore(document.id)).status).toBe(404);
 
       expect(await data(get('/documents/status'))).toMatchObject({
@@ -832,8 +750,8 @@ describe('documents', () => {
 
       await remove(`/documents/${document.id}`);
 
-      harness.advance(RECOVERY);
-      failingDeletes = true;
+      harness.advance(RECOVERY_SECONDS);
+      fileStorage.failDeletes = true;
       owner.cookie = await signIn(harness, owner);
 
       expect(await harness.purgeExpired()).toMatchObject({
@@ -845,14 +763,14 @@ describe('documents', () => {
         usedBytes: document.sizeBytes,
       });
 
-      failingDeletes = false;
+      fileStorage.failDeletes = false;
 
       expect(await harness.purgeExpired()).toMatchObject({
         failed: 0,
         purged: 1,
       });
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
     });
 
     it('stops a contract and a tenant from being deleted while documents are attached', async () => {
@@ -943,14 +861,14 @@ describe('documents', () => {
       await remove(`/documents/${document.id}`);
       await remove(`/tenants/${anaId}`);
 
-      harness.advance(RECOVERY);
+      harness.advance(RECOVERY_SECONDS);
 
       expect(await harness.purgeExpired()).toMatchObject({
         failed: 0,
         purged: 2,
       });
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
     });
 
     it('applies current access to deleted documents', async () => {
@@ -976,13 +894,11 @@ describe('documents', () => {
 
       await remove(`/documents/${document.id}`);
 
-      const activity: { data: Record<string, unknown>[] } = await (
-        await get('/activity')
-      ).json();
-
-      const actions = activity.data
-        .filter((entry) => entry.resourceType === 'document')
-        .map((entry) => [entry.action, entry.area, entry.actorUserId]);
+      const actions = (await activity('document')).map((entry) => [
+        entry.action,
+        entry.area,
+        entry.actorUserId,
+      ]);
 
       expect(actions).toEqual([
         ['deleted', 'documents', owner.userId],

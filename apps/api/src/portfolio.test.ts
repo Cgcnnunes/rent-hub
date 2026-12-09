@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { PortfolioGuards } from './application/portfolio/index.ts';
 import { NO_BLOCKS } from './domain/index.ts';
 import type { Blocks } from './domain/index.ts';
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
+  EXAMPLE_TEST_USERS,
+  RECOVERY_SECONDS,
+  createAccountApi,
   createHarness,
   createMemoryDatabase,
-  createUser,
+  createTestUsers,
   signIn,
 } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 const VALID_NIF = '123456789';
 
 const HOUSE = {
@@ -36,32 +37,19 @@ describe('properties, rooms, and tenants', () => {
   let outsider: TestUser;
   let blocks: Blocks;
 
+  const { code, get, join, path, rows, send } = createAccountApi({
+    database: () => database,
+    guest: () => guest,
+    harness: () => harness,
+    owner: () => owner,
+  });
+
   const guards: PortfolioGuards = {
     linkBlocks: () => Promise.resolve(NO_BLOCKS),
     propertyBlocks: () => Promise.resolve(blocks),
     roomBlocks: () => Promise.resolve(blocks),
     tenantBlocks: () => Promise.resolve(blocks),
   };
-
-  function path(suffix: string, account: TestUser = owner): string {
-    return `/accounts/${account.accountId}${suffix}`;
-  }
-
-  function send(
-    method: string,
-    suffix: string,
-    body?: unknown,
-    user: TestUser = owner,
-    account: TestUser = owner,
-  ): Promise<Response> {
-    return harness.send(method, path(suffix, account), body, {
-      cookie: user.cookie,
-    });
-  }
-
-  function get(suffix: string, user: TestUser = owner): Promise<Response> {
-    return harness.get(path(suffix), user.cookie);
-  }
 
   async function created(
     suffix: string,
@@ -90,39 +78,14 @@ describe('properties, rooms, and tenants', () => {
     return json.data.map((entry) => entry.name);
   }
 
-  async function code(response: Response | Promise<Response>): Promise<string> {
-    const json: Json = await (await response).json();
-
-    return json.error.code;
-  }
-
-  async function join(access: Record<string, string>): Promise<void> {
-    await harness.post(
-      path('/invitations'),
-      { access, email: guest.email },
-      { cookie: owner.cookie },
-    );
-
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
-
-    expect(accepted.status).toBe(200);
-  }
-
-  function rows(sql: string): Promise<Record<string, unknown>[]> {
-    return database.query({ sql, values: [] });
-  }
-
   beforeEach(async () => {
     database = createMemoryDatabase();
     blocks = NO_BLOCKS;
     harness = createHarness(database, undefined, { portfolioGuards: guards });
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
+    ({ guest, outsider, owner } = await createTestUsers(
+      harness,
+      EXAMPLE_TEST_USERS,
+    ));
   });
 
   describe('properties', () => {
@@ -418,6 +381,7 @@ describe('properties, rooms, and tenants', () => {
         room(`/${blue.id}`),
         { name: 'Novo' },
         outsider,
+        undefined,
         outsider,
       );
 
@@ -552,7 +516,7 @@ describe('properties, rooms, and tenants', () => {
       await created(`/properties/${propertyId}/tenants`, { name: 'Ana Silva' });
       await send('DELETE', `/properties/${propertyId}`);
 
-      harness.advance(RECOVERY + 1);
+      harness.advance(RECOVERY_SECONDS + 1);
 
       const summary = await harness.purgeExpired();
 
@@ -635,7 +599,14 @@ describe('properties, rooms, and tenants', () => {
 
     it('never links a tenant of another account', async () => {
       const foreign: Json = await (
-        await send('POST', '/tenants', { name: 'Externo' }, outsider, outsider)
+        await send(
+          'POST',
+          '/tenants',
+          { name: 'Externo' },
+          outsider,
+          undefined,
+          outsider,
+        )
       ).json();
 
       const response = await send('POST', `/properties/${propertyId}/tenants`, {
@@ -811,7 +782,7 @@ describe('properties, rooms, and tenants', () => {
 
       await send('DELETE', `/tenants/${ana.id}`);
 
-      harness.advance(RECOVERY + 1);
+      harness.advance(RECOVERY_SECONDS + 1);
 
       expect(await harness.purgeExpired()).toMatchObject({ purged: 1 });
       expect(await rows('SELECT id FROM tenants')).toEqual([]);

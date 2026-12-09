@@ -2,6 +2,8 @@ import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { notFoundBody } from './testing/index.ts';
+
 describe('Worker runtime adapter', () => {
   let worker: Miniflare;
 
@@ -44,13 +46,7 @@ describe('Worker runtime adapter', () => {
       const response = await worker.dispatchFetch(url, { method });
 
       expect(response.status).toBe(404);
-      expect(await response.json()).toEqual({
-        error: {
-          code: 'NOT_FOUND',
-          message: 'Resource not found.',
-          requestId: response.headers.get('x-request-id'),
-        },
-      });
+      expect(await response.json()).toEqual(notFoundBody(response));
     }
   });
 });

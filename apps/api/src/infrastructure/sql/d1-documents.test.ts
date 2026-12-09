@@ -1,21 +1,17 @@
-import { Miniflare } from 'miniflare';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { HttpHeaderEnum } from '@rent-hub/contracts';
 
-import type { FileStorage } from '../../application/index.ts';
 import {
   LOCAL_D1_TIMEOUT,
   RECOVERY_SECONDS,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
-  applyMigrationsToD1,
   createHarness,
+  createMemoryFileStorage,
   createUser,
   signIn,
+  useLocalD1,
 } from '../../testing/index.ts';
-
-import { createD1Database } from './d1-database.ts';
-import type { SqlDatabase } from './sql-database.ts';
 
 interface Json<Data> {
   data: Data;
@@ -28,48 +24,14 @@ interface Stored {
 }
 
 describe('documents in local D1', () => {
-  let worker: Miniflare;
-  let database: SqlDatabase;
-
-  beforeAll(async () => {
-    worker = new Miniflare({
-      compatibilityDate: '2026-07-30',
-      d1Databases: ['DB'],
-      modules: true,
-      script: 'export default { fetch() { return new Response("ok") } }',
-    });
-
-    const d1 = await worker.getD1Database('DB');
-
-    await applyMigrationsToD1(d1);
-
-    database = createD1Database(d1);
-  }, LOCAL_D1_TIMEOUT);
-
-  afterAll(async () => {
-    await worker?.dispose();
-  });
+  const database = useLocalD1();
 
   it(
     'stores, blocks, deletes, restores, and purges a document',
     async () => {
-      const stored = new Map<string, Uint8Array>();
+      const fileStorage = createMemoryFileStorage();
 
-      const fileStorage: FileStorage = {
-        delete(key) {
-          stored.delete(key);
-
-          return Promise.resolve();
-        },
-        get: (key) => Promise.resolve(stored.get(key) ?? null),
-        put(key, content) {
-          stored.set(key, content);
-
-          return Promise.resolve();
-        },
-      };
-
-      const harness = createHarness(database, undefined, {
+      const harness = createHarness(database(), undefined, {
         fileStorage,
         malwareScanner: { scan: () => Promise.resolve('clean') },
       });
@@ -178,7 +140,7 @@ describe('documents in local D1', () => {
         purged: 2,
       });
 
-      expect(stored.size).toBe(0);
+      expect(fileStorage.files.size).toBe(0);
 
       const cookie = await signIn(harness, owner);
 

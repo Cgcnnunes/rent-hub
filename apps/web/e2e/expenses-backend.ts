@@ -1,8 +1,19 @@
 import type { Page } from '@playwright/test';
 
-import { error } from './backend';
+import {
+  data,
+  idSequence,
+  listPage,
+  notFound,
+  queuedFailure,
+  readRequest,
+  recordItem,
+  recordOf,
+  textOrNull,
+} from './mock-route';
+import type { Failure, MockRequest, RecordedRequest } from './mock-route';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
-import { IDEMPOTENCY_KEY_HEADER, NOW } from './fixtures';
+import { NOW } from './fixtures';
 
 const EXPENSES_ROUTE =
   /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?expenses/;
@@ -20,8 +31,6 @@ const CATEGORIES = [
 export const REPAIR_ID = 'expense-1';
 export const INSURANCE_ID = 'expense-3';
 
-type Fields = Record<string, unknown>;
-
 interface StoredExpense {
   amount: number;
   category: string;
@@ -37,14 +46,8 @@ interface StoredExpense {
 export interface Expenses {
   expenses: StoredExpense[];
   // Answers the next change with this error instead of applying it.
-  failNext: { code: string; fields?: string[]; status: number } | null;
-  requests: {
-    body: Fields | null;
-    key: string | null;
-    method: string;
-    path: string;
-    query: string;
-  }[];
+  failNext: Failure | null;
+  requests: (RecordedRequest & { key: string | null })[];
 }
 
 function stored(
@@ -117,111 +120,101 @@ function totalsOf(expenses: readonly StoredExpense[]) {
   };
 }
 
+interface ExpensesContext {
+  expenses: Expenses;
+  nextId: (prefix: string) => string;
+  // Expenses created per request key, to answer a repeated request with the same expense.
+  recorded: Map<string, StoredExpense>;
+}
+
+function expenseList(
+  { expenses }: ExpensesContext,
+  { route, url }: MockRequest,
+  propertyId: string | undefined,
+): Promise<void> {
+  const from = url.searchParams.get('from');
+  const to = url.searchParams.get('to');
+  const category = url.searchParams.get('category');
+  const property = propertyId ?? url.searchParams.get('propertyId');
+
+  const matching = expenses.expenses
+    .filter(
+      (expense) =>
+        (from === null || expense.expenseDate >= from) &&
+        (to === null || expense.expenseDate <= to) &&
+        (category === null || expense.category === category) &&
+        (property === null || expense.propertyId === property),
+    )
+    .sort((first, second) =>
+      second.expenseDate.localeCompare(first.expenseDate),
+    );
+
+  return listPage(route, matching, { totals: totalsOf(matching) });
+}
+
+function createExpense(
+  { expenses, nextId, recorded }: ExpensesContext,
+  { body, key, route }: MockRequest,
+  propertyId: string | undefined,
+): Promise<void> {
+  const repeated = key ? recorded.get(key) : undefined;
+
+  if (repeated) return data(route, repeated, 201);
+
+  const created = stored(
+    nextId('expense'),
+    propertyId ?? '',
+    String(body.category),
+    String(body.expenseDate),
+    Number(body.amount),
+    textOrNull(body, 'description'),
+  );
+
+  expenses.expenses.push(created);
+
+  if (key) recorded.set(key, created);
+
+  return data(route, created, 201);
+}
+
+function answerExpenses(
+  context: ExpensesContext,
+  request: MockRequest,
+): Promise<void> {
+  const [, propertyId, expenseId] = EXPENSE_PATH.exec(request.path) ?? [];
+
+  if (expenseId === undefined) {
+    return request.method === 'GET'
+      ? expenseList(context, request, propertyId)
+      : createExpense(context, request, propertyId);
+  }
+
+  const { expenses } = context;
+  const found = expenses.expenses.find((expense) => expense.id === expenseId);
+
+  if (!found) return notFound(request.route);
+
+  return recordItem(request, found, {
+    remove: () => {
+      expenses.expenses = expenses.expenses.filter(
+        (expense) => expense !== found,
+      );
+    },
+  });
+}
+
 // Answers the expense endpoints. Register it last so that it takes these paths.
 export async function mockExpenses(
   page: Page,
   expenses: Expenses,
 ): Promise<void> {
-  const recorded = new Map<string, StoredExpense>();
+  const context = { expenses, nextId: idSequence(), recorded: new Map() };
 
-  let sequence = 0;
+  await page.route(EXPENSES_ROUTE, (route) => {
+    const request = readRequest(route);
 
-  await page.route(EXPENSES_ROUTE, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.replace('/api/v1', '');
-    const method = request.method();
-    const key = request.headers()[IDEMPOTENCY_KEY_HEADER] ?? null;
-    const [, propertyId, expenseId] = EXPENSE_PATH.exec(path) ?? [];
+    expenses.requests.push({ ...recordOf(request), key: request.key });
 
-    expenses.requests.push({
-      body: (request.postDataJSON() ?? null) as Fields | null,
-      key,
-      method,
-      path,
-      query: url.search,
-    });
-
-    if (method !== 'GET' && expenses.failNext) {
-      const { code, fields, status } = expenses.failNext;
-
-      expenses.failNext = null;
-
-      return error(route, status, code, fields);
-    }
-
-    if (expenseId === undefined && method === 'GET') {
-      const from = url.searchParams.get('from');
-      const to = url.searchParams.get('to');
-      const category = url.searchParams.get('category');
-      const property = propertyId ?? url.searchParams.get('propertyId');
-
-      const matching = expenses.expenses
-        .filter(
-          (expense) =>
-            (from === null || expense.expenseDate >= from) &&
-            (to === null || expense.expenseDate <= to) &&
-            (category === null || expense.category === category) &&
-            (property === null || expense.propertyId === property),
-        )
-        .sort((first, second) =>
-          second.expenseDate.localeCompare(first.expenseDate),
-        );
-
-      return route.fulfill({
-        json: {
-          data: matching,
-          page: { nextCursor: null },
-          totals: totalsOf(matching),
-        },
-      });
-    }
-
-    if (expenseId === undefined) {
-      const repeated = key ? recorded.get(key) : undefined;
-
-      if (repeated) {
-        return route.fulfill({ json: { data: repeated }, status: 201 });
-      }
-
-      const fields = request.postDataJSON() as Fields;
-
-      sequence += 1;
-
-      const created = stored(
-        `expense-new-${sequence}`,
-        propertyId ?? '',
-        String(fields.category),
-        String(fields.expenseDate),
-        Number(fields.amount),
-        typeof fields.description === 'string' ? fields.description : null,
-      );
-
-      expenses.expenses.push(created);
-
-      if (key) recorded.set(key, created);
-
-      return route.fulfill({ json: { data: created }, status: 201 });
-    }
-
-    const found = expenses.expenses.find((expense) => expense.id === expenseId);
-
-    if (!found) return error(route, 404, 'NOT_FOUND');
-
-    if (method === 'DELETE') {
-      expenses.expenses = expenses.expenses.filter(
-        (expense) => expense !== found,
-      );
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (method === 'PATCH') {
-      Object.assign(found, request.postDataJSON() as Fields, {
-        updatedAt: NOW,
-      });
-    }
-
-    return route.fulfill({ json: { data: found } });
+    return queuedFailure(expenses, request) ?? answerExpenses(context, request);
   });
 }

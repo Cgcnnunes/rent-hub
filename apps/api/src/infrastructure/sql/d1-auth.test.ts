@@ -1,46 +1,22 @@
-import { Miniflare } from 'miniflare';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   CREATE_TEST_NOTES_SQL,
   TEST_NOTE_LIFECYCLE,
   TEST_NOTE_TYPE,
-  applyMigrationsToD1,
   createHarness,
   createUser,
   deleteTestNote,
   sessionCookieFrom,
   signIn,
+  useLocalD1,
 } from '../../testing/index.ts';
 
-import { createD1Database } from './d1-database.ts';
-import type { SqlDatabase } from './sql-database.ts';
-
 describe('authentication persistence in local D1', () => {
-  let worker: Miniflare;
-  let database: SqlDatabase;
-
-  beforeAll(async () => {
-    worker = new Miniflare({
-      compatibilityDate: '2026-07-30',
-      d1Databases: ['DB'],
-      modules: true,
-      script: 'export default { fetch() { return new Response("ok") } }',
-    });
-
-    const d1 = await worker.getD1Database('DB');
-
-    await applyMigrationsToD1(d1);
-
-    database = createD1Database(d1);
-  }, 30_000);
-
-  afterAll(async () => {
-    await worker?.dispose();
-  });
+  const database = useLocalD1();
 
   it('runs the sign-up, sign-in, and recovery flow against D1', async () => {
-    const harness = createHarness(database);
+    const harness = createHarness(database());
     const credentials = {
       email: 'd1@example.test',
       password: 'correct horse battery',
@@ -87,7 +63,7 @@ describe('authentication persistence in local D1', () => {
     expect((await harness.get('/me', cookie)).status).toBe(401);
     expect((await harness.post('/auth/login', credentials)).status).toBe(401);
 
-    const users = await database.query({
+    const users = await database().query({
       sql: 'SELECT count(*) AS total FROM user_credentials',
       values: [],
     });
@@ -96,7 +72,7 @@ describe('authentication persistence in local D1', () => {
   }, 30_000);
 
   it('invites, accepts, changes access, and removes a member in D1', async () => {
-    const harness = createHarness(database);
+    const harness = createHarness(database());
     const owner = await createUser(
       harness,
       'd1-owner@example.test',
@@ -177,7 +153,7 @@ describe('authentication persistence in local D1', () => {
   }, 30_000);
 
   it('counts rate-limit windows in D1', async () => {
-    const harness = createHarness(database);
+    const harness = createHarness(database());
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const failed = await harness.post('/auth/login', {
@@ -197,9 +173,9 @@ describe('authentication persistence in local D1', () => {
   }, 30_000);
 
   it('deletes, restores, and purges records against D1', async () => {
-    await database.batch([{ sql: CREATE_TEST_NOTES_SQL, values: [] }]);
+    await database().batch([{ sql: CREATE_TEST_NOTES_SQL, values: [] }]);
 
-    const harness = createHarness(database, undefined, {
+    const harness = createHarness(database(), undefined, {
       resources: [TEST_NOTE_LIFECYCLE],
     });
     const owner = await createUser(
@@ -216,9 +192,9 @@ describe('authentication persistence in local D1', () => {
     };
     const path = `/accounts/${owner.accountId}/deleted-items`;
 
-    await deleteTestNote(database, { ...base, id: 'child', parent });
-    await deleteTestNote(database, { ...base, id: 'parent' });
-    await deleteTestNote(database, { ...base, id: 'kept' });
+    await deleteTestNote(database(), { ...base, id: 'child', parent });
+    await deleteTestNote(database(), { ...base, id: 'parent' });
+    await deleteTestNote(database(), { ...base, id: 'kept' });
 
     let cookie = owner.cookie;
 
@@ -242,7 +218,7 @@ describe('authentication persistence in local D1', () => {
       waiting: 0,
     });
     expect(
-      await database.query({ sql: 'SELECT id FROM test_notes', values: [] }),
+      await database().query({ sql: 'SELECT id FROM test_notes', values: [] }),
     ).toEqual([{ id: 'kept' }]);
 
     const activity = await harness.get(

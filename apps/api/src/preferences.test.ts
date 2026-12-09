@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  EXAMPLE_TEST_USERS,
+  acceptInvitation,
   createHarness,
   createMemoryDatabase,
-  createUser,
+  createTestUsers,
   signIn,
 } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
@@ -29,22 +31,34 @@ describe('user preferences and account settings', () => {
     return harness.send('PATCH', path, body, { cookie: user.cookie });
   }
 
+  // Sends each change as the owner and expects it refused, naming the one field and why.
+  async function expectRefused(
+    path: string,
+    changes: readonly (readonly [unknown, string, string])[],
+  ): Promise<void> {
+    for (const [body, field, code] of changes) {
+      const response = await patch(path, body, owner);
+
+      expect(response.status).toBe(422);
+      expect((await response.json()).error.details.fields).toEqual([
+        { code, field },
+      ]);
+    }
+  }
+
   beforeEach(async () => {
     harness = createHarness(createMemoryDatabase());
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
+    ({ guest, outsider, owner } = await createTestUsers(
+      harness,
+      EXAMPLE_TEST_USERS,
+    ));
 
     await harness.post(
       `/accounts/${owner.accountId}/invitations`,
       { email: guest.email },
       { cookie: owner.cookie },
     );
-    await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
+    await acceptInvitation(harness, guest);
   });
 
   it('gives a new user the Portuguese defaults and the Ledger theme', async () => {
@@ -88,7 +102,7 @@ describe('user preferences and account settings', () => {
   });
 
   it('rejects unknown, invalid, and empty preference changes', async () => {
-    for (const [body, field, code] of [
+    await expectRefused('/me/preferences', [
       [{ theme: 'neon' }, 'theme', 'INVALID'],
       [{ locale: 'en-GB' }, 'locale', 'INVALID'],
       [{ dateFormat: 'MM/DD/YYYY' }, 'dateFormat', 'INVALID'],
@@ -96,14 +110,7 @@ describe('user preferences and account settings', () => {
       [{ timeZone: 5 }, 'timeZone', 'INVALID'],
       [{ currency: 'USD' }, 'currency', 'UNKNOWN_FIELD'],
       [{}, 'body', 'REQUIRED'],
-    ] as const) {
-      const response = await patch('/me/preferences', body, owner);
-
-      expect(response.status).toBe(422);
-      expect((await response.json()).error.details.fields).toEqual([
-        { code, field },
-      ]);
-    }
+    ] as const);
 
     expect(
       (await (await harness.get('/me/preferences', owner.cookie)).json()).data,
@@ -164,20 +171,13 @@ describe('user preferences and account settings', () => {
   it('rejects an invalid account name', async () => {
     const path = `/accounts/${owner.accountId}/settings`;
 
-    for (const [body, field, code] of [
+    await expectRefused(path, [
       [{}, 'name', 'REQUIRED'],
       [{ name: '   ' }, 'name', 'INVALID'],
       [{ name: 7 }, 'name', 'INVALID'],
       [{ name: 'a'.repeat(101) }, 'name', 'INVALID'],
       [{ name: 'Conta', plan: 'pro' }, 'plan', 'UNKNOWN_FIELD'],
-    ] as const) {
-      const response = await patch(path, body, owner);
-
-      expect(response.status).toBe(422);
-      expect((await response.json()).error.details.fields).toEqual([
-        { code, field },
-      ]);
-    }
+    ] as const);
 
     expect((await patch(path, { name: 'a'.repeat(100) }, owner)).status).toBe(
       200,

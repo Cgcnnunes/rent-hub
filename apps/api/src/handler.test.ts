@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createHandler, handleRequest } from './handler.ts';
+import { notFoundBody } from './testing/index.ts';
 
 describe('API boundary', () => {
   it('returns the shared health response', async () => {
@@ -18,13 +19,7 @@ describe('API boundary', () => {
     );
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({
-      error: {
-        code: 'NOT_FOUND',
-        message: 'Resource not found.',
-        requestId: response.headers.get('x-request-id'),
-      },
-    });
+    expect(await response.json()).toEqual(notFoundBody(response));
     expect(response.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
   });
 

@@ -32,19 +32,26 @@ const CASES = [
   },
 ];
 
+// The projects Nx finds affected, sorted.
+function affected(...options: string[]): string[] {
+  const output = execFileSync(
+    process.execPath,
+    [NX_BIN, 'show', 'projects', '--affected', '--json', ...options],
+    {
+      cwd: WORKSPACE_ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, NX_DAEMON: 'false' },
+    },
+  );
+
+  const projects: string[] = JSON.parse(output);
+
+  return projects.sort();
+}
+
 for (const { file, projects } of CASES) {
   test(`affected projects for ${file}`, () => {
-    const output = execFileSync(
-      process.execPath,
-      [NX_BIN, 'show', 'projects', '--affected', '--json', `--files=${file}`],
-      {
-        cwd: WORKSPACE_ROOT,
-        encoding: 'utf8',
-        env: { ...process.env, NX_DAEMON: 'false' },
-      },
-    );
-
-    assert.deepEqual(JSON.parse(output).sort(), projects);
+    assert.deepEqual(affected(`--files=${file}`), projects);
   });
 }
 
@@ -63,24 +70,9 @@ for (const { file, projects, target } of [
   },
 ]) {
   test(`affected ${target} targets for ${file}`, () => {
-    const output = execFileSync(
-      process.execPath,
-      [
-        NX_BIN,
-        'show',
-        'projects',
-        '--affected',
-        '--json',
-        `--with-target=${target}`,
-        `--files=${file}`,
-      ],
-      {
-        cwd: WORKSPACE_ROOT,
-        encoding: 'utf8',
-        env: { ...process.env, NX_DAEMON: 'false' },
-      },
+    assert.deepEqual(
+      affected(`--with-target=${target}`, `--files=${file}`),
+      projects,
     );
-
-    assert.deepEqual(JSON.parse(output).sort(), projects);
   });
 }

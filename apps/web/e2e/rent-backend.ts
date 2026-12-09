@@ -1,11 +1,21 @@
 import type { Page, Route } from '@playwright/test';
 import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
-import { error } from './backend';
+import {
+  data,
+  error,
+  idSequence,
+  listPage,
+  noContent,
+  notFound,
+  queuedFailure,
+  readRequest,
+} from './mock-route';
+import type { Failure, Fields, MockRequest } from './mock-route';
 import { ROOM_ID, SIGNED_CONTRACT_ID } from './contracts-backend';
 import { PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
-import { IDEMPOTENCY_KEY_HEADER, NOW } from './fixtures';
+import { NOW } from './fixtures';
 
 const TODAY = NOW.slice(0, 10);
 const RENT_ROUTE =
@@ -17,8 +27,6 @@ export const LATE_RENT_ID = 'rent-11';
 export const OPEN_RENT_ID = 'rent-12';
 export const FIRST_RECEIPT_ID = 'receipt-1';
 export const DEPOSIT_ID = 'deposit-1';
-
-type Fields = Record<string, unknown>;
 
 interface StoredRent {
   amount: number;
@@ -71,7 +79,7 @@ export interface Rent {
     startDate: string;
   }[];
   // Answers the next change with this error instead of applying it.
-  failNext: { code: string; status: number } | null;
+  failNext: Failure | null;
   history: Fields[];
   movements: StoredMovement[];
   // Makes the first generated period a partial one.
@@ -428,292 +436,370 @@ function negativeBalance(route: Route, current: number, resulting: number) {
   });
 }
 
+interface RentContext {
+  nextId: (prefix: string) => string;
+  portfolio: Portfolio;
+  rent: Rent;
+}
+
+/** Answers a request whose path has been split into its parts, or returns null. */
+type RentHandler = (
+  context: RentContext,
+  request: MockRequest,
+  parts: readonly string[],
+) => Promise<void> | null;
+
+function ledger(
+  { portfolio, rent }: RentContext,
+  route: Route,
+  status = 200,
+): Promise<void> {
+  return data(route, ledgerOf(rent, portfolio), status);
+}
+
+function generateSchedule(
+  context: RentContext,
+  { body, route }: MockRequest,
+): Promise<void> {
+  const { nextId, portfolio, rent } = context;
+  const generation = generationOf(rent, body);
+  const schedule = Object.fromEntries(
+    Object.entries(body).filter(([name]) => !name.endsWith('PeriodAmount')),
+  );
+
+  for (const entry of generation.entries) {
+    rent.rents.push({
+      amount: Number(entry.amount),
+      dueDate: String(entry.dueDate),
+      id: nextId('rent'),
+      note: null,
+      periodEnd: String(entry.periodEnd),
+      periodStart: String(entry.periodStart),
+    });
+  }
+
+  rent.rents.sort((first, second) =>
+    first.periodStart.localeCompare(second.periodStart),
+  );
+  rent.schedule = { ...schedule, updatedAt: NOW };
+
+  return data(route, { generation, ledger: ledgerOf(rent, portfolio) });
+}
+
+function schedule(
+  context: RentContext,
+  request: MockRequest,
+  extra: string | undefined,
+): Promise<void> {
+  const { rent } = context;
+  const { body, method, route } = request;
+
+  if (extra === 'preview') return data(route, generationOf(rent, body));
+
+  if (method !== 'PATCH') return generateSchedule(context, request);
+
+  rent.schedule = { ...rent.schedule, automatic: body.automatic };
+
+  return ledger(context, route);
+}
+
+// The rent endpoints of one contract: /contracts/:id/rent/...
+function contractRent(
+  context: RentContext,
+  request: MockRequest,
+  action: string | undefined,
+  extra: string | undefined,
+): Promise<void> | null {
+  const { rent } = context;
+  const { body, route, url } = request;
+
+  switch (action) {
+    case undefined:
+      return ledger(context, route);
+    case 'history':
+      return listPage(route, rent.history);
+    case 'allocation-suggestion':
+      return data(route, suggest(rent, Number(url.searchParams.get('amount'))));
+    case 'suppressed-periods':
+      rent.suppressedPeriods = rent.suppressedPeriods.filter(
+        (period) => period.startDate !== body.periodStart,
+      );
+
+      return ledger(context, route);
+    case 'schedule':
+      return schedule(context, request, extra);
+    default:
+      return null;
+  }
+}
+
+type ContractCollection = (
+  context: RentContext,
+  request: MockRequest,
+) => Promise<void>;
+
+const addExpectedRent: ContractCollection = (context, { body, route }) => {
+  const { nextId, rent } = context;
+
+  if (rent.rents.some((entry) => entry.periodStart === body.periodStart)) {
+    return error(route, 409, 'RENT_PERIOD_TAKEN');
+  }
+
+  rent.rents.push({ ...(body as unknown as StoredRent), id: nextId('rent') });
+
+  return ledger(context, route, 201);
+};
+
+const addReceipt: ContractCollection = (context, { body, route }) => {
+  const { allocations, ...fields } = body;
+
+  context.rent.receipts.push({
+    ...(fields as unknown as StoredReceipt),
+    allocations: allocations as StoredReceipt['allocations'],
+    id: context.nextId('receipt'),
+  });
+
+  return ledger(context, route, 201);
+};
+
+const addDepositMovement: ContractCollection = (context, { body, route }) => {
+  const { rent } = context;
+  const { confirmedBalance, ...fields } = body;
+  const movement = {
+    ...(fields as unknown as StoredMovement),
+    id: context.nextId('deposit'),
+  };
+  const current = depositBalance(rent.movements);
+  const resulting = depositBalance([...rent.movements, movement]);
+
+  if (resulting < 0 && confirmedBalance !== resulting) {
+    return negativeBalance(route, current, resulting);
+  }
+
+  rent.movements.push(movement);
+
+  return ledger(context, route, 201);
+};
+
+const proposeChange: ContractCollection = (context, { body, route }) => {
+  context.rent.changes.push({
+    ...(body as unknown as StoredChange),
+    id: context.nextId('change'),
+    previousAmount: null,
+    status: 'proposed',
+  });
+
+  return ledger(context, route, 201);
+};
+
+const CONTRACT_COLLECTIONS: Record<string, ContractCollection> = {
+  'deposit-movements': addDepositMovement,
+  'expected-rents': addExpectedRent,
+  'rent-changes': proposeChange,
+  'rent-receipts': addReceipt,
+};
+
+const rentOverview: RentHandler = (context, { path, route }) =>
+  path === '/rent'
+    ? listPage(route, [
+        {
+          contract: contractOf(context.portfolio),
+          summary: summaryOf(context.rent),
+        },
+      ])
+    : null;
+
+const contractScoped: RentHandler = (context, request, parts) => {
+  const [scope, contractId, resource, action, extra] = parts;
+
+  if (scope !== 'contracts') return null;
+
+  if (contractId !== SIGNED_CONTRACT_ID) {
+    return error(request.route, 409, 'CONTRACT_NOT_SIGNED');
+  }
+
+  if (resource === 'rent') {
+    return contractRent(context, request, action, extra);
+  }
+
+  const collection =
+    resource === undefined ? undefined : CONTRACT_COLLECTIONS[resource];
+
+  return collection ? collection(context, request) : null;
+};
+
+const reduction: RentHandler = (context, { body, route }, parts) => {
+  const [resource, id, action] = parts;
+
+  if (resource !== 'expected-rents' || action !== 'reductions') return null;
+
+  context.rent.reductions.push({
+    amount: Number(body.amount),
+    expectedRentId: String(id),
+    explanation: String(body.explanation),
+    id: context.nextId('reduction'),
+  });
+
+  return ledger(context, route, 201);
+};
+
+const expectedRent: RentHandler = (context, { body, method, route }, parts) => {
+  const [resource, id] = parts;
+  const { rent } = context;
+
+  if (resource !== 'expected-rents') return null;
+
+  const entry = rent.rents.find((candidate) => candidate.id === id);
+
+  if (!entry) return notFound(route);
+
+  if (method === 'PATCH') {
+    Object.assign(entry, body);
+
+    return ledger(context, route);
+  }
+
+  if (remainingOf(rent, entry) !== entry.amount) {
+    return error(route, 409, 'RENT_HAS_ACTIVITY');
+  }
+
+  rent.rents = rent.rents.filter((candidate) => candidate !== entry);
+  rent.deletedPeriods.push({
+    endDate: entry.periodEnd,
+    expectedRentId: entry.id,
+    startDate: entry.periodStart,
+  });
+
+  return noContent(route);
+};
+
+const removeReduction: RentHandler = (context, { route }, parts) => {
+  const [resource, id] = parts;
+
+  if (resource !== 'rent-reductions') return null;
+
+  context.rent.reductions = context.rent.reductions.filter(
+    (entry) => entry.id !== id,
+  );
+
+  return ledger(context, route);
+};
+
+const receipt: RentHandler = (context, { body, method, route }, parts) => {
+  const [resource, id] = parts;
+  const { rent } = context;
+
+  if (resource !== 'rent-receipts') return null;
+
+  const found = rent.receipts.find((candidate) => candidate.id === id);
+
+  if (!found) return notFound(route);
+
+  if (method === 'PATCH') {
+    Object.assign(found, body);
+
+    return ledger(context, route);
+  }
+
+  if (found.allocations.length > 0) {
+    return error(route, 409, 'RECEIPT_ALLOCATED');
+  }
+
+  rent.receipts = rent.receipts.filter((candidate) => candidate !== found);
+
+  return noContent(route);
+};
+
+const removeDepositMovement: RentHandler = (context, { route, url }, parts) => {
+  const [resource, id] = parts;
+  const { rent } = context;
+
+  if (resource !== 'deposit-movements') return null;
+
+  const remaining = rent.movements.filter((movement) => movement.id !== id);
+  const resulting = depositBalance(remaining);
+  const confirmed = url.searchParams.get('confirmedBalance');
+
+  if (resulting < 0 && confirmed !== String(resulting)) {
+    return negativeBalance(route, depositBalance(rent.movements), resulting);
+  }
+
+  rent.movements = remaining;
+
+  return noContent(route);
+};
+
+const rentChange: RentHandler = (context, { body, route }, parts) => {
+  const [resource, id, action] = parts;
+  const { rent } = context;
+
+  if (resource !== 'rent-changes') return null;
+
+  const change = rent.changes.find((candidate) => candidate.id === id);
+
+  if (!change) return notFound(route);
+
+  if (action === 'preview') return data(route, changePreview(rent, change));
+
+  if (action === 'apply') {
+    const ids = body.expectedRentIds as string[];
+
+    for (const entry of rent.rents) {
+      if (ids.includes(entry.id)) entry.amount = change.newAmount;
+    }
+
+    change.status = 'applied';
+    change.previousAmount = 45_000;
+  } else if (action === 'cancel') {
+    change.status = 'cancelled';
+  }
+
+  return ledger(context, route);
+};
+
+const RENT_HANDLERS: readonly RentHandler[] = [
+  rentOverview,
+  contractScoped,
+  reduction,
+  expectedRent,
+  removeReduction,
+  receipt,
+  removeDepositMovement,
+  rentChange,
+];
+
+function answerRent(context: RentContext, request: MockRequest): Promise<void> {
+  const path = request.path.replace(/^\/accounts\/[^/]+/, '');
+  const parts = path.split('/').filter((part) => part !== '');
+  const scoped = { ...request, path };
+
+  for (const handler of RENT_HANDLERS) {
+    const answer = handler(context, scoped, parts);
+
+    if (answer !== null) return answer;
+  }
+
+  return request.route.fallback();
+}
+
 // Answers the rent endpoints of contract-1. Register it after mockContracts so that it takes these paths.
 export async function mockRent(
   page: Page,
   rent: Rent,
   portfolio: Portfolio,
 ): Promise<void> {
-  let sequence = 0;
+  const context = { nextId: idSequence(), portfolio, rent };
 
-  const nextId = (prefix: string): string => {
-    sequence += 1;
-
-    return `${prefix}-new-${sequence}`;
-  };
-
-  await page.route(RENT_ROUTE, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.replace(/^\/api\/v1\/accounts\/[^/]+/, '');
-    const method = request.method();
-    const body = (request.postDataJSON() ?? {}) as Fields;
-    const parts = path.split('/').filter((part) => part !== '');
-    const ledger = (status = 200) =>
-      route.fulfill({ json: { data: ledgerOf(rent, portfolio) }, status });
+  await page.route(RENT_ROUTE, (route) => {
+    const request = readRequest(route);
 
     rent.requests.push({
-      body,
-      key: request.headers()[IDEMPOTENCY_KEY_HEADER] ?? null,
-      method,
-      path,
+      body: request.body,
+      key: request.key,
+      method: request.method,
+      path: request.path.replace(/^\/accounts\/[^/]+/, ''),
     });
 
-    if (method !== 'GET' && rent.failNext) {
-      const { code, status } = rent.failNext;
-
-      rent.failNext = null;
-
-      return error(route, status, code);
-    }
-
-    if (path === '/rent') {
-      return route.fulfill({
-        json: {
-          data: [{ contract: contractOf(portfolio), summary: summaryOf(rent) }],
-          page: { nextCursor: null },
-        },
-      });
-    }
-
-    if (parts[0] === 'contracts') {
-      if (parts[1] !== SIGNED_CONTRACT_ID) {
-        return error(route, 409, 'CONTRACT_NOT_SIGNED');
-      }
-
-      const [, , resource, action, extra] = parts;
-
-      if (resource === 'rent' && action === undefined) return ledger();
-
-      if (resource === 'rent' && action === 'history') {
-        return route.fulfill({
-          json: { data: rent.history, page: { nextCursor: null } },
-        });
-      }
-
-      if (resource === 'rent' && action === 'allocation-suggestion') {
-        return route.fulfill({
-          json: {
-            data: suggest(rent, Number(url.searchParams.get('amount'))),
-          },
-        });
-      }
-
-      if (resource === 'rent' && action === 'suppressed-periods') {
-        rent.suppressedPeriods = rent.suppressedPeriods.filter(
-          (period) => period.startDate !== body.periodStart,
-        );
-
-        return ledger();
-      }
-
-      if (resource === 'rent' && action === 'schedule' && extra === 'preview') {
-        return route.fulfill({ json: { data: generationOf(rent, body) } });
-      }
-
-      if (resource === 'rent' && action === 'schedule' && method === 'PATCH') {
-        rent.schedule = { ...rent.schedule, automatic: body.automatic };
-
-        return ledger();
-      }
-
-      if (resource === 'rent' && action === 'schedule') {
-        const generation = generationOf(rent, body);
-        const schedule = Object.fromEntries(
-          Object.entries(body).filter(
-            ([name]) => !name.endsWith('PeriodAmount'),
-          ),
-        );
-
-        for (const entry of generation.entries) {
-          rent.rents.push({
-            amount: Number(entry.amount),
-            dueDate: String(entry.dueDate),
-            id: nextId('rent'),
-            note: null,
-            periodEnd: String(entry.periodEnd),
-            periodStart: String(entry.periodStart),
-          });
-        }
-
-        rent.rents.sort((first, second) =>
-          first.periodStart.localeCompare(second.periodStart),
-        );
-        rent.schedule = { ...schedule, updatedAt: NOW };
-
-        return route.fulfill({
-          json: { data: { generation, ledger: ledgerOf(rent, portfolio) } },
-        });
-      }
-
-      if (resource === 'expected-rents') {
-        if (
-          rent.rents.some((entry) => entry.periodStart === body.periodStart)
-        ) {
-          return error(route, 409, 'RENT_PERIOD_TAKEN');
-        }
-
-        rent.rents.push({
-          ...(body as unknown as StoredRent),
-          id: nextId('rent'),
-        });
-
-        return ledger(201);
-      }
-
-      if (resource === 'rent-receipts') {
-        const { allocations, ...fields } = body;
-
-        rent.receipts.push({
-          ...(fields as unknown as StoredReceipt),
-          allocations: allocations as StoredReceipt['allocations'],
-          id: nextId('receipt'),
-        });
-
-        return ledger(201);
-      }
-
-      if (resource === 'deposit-movements') {
-        const { confirmedBalance, ...fields } = body;
-        const movement = {
-          ...(fields as unknown as StoredMovement),
-          id: nextId('deposit'),
-        };
-        const current = depositBalance(rent.movements);
-        const resulting = depositBalance([...rent.movements, movement]);
-
-        if (resulting < 0 && confirmedBalance !== resulting) {
-          return negativeBalance(route, current, resulting);
-        }
-
-        rent.movements.push(movement);
-
-        return ledger(201);
-      }
-
-      if (resource === 'rent-changes') {
-        rent.changes.push({
-          ...(body as unknown as StoredChange),
-          id: nextId('change'),
-          previousAmount: null,
-          status: 'proposed',
-        });
-
-        return ledger(201);
-      }
-    }
-
-    const [resource, id, action] = parts;
-
-    if (resource === 'expected-rents' && action === 'reductions') {
-      rent.reductions.push({
-        amount: Number(body.amount),
-        expectedRentId: String(id),
-        explanation: String(body.explanation),
-        id: nextId('reduction'),
-      });
-
-      return ledger(201);
-    }
-
-    if (resource === 'expected-rents') {
-      const entry = rent.rents.find((candidate) => candidate.id === id);
-
-      if (!entry) return error(route, 404, 'NOT_FOUND');
-
-      if (method === 'PATCH') {
-        Object.assign(entry, body);
-
-        return ledger();
-      }
-
-      if (remainingOf(rent, entry) !== entry.amount) {
-        return error(route, 409, 'RENT_HAS_ACTIVITY');
-      }
-
-      rent.rents = rent.rents.filter((candidate) => candidate !== entry);
-      rent.deletedPeriods.push({
-        endDate: entry.periodEnd,
-        expectedRentId: entry.id,
-        startDate: entry.periodStart,
-      });
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (resource === 'rent-reductions') {
-      rent.reductions = rent.reductions.filter(
-        (reduction) => reduction.id !== id,
-      );
-
-      return ledger();
-    }
-
-    if (resource === 'rent-receipts') {
-      const receipt = rent.receipts.find((candidate) => candidate.id === id);
-
-      if (!receipt) return error(route, 404, 'NOT_FOUND');
-
-      if (method === 'PATCH') {
-        Object.assign(receipt, body);
-
-        return ledger();
-      }
-
-      if (receipt.allocations.length > 0) {
-        return error(route, 409, 'RECEIPT_ALLOCATED');
-      }
-
-      rent.receipts = rent.receipts.filter(
-        (candidate) => candidate !== receipt,
-      );
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (resource === 'deposit-movements') {
-      const remaining = rent.movements.filter((movement) => movement.id !== id);
-      const resulting = depositBalance(remaining);
-      const confirmed = url.searchParams.get('confirmedBalance');
-
-      if (resulting < 0 && confirmed !== String(resulting)) {
-        return negativeBalance(
-          route,
-          depositBalance(rent.movements),
-          resulting,
-        );
-      }
-
-      rent.movements = remaining;
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (resource === 'rent-changes') {
-      const change = rent.changes.find((candidate) => candidate.id === id);
-
-      if (!change) return error(route, 404, 'NOT_FOUND');
-
-      if (action === 'preview') {
-        return route.fulfill({ json: { data: changePreview(rent, change) } });
-      }
-
-      if (action === 'apply') {
-        const ids = body.expectedRentIds as string[];
-
-        for (const entry of rent.rents) {
-          if (ids.includes(entry.id)) entry.amount = change.newAmount;
-        }
-
-        change.status = 'applied';
-        change.previousAmount = 45_000;
-      } else if (action === 'cancel') {
-        change.status = 'cancelled';
-      }
-
-      return ledger();
-    }
-
-    return route.fallback();
+    return queuedFailure(rent, request) ?? answerRent(context, request);
   });
 }

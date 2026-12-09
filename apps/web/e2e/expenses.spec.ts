@@ -1,40 +1,29 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, memberAccount } from './backend';
 import type { Backend } from './backend';
-import { TODAY, createContracts, mockContracts } from './contracts-backend';
-import { createDocuments, mockDocuments } from './documents-backend';
 import type { Documents } from './documents-backend';
-import {
-  INSURANCE_ID,
-  REPAIR_ID,
-  createExpenses,
-  mockExpenses,
-} from './expenses-backend';
+import { INSURANCE_ID, REPAIR_ID } from './expenses-backend';
 import type { Expenses } from './expenses-backend';
-import {
-  ARCHIVED_PROPERTY_ID,
-  PROPERTY_ID,
-  createPortfolio,
-  mockPortfolio,
-} from './portfolio-backend';
+import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { ALERT } from './fixtures';
+import {
+  expectNotice,
+  mockPropertyRecords,
+  openNewRecord,
+} from './property-records';
+import { fitsAPhone, next, proceed } from './page-helpers';
 
 const EXPENSES_URL = /\/expenses\/?$/;
 const NEW_URL = /\/expenses\/new\/?/;
 const EDIT_URL = /\/expenses\/edit\/?\?id=/;
 const NEW_DOCUMENT_URL = /\/documents\/new\/?\?recordType=expense/;
-const PHONE = { height: 800, width: 390 };
 const PROPERTY_QUESTION = 'Com que imóvel foi a despesa?';
 const CATEGORY_QUESTION = 'Que tipo de despesa foi?';
 const DETAILS_QUESTION = 'Quanto foi e em que data?';
 const RECORD = 'Registar uma despesa';
 const LIST_PATH = '/accounts/own/expenses';
-
-function next(page: Page): Locator {
-  return page.locator('.next');
-}
 
 function status(page: Page): Locator {
   // The page's own status comes first; the documents panel has another.
@@ -57,9 +46,12 @@ function changes(expenses: Expenses, method: string) {
   return expenses.requests.filter((request) => request.method === method);
 }
 
-async function proceed(page: Page, question: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: question })).toBeFocused();
+// Opens the form, keeps the first answers, and fills in the amount.
+async function fillNewExpense(page: Page, amount: string): Promise<void> {
+  await page.goto('/expenses/new');
+  await proceed(page, CATEGORY_QUESTION);
+  await proceed(page, DETAILS_QUESTION);
+  await page.getByLabel('Valor da despesa').fill(amount);
 }
 
 test.describe('expenses', () => {
@@ -68,18 +60,7 @@ test.describe('expenses', () => {
   let expenses: Expenses;
 
   test.beforeEach(async ({ page }) => {
-    const portfolio = createPortfolio();
-
-    backend = createBackend();
-    documents = createDocuments();
-    expenses = createExpenses();
-
-    await page.clock.setFixedTime(TODAY);
-    await mockApi(page, backend);
-    await mockPortfolio(page, portfolio);
-    await mockContracts(page, createContracts(), portfolio);
-    await mockDocuments(page, documents);
-    await mockExpenses(page, expenses);
+    ({ backend, documents, expenses } = await mockPropertyRecords(page));
   });
 
   test('reaches the list from the navigation and shows this year by month', async ({
@@ -159,18 +140,12 @@ test.describe('expenses', () => {
   });
 
   test('records an expense in three steps', async ({ page }) => {
-    await page.goto('/expenses');
-    await next(page).getByRole('link', { name: RECORD }).click();
-    await page.waitForURL(NEW_URL);
-
-    await expect(page.locator('.steps')).toHaveText('Passo 1 de 3');
-    await expect(
-      page.getByRole('heading', { name: PROPERTY_QUESTION }),
-    ).toBeFocused();
-    // An archived property accepts no new expense, so it is not offered.
-    await expect(page.getByLabel('Imóvel').locator('option')).toHaveText([
-      'Apartamento da Baixa',
-    ]);
+    await openNewRecord(page, {
+      list: '/expenses',
+      newUrl: NEW_URL,
+      propertyQuestion: PROPERTY_QUESTION,
+      record: RECORD,
+    });
 
     await proceed(page, CATEGORY_QUESTION);
     await page.getByLabel('Seguros').check();
@@ -252,10 +227,7 @@ test.describe('expenses', () => {
   test('keeps the answers after a failed save and sends the same request key again', async ({
     page,
   }) => {
-    await page.goto('/expenses/new');
-    await proceed(page, CATEGORY_QUESTION);
-    await proceed(page, DETAILS_QUESTION);
-    await page.getByLabel('Valor da despesa').fill('50');
+    await fillNewExpense(page, '50');
 
     expenses.failNext = { code: 'INTERNAL_ERROR', status: 500 };
     await page.getByRole('button', { name: RECORD }).click();
@@ -280,10 +252,7 @@ test.describe('expenses', () => {
   test('says that an archived property accepts no new expense', async ({
     page,
   }) => {
-    await page.goto('/expenses/new');
-    await proceed(page, CATEGORY_QUESTION);
-    await proceed(page, DETAILS_QUESTION);
-    await page.getByLabel('Valor da despesa').fill('50');
+    await fillNewExpense(page, '50');
 
     expenses.failNext = { code: 'ARCHIVED', status: 409 };
     await page.getByRole('button', { name: RECORD }).click();
@@ -296,10 +265,7 @@ test.describe('expenses', () => {
   test('offers to save the invoice of the expense just recorded', async ({
     page,
   }) => {
-    await page.goto('/expenses/new');
-    await proceed(page, CATEGORY_QUESTION);
-    await proceed(page, DETAILS_QUESTION);
-    await page.getByLabel('Valor da despesa').fill('75,5');
+    await fillNewExpense(page, '75,5');
     await page.getByRole('button', { name: RECORD }).click();
     await page
       .getByRole('link', { name: 'Guardar a fatura ou o recibo' })
@@ -461,9 +427,7 @@ test.describe('expenses', () => {
   });
 
   test('lets a viewer read, but not record or change', async ({ page }) => {
-    backend.accounts = [
-      { access: access('viewer'), id: 'own', name: null, role: 'member' },
-    ];
+    backend.accounts = [memberAccount(access('viewer'))];
 
     await page.goto('/expenses');
 
@@ -471,15 +435,15 @@ test.describe('expenses', () => {
     await expect(next(page)).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Alterar/ })).toHaveCount(0);
 
-    await page.goto(`/expenses/edit?id=${REPAIR_ID}`);
-
-    await expect(page.locator('.notice')).toHaveText(
+    await expectNotice(
+      page,
+      `/expenses/edit?id=${REPAIR_ID}`,
       'Não tem permissão para fazer isto.',
     );
 
-    await page.goto('/expenses/new');
-
-    await expect(page.locator('.notice')).toHaveText(
+    await expectNotice(
+      page,
+      '/expenses/new',
       'Para registar uma despesa precisa de ser editor em Despesas e de ter acesso a Imóveis.',
     );
   });
@@ -488,12 +452,7 @@ test.describe('expenses', () => {
     page,
   }) => {
     backend.accounts = [
-      {
-        access: access('editor', { properties: 'no_access' }),
-        id: 'own',
-        name: null,
-        role: 'member',
-      },
+      memberAccount(access('editor', { properties: 'no_access' })),
     ];
 
     await page.goto('/expenses');
@@ -517,23 +476,12 @@ test.describe('expenses', () => {
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-
-    for (const path of [
-      '/expenses',
-      '/expenses/new',
-      `/expenses/edit?id=${REPAIR_ID}`,
-    ]) {
-      await page.goto(path);
-      await expect(page.locator('.panel').first()).toBeVisible();
-
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <=
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
-    }
+    expect(
+      await fitsAPhone(page, [
+        '/expenses',
+        '/expenses/new',
+        `/expenses/edit?id=${REPAIR_ID}`,
+      ]),
+    ).toBe(true);
   });
 });

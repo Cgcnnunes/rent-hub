@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { rmSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -14,6 +11,7 @@ import {
   renderNotes,
   selectedReleaseType,
 } from './release-plan.ts';
+import { createTestRepository } from './test-repository.ts';
 
 const BODY = `## Release type
 
@@ -144,22 +142,7 @@ test('states when there is no previous version and no app changed', () => {
 });
 
 test('detects a commit that a release tag already contains', () => {
-  const repository = mkdtempSync(path.join(tmpdir(), 'release-plan-'));
-
-  const git = (...args: string[]): string =>
-    execFileSync(
-      'git',
-      [
-        '-c',
-        'user.name=Test',
-        '-c',
-        'user.email=test@example.com',
-        '-c',
-        'commit.gpgsign=false',
-        ...args,
-      ],
-      { cwd: repository, encoding: 'utf8' },
-    ).trim();
+  const { directory: repository, git } = createTestRepository('release-plan-');
 
   try {
     git('init', '--quiet');

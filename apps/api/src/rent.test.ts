@@ -3,16 +3,9 @@ import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import { createSqlRentRepository } from './infrastructure/sql/index.ts';
-import {
-  RENT,
-  createHarness,
-  createMemoryDatabase,
-  createUser,
-  signIn,
-} from './testing/index.ts';
+import { RENT, useRentTest } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 // The harness clock starts on 2026-03-01.
 const JANUARY = {
   amount: RENT,
@@ -84,69 +77,20 @@ describe('rent payments', () => {
   let anaId: string;
   let contractId: string;
 
-  function send(
-    method: string,
-    suffix: string,
-    body?: unknown,
-    user: TestUser = owner,
-    account: TestUser = owner,
-  ): Promise<Response> {
-    return harness.send(
-      method,
-      `/accounts/${account.accountId}${suffix}`,
-      body,
-      { cookie: user.cookie },
-    );
-  }
+  const rentTest = useRentTest({ rentAmount: RENT, rentFrequency: 'monthly' });
 
-  function get(suffix: string, user: TestUser = owner): Promise<Response> {
-    return harness.get(`/accounts/${owner.accountId}${suffix}`, user.cookie);
-  }
-
-  async function data<Data>(
-    response: Response | Promise<Response>,
-  ): Promise<Data> {
-    const json: Json<Data> = await (await response).json();
-
-    return json.data;
-  }
-
-  async function code(response: Response | Promise<Response>): Promise<string> {
-    const json: Json<unknown> = await (await response).json();
-
-    return json.error.code;
-  }
-
-  async function status(response: Promise<Response>): Promise<number> {
-    return (await response).status;
-  }
-
-  async function created(suffix: string, body: unknown): Promise<string> {
-    const response = await send('POST', suffix, body);
-
-    expect(response.status).toBe(201);
-
-    return (await data<{ id: string }>(response)).id;
-  }
-
-  async function contract(
-    overrides: Record<string, unknown> = {},
-    sign = true,
-  ): Promise<string> {
-    const id = await created('/contracts', {
-      endDate: '2026-12-31',
-      propertyId: houseId,
-      startDate: '2026-01-01',
-      tenantIds: [anaId],
-      ...overrides,
-    });
-
-    if (sign) {
-      expect(await status(send('POST', `/contracts/${id}/sign`, {}))).toBe(200);
-    }
-
-    return id;
-  }
+  const {
+    code,
+    contract,
+    data,
+    get,
+    join,
+    later,
+    purgeAfterRecovery,
+    rows,
+    send,
+    status,
+  } = rentTest.api;
 
   function ledger(user: TestUser = owner, id = contractId): Promise<Ledger> {
     return data<Ledger>(get(`/contracts/${id}/rent`, user));
@@ -158,7 +102,14 @@ describe('rent payments', () => {
     user: TestUser = owner,
     account: TestUser = owner,
   ): Promise<Response> {
-    return send('POST', `/contracts/${id}/expected-rents`, body, user, account);
+    return send(
+      'POST',
+      `/contracts/${id}/expected-rents`,
+      body,
+      user,
+      undefined,
+      account,
+    );
   }
 
   // Returns the id of the entry the request added.
@@ -231,52 +182,9 @@ describe('rent payments', () => {
     return data<History>(get(`/contracts/${contractId}/rent/history`));
   }
 
-  async function join(access: Record<string, string>): Promise<void> {
-    await harness.post(
-      `/accounts/${owner.accountId}/invitations`,
-      { access, email: guest.email },
-      { cookie: owner.cookie },
-    );
-
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: guest.clientAddress, cookie: guest.cookie },
-    );
-
-    expect(accepted.status).toBe(200);
-  }
-
-  // Sessions end while the clock moves, so the owner signs in again afterwards.
-  async function later(seconds: number): Promise<void> {
-    harness.advance(seconds);
-
-    owner.cookie = await signIn(harness, owner);
-  }
-
-  async function purgeAfterRecovery(): Promise<void> {
-    await later(RECOVERY);
-    await harness.purgeExpired();
-  }
-
-  function rows(sql: string): Promise<Record<string, unknown>[]> {
-    return database.query({ sql, values: [] });
-  }
-
-  beforeEach(async () => {
-    database = createMemoryDatabase();
-    harness = createHarness(database);
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
-    houseId = await created('/properties', {
-      address: 'Rua das Flores',
-      locality: 'Lisboa',
-      name: 'Casa Alfama',
-      postalCode: '1100-123',
-    });
-    anaId = await created('/tenants', { name: 'Ana Silva' });
-    contractId = await contract({ rentAmount: RENT, rentFrequency: 'monthly' });
+  beforeEach(() => {
+    ({ anaId, contractId, database, guest, harness, houseId, outsider, owner } =
+      rentTest.setup());
   });
 
   describe('expected rent', () => {
@@ -1054,6 +962,7 @@ describe('rent payments', () => {
             `/expected-rents/${january}`,
             { amount: 1 },
             outsider,
+            undefined,
             outsider,
           ),
         ),

@@ -5,17 +5,19 @@ import type { FileStorage } from './application/index.ts';
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
   CREATE_TEST_NOTES_SQL,
+  EXAMPLE_TEST_USERS,
+  RECOVERY_SECONDS,
   TEST_NOTE_LIFECYCLE,
   TEST_NOTE_TYPE,
+  acceptInvitation,
+  createAccountApi,
   createHarness,
   createMemoryDatabase,
-  createUser,
+  createTestUsers,
   deleteTestNote,
   signIn,
 } from './testing/index.ts';
 import type { Harness, TestNote, TestUser } from './testing/index.ts';
-
-const RECOVERY = 30 * SecondsPerEnum.DAY;
 
 describe('deleted items, restore, purge, and activity', () => {
   let database: SqlDatabase;
@@ -26,6 +28,13 @@ describe('deleted items, restore, purge, and activity', () => {
   let removedObjects: string[];
   let failingObjects: Set<string>;
   let errors: string[];
+
+  const { rows } = createAccountApi({
+    database: () => database,
+    guest: () => guest,
+    harness: () => harness,
+    owner: () => owner,
+  });
 
   const fileStorage: FileStorage = {
     delete(key) {
@@ -51,11 +60,7 @@ describe('deleted items, restore, purge, and activity', () => {
       { cookie: owner.cookie },
     );
 
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: user.clientAddress, cookie: user.cookie },
-    );
+    const accepted = await acceptInvitation(harness, user);
 
     expect(accepted.status).toBe(200);
   }
@@ -114,10 +119,6 @@ describe('deleted items, restore, purge, and activity', () => {
     return response.json();
   }
 
-  function rows(sql: string): Promise<Record<string, unknown>[]> {
-    return database.query({ sql, values: [] });
-  }
-
   beforeEach(async () => {
     database = createMemoryDatabase();
     removedObjects = [];
@@ -131,9 +132,10 @@ describe('deleted items, restore, purge, and activity', () => {
       logger: { error: (event) => errors.push(event), info() {} },
       resources: [TEST_NOTE_LIFECYCLE],
     });
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
+    ({ guest, outsider, owner } = await createTestUsers(
+      harness,
+      EXAMPLE_TEST_USERS,
+    ));
   });
 
   it('lists a deleted record with who deleted it and when it will be purged', async () => {
@@ -167,7 +169,7 @@ describe('deleted items, restore, purge, and activity', () => {
     await remove({ id: 'early' });
     await remove({ id: 'late' });
 
-    await later(RECOVERY - 1);
+    await later(RECOVERY_SECONDS - 1);
 
     expect(await listed(owner)).toEqual(['early', 'late']);
     expect((await restore('early', owner)).status).toBe(204);
@@ -306,7 +308,7 @@ describe('deleted items, restore, purge, and activity', () => {
 
     await remove({ id: 'recent', objectKey: 'accounts/a/recent' });
 
-    await later(RECOVERY - SecondsPerEnum.DAY - 1);
+    await later(RECOVERY_SECONDS - SecondsPerEnum.DAY - 1);
 
     expect(await harness.purgeExpired()).toMatchObject({
       failed: 0,
@@ -339,7 +341,7 @@ describe('deleted items, restore, purge, and activity', () => {
     await remove({ id: 'fine', objectKey: 'accounts/a/fine' });
 
     failingObjects.add('accounts/a/stuck');
-    await later(RECOVERY);
+    await later(RECOVERY_SECONDS);
 
     expect(await harness.purgeExpired()).toMatchObject({
       failed: 1,
@@ -366,7 +368,7 @@ describe('deleted items, restore, purge, and activity', () => {
     await remove({ id: 'parent' });
 
     failingObjects.add('accounts/a/child');
-    harness.advance(RECOVERY);
+    harness.advance(RECOVERY_SECONDS);
 
     expect(await harness.purgeExpired()).toEqual({
       activityRemoved: 0,
@@ -399,7 +401,7 @@ describe('deleted items, restore, purge, and activity', () => {
       },
     ]);
 
-    harness.advance(RECOVERY);
+    harness.advance(RECOVERY_SECONDS);
 
     expect(await harness.purgeExpired()).toMatchObject({
       failed: 1,
