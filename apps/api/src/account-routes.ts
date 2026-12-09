@@ -10,6 +10,7 @@ import type {
   MemberResponse,
 } from '@rent-hub/contracts';
 import {
+  ACCOUNT_NAME_MAXIMUM_LENGTH,
   API_BASE_PATH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
@@ -24,7 +25,6 @@ import { AccountError } from './application/accounts/account-service.ts';
 import type { AccountService } from './application/accounts/account-service.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isAccessLevel, isArea } from './domain/access.ts';
-import { ACCOUNT_NAME_MAXIMUM_LENGTH } from './domain/preferences.ts';
 import type { AreaAccess } from './domain/access.ts';
 import {
   ApiError,

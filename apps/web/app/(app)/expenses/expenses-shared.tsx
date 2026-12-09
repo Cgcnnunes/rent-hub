@@ -30,9 +30,7 @@ import {
 import { money } from '../payments/rent-shared';
 import { TextField } from '../properties/portfolio-shared';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-import { SeparatorEnum } from '../../_lib/text';
-
-const SINGLE = 1;
+import { SeparatorEnum, isSingular } from '../../_lib/text';
 
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   condominium: MESSAGES.expenseCategoryCondominium,
@@ -82,10 +80,9 @@ export function expenseTitle(expense: Expense): string {
 
 // Says in one sentence how many expenses there are and what they add up to.
 export function totalsSentence(totals: ExpenseTotals): string {
-  const noun =
-    totals.count === SINGLE
-      ? MESSAGES.expenseCountOne
-      : MESSAGES.expenseCountMany;
+  const noun = isSingular(totals.count)
+    ? MESSAGES.expenseCountOne
+    : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.expenseTotalStart} ${totals.count} ${noun}, ${MESSAGES.expenseTotalAmount} ${money(totals.amount)}.`;
 }

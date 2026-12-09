@@ -27,6 +27,13 @@ export const MIDDAY_SUFFIX = 'T12:00:00Z';
 /** The value of a filter option that does not filter. */
 export const EVERYTHING = '';
 
+const SINGULAR_COUNT = 1;
+
+/** Tells whether a count takes the singular form of a message. */
+export function isSingular(count: number): boolean {
+  return count === SINGULAR_COUNT;
+}
+
 /** Actions a person must confirm before they run. */
 export const DangerousActionEnum = {
   ARCHIVE: 'archive',

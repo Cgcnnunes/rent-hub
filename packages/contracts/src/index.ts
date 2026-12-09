@@ -383,6 +383,8 @@ export type PropertyType =
 export const PROPERTY_TYPES: readonly PropertyType[] =
   Object.values(PropertyTypeEnum);
 
+export const ACCOUNT_NAME_MAXIMUM_LENGTH = 100;
+
 export const PROPERTY_NAME_MAXIMUM_LENGTH = 100;
 
 export const PROPERTY_ADDRESS_MAXIMUM_LENGTH = 200;

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import {
+  CENTS_PER_UNIT,
   ErrorCodeEnum,
   ISO_DATE_LOCALE,
   RenewalStateEnum,
@@ -23,8 +24,6 @@ import type { ApiFailure } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 import { DecimalMarkEnum, MIDDAY_SUFFIX, SeparatorEnum } from '../../_lib/text';
-
-const CENTS_PER_EURO = 100;
 
 const MONEY_DECIMALS = 2;
 
@@ -131,14 +130,14 @@ export function isMoney(value: string): boolean {
 export function toCents(value: string): number {
   return Math.round(
     Number(value.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) *
-      CENTS_PER_EURO,
+      CENTS_PER_UNIT,
   );
 }
 
 export function fromCents(amount: number | null): string {
   return amount === null
     ? ''
-    : (amount / CENTS_PER_EURO)
+    : (amount / CENTS_PER_UNIT)
         .toFixed(MONEY_DECIMALS)
         .replace(DecimalMarkEnum.POINT, DecimalMarkEnum.COMMA);
 }

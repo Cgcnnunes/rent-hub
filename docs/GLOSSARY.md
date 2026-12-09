@@ -4,6 +4,7 @@
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Account                 | Container that owns a landlord's portfolio and its business records.                                                                                                                         |
 | Account owner           | User who created/owns an account and may manage its members and access.                                                                                                                      |
+| Enum object             | A constant object, named in `PascalCase` with the `Enum` suffix, that groups the values of one kind, such as `HttpMethodEnum`; a type of the same name without the suffix lists its values.  |
 | Magic number or word    | An unexplained number or string literal in code whose meaning is not given by a named constant.                                                                                              |
 | Jurisdiction            | Cloudflare setting, fixed when a D1 database or R2 bucket is created, that keeps its stored data in a region such as the EU. It does not limit where requests are processed.                 |
 | Location hint           | Cloudflare's best-effort preference for where a database or bucket is placed; not a guarantee.                                                                                               |

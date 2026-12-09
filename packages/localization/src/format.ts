@@ -1,4 +1,4 @@
-import { CURRENCY, ISO_DATE_LOCALE } from '@rent-hub/contracts';
+import { CENTS_PER_UNIT, CURRENCY, ISO_DATE_LOCALE } from '@rent-hub/contracts';
 
 export interface DateFormatting {
   dateFormat: string;
@@ -10,8 +10,6 @@ const DAY_TOKEN = 'DD';
 const MONTH_TOKEN = 'MM';
 
 const YEAR_TOKEN = 'YYYY';
-
-const CENTS_PER_UNIT = 100;
 
 function part(
   parts: Intl.DateTimeFormatPart[],

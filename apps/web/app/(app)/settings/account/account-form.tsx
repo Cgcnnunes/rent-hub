@@ -3,14 +3,13 @@
 import { MESSAGES } from '@rent-hub/localization';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { ACCOUNT_NAME_MAXIMUM_LENGTH } from '@rent-hub/contracts';
 
 import { Panel } from '../../../_components/page-header';
 import { useSession } from '../../../_components/session';
 import { failureMessage } from '../../../_lib/messages';
 import { IDLE, SAVED, SAVING, SaveStatus } from '../save-status';
 import type { SaveState } from '../save-status';
-
-const NAME_MAXIMUM_LENGTH = 100;
 
 function OwnerForm({
   accountId,
@@ -34,7 +33,10 @@ function OwnerForm({
 
     const trimmed = name.trim();
 
-    if (trimmed.length === 0 || [...trimmed].length > NAME_MAXIMUM_LENGTH) {
+    if (
+      trimmed.length === 0 ||
+      [...trimmed].length > ACCOUNT_NAME_MAXIMUM_LENGTH
+    ) {
       setState({ kind: 'failed', message: MESSAGES.accountNameInvalid });
 
       return;
@@ -60,7 +62,7 @@ function OwnerForm({
           autoComplete="off"
           className="input"
           id={nameId}
-          maxLength={NAME_MAXIMUM_LENGTH}
+          maxLength={ACCOUNT_NAME_MAXIMUM_LENGTH}
           onChange={(event) => {
             setName(event.target.value);
 

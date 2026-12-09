@@ -21,7 +21,7 @@ This repository is in the foundation phase. Do not describe planned behavior, co
 ## Quality and safety
 
 - Use strict TypeScript; do not use `any` or unsafe assertions.
-- Do not use magic numbers or magic words: give meaningful literals a named constant, and name module-level constants in `UPPER_CASE`. See the [code conventions](docs/DEVELOPMENT.md#code-conventions).
+- Do not use magic numbers or magic words: give meaningful literals a named constant, and name module-level constants in `UPPER_CASE`. Group values of the same kind in a shared `PascalCase` object with the `Enum` suffix, such as `HttpMethodEnum`, and define each value once; values the API and website share come from `@rent-hub/contracts`. See the [code conventions](docs/DEVELOPMENT.md#code-conventions).
 - Validate external input at system boundaries and enforce authorization in the backend.
 - Never commit secrets, real customer data, or production credentials.
 - Use the testing and deployment requirements in [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).

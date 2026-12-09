@@ -34,7 +34,7 @@ import {
 } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField, money } from '../payments/rent-shared';
 import { useLoad, useRecordId } from '../properties/portfolio-shared';
-import { SeparatorEnum } from '../../_lib/text';
+import { SeparatorEnum, isSingular } from '../../_lib/text';
 
 import {
   BackToMaintenance,
@@ -44,8 +44,6 @@ import {
   maintenanceFailure,
   statusSentence,
 } from './maintenance-shared';
-
-const SINGLE = 1;
 
 interface Viewing {
   // The expenses of the same property, from which a cost can be chosen; empty when the member cannot link.
@@ -110,8 +108,9 @@ function expenseLabel(expense: Expense, day: Day): string {
 
 // Says what the linked expenses add up to: "Custou até agora 420,00 €, em 2 despesas."
 function actualSentence(amount: number, count: number): string {
-  const noun =
-    count === SINGLE ? MESSAGES.expenseCountOne : MESSAGES.expenseCountMany;
+  const noun = isSingular(count)
+    ? MESSAGES.expenseCountOne
+    : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.maintenanceActualStart} ${money(amount)}, ${MESSAGES.maintenanceActualIn} ${count} ${noun}.`;
 }

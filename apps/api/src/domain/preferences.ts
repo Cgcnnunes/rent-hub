@@ -15,8 +15,6 @@ const TIME_ZONE_MAXIMUM_LENGTH = 64;
 
 const VALIDATION_LOCALE = 'en';
 
-export const ACCOUNT_NAME_MAXIMUM_LENGTH = 100;
-
 export function isTheme(value: unknown): value is Theme {
   return THEMES.some((theme) => theme === value);
 }

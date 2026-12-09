@@ -15,7 +15,7 @@ import { loadProperties } from '../expenses/expenses-shared';
 import { SelectField } from '../payments/rent-shared';
 import { useLoad } from '../properties/portfolio-shared';
 import { PagePathEnum } from '../../_lib/paths';
-import { EVERYTHING, SeparatorEnum } from '../../_lib/text';
+import { EVERYTHING, SeparatorEnum, isSingular } from '../../_lib/text';
 
 import {
   MaintenanceLoadFailure,
@@ -24,14 +24,11 @@ import {
   isPending,
 } from './maintenance-shared';
 
-const SINGLE = 1;
-
 // Says how many pieces of work still need attention: "Há 2 trabalhos por tratar."
 export function pendingSentence(count: number): string {
-  const noun =
-    count === SINGLE
-      ? MESSAGES.maintenanceCountOne
-      : MESSAGES.maintenanceCountMany;
+  const noun = isSingular(count)
+    ? MESSAGES.maintenanceCountOne
+    : MESSAGES.maintenanceCountMany;
 
   return `${MESSAGES.maintenanceCountStart} ${count} ${noun}.`;
 }

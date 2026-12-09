@@ -1,6 +1,9 @@
 /** The only currency the product handles. */
 export const CURRENCY = 'EUR';
 
+/** Money is kept in cents, the smallest unit of the currency. */
+export const CENTS_PER_UNIT = 100;
+
 /** A locale whose date format is YYYY-MM-DD, used to read the parts of a date. */
 export const ISO_DATE_LOCALE = 'en-CA';
 
