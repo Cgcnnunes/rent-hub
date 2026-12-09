@@ -245,6 +245,78 @@ export const MESSAGES = {
   dashboardTitle: 'Painel',
   dashboardTodayLabel: 'Hoje',
   developmentNotice: 'Aplicação em desenvolvimento.',
+  documentBackToList: 'Voltar aos documentos',
+  documentBelongsContract: 'A um contrato',
+  documentBelongsProperty: 'A um imóvel',
+  documentBelongsTenant: 'A um inquilino',
+  documentChange: 'Alterar',
+  documentChangeDescription:
+    'Mude o nome do documento ou diga a que pertence. O ficheiro em si não muda.',
+  documentChangeTitle: 'Alterar documento',
+  documentChanged: 'O documento foi alterado.',
+  documentChosenFile: 'Ficheiro escolhido:',
+  documentDelete: 'Apagar documento',
+  documentDeleteConfirm:
+    'O documento deixa de aparecer. Tem 30 dias para o recuperar; depois é apagado definitivamente.',
+  documentDeleteDescription:
+    'Se este documento já não é preciso, pode apagá-lo.',
+  documentDeleted: 'O documento foi apagado.',
+  documentDownload: 'Descarregar',
+  documentDownloaded: 'O documento foi descarregado para o seu dispositivo.',
+  documentEmpty: 'Ainda não há documentos guardados.',
+  documentErrorContent:
+    'O ficheiro não é um PDF nem uma fotografia JPEG ou PNG válida. Escolha outro ficheiro.',
+  documentErrorMissing: 'Este documento já não existe ou não tem acesso a ele.',
+  documentErrorRecord:
+    'O registo escolhido já não existe. Escolha outro e tente novamente.',
+  documentErrorRejected:
+    'O ficheiro não passou na verificação de segurança e não foi guardado.',
+  documentErrorScan:
+    'Não foi possível verificar o ficheiro agora. Nada foi guardado. Tente mais tarde.',
+  documentErrorTooLarge:
+    'O ficheiro tem mais de 20 MB. Escolha um mais pequeno.',
+  documentErrorType:
+    'Só pode guardar um PDF ou uma fotografia JPEG ou PNG. Escolha outro ficheiro.',
+  documentErrorUnavailable: 'Ainda não é possível guardar documentos.',
+  documentFileHelp: 'Um PDF ou uma fotografia (JPEG ou PNG), até 20 MB.',
+  documentFileLabel: 'Ficheiro',
+  documentFileRequired: 'Escolha um ficheiro para continuar.',
+  documentKindContract: 'contrato',
+  documentKindProperty: 'imóvel',
+  documentKindTenant: 'inquilino',
+  documentListDescription:
+    'Os papéis dos seus imóveis, inquilinos e contratos, guardados num só sítio.',
+  documentListTitle: 'Documentos guardados',
+  documentNameHelp:
+    'Um nome que o ajude a reconhecer o documento mais tarde. Não use as barras / e \\.',
+  documentNameInvalid: 'Escreva um nome sem as barras / e \\.',
+  documentNameLabel: 'Nome do documento',
+  documentNew: 'Guardar um documento',
+  documentNewDescription:
+    'Responda a três perguntas. Nada fica guardado antes do último passo.',
+  documentNextText:
+    'Pode guardar um PDF ou uma fotografia (JPEG ou PNG) até 20 MB.',
+  documentNextTitle: 'Tem um papel para guardar?',
+  documentNoRecords:
+    'Não há nenhum registo deste tipo a que tenha acesso. Escolha outra opção.',
+  documentRecordAdd: 'Guardar um documento aqui',
+  documentRecordContract: 'Qual contrato?',
+  documentRecordEmpty: 'Ainda não há documentos guardados aqui.',
+  documentRecordOther: 'Registo arquivado ou indisponível',
+  documentRecordProperty: 'Qual imóvel?',
+  documentRecordTenant: 'Qual inquilino?',
+  documentSaved: 'O documento foi guardado.',
+  documentSavedOn: 'Guardado a',
+  documentStepBelongs: 'A que pertence este documento?',
+  documentStepFile: 'Que ficheiro quer guardar?',
+  documentStepName: 'Com que nome fica guardado?',
+  documentSummaryBelongs: 'Pertence a:',
+  documentTypeImage: 'Fotografia',
+  documentTypePdf: 'PDF',
+  documentUnavailableText:
+    'Esta função está a ser preparada. Os documentos já guardados continuam disponíveis.',
+  documentUnavailableTitle: 'Ainda não é possível guardar documentos',
+  documentUsage: 'Espaço usado pelos seus documentos:',
   emailAccountExistsBody:
     'Recebemos um pedido de registo com este endereço, mas já existe uma conta. Se foi você, inicie sessão ou recupere a palavra-passe. Caso contrário, ignore esta mensagem.',
   emailAccountExistsSubject: 'Rent Hub: já tem uma conta',

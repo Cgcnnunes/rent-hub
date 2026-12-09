@@ -11,6 +11,9 @@ export const USER_EMAIL = 'ana@example.test';
 export const MEMBER_EMAIL = 'rui@example.test';
 export const EXPIRES_AT = '2026-12-20T12:00:00.000Z';
 
+const DOCUMENT_LIST_PATH = /^\/accounts\/[^/]+\/documents$/;
+const DOCUMENT_STATUS_PATH = /^\/accounts\/[^/]+\/documents\/status$/;
+
 const ACCEPTED_PATHS = [
   '/auth/register',
   '/auth/email-verification/resend',
@@ -374,6 +377,22 @@ export async function mockApi(page: Page, backend: Backend): Promise<void> {
       backend.accounts[0].name = name;
 
       return route.fulfill({ json: { data: { name } } });
+    }
+
+    // Record pages show a documents panel; without the documents mock there
+    // are none, and none can be saved.
+    if (method === 'GET' && DOCUMENT_STATUS_PATH.test(path)) {
+      return route.fulfill({
+        json: {
+          data: { documentCount: 0, uploadsAvailable: false, usedBytes: 0 },
+        },
+      });
+    }
+
+    if (method === 'GET' && DOCUMENT_LIST_PATH.test(path)) {
+      return route.fulfill({
+        json: { data: [], page: { nextCursor: null } },
+      });
     }
 
     return error(route, 404, 'NOT_FOUND');

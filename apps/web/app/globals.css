@@ -899,6 +899,11 @@ a.nav__item:hover,
   overflow-wrap: anywhere;
 }
 
+.input--file {
+  height: auto;
+  padding-block: var(--space-2);
+}
+
 .input--multiline {
   padding-block: var(--space-2);
   resize: vertical;
@@ -1143,6 +1148,32 @@ a.nav__item:hover,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.records__row--wrap {
+  flex-wrap: wrap;
+}
+
+.records__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-3);
+}
+
+.group__title {
+  margin: 0;
+  font-size: var(--font-size-m);
+}
+
+.group__kind {
+  color: var(--color-muted);
+  font-weight: 400;
 }
 
 .records__title {

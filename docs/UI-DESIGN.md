@@ -35,7 +35,7 @@ The website implements the shared structure for the signed-in pages. It is teste
 - **Desktop, 1024 pixels and wider:** labelled side navigation, a top bar with the account selector, the user's email address and sign-out, and the page content.
 - **Tablet, 640 to 1023 pixels:** the side navigation becomes an icon rail. Each item keeps its name for assistive technology and as a tooltip.
 - **Phone, below 640 pixels:** a bottom bar holds Painel, Imóveis, Contratos, Pagamentos, and "Mais", which opens a sheet with the remaining areas.
-- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis, Contratos, and Pagamentos are the business areas with pages.
+- **Navigation content:** an area the member has No access to is not listed. An area with no page yet is listed as "Em breve" and is not a link. Imóveis, Contratos, Pagamentos, and Documentos are the business areas with pages.
 - **Shared components:** page header, summary card, content panel, table, tabs, form field, button, and notice. They use only semantic tokens for color, typography, spacing, borders, radii, focus, and control size, defined once in `apps/web/app/globals.css`.
 - **Keyboard and assistive technology:** a skip link moves focus to the content, every control has a visible focus outline and a touch target of at least 44 pixels, the current page is marked for assistive technology, and saving reports success as a status and failure as an alert.
 
@@ -117,6 +117,21 @@ Pagamentos is a list of the signed contracts and one page per contract that star
 - **Access:** a Viewer of payments sees everything without any button that changes data. A contract that is not signed has no rent page.
 
 Recovering a deleted rent or receipt has no page yet, and neither do changing a discount, a deposit record, or a proposal in place (they are removed or cancelled and added again), the notice document of a rent change, the 90-day forecast, and the reports.
+
+## Implemented document pages
+
+Documentos is one list of every saved document, grouped by the record it belongs to, and saving a document asks one question per step. Four variants were drawn (a table, step by step, folders, and documents only on each record's page); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
+
+- **Documentos** (`/documents`): a box asks "Tem um papel para guardar?" and holds the main button. Below it the saved documents are listed under the name of their property, tenant, or contract, each with its type, size, and the date it was saved. A document whose record is archived, deleted, or outside the member's access is listed under "Registo arquivado ou indisponível". The last line says how much space the account's documents use.
+- **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property, a tenant, or a contract, then which one); and the name it is saved under, with the chosen file and record repeated. The file's type and size are checked before continuing, and nothing is sent before the last step.
+- **Refused files:** a file that fails the security check, a check that could not be done, a file that is not what its type says, and a file that is too large each get their own sentence, and the answers stay so the person can try again.
+- **When uploads are not available:** the box and the first step are replaced by "Ainda não é possível guardar documentos", which also says that saved documents stay available. This is the state of every deployed environment until a malware scanner is selected.
+- **Downloading:** "Descarregar" saves the file to the device under the document's name, with the extension of its type added when the name lacks it. Documents never open inside the website.
+- **Changing a document** (`/documents/edit?id=`): one form with the name and the record it belongs to; the file itself cannot be replaced. "Apagar documento" asks for confirmation and says that the document can be recovered for 30 days.
+- **On a record's page:** the property page and the contract page end with a "Documentos" panel that lists that record's documents and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
+- **Access:** a Viewer of documents sees and downloads them without any button that saves or changes. A member with No access does not see the area or the panels. The records offered in the second step are those the member can see.
+
+Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's documents appear only in Documentos. Expenses and maintenance will add their own documents with their features.
 
 ## Implemented themes
 
