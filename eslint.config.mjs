@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import js from '@eslint/js';
 import next from 'eslint-config-next/core-web-vitals';
+import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
 const INDEX_FILE = /^index\.tsx?$/;
@@ -87,6 +88,7 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...next,
+  sonarjs.configs.recommended,
   {
     settings: { next: { rootDir: 'apps/web/' } },
     rules: {
@@ -107,6 +109,8 @@ export default [
     files: ['**/*.ts', '**/*.tsx'],
     ignores: ['**/*.test.ts', '**/e2e/**'],
     rules: {
+      // Test data may repeat literals; the code conventions exempt it from magic words.
+      'sonarjs/no-duplicate-string': 'error',
       '@typescript-eslint/no-magic-numbers': [
         'error',
         {
@@ -134,5 +138,12 @@ export default [
       },
     },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['scripts/**/*.ts', 'commitlint.config.ts'],
+    rules: {
+      // Repository tooling runs git, npm and npx from the developer's or the runner's PATH on purpose.
+      'sonarjs/no-os-command-from-path': 'off',
+    },
   },
 ];

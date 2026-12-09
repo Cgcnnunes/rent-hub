@@ -61,7 +61,8 @@ flowchart TD
    PR title with its squash suffix, and all PR commit subjects. Formatting
    checks changed files unless Prettier configuration or the root dependency
    manifests changed, in which case it checks the workspace. It also checks
-   root tooling, its tests, the Nx graph tests, and the
+   root tooling, its tests, the Nx graph tests, copied code across the
+   workspace with `npm run duplication`, and the
    [environment check](../../../scripts/README.md#check-environmentsts) for
    committed Cloudflare configuration.
 2. **Discover affected projects** uses

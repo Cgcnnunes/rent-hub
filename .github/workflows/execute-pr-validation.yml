@@ -77,6 +77,7 @@ jobs:
           node --test scripts/validate-commit-messages.test.ts scripts/hooks.test.ts scripts/ci-projects.test.ts scripts/check-environments.test.ts scripts/release-plan.test.ts scripts/verify-deployment.test.ts scripts/prod-deployment.test.ts
           node scripts/check-environments.ts
           npm run test:graph
+          npm run duplication
 
   affected:
     name: Discover affected projects

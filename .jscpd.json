@@ -1,0 +1,19 @@
+{
+  "path": ["apps", "packages", "scripts"],
+  "format": ["typescript", "tsx"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "**/*.d.ts"
+  ],
+  "gitignore": true,
+  "threshold": 0,
+  "reporters": ["console"],
+  "absolute": false,
+  "ignorePattern": [
+    "\\bimport (type )?(\\{[^}]*\\}|\\w+|\\* as \\w+) from '[^']+';"
+  ]
+}
