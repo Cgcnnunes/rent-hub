@@ -1,5 +1,6 @@
 'use client';
 
+import { ContractColumns } from '../contracts';
 import type { RentOverviewEntry } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { PageHeader, Panel, useSession } from '../../_components';
 import { getRentOverview } from '../../_lib';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   RentLoadFailure,
@@ -37,10 +38,7 @@ function Rows({ entries }: { entries: RentOverviewEntry[] }): ReactNode {
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">{MESSAGES.contractColumnSpace}</th>
-          <th className="table__wide" scope="col">
-            {MESSAGES.contractColumnTenants}
-          </th>
+          <ContractColumns />
           <th scope="col">{MESSAGES.rentColumnOverdue}</th>
           <th className="table__wide" scope="col">
             {MESSAGES.rentColumnOutstanding}
@@ -105,12 +103,13 @@ export function RentOverview(): ReactNode {
         </section>
       ) : null}
       <Panel title={MESSAGES.rentListTitle}>
-        {state.status === 'loading' ? (
-          <p role="status">{MESSAGES.loading}</p>
-        ) : null}
-        {state.status === 'failed' ? (
-          <RentLoadFailure failure={state.failure} onRetry={retry} />
-        ) : null}
+        {state.status === 'ready' ? null : (
+          <LoadPending
+            failure={RentLoadFailure}
+            onRetry={retry}
+            state={state}
+          />
+        )}
         {state.status === 'ready' && entries.length === 0 ? (
           <p className="notice">{MESSAGES.rentListEmpty}</p>
         ) : null}

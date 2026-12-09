@@ -12,6 +12,7 @@ import { PagePathEnum, getTenant, updateTenant } from '../../_lib';
 
 import {
   LoadFailure,
+  LoadPending,
   portfolioFailure,
   useLoad,
   usePropertyId,
@@ -117,12 +118,8 @@ function Loaded({
     getTenant(account.id, tenantId),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <LoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return <LoadPending failure={LoadFailure} onRetry={retry} state={state} />;
   }
 
   return (

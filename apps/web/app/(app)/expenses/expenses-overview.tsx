@@ -3,11 +3,10 @@
 import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, ExpenseTotals } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
-import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { NextStep, PageHeader, Panel, useSession } from '../../_components';
 import {
   EVERYTHING,
   PagePathEnum,
@@ -18,14 +17,15 @@ import {
 import type { ExpenseFilters } from '../../_lib';
 import { today, useDay } from '../contracts';
 import { SelectField, money, monthName } from '../payments';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   CATEGORY_LABELS,
   ExpenseLoadFailure,
   ExpenseRows,
-  loadProperties,
+  PropertyFilter,
   totalsSentence,
+  usePropertyChoice,
 } from './expenses-shared';
 
 // How many calendar years the period choice offers, counting the current one.
@@ -100,19 +100,11 @@ export function ExpensesOverview(): ReactNode {
 
   const [period, setPeriod] = useState(currentYear);
 
-  const [propertyChoice, setPropertyChoice] = useState(EVERYTHING);
-
   const [categoryChoice, setCategoryChoice] = useState(EVERYTHING);
 
-  const { state: propertyState } = useLoad(account.id, () =>
-    loadProperties(account.id, account.access),
-  );
+  const choice = usePropertyChoice(account);
 
-  const properties = propertyState.status === 'ready' ? propertyState.data : [];
-
-  // A property chosen in another account is not a choice in this one.
-  const propertyId =
-    properties.find((property) => property.id === propertyChoice)?.id ?? null;
+  const { properties, propertyId } = choice;
 
   const filters: ExpenseFilters = {
     category: categoryOf(categoryChoice),
@@ -143,18 +135,12 @@ export function ExpensesOverview(): ReactNode {
         title={MESSAGES.areaExpenses}
       />
       {canChange && seesProperties ? (
-        <section className="next">
-          <h2 className="panel__title">{MESSAGES.expenseNextTitle}</h2>
-          <p>{MESSAGES.expenseNextText}</p>
-          <div className="form__actions">
-            <Link
-              className="button button--primary"
-              href={PagePathEnum.NEW_EXPENSE}
-            >
-              {MESSAGES.expenseAdd}
-            </Link>
-          </div>
-        </section>
+        <NextStep
+          href={PagePathEnum.NEW_EXPENSE}
+          label={MESSAGES.expenseAdd}
+          text={MESSAGES.expenseNextText}
+          title={MESSAGES.expenseNextTitle}
+        />
       ) : null}
       <Panel title={MESSAGES.expenseFilterTitle}>
         <div className="form">
@@ -170,22 +156,7 @@ export function ExpensesOverview(): ReactNode {
             ))}
             <option value={EVERYTHING}>{MESSAGES.expenseAllPeriods}</option>
           </SelectField>
-          {properties.length > 0 ? (
-            <SelectField
-              label={MESSAGES.expensePropertyLabel}
-              onChange={setPropertyChoice}
-              value={propertyId ?? EVERYTHING}
-            >
-              <option value={EVERYTHING}>
-                {MESSAGES.expenseAllProperties}
-              </option>
-              {properties.map((property) => (
-                <option key={property.id} value={property.id}>
-                  {property.name}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
+          <PropertyFilter choice={choice} />
           <SelectField
             label={MESSAGES.expenseCategoryLabel}
             onChange={setCategoryChoice}
@@ -201,12 +172,13 @@ export function ExpensesOverview(): ReactNode {
         </div>
       </Panel>
       <Panel title={MESSAGES.expenseListTitle}>
-        {state.status === 'loading' ? (
-          <p role="status">{MESSAGES.loading}</p>
-        ) : null}
-        {state.status === 'failed' ? (
-          <ExpenseLoadFailure failure={state.failure} onRetry={retry} />
-        ) : null}
+        {state.status === 'ready' ? null : (
+          <LoadPending
+            failure={ExpenseLoadFailure}
+            onRetry={retry}
+            state={state}
+          />
+        )}
         {list && list.totals.count === 0 ? (
           <p className="notice" role="status">
             {isUnfiltered

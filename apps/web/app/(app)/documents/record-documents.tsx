@@ -9,7 +9,7 @@ import { AccessLevelEnum } from '@rent-hub/contracts';
 import { Panel, useSession } from '../../_components';
 import type { ApiResult, RecordReference } from '../../_lib';
 import { getDocumentStatus, listDocuments } from '../../_lib';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import { DocumentRows } from './document-rows';
 import { DocumentLoadFailure, newDocumentPath } from './documents-shared';
@@ -48,6 +48,8 @@ async function loadAttached(
 function List({ record }: { record: RecordReference }): ReactNode {
   const { account } = useSession();
 
+  const canChange = account.access.documents === AccessLevelEnum.EDITOR;
+
   const { retry, state } = useLoad(
     `${record.recordType}:${record.recordId}`,
     () => loadAttached(account.id, record),
@@ -57,14 +59,14 @@ function List({ record }: { record: RecordReference }): ReactNode {
 
   const [error, setError] = useState<string | null>(null);
 
-  const canChange = account.access.documents === AccessLevelEnum.EDITOR;
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <DocumentLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending
+        failure={DocumentLoadFailure}
+        onRetry={retry}
+        state={state}
+      />
+    );
   }
 
   const { documents, uploadsAvailable } = state.data;

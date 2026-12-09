@@ -8,7 +8,7 @@ import { AccessLevelEnum } from '@rent-hub/contracts';
 import { Panel, useSession } from '../../_components';
 import { NO_EXPENSE_FILTERS, listExpenses } from '../../_lib';
 import { useDay } from '../contracts';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   ExpenseLoadFailure,
@@ -16,14 +16,9 @@ import {
   newExpensePath,
   totalsSentence,
 } from './expenses-shared';
+import type { PropertySectionProps } from './expenses-shared';
 
-function List({
-  canAdd,
-  propertyId,
-}: {
-  canAdd: boolean;
-  propertyId: string;
-}): ReactNode {
+function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
   const { account } = useSession();
 
   const day = useDay();
@@ -32,12 +27,10 @@ function List({
     listExpenses(account.id, { ...NO_EXPENSE_FILTERS, propertyId }),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ExpenseLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending failure={ExpenseLoadFailure} onRetry={retry} state={state} />
+    );
   }
 
   const { expenses, totals } = state.data;

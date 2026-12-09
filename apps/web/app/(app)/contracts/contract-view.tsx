@@ -14,9 +14,12 @@ import {
 
 import {
   ConfirmDialog,
+  DetailList,
   FormError,
+  NextSection,
   PageHeader,
   Panel,
+  useActionStatus,
   useSession,
 } from '../../_components';
 import { RecordDocuments } from '../documents';
@@ -36,7 +39,7 @@ import {
   signContract,
   undoRenewal,
 } from '../../_lib';
-import { useLoad, useRecordId } from '../properties';
+import { PendingPage, useLoad, useRecordId } from '../properties';
 
 import {
   BackToContracts,
@@ -234,16 +237,7 @@ function Details({ contract }: { contract: Contract }): ReactNode {
         ]),
   ];
 
-  return (
-    <dl className="preview">
-      {entries.map((entry) => (
-        <div key={entry.label}>
-          <dt>{entry.label}</dt>
-          <dd>{entry.value ?? MESSAGES.portfolioNotIndicated}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <DetailList entries={entries} />;
 }
 
 function ActionForm({
@@ -494,6 +488,196 @@ function EarlyEndForm({
   );
 }
 
+interface OtherAction {
+  danger?: boolean;
+  label: string;
+  run: () => void;
+}
+
+// Starts an action from a button: a form, a confirmation, or a direct request.
+interface ActionRunners {
+  ask: (target: Dangerous) => () => void;
+  direct: (
+    request: () => Promise<ApiResult<Contract>>,
+    done: string,
+  ) => () => void;
+  open: (target: Mode) => () => void;
+}
+
+const DANGER_TEXT: Record<Dangerous, { confirm: string; label: string }> = {
+  [DangerousActionEnum.CANCEL]: {
+    confirm: MESSAGES.contractCancelConfirm,
+    label: MESSAGES.contractCancel,
+  },
+  [DangerousActionEnum.DELETE]: {
+    confirm: MESSAGES.contractDeleteConfirm,
+    label: MESSAGES.contractDelete,
+  },
+};
+
+function isSignedContract(contract: Contract): boolean {
+  // "Ended" and "ended early" are signed contracts whose dates have passed.
+  return (
+    contract.status !== ContractStatusEnum.DRAFT &&
+    contract.status !== ContractStatusEnum.CANCELLED
+  );
+}
+
+// The changes a signed contract still allows, in the order a person needs them.
+function signedActions(
+  contract: Contract,
+  accountId: string,
+  { ask, direct, open }: ActionRunners,
+): OtherAction[] {
+  const hasNonRenewal =
+    contract.renewal.state === RenewalStateEnum.NON_RENEWAL_RECORDED;
+
+  const hasEarlyEnd = contract.earlyEndDate !== null;
+
+  const hasPeriods = contract.periods.length > 0;
+
+  const actions: OtherAction[] = [];
+
+  if (contract.status === ContractStatusEnum.SIGNED && !hasEarlyEnd) {
+    actions.push({
+      label: MESSAGES.contractRecordEarlyEnd,
+      run: open(EARLY_END_MODE),
+    });
+  }
+
+  if (hasEarlyEnd) {
+    actions.push({
+      label: MESSAGES.contractRemoveEarlyEnd,
+      run: direct(
+        () => removeEarlyEnd(accountId, contract.id),
+        MESSAGES.contractEarlyEndRemoved,
+      ),
+    });
+  }
+
+  if (hasNonRenewal) {
+    actions.push({
+      label: MESSAGES.contractRemoveNonRenewal,
+      run: direct(
+        () => removeNonRenewal(accountId, contract.id),
+        MESSAGES.contractNonRenewalRemoved,
+      ),
+    });
+  }
+
+  const hasOtherEvents = hasEarlyEnd || hasNonRenewal;
+
+  if (hasPeriods && !hasOtherEvents) {
+    actions.push({
+      label: MESSAGES.contractUndoRenewal,
+      run: direct(
+        () => undoRenewal(accountId, contract.id),
+        MESSAGES.contractRenewalUndone,
+      ),
+    });
+  }
+
+  if (!hasPeriods && !hasOtherEvents) {
+    actions.push({
+      label: MESSAGES.contractReturnToDraft,
+      run: direct(
+        () => returnContractToDraft(accountId, contract.id),
+        MESSAGES.contractReturnedToDraft,
+      ),
+    });
+  }
+
+  if (today() < contract.startDate) {
+    actions.push({
+      danger: true,
+      label: MESSAGES.contractCancel,
+      run: ask(DangerousActionEnum.CANCEL),
+    });
+  }
+
+  return actions;
+}
+
+function otherActions(
+  contract: Contract,
+  accountId: string,
+  runners: ActionRunners,
+): OtherAction[] {
+  if (isSignedContract(contract)) {
+    return signedActions(contract, accountId, runners);
+  }
+
+  const label =
+    contract.status === ContractStatusEnum.DRAFT
+      ? MESSAGES.contractDeleteDraft
+      : MESSAGES.contractDelete;
+
+  return [
+    { danger: true, label, run: runners.ask(DangerousActionEnum.DELETE) },
+  ];
+}
+
+// What happens next, with the buttons that move a draft or a renewal forward.
+function NextStepSection({
+  busy,
+  contract,
+  next,
+  onConfirmRenewal,
+  onNonRenewal,
+  onSign,
+  showDraftActions,
+  showRenewalActions,
+}: {
+  busy: boolean;
+  contract: Contract;
+  next: Next;
+  onConfirmRenewal: () => void;
+  onNonRenewal: () => void;
+  onSign: () => void;
+  showDraftActions: boolean;
+  showRenewalActions: boolean;
+}): ReactNode {
+  return (
+    <NextSection text={next.text} title={next.title}>
+      {showDraftActions ? (
+        <div className="form__actions">
+          <button
+            className="button button--primary"
+            disabled={busy}
+            onClick={onSign}
+            type="button"
+          >
+            {MESSAGES.contractSign}
+          </button>
+          <Link className="button" href={editContractPath(contract.id)}>
+            {MESSAGES.contractEditData}
+          </Link>
+        </div>
+      ) : null}
+      {showRenewalActions ? (
+        <div className="form__actions">
+          <button
+            className="button button--primary"
+            disabled={busy}
+            onClick={onConfirmRenewal}
+            type="button"
+          >
+            {MESSAGES.contractConfirmRenewal}
+          </button>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={onNonRenewal}
+            type="button"
+          >
+            {MESSAGES.contractRecordNonRenewal}
+          </button>
+        </div>
+      ) : null}
+    </NextSection>
+  );
+}
+
 const FORMS = {
   [CONFIRM_MODE]: ConfirmRenewalForm,
   [EARLY_END_MODE]: EarlyEndForm,
@@ -507,8 +691,6 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const day = useDay();
 
-  const nextId = useId();
-
   const { retry, setData, state } = useLoad(`${account.id}:${contractId}`, () =>
     getContract(account.id, contractId),
   );
@@ -517,28 +699,20 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const [dangerous, setDangerous] = useState<Dangerous | null>(null);
 
-  const [error, setError] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [status, setStatus] = useState('');
+  const { busy, error, setBusy, setError, setStatus, status } =
+    useActionStatus();
 
   if (state.status !== 'ready') {
     return (
-      <>
-        <PageHeader
-          description={MESSAGES.contractViewDescription}
-          title={MESSAGES.areaContracts}
-        />
-        <Panel title={MESSAGES.contractDetailsTitle}>
-          {state.status === 'loading' ? (
-            <p role="status">{MESSAGES.loading}</p>
-          ) : (
-            <ContractLoadFailure failure={state.failure} onRetry={retry} />
-          )}
-        </Panel>
-        <BackToContracts />
-      </>
+      <PendingPage
+        back={<BackToContracts />}
+        description={MESSAGES.contractViewDescription}
+        failure={ContractLoadFailure}
+        onRetry={retry}
+        panelTitle={MESSAGES.contractDetailsTitle}
+        state={state}
+        title={MESSAGES.areaContracts}
+      />
     );
   }
 
@@ -548,22 +722,12 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const isDraft = contract.status === ContractStatusEnum.DRAFT;
 
-  const isCancelled = contract.status === ContractStatusEnum.CANCELLED;
-
-  // "Ended" and "ended early" are signed contracts whose dates have passed.
-  const isSigned = !isDraft && !isCancelled;
+  const isSigned = isSignedContract(contract);
 
   const isRenewalOpen =
     isSigned &&
     contract.renewal.state === RenewalStateEnum.UPCOMING &&
     contract.renewal.proposed !== null;
-
-  const hasNonRenewal =
-    contract.renewal.state === RenewalStateEnum.NON_RENEWAL_RECORDED;
-
-  const hasEarlyEnd = contract.earlyEndDate !== null;
-
-  const hasEvents = hasEarlyEnd || hasNonRenewal || contract.periods.length > 0;
 
   const next = nextOf(contract, day);
 
@@ -648,85 +812,11 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const Form = mode === null ? null : FORMS[mode];
 
+  const dangerText = DANGER_TEXT[dangerous ?? DangerousActionEnum.DELETE];
+
   const isIdle = mode === null && dangerous === null;
 
-  const others: { danger?: boolean; label: string; run: () => void }[] = [
-    ...(contract.status === ContractStatusEnum.SIGNED && !hasEarlyEnd
-      ? [
-          {
-            label: MESSAGES.contractRecordEarlyEnd,
-            run: open(EARLY_END_MODE),
-          },
-        ]
-      : []),
-    ...(isSigned && hasEarlyEnd
-      ? [
-          {
-            label: MESSAGES.contractRemoveEarlyEnd,
-            run: direct(
-              () => removeEarlyEnd(account.id, contractId),
-              MESSAGES.contractEarlyEndRemoved,
-            ),
-          },
-        ]
-      : []),
-    ...(isSigned && hasNonRenewal
-      ? [
-          {
-            label: MESSAGES.contractRemoveNonRenewal,
-            run: direct(
-              () => removeNonRenewal(account.id, contractId),
-              MESSAGES.contractNonRenewalRemoved,
-            ),
-          },
-        ]
-      : []),
-    ...(isSigned &&
-    contract.periods.length > 0 &&
-    !hasEarlyEnd &&
-    !hasNonRenewal
-      ? [
-          {
-            label: MESSAGES.contractUndoRenewal,
-            run: direct(
-              () => undoRenewal(account.id, contractId),
-              MESSAGES.contractRenewalUndone,
-            ),
-          },
-        ]
-      : []),
-    ...(isSigned && !hasEvents
-      ? [
-          {
-            label: MESSAGES.contractReturnToDraft,
-            run: direct(
-              () => returnContractToDraft(account.id, contractId),
-              MESSAGES.contractReturnedToDraft,
-            ),
-          },
-        ]
-      : []),
-    ...(isSigned && today() < contract.startDate
-      ? [
-          {
-            danger: true,
-            label: MESSAGES.contractCancel,
-            run: ask(DangerousActionEnum.CANCEL),
-          },
-        ]
-      : []),
-    ...(isSigned
-      ? []
-      : [
-          {
-            danger: true,
-            label: isDraft
-              ? MESSAGES.contractDeleteDraft
-              : MESSAGES.contractDelete,
-            run: ask(DangerousActionEnum.DELETE),
-          },
-        ]),
-  ];
+  const others = otherActions(contract, account.id, { ask, direct, open });
 
   return (
     <>
@@ -742,50 +832,19 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
           {error}
         </p>
       ) : null}
-      <section aria-labelledby={nextId} className="next">
-        <h2 className="panel__title" id={nextId}>
-          {next.title}
-        </h2>
-        <p>{next.text}</p>
-        {isEditor && isDraft ? (
-          <div className="form__actions">
-            <button
-              className="button button--primary"
-              disabled={busy}
-              onClick={direct(
-                () => signContract(account.id, contractId),
-                MESSAGES.contractSigned,
-              )}
-              type="button"
-            >
-              {MESSAGES.contractSign}
-            </button>
-            <Link className="button" href={editContractPath(contractId)}>
-              {MESSAGES.contractEditData}
-            </Link>
-          </div>
-        ) : null}
-        {isEditor && isRenewalOpen && mode === null ? (
-          <div className="form__actions">
-            <button
-              className="button button--primary"
-              disabled={busy}
-              onClick={open(CONFIRM_MODE)}
-              type="button"
-            >
-              {MESSAGES.contractConfirmRenewal}
-            </button>
-            <button
-              className="button"
-              disabled={busy}
-              onClick={open(NON_RENEWAL_MODE)}
-              type="button"
-            >
-              {MESSAGES.contractRecordNonRenewal}
-            </button>
-          </div>
-        ) : null}
-      </section>
+      <NextStepSection
+        busy={busy}
+        contract={contract}
+        next={next}
+        onConfirmRenewal={open(CONFIRM_MODE)}
+        onNonRenewal={open(NON_RENEWAL_MODE)}
+        onSign={direct(
+          () => signContract(account.id, contractId),
+          MESSAGES.contractSigned,
+        )}
+        showDraftActions={isEditor && isDraft}
+        showRenewalActions={isEditor && isRenewalOpen && mode === null}
+      />
       {Form ? (
         <Form
           accountId={account.id}
@@ -846,16 +905,8 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       <BackToContracts />
       <ConfirmDialog
         busy={busy}
-        confirmLabel={
-          dangerous === DangerousActionEnum.CANCEL
-            ? MESSAGES.contractCancel
-            : MESSAGES.contractDelete
-        }
-        description={
-          dangerous === DangerousActionEnum.CANCEL
-            ? MESSAGES.contractCancelConfirm
-            : MESSAGES.contractDeleteConfirm
-        }
+        confirmLabel={dangerText.label}
+        description={dangerText.confirm}
         error={dangerous === null ? null : error}
         onCancel={stop}
         onConfirm={
@@ -868,11 +919,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
             : remove
         }
         open={dangerous !== null}
-        title={
-          dangerous === DangerousActionEnum.CANCEL
-            ? MESSAGES.contractCancel
-            : MESSAGES.contractDelete
-        }
+        title={dangerText.label}
       />
     </>
   );

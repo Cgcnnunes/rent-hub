@@ -8,7 +8,8 @@ import { AccessLevelEnum } from '@rent-hub/contracts';
 import { Panel, useSession } from '../../_components';
 import { NO_MAINTENANCE_FILTERS, listMaintenance } from '../../_lib';
 import { useDay } from '../contracts';
-import { useLoad } from '../properties';
+import type { PropertySectionProps } from '../expenses';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   MaintenanceLoadFailure,
@@ -16,13 +17,7 @@ import {
   newMaintenancePath,
 } from './maintenance-shared';
 
-function List({
-  canAdd,
-  propertyId,
-}: {
-  canAdd: boolean;
-  propertyId: string;
-}): ReactNode {
+function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
   const { account } = useSession();
 
   const day = useDay();
@@ -31,12 +26,14 @@ function List({
     listMaintenance(account.id, { ...NO_MAINTENANCE_FILTERS, propertyId }),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending
+        failure={MaintenanceLoadFailure}
+        onRetry={retry}
+        state={state}
+      />
+    );
   }
 
   return (

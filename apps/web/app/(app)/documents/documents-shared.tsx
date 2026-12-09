@@ -1,5 +1,6 @@
 'use client';
 
+import { RetryNotice } from '../../_components';
 import {
   AccessLevelEnum,
   DOCUMENT_MAXIMUM_BYTES,
@@ -19,11 +20,11 @@ import type { ReactNode } from 'react';
 
 import { useSession } from '../../_components';
 import type { ApiFailure, ApiResult, RecordReference } from '../../_lib';
+import { areaFailureMessage } from '../../_lib';
 import {
   PageParameterEnum,
   PagePathEnum,
   SeparatorEnum,
-  failureMessage,
   listContracts,
   listExpenses,
   listMaintenance,
@@ -115,13 +116,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 export function documentFailure(failure: ApiFailure): string {
-  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
-    const field = failure.fields.find((name) => name in FIELD_MESSAGES);
-
-    return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;
-  }
-
-  return FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
+  return areaFailureMessage(failure, FAILURE_MESSAGES, FIELD_MESSAGES);
 }
 
 export function editDocumentPath(documentId: string): string {
@@ -322,16 +317,5 @@ export function DocumentLoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {documentFailure(failure)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
-  );
+  return <RetryNotice message={documentFailure(failure)} onRetry={onRetry} />;
 }

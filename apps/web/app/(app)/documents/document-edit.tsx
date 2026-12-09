@@ -1,26 +1,27 @@
 'use client';
 
-import {
-  AccessLevelEnum,
-  DOCUMENT_NAME_MAXIMUM_LENGTH,
-} from '@rent-hub/contracts';
+import { AreaEnum, DOCUMENT_NAME_MAXIMUM_LENGTH } from '@rent-hub/contracts';
 import type { DocumentFile, DocumentRecordType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import {
-  ConfirmDialog,
+  DeletePanel,
   FormError,
-  PageHeader,
   Panel,
+  RadioChoice,
+  SaveActions,
+  deleteRecord,
+  useEditState,
   useSession,
 } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import { deleteDocument, getDocument, updateDocument } from '../../_lib';
 import { useDay } from '../contracts';
-import { RadioChoice, SelectField } from '../payments';
-import { TextField, useLoad, useRecordId } from '../properties';
+import { SelectField } from '../payments';
+import { RecordPage, TextField } from '../properties';
+import type { RecordContentProps } from '../properties';
 
 import {
   BELONGS_LABELS,
@@ -81,13 +82,9 @@ function choicesOf(
 
 function Form({
   accountId,
-  editing,
-  onSaved,
-}: {
-  accountId: string;
-  editing: Editing;
-  onSaved: (document: DocumentFile) => void;
-}): ReactNode {
+  data: editing,
+  setData,
+}: RecordContentProps<Editing>): ReactNode {
   const { account } = useSession();
 
   const moment = useMoment();
@@ -100,15 +97,18 @@ function Form({
 
   const [recordId, setRecordId] = useState(document.recordId);
 
-  const [error, setError] = useState<string | null>(null);
+  const state = useEditState();
 
-  const [message, setMessage] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [confirming, setConfirming] = useState(false);
-
-  const [deleted, setDeleted] = useState(false);
+  const {
+    busy,
+    confirming,
+    deleted,
+    error,
+    message,
+    setBusy,
+    setError,
+    setMessage,
+  } = state;
 
   const kinds = RECORD_TYPES.filter((type) => canSee(account.access, type));
 
@@ -152,27 +152,16 @@ function Form({
       return;
     }
 
-    onSaved(result.data);
+    setData({ ...editing, document: result.data });
     setMessage(MESSAGES.documentChanged);
   };
 
-  const remove = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-
-    const result = await deleteDocument(accountId, document.id);
-
-    setBusy(false);
-
-    if (!result.ok) {
-      setError(documentFailure(result));
-
-      return;
-    }
-
-    setConfirming(false);
-    setDeleted(true);
-  };
+  const remove = (): Promise<void> =>
+    deleteRecord(
+      state,
+      () => deleteDocument(accountId, document.id),
+      documentFailure,
+    );
 
   if (deleted) {
     return (
@@ -228,98 +217,34 @@ function Form({
           ) : (
             <p className="notice">{MESSAGES.documentNoRecords}</p>
           )}
-          <div className="form__actions">
-            <button
-              className="button button--primary"
-              disabled={busy}
-              type="submit"
-            >
-              {MESSAGES.save}
-            </button>
-          </div>
+          <SaveActions busy={busy} />
         </form>
       </Panel>
-      <Panel
+      <DeletePanel
+        confirmDescription={MESSAGES.documentDeleteConfirm}
         description={MESSAGES.documentDeleteDescription}
-        title={MESSAGES.documentDelete}
-      >
-        <div className="form__actions">
-          <button
-            className="button button--danger"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setMessage(null);
-              setConfirming(true);
-            }}
-            type="button"
-          >
-            {MESSAGES.documentDelete}
-          </button>
-        </div>
-      </Panel>
-      <ConfirmDialog
-        busy={busy}
-        confirmLabel={MESSAGES.documentDelete}
-        description={MESSAGES.documentDeleteConfirm}
-        error={confirming ? error : null}
-        onCancel={() => {
-          setError(null);
-          setConfirming(false);
-        }}
+        label={MESSAGES.documentDelete}
         onConfirm={() => void remove()}
-        open={confirming}
-        title={MESSAGES.documentDelete}
+        state={state}
       />
     </>
-  );
-}
-
-function Loaded({ documentId }: { documentId: string }): ReactNode {
-  const { account } = useSession();
-
-  const day = useDay();
-
-  const { retry, setData, state } = useLoad(documentId, () =>
-    loadEditing(account.id, documentId, account.access, day),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <DocumentLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
-  if (account.access.documents !== AccessLevelEnum.EDITOR) {
-    return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
-  }
-
-  return (
-    <Form
-      accountId={account.id}
-      editing={state.data}
-      onSaved={(document) => setData({ ...state.data, document })}
-    />
   );
 }
 
 export function DocumentEdit(): ReactNode {
-  const documentId = useRecordId();
+  const day = useDay();
 
   return (
-    <>
-      <PageHeader
-        description={MESSAGES.documentChangeDescription}
-        title={MESSAGES.documentChangeTitle}
-      />
-      {documentId ? (
-        <Loaded key={documentId} documentId={documentId} />
-      ) : (
-        <p className="notice">{MESSAGES.portfolioMissingRecord}</p>
-      )}
-      <BackToDocuments />
-    </>
+    <RecordPage
+      back={<BackToDocuments />}
+      content={Form}
+      description={MESSAGES.documentChangeDescription}
+      editorOf={AreaEnum.DOCUMENTS}
+      failure={DocumentLoadFailure}
+      load={(documentId, account) =>
+        loadEditing(account.id, documentId, account.access, day)
+      }
+      title={MESSAGES.documentChangeTitle}
+    />
   );
 }

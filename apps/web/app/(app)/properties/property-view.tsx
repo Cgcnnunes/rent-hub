@@ -10,8 +10,10 @@ import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import {
   ConfirmDialog,
+  DetailList,
   PageHeader,
   Panel,
+  useActionStatus,
   useSession,
 } from '../../_components';
 import { RecordDocuments } from '../documents';
@@ -27,6 +29,7 @@ import {
 
 import {
   LoadFailure,
+  PendingPage,
   TYPE_LABELS,
   editPropertyPath,
   portfolioFailure,
@@ -80,16 +83,7 @@ function Details({ property }: { property: PropertyDetail }): ReactNode {
     { label: MESSAGES.portfolioDetailNotes, value: property.notes },
   ];
 
-  return (
-    <dl className="preview">
-      {entries.map((entry) => (
-        <div key={entry.label}>
-          <dt>{entry.label}</dt>
-          <dd>{entry.value ?? MESSAGES.portfolioNotIndicated}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <DetailList entries={entries} />;
 }
 
 function Loaded({ propertyId }: { propertyId: string }): ReactNode {
@@ -103,28 +97,20 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
   const [action, setAction] = useState<Action | null>(null);
 
-  const [error, setError] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [status, setStatus] = useState('');
+  const { busy, error, setBusy, setError, setStatus, status } =
+    useActionStatus();
 
   if (state.status !== 'ready') {
     return (
-      <>
-        <PageHeader
-          description={MESSAGES.portfolioPropertyDescription}
-          title={MESSAGES.areaProperties}
-        />
-        <Panel title={MESSAGES.portfolioDetailsTitle}>
-          {state.status === 'loading' ? (
-            <p role="status">{MESSAGES.loading}</p>
-          ) : (
-            <LoadFailure failure={state.failure} onRetry={retry} />
-          )}
-        </Panel>
-        <BackToList />
-      </>
+      <PendingPage
+        back={<BackToList />}
+        description={MESSAGES.portfolioPropertyDescription}
+        failure={LoadFailure}
+        onRetry={retry}
+        panelTitle={MESSAGES.portfolioDetailsTitle}
+        state={state}
+        title={MESSAGES.areaProperties}
+      />
     );
   }
 

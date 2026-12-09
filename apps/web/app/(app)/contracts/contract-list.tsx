@@ -10,11 +10,12 @@ import {
   RenewalStateEnum,
 } from '@rent-hub/contracts';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { ListTabs, PageHeader, Panel, useSession } from '../../_components';
 import { PagePathEnum, listContracts } from '../../_lib';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
+  ContractColumns,
   ContractLoadFailure,
   STATUS_LABELS,
   signerNames,
@@ -51,10 +52,7 @@ function Rows({ contracts }: { contracts: Contract[] }): ReactNode {
     <table className="table">
       <thead>
         <tr>
-          <th scope="col">{MESSAGES.contractColumnSpace}</th>
-          <th className="table__wide" scope="col">
-            {MESSAGES.contractColumnTenants}
-          </th>
+          <ContractColumns />
           <th className="table__wide" scope="col">
             {MESSAGES.contractColumnPeriod}
           </th>
@@ -117,30 +115,20 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
         description={MESSAGES.contractListDescription}
         title={MESSAGES.areaContracts}
       />
-      <nav aria-label={MESSAGES.contractListTabsLabel} className="tabs">
-        <ul className="tabs__list">
-          {TABS.map((tab) => (
-            <li key={tab.href}>
-              <Link
-                aria-current={tab.past === past ? 'page' : undefined}
-                className="tabs__item"
-                href={tab.href}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <ListTabs
+        label={MESSAGES.contractListTabsLabel}
+        tabs={TABS.map((tab) => ({ ...tab, current: tab.past === past }))}
+      />
       <Panel
         title={past ? MESSAGES.contractListPast : MESSAGES.contractListCurrent}
       >
-        {state.status === 'loading' ? (
-          <p role="status">{MESSAGES.loading}</p>
-        ) : null}
-        {state.status === 'failed' ? (
-          <ContractLoadFailure failure={state.failure} onRetry={retry} />
-        ) : null}
+        {state.status === 'ready' ? null : (
+          <LoadPending
+            failure={ContractLoadFailure}
+            onRetry={retry}
+            state={state}
+          />
+        )}
         {state.status === 'ready' && shown.length === 0 ? (
           <p className="notice">
             {past ? MESSAGES.contractPastEmpty : MESSAGES.contractEmpty}

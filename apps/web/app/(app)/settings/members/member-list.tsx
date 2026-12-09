@@ -9,6 +9,7 @@ import {
   AccessDetails,
   AccessEditor,
   ConfirmDialog,
+  SaveActions,
   accessSummary,
 } from '../../../_components';
 import { ROLE_LABELS, changeAccess, removeMember } from '../../../_lib';
@@ -141,23 +142,7 @@ export function MemberList({
                     }
                     value={draft}
                   />
-                  <div className="form__actions">
-                    <button
-                      className="button button--primary"
-                      disabled={busy}
-                      type="submit"
-                    >
-                      {MESSAGES.save}
-                    </button>
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={stop}
-                      type="button"
-                    >
-                      {MESSAGES.cancel}
-                    </button>
-                  </div>
+                  <SaveActions busy={busy} onCancel={stop} />
                 </form>
               ) : (
                 <>

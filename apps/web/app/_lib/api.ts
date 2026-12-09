@@ -66,6 +66,36 @@ export function dataOf(value: unknown): unknown {
   return isObject(value) ? value.data : undefined;
 }
 
+export function isOptionalText(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+export function isOptionalNumber(value: unknown): value is number | null {
+  return value === null || typeof value === 'number';
+}
+
+export function listOf<Item>(
+  parse: (value: unknown) => Item | null,
+): (value: unknown) => Item[] | null {
+  return (value) => {
+    const data = dataOf(value);
+
+    if (!Array.isArray(data)) return null;
+
+    const items: Item[] = [];
+
+    for (const entry of data) {
+      const item = parse(entry);
+
+      if (!item) return null;
+
+      items.push(item);
+    }
+
+    return items;
+  };
+}
+
 export function parseAccess(value: unknown): AreaAccess | null {
   if (!isObject(value)) return null;
 

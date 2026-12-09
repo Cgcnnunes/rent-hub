@@ -25,7 +25,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError, PageHeader, useSession } from '../../_components';
+import {
+  FormError,
+  PageHeader,
+  RadioChoice,
+  useSession,
+} from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   PagePathEnum,
@@ -40,6 +45,7 @@ import {
 } from '../../_lib';
 import {
   EMPTY_TENANT,
+  LoadPending,
   TenantInputs,
   TextField,
   checkTenant,
@@ -132,7 +138,7 @@ const DEFAULT_FREQUENCY: RentFrequency = 'monthly';
 
 const DEFAULT_PETS: PetAnswer = 'unknown';
 
-const WHOLE_NUMBER_PATTERN = /^[0-9]{1,3}$/;
+const WHOLE_NUMBER_PATTERN = /^\d{1,3}$/;
 
 const MONEY_MAXIMUM_LENGTH = 10;
 
@@ -188,6 +194,12 @@ const EMPTY: Draft = {
   startDate: '',
   tenantIds: [],
 };
+
+function submitLabel(isLast: boolean, contractId: string | null): string {
+  if (!isLast) return MESSAGES.contractContinue;
+
+  return contractId === null ? MESSAGES.contractSaveDraft : MESSAGES.save;
+}
 
 function text(value: number | null): string {
   return value === null ? '' : String(value);
@@ -273,96 +285,80 @@ function toFields(draft: Draft): ContractFields {
   };
 }
 
+function checkSpace(draft: Draft, problems: Problems): void {
+  if (!draft.propertyId) problems.propertyId = MESSAGES.portfolioRequired;
+
+  if (draft.scope === ROOM_SCOPE && !draft.roomId) {
+    problems.roomId = MESSAGES.portfolioRequired;
+  }
+}
+
+function checkDates(draft: Draft, problems: Problems): void {
+  if (!draft.startDate) problems.startDate = MESSAGES.portfolioRequired;
+
+  if (!draft.endDate) problems.endDate = MESSAGES.portfolioRequired;
+
+  if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
+    problems.endDate = MESSAGES.contractEndBeforeStart;
+  }
+}
+
+function checkSigners(draft: Draft, problems: Problems): void {
+  if (draft.tenantIds.length === 0) {
+    problems.tenantIds = MESSAGES.contractSignersRequired;
+  }
+
+  if (draft.tenantIds.length > CONTRACT_SIGNERS_MAXIMUM) {
+    problems.tenantIds = MESSAGES.contractSignersTooMany;
+  }
+}
+
+function checkRent(draft: Draft, problems: Problems): void {
+  for (const field of ['rentAmount', 'depositAmount'] as const) {
+    const value = draft[field].trim();
+
+    if (value.length > 0 && !isMoney(value)) {
+      problems[field] = MESSAGES.contractInvalidAmount;
+    }
+  }
+}
+
+function checkHousehold(draft: Draft, problems: Problems): void {
+  for (const field of ['otherAdults', 'children'] as const) {
+    const value = draft[field].trim();
+
+    if (value.length > 0 && !isCount(value, 0, OCCUPANTS_MAXIMUM)) {
+      problems[field] = MESSAGES.contractInvalidCount;
+    }
+  }
+}
+
+function checkRenewal(draft: Draft, problems: Problems): void {
+  if (
+    draft.renews === PetAnswerEnum.YES &&
+    !isCount(draft.renewalMonths, 1, RENEWAL_MONTHS_MAXIMUM)
+  ) {
+    problems.renewalMonths = MESSAGES.contractInvalidMonths;
+  }
+}
+
+const STEP_CHECKS: Partial<
+  Record<Step, (draft: Draft, problems: Problems) => void>
+> = {
+  [DATES_STEP]: checkDates,
+  [HOUSEHOLD_STEP]: checkHousehold,
+  [RENEWAL_STEP]: checkRenewal,
+  [RENT_STEP]: checkRent,
+  [SIGNERS_STEP]: checkSigners,
+  [SPACE_STEP]: checkSpace,
+};
+
 function check(step: Step, draft: Draft): Problems {
   const problems: Problems = {};
 
-  if (step === SPACE_STEP) {
-    if (!draft.propertyId) problems.propertyId = MESSAGES.portfolioRequired;
-
-    if (draft.scope === ROOM_SCOPE && !draft.roomId) {
-      problems.roomId = MESSAGES.portfolioRequired;
-    }
-  }
-
-  if (step === DATES_STEP) {
-    if (!draft.startDate) problems.startDate = MESSAGES.portfolioRequired;
-
-    if (!draft.endDate) problems.endDate = MESSAGES.portfolioRequired;
-
-    if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
-      problems.endDate = MESSAGES.contractEndBeforeStart;
-    }
-  }
-
-  if (step === SIGNERS_STEP) {
-    if (draft.tenantIds.length === 0) {
-      problems.tenantIds = MESSAGES.contractSignersRequired;
-    }
-
-    if (draft.tenantIds.length > CONTRACT_SIGNERS_MAXIMUM) {
-      problems.tenantIds = MESSAGES.contractSignersTooMany;
-    }
-  }
-
-  if (step === RENT_STEP) {
-    for (const field of ['rentAmount', 'depositAmount'] as const) {
-      const value = draft[field].trim();
-
-      if (value.length > 0 && !isMoney(value)) {
-        problems[field] = MESSAGES.contractInvalidAmount;
-      }
-    }
-  }
-
-  if (step === HOUSEHOLD_STEP) {
-    for (const field of ['otherAdults', 'children'] as const) {
-      const value = draft[field].trim();
-
-      if (value.length > 0 && !isCount(value, 0, OCCUPANTS_MAXIMUM)) {
-        problems[field] = MESSAGES.contractInvalidCount;
-      }
-    }
-  }
-
-  if (step === RENEWAL_STEP && draft.renews === PetAnswerEnum.YES) {
-    if (!isCount(draft.renewalMonths, 1, RENEWAL_MONTHS_MAXIMUM)) {
-      problems.renewalMonths = MESSAGES.contractInvalidMonths;
-    }
-  }
+  STEP_CHECKS[step]?.(draft, problems);
 
   return problems;
-}
-
-function Choice<Value extends string>({
-  legend,
-  onChange,
-  options,
-  value,
-}: {
-  legend: string;
-  onChange: (value: Value) => void;
-  options: { label: string; value: Value }[];
-  value: Value;
-}): ReactNode {
-  const group = useId();
-
-  return (
-    <fieldset className="choice">
-      <legend className="field__label">{legend}</legend>
-      {options.map((option) => (
-        <label className="choice__option" key={option.value}>
-          <input
-            checked={value === option.value}
-            name={group}
-            onChange={() => onChange(option.value)}
-            type="radio"
-            value={option.value}
-          />
-          {option.label}
-        </label>
-      ))}
-    </fieldset>
-  );
 }
 
 function Select({
@@ -416,12 +412,14 @@ function RoomChoice({
     getProperty(accountId, draft.propertyId),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ContractLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending
+        failure={ContractLoadFailure}
+        onRetry={retry}
+        state={state}
+      />
+    );
   }
 
   const rooms = state.data.rooms.filter((room) => room.archivedAt === null);
@@ -432,7 +430,7 @@ function RoomChoice({
 
   return (
     <>
-      <Choice
+      <RadioChoice
         legend={MESSAGES.contractScopeLabel}
         onChange={(scope) =>
           change({
@@ -726,7 +724,7 @@ function HouseholdStep({ change, draft, problems }: StepProps): ReactNode {
         onChange={(children) => change({ children })}
         value={draft.children}
       />
-      <Choice
+      <RadioChoice
         legend={MESSAGES.contractPetsLabel}
         onChange={(pets) => change({ pets })}
         options={PET_ANSWERS.map((answer) => ({
@@ -742,7 +740,7 @@ function HouseholdStep({ change, draft, problems }: StepProps): ReactNode {
 function RenewalStep({ change, draft, problems }: StepProps): ReactNode {
   return (
     <>
-      <Choice
+      <RadioChoice
         legend={MESSAGES.contractRenewsLabel}
         onChange={(renews) => change({ renews })}
         options={[
@@ -1017,11 +1015,7 @@ function Wizard({
             disabled={busy || (step === SIGNERS_STEP && adding)}
             type={step === SIGNERS_STEP && adding ? 'button' : 'submit'}
           >
-            {isLast
-              ? contractId === null
-                ? MESSAGES.contractSaveDraft
-                : MESSAGES.save
-              : MESSAGES.contractContinue}
+            {submitLabel(isLast, contractId)}
           </button>
           {index > 0 ? (
             <button
@@ -1067,12 +1061,14 @@ function NewLoaded(): ReactNode {
 
   const { retry, state } = useLoad(account.id, () => loadLists(account.id));
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ContractLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending
+        failure={ContractLoadFailure}
+        onRetry={retry}
+        state={state}
+      />
+    );
   }
 
   if (state.data.properties.length === 0) {
@@ -1172,12 +1168,14 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
     loadEditing(account.id, contractId, withLists),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ContractLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending
+        failure={ContractLoadFailure}
+        onRetry={retry}
+        state={state}
+      />
+    );
   }
 
   const { contract } = state.data;

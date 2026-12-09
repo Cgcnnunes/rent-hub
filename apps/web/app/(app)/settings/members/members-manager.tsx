@@ -2,12 +2,14 @@
 
 import type { Invitation, Member } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Panel } from '../../../_components';
-import type { ApiFailure, ApiResult } from '../../../_lib';
+import { Panel, RetryNotice } from '../../../_components';
+import type { ApiResult } from '../../../_lib';
 import { failureMessage, listInvitations, listMembers } from '../../../_lib';
+
+import { useLoad } from '../../properties';
 
 import { InvitationSection } from './invitation-section';
 import { MemberList } from './member-list';
@@ -16,13 +18,6 @@ interface Data {
   invitations: Invitation[];
   members: Member[];
 }
-
-type Load =
-  | { data: Data; status: 'ready' }
-  | { failure: ApiFailure; status: 'failed' }
-  | { status: 'loading' };
-
-const LOADING: Load = { status: 'loading' };
 
 async function load(accountId: string): Promise<ApiResult<Data>> {
   const [members, invitations] = await Promise.all([
@@ -45,29 +40,9 @@ export function MembersManager({
 }: {
   accountId: string;
 }): ReactNode {
-  const [state, setState] = useState<Load>(LOADING);
-
-  const [attempt, setAttempt] = useState(0);
+  const { retry, setData, state } = useLoad(accountId, () => load(accountId));
 
   const [announcement, setAnnouncement] = useState('');
-
-  useEffect(() => {
-    let current = true;
-
-    void load(accountId).then((result) => {
-      if (!current) return;
-
-      setState(
-        result.ok
-          ? { data: result.data, status: 'ready' }
-          : { failure: result, status: 'failed' },
-      );
-    });
-
-    return () => {
-      current = false;
-    };
-  }, [accountId, attempt]);
 
   if (state.status === 'loading') {
     return <p role="status">{MESSAGES.loading}</p>;
@@ -76,22 +51,7 @@ export function MembersManager({
   if (state.status === 'failed') {
     return (
       <Panel title={MESSAGES.membersTitle}>
-        <p className="notice notice--danger" role="alert">
-          {failureMessage(state.failure)}
-        </p>
-        <div className="form__actions">
-          <button
-            className="button"
-            onClick={() => {
-              setState(LOADING);
-
-              setAttempt((previous) => previous + 1);
-            }}
-            type="button"
-          >
-            {MESSAGES.retry}
-          </button>
-        </div>
+        <RetryNotice message={failureMessage(state.failure)} onRetry={retry} />
       </Panel>
     );
   }
@@ -99,7 +59,7 @@ export function MembersManager({
   const { data } = state;
 
   const update = (change: Partial<Data>): void => {
-    setState({ data: { ...data, ...change }, status: 'ready' });
+    setData({ ...data, ...change });
   };
 
   return (

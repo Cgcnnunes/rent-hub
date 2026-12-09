@@ -2,12 +2,11 @@
 
 import type { DocumentFile, DocumentStatus } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
-import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { NextStep, PageHeader, Panel, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   PagePathEnum,
@@ -16,7 +15,7 @@ import {
   listDocuments,
 } from '../../_lib';
 import { useDay } from '../contracts';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import { DocumentRows } from './document-rows';
 import {
@@ -108,18 +107,12 @@ function Next({
   if (!canUpload) return null;
 
   return (
-    <section className="next">
-      <h2 className="panel__title">{MESSAGES.documentNextTitle}</h2>
-      <p>{MESSAGES.documentNextText}</p>
-      <div className="form__actions">
-        <Link
-          className="button button--primary"
-          href={PagePathEnum.NEW_DOCUMENT}
-        >
-          {MESSAGES.documentNew}
-        </Link>
-      </div>
-    </section>
+    <NextStep
+      href={PagePathEnum.NEW_DOCUMENT}
+      label={MESSAGES.documentNew}
+      text={MESSAGES.documentNextText}
+      title={MESSAGES.documentNextTitle}
+    />
   );
 }
 
@@ -155,12 +148,13 @@ export function DocumentsOverview(): ReactNode {
         {message}
       </p>
       <Panel title={MESSAGES.documentListTitle}>
-        {state.status === 'loading' ? (
-          <p role="status">{MESSAGES.loading}</p>
-        ) : null}
-        {state.status === 'failed' ? (
-          <DocumentLoadFailure failure={state.failure} onRetry={retry} />
-        ) : null}
+        {state.status === 'ready' ? null : (
+          <LoadPending
+            failure={DocumentLoadFailure}
+            onRetry={retry}
+            state={state}
+          />
+        )}
         {error ? (
           <p className="notice notice--danger" role="alert">
             {error}

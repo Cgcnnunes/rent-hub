@@ -2,11 +2,10 @@
 
 import { AccessLevelEnum, MAINTENANCE_STATUSES } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
-import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { NextStep, PageHeader, Panel, useSession } from '../../_components';
 import {
   EVERYTHING,
   PagePathEnum,
@@ -17,9 +16,9 @@ import {
 } from '../../_lib';
 import type { MaintenanceFilters } from '../../_lib';
 import { useDay } from '../contracts';
-import { loadProperties } from '../expenses';
+import { PropertyFilter, usePropertyChoice } from '../expenses';
 import { SelectField } from '../payments';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   MaintenanceLoadFailure,
@@ -42,19 +41,11 @@ export function MaintenanceOverview(): ReactNode {
 
   const day = useDay();
 
-  const [propertyChoice, setPropertyChoice] = useState(EVERYTHING);
-
   const [statusChoice, setStatusChoice] = useState(EVERYTHING);
 
-  const { state: propertyState } = useLoad(account.id, () =>
-    loadProperties(account.id, account.access),
-  );
+  const choice = usePropertyChoice(account);
 
-  const properties = propertyState.status === 'ready' ? propertyState.data : [];
-
-  // A property chosen in another account is not a choice in this one.
-  const propertyId =
-    properties.find((property) => property.id === propertyChoice)?.id ?? null;
+  const { properties, propertyId } = choice;
 
   const filters: MaintenanceFilters = {
     propertyId,
@@ -85,37 +76,16 @@ export function MaintenanceOverview(): ReactNode {
         title={MESSAGES.areaMaintenance}
       />
       {canRecord ? (
-        <section className="next">
-          <h2 className="panel__title">{MESSAGES.maintenanceNextTitle}</h2>
-          <p>{MESSAGES.maintenanceNextText}</p>
-          <div className="form__actions">
-            <Link
-              className="button button--primary"
-              href={PagePathEnum.NEW_MAINTENANCE}
-            >
-              {MESSAGES.maintenanceAdd}
-            </Link>
-          </div>
-        </section>
+        <NextStep
+          href={PagePathEnum.NEW_MAINTENANCE}
+          label={MESSAGES.maintenanceAdd}
+          text={MESSAGES.maintenanceNextText}
+          title={MESSAGES.maintenanceNextTitle}
+        />
       ) : null}
       <Panel title={MESSAGES.expenseFilterTitle}>
         <div className="form">
-          {properties.length > 0 ? (
-            <SelectField
-              label={MESSAGES.expensePropertyLabel}
-              onChange={setPropertyChoice}
-              value={propertyId ?? EVERYTHING}
-            >
-              <option value={EVERYTHING}>
-                {MESSAGES.expenseAllProperties}
-              </option>
-              {properties.map((property) => (
-                <option key={property.id} value={property.id}>
-                  {property.name}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
+          <PropertyFilter choice={choice} />
           <SelectField
             label={MESSAGES.maintenanceStatusLabel}
             onChange={setStatusChoice}
@@ -132,12 +102,13 @@ export function MaintenanceOverview(): ReactNode {
           </SelectField>
         </div>
       </Panel>
-      {state.status === 'loading' ? (
-        <p role="status">{MESSAGES.loading}</p>
-      ) : null}
-      {state.status === 'failed' ? (
-        <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />
-      ) : null}
+      {state.status === 'ready' ? null : (
+        <LoadPending
+          failure={MaintenanceLoadFailure}
+          onRetry={retry}
+          state={state}
+        />
+      )}
       {records?.length === 0 ? (
         <p className="notice" role="status">
           {isUnfiltered

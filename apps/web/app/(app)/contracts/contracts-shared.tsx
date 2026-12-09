@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldNotes, RetryNotice, useFieldIds } from '../../_components';
 import type {
   Contract,
   ContractStatus,
@@ -9,7 +10,6 @@ import type {
 } from '@rent-hub/contracts';
 import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
-import { useId } from 'react';
 import type { ReactNode } from 'react';
 import {
   CENTS_PER_UNIT,
@@ -32,7 +32,7 @@ import {
 
 const MONEY_DECIMALS = 2;
 
-const MONEY_PATTERN = /^[0-9]{1,7}([.,][0-9]{1,2})?$/;
+const MONEY_PATTERN = /^\d{1,7}([.,]\d{1,2})?$/;
 
 export const STATUS_LABELS: Record<ContractStatus, string> = {
   cancelled: MESSAGES.contractStatusCancelled,
@@ -182,16 +182,7 @@ export function ContractLoadFailure({
   const day = useDay();
 
   return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {contractFailure(failure, day)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
+    <RetryNotice message={contractFailure(failure, day)} onRetry={onRetry} />
   );
 }
 
@@ -218,16 +209,7 @@ export function DateField({
   onChange: (value: string) => void;
   value: string;
 }): ReactNode {
-  const id = useId();
-
-  const helpId = useId();
-
-  const errorId = useId();
-
-  const describedBy =
-    [help ? helpId : null, error ? errorId : null]
-      .filter((entry) => entry !== null)
-      .join(' ') || undefined;
+  const { describedBy, errorId, helpId, id } = useFieldIds(help, error);
 
   return (
     <div className="field">
@@ -243,16 +225,19 @@ export function DateField({
         type="date"
         value={value}
       />
-      {help ? (
-        <p className="field__help" id={helpId}>
-          {help}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="field__error" id={errorId}>
-          {error}
-        </p>
-      ) : null}
+      <FieldNotes error={error} errorId={errorId} help={help} helpId={helpId} />
     </div>
+  );
+}
+
+// The first columns of a table of contracts: the space and who signed.
+export function ContractColumns(): ReactNode {
+  return (
+    <>
+      <th scope="col">{MESSAGES.contractColumnSpace}</th>
+      <th className="table__wide" scope="col">
+        {MESSAGES.contractColumnTenants}
+      </th>
+    </>
   );
 }

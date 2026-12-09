@@ -21,7 +21,7 @@ import { RentChangeStatusEnum, RentStatusEnum } from '@rent-hub/contracts';
 import { Panel, useSession } from '../../_components';
 import { SeparatorEnum, getRentHistory } from '../../_lib';
 import { useDay } from '../contracts';
-import { useLoad } from '../properties';
+import { LoadPending, useLoad } from '../properties';
 
 import {
   DEPOSIT_KIND_LABELS,
@@ -615,12 +615,10 @@ export function RentHistory({
     getRentHistory(accountId, contractId),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <RentLoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return (
+      <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />
+    );
   }
 
   if (state.data.length === 0) {

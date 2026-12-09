@@ -13,7 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { PageHeader, Panel, RadioChoice, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   PagePathEnum,
@@ -23,8 +23,8 @@ import {
   uploadDocument,
 } from '../../_lib';
 import { useDay } from '../contracts';
-import { QuestionPanel, RadioChoice, SelectField } from '../payments';
-import { TextField, useLoad } from '../properties';
+import { QuestionPanel, SelectField } from '../payments';
+import { LoadPending, TextField, useLoad } from '../properties';
 
 import {
   BELONGS_LABELS,
@@ -370,12 +370,13 @@ export function UploadSteps(): ReactNode {
         description={MESSAGES.documentNewDescription}
         title={MESSAGES.documentNew}
       />
-      {state.status === 'loading' ? (
-        <p role="status">{MESSAGES.loading}</p>
-      ) : null}
-      {state.status === 'failed' ? (
-        <DocumentLoadFailure failure={state.failure} onRetry={retry} />
-      ) : null}
+      {state.status === 'ready' ? null : (
+        <LoadPending
+          failure={DocumentLoadFailure}
+          onRetry={retry}
+          state={state}
+        />
+      )}
       {setup && !setup.uploadsAvailable ? (
         <section className="next">
           <h2 className="panel__title">{MESSAGES.documentUnavailableTitle}</h2>

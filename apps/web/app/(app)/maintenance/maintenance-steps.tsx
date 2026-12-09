@@ -9,11 +9,10 @@ import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { PageHeader, Panel, useSession } from '../../_components';
-import { PagePathEnum, createMaintenance, listProperties } from '../../_lib';
+import { PagePathEnum, createMaintenance } from '../../_lib';
 import { today, useDay } from '../contracts';
-import { propertyName } from '../expenses';
-import { QuestionPanel, SelectField } from '../payments';
-import { useLoad, usePropertyId } from '../properties';
+import { NewRecordLoader, PropertySelect, propertyName } from '../expenses';
+import { QuestionPanel } from '../payments';
 
 import {
   BackToMaintenance,
@@ -149,17 +148,11 @@ function Steps({
         title={MESSAGES.maintenanceStepProperty}
         total={STEP_COUNT}
       >
-        <SelectField
-          label={MESSAGES.expensePropertyLabel}
+        <PropertySelect
           onChange={setPropertyId}
+          properties={properties}
           value={propertyId}
-        >
-          {properties.map((property) => (
-            <option key={property.id} value={property.id}>
-              {property.name}
-            </option>
-          ))}
-        </SelectField>
+        />
       </QuestionPanel>
     );
   }
@@ -208,49 +201,6 @@ function Steps({
   );
 }
 
-function Loaded({ accountId }: { accountId: string }): ReactNode {
-  const asked = usePropertyId();
-
-  // An archived property accepts no new record, so only the active ones are offered.
-  const { retry, state } = useLoad(accountId, () =>
-    listProperties(accountId, false),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
-  const [first] = state.data;
-
-  if (!first) {
-    return (
-      <>
-        <p className="notice">{MESSAGES.maintenanceNoProperties}</p>
-        <div className="form__actions">
-          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
-            {MESSAGES.portfolioAddProperty}
-          </Link>
-        </div>
-      </>
-    );
-  }
-
-  // A property named in the address is used only when it is one the person can choose.
-  const preset = state.data.find((property) => property.id === asked);
-
-  return (
-    <Steps
-      accountId={accountId}
-      firstPropertyId={(preset ?? first).id}
-      properties={state.data}
-    />
-  );
-}
-
 export function MaintenanceSteps(): ReactNode {
   const { account } = useSession();
 
@@ -265,7 +215,13 @@ export function MaintenanceSteps(): ReactNode {
         title={MESSAGES.maintenanceAdd}
       />
       {canRecord ? (
-        <Loaded key={account.id} accountId={account.id} />
+        <NewRecordLoader
+          accountId={account.id}
+          failure={MaintenanceLoadFailure}
+          key={account.id}
+          noProperties={MESSAGES.maintenanceNoProperties}
+          steps={Steps}
+        />
       ) : (
         <p className="notice">{MESSAGES.maintenanceNeedsProperties}</p>
       )}
