@@ -11,16 +11,14 @@ import {
   HttpMethodEnum,
 } from '@rent-hub/contracts';
 
-import { DASHBOARD_PATH } from '../_components/navigation';
 import { apiRequest, parseNothing } from '../_lib/api';
 import type { ApiFailure } from '../_lib/api';
 import { resendVerification } from '../_lib/auth-api';
 import { useLocationHash } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
 import {
-  FORGOT_PASSWORD_PATH,
   PASSWORD_CHANGED_HASH,
-  REGISTER_PATH,
+  PagePathEnum,
   TOKEN_HASH_PREFIX,
 } from '../_lib/paths';
 import { takeInvitation } from '../_lib/storage';
@@ -89,7 +87,7 @@ export function SignInForm(): ReactNode {
         router.replace(
           invitation
             ? `${EmailLinkPathEnum.ACCEPT_INVITATION}${TOKEN_HASH_PREFIX}${invitation}`
-            : DASHBOARD_PATH,
+            : PagePathEnum.DASHBOARD,
         );
 
         return;
@@ -193,8 +191,10 @@ export function SignInForm(): ReactNode {
         </div>
       </form>
       <p className="form__links">
-        <Link href={FORGOT_PASSWORD_PATH}>{MESSAGES.signInForgotLink}</Link>
-        <Link href={REGISTER_PATH}>{MESSAGES.signInRegisterLink}</Link>
+        <Link href={PagePathEnum.FORGOT_PASSWORD}>
+          {MESSAGES.signInForgotLink}
+        </Link>
+        <Link href={PagePathEnum.REGISTER}>{MESSAGES.signInRegisterLink}</Link>
       </p>
     </>
   );

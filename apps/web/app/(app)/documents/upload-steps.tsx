@@ -29,11 +29,11 @@ import {
   SelectField,
 } from '../payments/rent-shared';
 import { TextField, useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BELONGS_LABELS,
   BackToDocuments,
-  DOCUMENTS_PATH,
   DocumentLoadFailure,
   RECORD_QUESTIONS,
   RECORD_TYPES,
@@ -244,7 +244,10 @@ function Steps({
           {recordLabel(records, record)}.
         </p>
         <div className="form__actions">
-          <Link className="button button--primary" href={DOCUMENTS_PATH}>
+          <Link
+            className="button button--primary"
+            href={PagePathEnum.DOCUMENTS}
+          >
             {MESSAGES.documentBackToList}
           </Link>
         </div>
@@ -257,7 +260,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(DOCUMENTS_PATH)}
+        onBack={() => router.push(PagePathEnum.DOCUMENTS)}
         onSubmit={afterFile}
         step={FILE_STEP}
         submitLabel={MESSAGES.contractContinue}

@@ -15,15 +15,11 @@ import { listProperties } from '../../_lib/portfolio-api';
 import { today, useDay } from '../contracts/contracts-shared';
 import { propertyName } from '../expenses/expenses-shared';
 import { QuestionPanel, SelectField } from '../payments/rent-shared';
-import {
-  NEW_PROPERTY_PATH,
-  useLoad,
-  usePropertyId,
-} from '../properties/portfolio-shared';
+import { useLoad, usePropertyId } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToMaintenance,
-  MAINTENANCE_PATH,
   MaintenanceLoadFailure,
   WhatFields,
   WhenFields,
@@ -136,7 +132,7 @@ function Steps({
           >
             {MESSAGES.maintenanceSeeRecord}
           </Link>
-          <Link className="button" href={MAINTENANCE_PATH}>
+          <Link className="button" href={PagePathEnum.MAINTENANCE}>
             {MESSAGES.maintenanceBackToList}
           </Link>
         </div>
@@ -149,7 +145,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(MAINTENANCE_PATH)}
+        onBack={() => router.push(PagePathEnum.MAINTENANCE)}
         onSubmit={() => go(WHAT_STEP)}
         step={PROPERTY_STEP}
         submitLabel={MESSAGES.contractContinue}
@@ -238,7 +234,7 @@ function Loaded({ accountId }: { accountId: string }): ReactNode {
       <>
         <p className="notice">{MESSAGES.maintenanceNoProperties}</p>
         <div className="form__actions">
-          <Link className="button" href={NEW_PROPERTY_PATH}>
+          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
             {MESSAGES.portfolioAddProperty}
           </Link>
         </div>

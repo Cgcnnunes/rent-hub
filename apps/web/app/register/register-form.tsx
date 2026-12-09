@@ -10,7 +10,7 @@ import { EmailField, FormError, PasswordField } from '../_components/fields';
 import type { ApiFailure } from '../_lib/api';
 import { isAcceptablePassword, register } from '../_lib/auth-api';
 import { failureMessage } from '../_lib/messages';
-import { SIGN_IN_PATH } from '../_lib/paths';
+import { PagePathEnum } from '../_lib/paths';
 
 function registerMessage(failure: ApiFailure): string {
   return failure.code === ErrorCodeEnum.VALIDATION_FAILED
@@ -68,7 +68,7 @@ export function RegisterForm(): ReactNode {
           {MESSAGES.registerDone}
         </p>
         <p className="form__links">
-          <Link href={SIGN_IN_PATH}>{MESSAGES.signInLink}</Link>
+          <Link href={PagePathEnum.SIGN_IN}>{MESSAGES.signInLink}</Link>
         </p>
       </>
     );
@@ -97,7 +97,7 @@ export function RegisterForm(): ReactNode {
         </div>
       </form>
       <p className="form__links">
-        <Link href={SIGN_IN_PATH}>{MESSAGES.registerSignInLink}</Link>
+        <Link href={PagePathEnum.SIGN_IN}>{MESSAGES.registerSignInLink}</Link>
       </p>
     </>
   );

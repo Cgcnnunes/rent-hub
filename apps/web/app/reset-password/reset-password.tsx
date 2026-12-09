@@ -13,7 +13,7 @@ import {
 } from '../_lib/auth-api';
 import { useLinkToken } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
-import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from '../_lib/paths';
+import { PagePathEnum } from '../_lib/paths';
 
 type Stage = 'done' | 'form' | 'invalid';
 
@@ -37,7 +37,7 @@ export function ResetPassword(): ReactNode {
           {MESSAGES.resetDone}
         </p>
         <p className="form__links">
-          <Link className="button button--primary" href={SIGN_IN_PATH}>
+          <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
             {MESSAGES.signInLink}
           </Link>
         </p>
@@ -52,7 +52,9 @@ export function ResetPassword(): ReactNode {
           {MESSAGES.resetInvalid}
         </p>
         <p className="form__links">
-          <Link href={FORGOT_PASSWORD_PATH}>{MESSAGES.resetRequestLink}</Link>
+          <Link href={PagePathEnum.FORGOT_PASSWORD}>
+            {MESSAGES.resetRequestLink}
+          </Link>
         </p>
       </>
     );

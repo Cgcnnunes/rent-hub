@@ -32,10 +32,10 @@ import {
   undoRenewal,
 } from '../../_lib/contracts-api';
 import { useLoad, useRecordId } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToContracts,
-  CONTRACTS_PATH,
   ContractLoadFailure,
   DateField,
   FREQUENCY_LABELS,
@@ -611,7 +611,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
     void deleteContract(account.id, contractId).then((result) => {
       if (result.ok) {
-        router.push(CONTRACTS_PATH);
+        router.push(PagePathEnum.CONTRACTS);
 
         return;
       }

@@ -42,7 +42,6 @@ import {
   listTenants,
 } from '../../_lib/portfolio-api';
 import {
-  NEW_PROPERTY_PATH,
   TextField,
   portfolioFailure,
   useLoad,
@@ -56,10 +55,10 @@ import {
   toTenantFields,
 } from '../properties/tenant-fields';
 import type { TenantProblems } from '../properties/tenant-fields';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToContracts,
-  CONTRACTS_PATH,
   ContractLoadFailure,
   DateField,
   FREQUENCY_LABELS,
@@ -1088,7 +1087,10 @@ function NewLoaded(): ReactNode {
         <p className="notice">{MESSAGES.contractNoProperties}</p>
         {account.access.properties === AccessLevelEnum.EDITOR ? (
           <div className="form__actions">
-            <Link className="button button--primary" href={NEW_PROPERTY_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_PROPERTY}
+            >
               {MESSAGES.portfolioAddProperty}
             </Link>
           </div>
@@ -1099,7 +1101,7 @@ function NewLoaded(): ReactNode {
 
   return (
     <Wizard
-      cancelHref={CONTRACTS_PATH}
+      cancelHref={PagePathEnum.CONTRACTS}
       contractId={null}
       initial={EMPTY}
       lists={state.data}

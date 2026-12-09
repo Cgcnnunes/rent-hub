@@ -6,10 +6,10 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../../_components/confirm-dialog';
-import { DASHBOARD_PATH } from '../../../_components/navigation';
 import { Panel } from '../../../_components/page-header';
 import { useSession } from '../../../_components/session';
 import { removeMember } from '../../../_lib/members-api';
+import { PagePathEnum } from '../../../_lib/paths';
 
 import { memberFailureMessage } from './member-messages';
 
@@ -41,7 +41,7 @@ export function LeaveAccount(): ReactNode {
 
       await reloadAccounts();
 
-      router.replace(DASHBOARD_PATH);
+      router.replace(PagePathEnum.DASHBOARD);
     });
   };
 

@@ -13,12 +13,12 @@ import type { ApiResult } from '../../_lib/api';
 import { getDocumentStatus, listDocuments } from '../../_lib/documents-api';
 import { useDay } from '../contracts/contracts-shared';
 import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import { DocumentRows } from './document-rows';
 import {
   DocumentLoadFailure,
   KIND_LABELS,
-  NEW_DOCUMENT_PATH,
   formatSize,
   loadRecords,
   recordLabel,
@@ -111,7 +111,10 @@ function Next({
       <h2 className="panel__title">{MESSAGES.documentNextTitle}</h2>
       <p>{MESSAGES.documentNextText}</p>
       <div className="form__actions">
-        <Link className="button button--primary" href={NEW_DOCUMENT_PATH}>
+        <Link
+          className="button button--primary"
+          href={PagePathEnum.NEW_DOCUMENT}
+        >
           {MESSAGES.documentNew}
         </Link>
       </div>

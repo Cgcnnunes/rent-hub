@@ -16,18 +16,7 @@ import { ErrorCodeEnum, RenewalStateEnum } from '@rent-hub/contracts';
 import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-
-export const CONTRACTS_PATH = '/contracts';
-
-export const PAST_CONTRACTS_PATH = '/contracts/past';
-
-export const NEW_CONTRACT_PATH = '/contracts/new';
-
-const VIEW_CONTRACT_PATH = '/contracts/view';
-
-const EDIT_CONTRACT_PATH = '/contracts/edit';
-
-const RECORD_PARAMETER = 'id';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 // Contract days are calendar days in Portugal, whatever time zone the person prefers for timestamps.
 const BUSINESS_TIME_ZONE = 'Europe/Lisbon';
@@ -91,11 +80,11 @@ const FAILURE_MESSAGES: Record<string, string> = {
 };
 
 export function viewContractPath(contractId: string): string {
-  return `${VIEW_CONTRACT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.VIEW_CONTRACT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 export function editContractPath(contractId: string): string {
-  return `${EDIT_CONTRACT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.EDIT_CONTRACT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 // The current calendar day in Portugal, as YYYY-MM-DD.
@@ -215,7 +204,7 @@ export function ContractLoadFailure({
 export function BackToContracts(): ReactNode {
   return (
     <p>
-      <Link className="link" href={CONTRACTS_PATH}>
+      <Link className="link" href={PagePathEnum.CONTRACTS}>
         {MESSAGES.contractBackToList}
       </Link>
     </p>

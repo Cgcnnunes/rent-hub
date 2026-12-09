@@ -9,22 +9,7 @@ import { ErrorCodeEnum } from '@rent-hub/contracts';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-
-export const PROPERTIES_PATH = '/properties';
-
-export const ARCHIVED_PROPERTIES_PATH = '/properties/archived';
-
-export const NEW_PROPERTY_PATH = '/properties/new';
-
-const VIEW_PROPERTY_PATH = '/properties/view';
-
-const EDIT_PROPERTY_PATH = '/properties/edit';
-
-const EDIT_TENANT_PATH = '/properties/tenant';
-
-const RECORD_PARAMETER = 'id';
-
-const PROPERTY_PARAMETER = 'property';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -55,15 +40,15 @@ export function portfolioFailure(failure: ApiFailure): string {
 }
 
 export function viewPropertyPath(propertyId: string): string {
-  return `${VIEW_PROPERTY_PATH}?${RECORD_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.VIEW_PROPERTY}?${PageParameterEnum.ID}=${propertyId}`;
 }
 
 export function editPropertyPath(propertyId: string): string {
-  return `${EDIT_PROPERTY_PATH}?${RECORD_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.EDIT_PROPERTY}?${PageParameterEnum.ID}=${propertyId}`;
 }
 
 export function editTenantPath(tenantId: string, propertyId: string): string {
-  return `${EDIT_TENANT_PATH}?${RECORD_PARAMETER}=${tenantId}&${PROPERTY_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.EDIT_TENANT}?${PageParameterEnum.ID}=${tenantId}&${PageParameterEnum.PROPERTY}=${propertyId}`;
 }
 
 function identifier(value: string | null): string | null {
@@ -71,11 +56,11 @@ function identifier(value: string | null): string | null {
 }
 
 export function useRecordId(): string | null {
-  return identifier(useSearchParams().get(RECORD_PARAMETER));
+  return identifier(useSearchParams().get(PageParameterEnum.ID));
 }
 
 export function usePropertyId(): string | null {
-  return identifier(useSearchParams().get(PROPERTY_PARAMETER));
+  return identifier(useSearchParams().get(PageParameterEnum.PROPERTY));
 }
 
 export type Load<Data> =

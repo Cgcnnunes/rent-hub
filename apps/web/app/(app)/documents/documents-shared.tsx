@@ -27,18 +27,7 @@ import { failureMessage } from '../../_lib/messages';
 import { listProperties, listTenants } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
 import { expenseTitle } from '../expenses/expenses-shared';
-
-export const DOCUMENTS_PATH = '/documents';
-
-export const NEW_DOCUMENT_PATH = '/documents/new';
-
-const EDIT_DOCUMENT_PATH = '/documents/edit';
-
-const RECORD_PARAMETER = 'id';
-
-export const RECORD_TYPE_PARAMETER = 'recordType';
-
-export const RECORD_ID_PARAMETER = 'recordId';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 const NAME_SEPARATOR = ' · ';
 
@@ -134,11 +123,11 @@ export function documentFailure(failure: ApiFailure): string {
 }
 
 export function editDocumentPath(documentId: string): string {
-  return `${EDIT_DOCUMENT_PATH}?${RECORD_PARAMETER}=${documentId}`;
+  return `${PagePathEnum.EDIT_DOCUMENT}?${PageParameterEnum.ID}=${documentId}`;
 }
 
 export function newDocumentPath(record: RecordReference): string {
-  return `${NEW_DOCUMENT_PATH}?${RECORD_TYPE_PARAMETER}=${record.recordType}&${RECORD_ID_PARAMETER}=${record.recordId}`;
+  return `${PagePathEnum.NEW_DOCUMENT}?${PageParameterEnum.RECORD_TYPE}=${record.recordType}&${PageParameterEnum.RECORD_ID}=${record.recordId}`;
 }
 
 export function isDocumentName(value: string): boolean {
@@ -317,7 +306,7 @@ export function recordLabel(records: Records, record: RecordReference): string {
 export function BackToDocuments(): ReactNode {
   return (
     <p>
-      <Link className="link" href={DOCUMENTS_PATH}>
+      <Link className="link" href={PagePathEnum.DOCUMENTS}>
         {MESSAGES.documentBackToList}
       </Link>
     </p>

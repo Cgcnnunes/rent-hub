@@ -14,12 +14,12 @@ import type { ExpenseFilters } from '../../_lib/expenses-api';
 import { today, useDay } from '../contracts/contracts-shared';
 import { SelectField, money, monthName } from '../payments/rent-shared';
 import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   CATEGORY_LABELS,
   ExpenseLoadFailure,
   ExpenseRows,
-  NEW_EXPENSE_PATH,
   loadProperties,
   totalsSentence,
 } from './expenses-shared';
@@ -148,7 +148,10 @@ export function ExpensesOverview(): ReactNode {
           <h2 className="panel__title">{MESSAGES.expenseNextTitle}</h2>
           <p>{MESSAGES.expenseNextText}</p>
           <div className="form__actions">
-            <Link className="button button--primary" href={NEW_EXPENSE_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_EXPENSE}
+            >
               {MESSAGES.expenseAdd}
             </Link>
           </div>

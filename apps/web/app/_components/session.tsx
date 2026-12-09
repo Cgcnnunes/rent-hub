@@ -36,7 +36,7 @@ import type { ApiFailure, ApiResult } from '../_lib/api';
 import { changePassword } from '../_lib/auth-api';
 import type { Outcome } from '../_lib/auth-api';
 import { failureMessage } from '../_lib/messages';
-import { PASSWORD_CHANGED_HASH, SIGN_IN_PATH } from '../_lib/paths';
+import { PASSWORD_CHANGED_HASH, PagePathEnum } from '../_lib/paths';
 import { ACCOUNT_STORAGE_KEY, THEME_STORAGE_KEY } from '../_lib/storage';
 
 interface SessionData {
@@ -137,7 +137,7 @@ export function SessionProvider({
       } else if (result.status === HttpStatusEnum.UNAUTHORIZED) {
         forgetTheme();
 
-        router.replace(SIGN_IN_PATH);
+        router.replace(PagePathEnum.SIGN_IN);
       } else {
         setState({ failure: result, status: 'failed' });
       }
@@ -196,7 +196,7 @@ export function SessionProvider({
 
           forgetTheme();
 
-          router.replace(`${SIGN_IN_PATH}${PASSWORD_CHANGED_HASH}`);
+          router.replace(`${PagePathEnum.SIGN_IN}${PASSWORD_CHANGED_HASH}`);
         }
 
         return result;
@@ -280,7 +280,7 @@ export function SessionProvider({
 
         forgetTheme();
 
-        router.replace(SIGN_IN_PATH);
+        router.replace(PagePathEnum.SIGN_IN);
       },
 
       user: data.user,

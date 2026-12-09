@@ -14,7 +14,7 @@ import {
 import type { Outcome } from '../_lib/auth-api';
 import { useLinkToken } from '../_lib/location-hash';
 import { failureMessage } from '../_lib/messages';
-import { SIGN_IN_PATH } from '../_lib/paths';
+import { PagePathEnum } from '../_lib/paths';
 
 const NOT_STARTED = -1;
 
@@ -56,7 +56,7 @@ export function VerifyEmail(): ReactNode {
           {MESSAGES.verifyDone}
         </p>
         <p className="form__links">
-          <Link className="button button--primary" href={SIGN_IN_PATH}>
+          <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
             {MESSAGES.signInLink}
           </Link>
         </p>
@@ -95,7 +95,7 @@ export function VerifyEmail(): ReactNode {
         submitLabel={MESSAGES.verifyResendSubmit}
       />
       <p className="form__links">
-        <Link href={SIGN_IN_PATH}>{MESSAGES.signInLink}</Link>
+        <Link href={PagePathEnum.SIGN_IN}>{MESSAGES.signInLink}</Link>
       </p>
     </>
   );

@@ -29,16 +29,7 @@ import {
 } from '../contracts/contracts-shared';
 import { money } from '../payments/rent-shared';
 import { TextField } from '../properties/portfolio-shared';
-
-export const EXPENSES_PATH = '/expenses';
-
-export const NEW_EXPENSE_PATH = '/expenses/new';
-
-const EDIT_EXPENSE_PATH = '/expenses/edit';
-
-const RECORD_PARAMETER = 'id';
-
-const PROPERTY_PARAMETER = 'property';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 const TITLE_SEPARATOR = ' · ';
 
@@ -77,12 +68,12 @@ export function expenseFailure(failure: ApiFailure): string {
 }
 
 export function editExpensePath(expenseId: string): string {
-  return `${EDIT_EXPENSE_PATH}?${RECORD_PARAMETER}=${expenseId}`;
+  return `${PagePathEnum.EDIT_EXPENSE}?${PageParameterEnum.ID}=${expenseId}`;
 }
 
 // Opens the steps with the property already chosen.
 export function newExpensePath(propertyId: string): string {
-  return `${NEW_EXPENSE_PATH}?${PROPERTY_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.NEW_EXPENSE}?${PageParameterEnum.PROPERTY}=${propertyId}`;
 }
 
 // Names an expense by what it was and how much: "Seguros · 310,00 €".
@@ -257,7 +248,7 @@ export function ExpenseRows({
 export function BackToExpenses(): ReactNode {
   return (
     <p>
-      <Link className="link" href={EXPENSES_PATH}>
+      <Link className="link" href={PagePathEnum.EXPENSES}>
         {MESSAGES.expenseBackToList}
       </Link>
     </p>

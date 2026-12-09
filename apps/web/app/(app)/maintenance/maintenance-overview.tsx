@@ -14,11 +14,11 @@ import { useDay } from '../contracts/contracts-shared';
 import { loadProperties } from '../expenses/expenses-shared';
 import { SelectField } from '../payments/rent-shared';
 import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   MaintenanceLoadFailure,
   MaintenanceRows,
-  NEW_MAINTENANCE_PATH,
   STATUS_LABELS,
   isPending,
 } from './maintenance-shared';
@@ -94,7 +94,7 @@ export function MaintenanceOverview(): ReactNode {
           <div className="form__actions">
             <Link
               className="button button--primary"
-              href={NEW_MAINTENANCE_PATH}
+              href={PagePathEnum.NEW_MAINTENANCE}
             >
               {MESSAGES.maintenanceAdd}
             </Link>

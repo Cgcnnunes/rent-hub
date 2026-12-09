@@ -17,12 +17,7 @@ import { FormError } from '../../_components/fields';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { newRequestKey } from '../../_lib/rent-api';
-
-export const PAYMENTS_PATH = '/payments';
-
-const VIEW_RENT_PATH = '/payments/view';
-
-const RECORD_PARAMETER = 'id';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 const NAME_SEPARATOR = ' · ';
 
@@ -86,7 +81,7 @@ export function rentFailure(failure: ApiFailure): string {
 }
 
 export function viewRentPath(contractId: string): string {
-  return `${VIEW_RENT_PATH}?${RECORD_PARAMETER}=${contractId}`;
+  return `${PagePathEnum.VIEW_RENT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
 export function money(amount: number): string {
@@ -344,7 +339,7 @@ export function RadioChoice<Value extends string>({
 export function BackToPayments(): ReactNode {
   return (
     <p>
-      <Link className="link" href={PAYMENTS_PATH}>
+      <Link className="link" href={PagePathEnum.PAYMENTS}>
         {MESSAGES.rentBackToList}
       </Link>
     </p>

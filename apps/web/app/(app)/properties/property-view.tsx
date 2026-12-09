@@ -19,10 +19,10 @@ import {
   getProperty,
   setPropertyArchived,
 } from '../../_lib/portfolio-api';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   LoadFailure,
-  PROPERTIES_PATH,
   TYPE_LABELS,
   editPropertyPath,
   portfolioFailure,
@@ -41,7 +41,7 @@ type Action = typeof ARCHIVE_ACTION | typeof DELETE_ACTION;
 function BackToList(): ReactNode {
   return (
     <p>
-      <Link className="link" href={PROPERTIES_PATH}>
+      <Link className="link" href={PagePathEnum.PROPERTIES}>
         {MESSAGES.portfolioBackToList}
       </Link>
     </p>
@@ -174,7 +174,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
     void deleteProperty(account.id, propertyId).then((result) => {
       if (result.ok) {
-        router.push(PROPERTIES_PATH);
+        router.push(PagePathEnum.PROPERTIES);
 
         return;
       }

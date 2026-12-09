@@ -31,10 +31,10 @@ import {
   getProperty,
   updateProperty,
 } from '../../_lib/portfolio-api';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   LoadFailure,
-  PROPERTIES_PATH,
   TYPE_LABELS,
   TextField,
   portfolioFailure,
@@ -356,7 +356,7 @@ export function NewProperty(): ReactNode {
       />
       <Panel title={MESSAGES.portfolioDetailsTitle}>
         <PropertyForm
-          cancelHref={PROPERTIES_PATH}
+          cancelHref={PagePathEnum.PROPERTIES}
           initial={EMPTY}
           key={account.id}
           save={(fields) => createProperty(account.id, fields)}
@@ -411,7 +411,7 @@ export function EditProperty(): ReactNode {
         )}
       </Panel>
       <p>
-        <Link className="link" href={PROPERTIES_PATH}>
+        <Link className="link" href={PagePathEnum.PROPERTIES}>
           {MESSAGES.portfolioBackToList}
         </Link>
       </p>

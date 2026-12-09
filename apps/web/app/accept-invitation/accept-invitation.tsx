@@ -11,14 +11,13 @@ import {
   HttpStatusEnum,
 } from '@rent-hub/contracts';
 
-import { DASHBOARD_PATH } from '../_components/navigation';
 import { apiRequest, parseNothing } from '../_lib/api';
 import type { ApiResult } from '../_lib/api';
 import { isInvalidLink } from '../_lib/auth-api';
 import { useLinkToken } from '../_lib/location-hash';
 import { acceptInvitation } from '../_lib/members-api';
 import { failureMessage } from '../_lib/messages';
-import { REGISTER_PATH, SIGN_IN_PATH } from '../_lib/paths';
+import { PagePathEnum } from '../_lib/paths';
 import {
   ACCOUNT_STORAGE_KEY,
   forgetSession,
@@ -84,7 +83,10 @@ export function AcceptInvitation(): ReactNode {
           {MESSAGES.acceptDone}
         </p>
         <p className="form__links">
-          <Link className="button button--primary" href={DASHBOARD_PATH}>
+          <Link
+            className="button button--primary"
+            href={PagePathEnum.DASHBOARD}
+          >
             {MESSAGES.acceptOpenAccount}
           </Link>
         </p>
@@ -97,10 +99,12 @@ export function AcceptInvitation(): ReactNode {
       <>
         <p className="notice">{MESSAGES.acceptSignInRequired}</p>
         <p className="form__links">
-          <Link className="button button--primary" href={SIGN_IN_PATH}>
+          <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
             {MESSAGES.signInLink}
           </Link>
-          <Link href={REGISTER_PATH}>{MESSAGES.signInRegisterLink}</Link>
+          <Link href={PagePathEnum.REGISTER}>
+            {MESSAGES.signInRegisterLink}
+          </Link>
         </p>
       </>
     );
@@ -120,7 +124,7 @@ export function AcceptInvitation(): ReactNode {
 
         rememberInvitation(token);
 
-        router.replace(SIGN_IN_PATH);
+        router.replace(PagePathEnum.SIGN_IN);
       });
     };
 

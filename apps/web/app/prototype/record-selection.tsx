@@ -5,14 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-const RECORD_PARAMETER = 'id';
+import { PageParameterEnum } from '../_lib/paths';
 
 function subscribe(): () => void {
   return () => {};
 }
 
 export function RecordSelection(): ReactNode {
-  const record = useSearchParams().get(RECORD_PARAMETER);
+  const record = useSearchParams().get(PageParameterEnum.ID);
 
   const hydrated = useSyncExternalStore(
     subscribe,

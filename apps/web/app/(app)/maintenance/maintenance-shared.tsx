@@ -18,25 +18,13 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { MAINTENANCE_PATH } from '../../_components/navigation';
 import type { ApiFailure } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { DateField, isMoney, toCents } from '../contracts/contracts-shared';
 import { propertyName } from '../expenses/expenses-shared';
 import { money } from '../payments/rent-shared';
 import { TextField } from '../properties/portfolio-shared';
-
-export { MAINTENANCE_PATH };
-
-export const NEW_MAINTENANCE_PATH = '/maintenance/new';
-
-const VIEW_MAINTENANCE_PATH = '/maintenance/view';
-
-const EDIT_MAINTENANCE_PATH = '/maintenance/edit';
-
-const RECORD_PARAMETER = 'id';
-
-const PROPERTY_PARAMETER = 'property';
+import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
 
 // The statuses of work that still needs someone's attention.
 const PENDING_STATUSES: readonly MaintenanceStatus[] = [
@@ -83,16 +71,16 @@ export function maintenanceFailure(failure: ApiFailure): string {
 }
 
 export function viewMaintenancePath(maintenanceId: string): string {
-  return `${VIEW_MAINTENANCE_PATH}?${RECORD_PARAMETER}=${maintenanceId}`;
+  return `${PagePathEnum.VIEW_MAINTENANCE}?${PageParameterEnum.ID}=${maintenanceId}`;
 }
 
 export function editMaintenancePath(maintenanceId: string): string {
-  return `${EDIT_MAINTENANCE_PATH}?${RECORD_PARAMETER}=${maintenanceId}`;
+  return `${PagePathEnum.EDIT_MAINTENANCE}?${PageParameterEnum.ID}=${maintenanceId}`;
 }
 
 // Opens the steps with the property already chosen.
 export function newMaintenancePath(propertyId: string): string {
-  return `${NEW_MAINTENANCE_PATH}?${PROPERTY_PARAMETER}=${propertyId}`;
+  return `${PagePathEnum.NEW_MAINTENANCE}?${PageParameterEnum.PROPERTY}=${propertyId}`;
 }
 
 export function isPending(record: Maintenance): boolean {
@@ -310,7 +298,7 @@ export function MaintenanceRows({
 export function BackToMaintenance(): ReactNode {
   return (
     <p>
-      <Link className="link" href={MAINTENANCE_PATH}>
+      <Link className="link" href={PagePathEnum.MAINTENANCE}>
         {MESSAGES.maintenanceBackToList}
       </Link>
     </p>

@@ -20,17 +20,13 @@ import {
   SelectField,
   useRequestKey,
 } from '../payments/rent-shared';
-import {
-  NEW_PROPERTY_PATH,
-  useLoad,
-  usePropertyId,
-} from '../properties/portfolio-shared';
+import { useLoad, usePropertyId } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
   BackToExpenses,
   CATEGORY_LABELS,
   DetailFields,
-  EXPENSES_PATH,
   ExpenseLoadFailure,
   detailProblems,
   expenseFailure,
@@ -140,7 +136,7 @@ function Steps({
           .
         </p>
         <div className="form__actions">
-          <Link className="button button--primary" href={EXPENSES_PATH}>
+          <Link className="button button--primary" href={PagePathEnum.EXPENSES}>
             {MESSAGES.expenseBackToList}
           </Link>
           {account.access.documents === AccessLevelEnum.EDITOR ? (
@@ -164,7 +160,7 @@ function Steps({
       <QuestionPanel
         busy={busy}
         error={error}
-        onBack={() => router.push(EXPENSES_PATH)}
+        onBack={() => router.push(PagePathEnum.EXPENSES)}
         onSubmit={() => go(CATEGORY_STEP)}
         step={PROPERTY_STEP}
         submitLabel={MESSAGES.contractContinue}
@@ -267,7 +263,7 @@ function Loaded({ accountId }: { accountId: string }): ReactNode {
       <>
         <p className="notice">{MESSAGES.expenseNoProperties}</p>
         <div className="form__actions">
-          <Link className="button" href={NEW_PROPERTY_PATH}>
+          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
             {MESSAGES.portfolioAddProperty}
           </Link>
         </div>

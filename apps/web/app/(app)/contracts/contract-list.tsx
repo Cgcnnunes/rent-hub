@@ -14,12 +14,10 @@ import { PageHeader, Panel } from '../../_components/page-header';
 import { useSession } from '../../_components/session';
 import { listContracts } from '../../_lib/contracts-api';
 import { useLoad } from '../properties/portfolio-shared';
+import { PagePathEnum } from '../../_lib/paths';
 
 import {
-  CONTRACTS_PATH,
   ContractLoadFailure,
-  NEW_CONTRACT_PATH,
-  PAST_CONTRACTS_PATH,
   STATUS_LABELS,
   signerNames,
   spaceName,
@@ -28,8 +26,16 @@ import {
 } from './contracts-shared';
 
 const TABS = [
-  { href: CONTRACTS_PATH, label: MESSAGES.contractListCurrent, past: false },
-  { href: PAST_CONTRACTS_PATH, label: MESSAGES.contractListPast, past: true },
+  {
+    href: PagePathEnum.CONTRACTS,
+    label: MESSAGES.contractListCurrent,
+    past: false,
+  },
+  {
+    href: PagePathEnum.PAST_CONTRACTS,
+    label: MESSAGES.contractListPast,
+    past: true,
+  },
 ];
 
 function isCurrent(contract: Contract): boolean {
@@ -102,7 +108,10 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
       <PageHeader
         actions={
           canEdit ? (
-            <Link className="button button--primary" href={NEW_CONTRACT_PATH}>
+            <Link
+              className="button button--primary"
+              href={PagePathEnum.NEW_CONTRACT}
+            >
               {MESSAGES.contractAdd}
             </Link>
           ) : undefined
