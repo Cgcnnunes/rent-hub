@@ -6,6 +6,7 @@ import {
   FieldErrorCodeEnum,
   HttpMethodEnum,
   HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   OCCUPANTS_MAXIMUM,
   PetAnswerEnum,
   QueryParameterEnum,
@@ -42,7 +43,6 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,

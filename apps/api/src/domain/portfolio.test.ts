@@ -1,14 +1,16 @@
+import {
+  isEmailAddress,
+  isNif,
+  isPhone,
+  isPostalCode,
+} from '@rent-hub/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   NO_BLOCKS,
   archiveBlock,
   deletionBlock,
-  isNif,
-  isPhone,
-  isPostalCode,
   isPropertyType,
-  isTenantEmail,
 } from './portfolio.ts';
 
 describe('portfolio rules', () => {
@@ -35,9 +37,9 @@ describe('portfolio rules', () => {
   });
 
   it('accepts a plausible email address of at most 254 characters', () => {
-    expect(isTenantEmail('ana@example.test')).toBe(true);
-    expect(isTenantEmail('ana@example')).toBe(false);
-    expect(isTenantEmail(`${'a'.repeat(250)}@b.pt`)).toBe(false);
+    expect(isEmailAddress('ana@example.test')).toBe(true);
+    expect(isEmailAddress('ana@example')).toBe(false);
+    expect(isEmailAddress(`${'a'.repeat(250)}@b.pt`)).toBe(false);
   });
 
   it('knows the property types', () => {

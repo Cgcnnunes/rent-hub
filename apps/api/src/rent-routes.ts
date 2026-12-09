@@ -9,6 +9,7 @@ import {
   HttpMethodEnum,
   HttpStatusEnum,
   IDEMPOTENCY_KEY_PATTERN,
+  IDENTIFIER_PATTERN,
   QueryParameterEnum,
   RECEIPT_ALLOCATIONS_MAXIMUM,
   RENT_NOTE_MAXIMUM_LENGTH,
@@ -55,7 +56,6 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,

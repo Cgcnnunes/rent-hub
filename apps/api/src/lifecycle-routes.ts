@@ -6,6 +6,7 @@ import {
   API_BASE_PATH,
   ErrorCodeEnum,
   HttpMethodEnum,
+  IDENTIFIER_PATTERN,
   QueryParameterEnum,
 } from '@rent-hub/contracts';
 
@@ -41,8 +42,6 @@ const PAGE_PARAMETERS: readonly string[] = [
 ];
 
 const LIMIT_PATTERN = /^[1-9][0-9]{0,2}$/;
-
-const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -87,7 +86,8 @@ function readPage(url: URL): PageRequest {
     throw malformedRequest();
   }
 
-  if (cursor !== null && !CURSOR_PATTERN.test(cursor)) throw malformedRequest();
+  if (cursor !== null && !IDENTIFIER_PATTERN.test(cursor))
+    throw malformedRequest();
 
   const limit = rawLimit === null ? DEFAULT_PAGE_SIZE : Number(rawLimit);
 

@@ -3,12 +3,17 @@ import {
   AREA_MAXIMUM_SQUARE_METERS,
   BEDROOMS_MAXIMUM,
   BUILDING_NUMBER_MAXIMUM_LENGTH,
+  EMAIL_MAXIMUM_LENGTH,
   ErrorCodeEnum,
   FLOOR_DOOR_MAXIMUM_LENGTH,
   FieldErrorCodeEnum,
   HttpMethodEnum,
   HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   LOCALITY_MAXIMUM_LENGTH,
+  NIF_LENGTH,
+  PHONE_MAXIMUM_LENGTH,
+  POSTAL_CODE_LENGTH,
   PROPERTY_ADDRESS_MAXIMUM_LENGTH,
   PROPERTY_NAME_MAXIMUM_LENGTH,
   PROPERTY_NOTES_MAXIMUM_LENGTH,
@@ -16,6 +21,10 @@ import {
   ROOM_NAME_MAXIMUM_LENGTH,
   RequestFieldEnum,
   TENANT_NAME_MAXIMUM_LENGTH,
+  isEmailAddress,
+  isNif,
+  isPhone,
+  isPostalCode,
 } from '@rent-hub/contracts';
 import type {
   PropertyFields,
@@ -34,14 +43,7 @@ import type {
   PortfolioService,
 } from './application/portfolio/portfolio-service.ts';
 import type { RequireUser } from './auth-routes.ts';
-import {
-  TENANT_EMAIL_MAXIMUM_LENGTH,
-  isNif,
-  isPhone,
-  isPostalCode,
-  isPropertyType,
-  isTenantEmail,
-} from './domain/portfolio.ts';
+import { isPropertyType } from './domain/portfolio.ts';
 import {
   apiNotFound,
   conflict,
@@ -52,7 +54,6 @@ import {
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,
@@ -90,12 +91,6 @@ const UNARCHIVE_SEGMENT = '/unarchive';
 const TRUE_TEXT = 'true';
 
 const FALSE_TEXT = 'false';
-
-const PHONE_MAXIMUM_LENGTH = 20;
-
-const NIF_LENGTH = 9;
-
-const POSTAL_CODE_LENGTH = 8;
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -231,12 +226,7 @@ function parseTenant(input: Input, partial: boolean): Partial<TenantFields> {
   const reader = createReader(input, TENANT_FIELDS, partial);
 
   const changes = defined({
-    email: optionalText(
-      reader,
-      'email',
-      TENANT_EMAIL_MAXIMUM_LENGTH,
-      isTenantEmail,
-    ),
+    email: optionalText(reader, 'email', EMAIL_MAXIMUM_LENGTH, isEmailAddress),
     name: requiredText(
       reader,
       RequestFieldEnum.NAME,

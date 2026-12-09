@@ -1,6 +1,8 @@
 import { MediaTypeEnum } from './http.ts';
+import { TOKEN_PATTERN } from './validation.ts';
 
 export * from './http.ts';
+export * from './validation.ts';
 
 export interface HealthResponse {
   data: {
@@ -946,7 +948,8 @@ export const RENT_PERIOD_MONTHS: Record<
 
 export const SCHEDULE_ENTRIES_MAXIMUM = 600;
 
-export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
+/** Idempotency keys are opaque tokens. */
+export const IDEMPOTENCY_KEY_PATTERN = TOKEN_PATTERN;
 
 export interface RentScheduleFields {
   amount: number;

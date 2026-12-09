@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { IDEMPOTENCY_KEY_PATTERN } from '@rent-hub/contracts';
 
 import { access, createBackend, mockApi } from './backend';
 import type { Backend } from './backend';
@@ -26,7 +27,6 @@ const SPACE_NAME = 'Apartamento da Baixa · Quarto azul';
 const PAYMENTS_URL = /\/payments\/?$/;
 const VIEW_URL = /\/payments\/view\/?\?id=/;
 const CONTRACT_PATH = `/contracts/${SIGNED_CONTRACT_ID}`;
-const KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 const PHONE = { height: 800, width: 390 };
 const NO_BREAK_SPACE = ' ';
 
@@ -187,7 +187,7 @@ test.describe('rent payments', () => {
 
     const [request] = sent(rent, 'POST', `${CONTRACT_PATH}/rent-receipts`);
 
-    expect(request?.key).toMatch(KEY_PATTERN);
+    expect(request?.key).toMatch(IDEMPOTENCY_KEY_PATTERN);
     expect(request?.body).toEqual({
       allocations: [
         { amount: 20_000, expectedRentId: LATE_RENT_ID },
@@ -401,7 +401,7 @@ test.describe('rent payments', () => {
       `/expected-rents/${LATE_RENT_ID}/reductions`,
     );
 
-    expect(reduction?.key).toMatch(KEY_PATTERN);
+    expect(reduction?.key).toMatch(IDEMPOTENCY_KEY_PATTERN);
 
     await rents.getByRole('button', { name: 'Ver Novembro de 2026' }).click();
     await expect(rents).toContainText(

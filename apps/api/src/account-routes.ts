@@ -16,11 +16,12 @@ import {
   HttpMethodEnum,
   HttpStatusEnum,
   RequestFieldEnum,
+  TOKEN_PATTERN,
+  isEmailAddress,
 } from '@rent-hub/contracts';
 
 import { AccountError } from './application/accounts/account-service.ts';
 import type { AccountService } from './application/accounts/account-service.ts';
-import { EMAIL_MAXIMUM_LENGTH } from './application/auth/auth-policy.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isAccessLevel, isArea } from './domain/access.ts';
 import { ACCOUNT_NAME_MAXIMUM_LENGTH } from './domain/preferences.ts';
@@ -59,10 +60,6 @@ const INVITATION_PATH = `${INVITATIONS_PATH}/:invitationId`;
 const INVITATION_RESEND_PATH = `${INVITATION_PATH}/resend`;
 
 const INVITATION_ACCEPT_PATH = `${API_BASE_PATH}/invitations/accept`;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 const FIELD_SEPARATOR = '.';
 
@@ -328,10 +325,7 @@ export function createAccountRoutes(
             code: FieldErrorCodeEnum.REQUIRED,
             field: RequestFieldEnum.EMAIL,
           });
-        } else if (
-          email.length > EMAIL_MAXIMUM_LENGTH ||
-          !EMAIL_PATTERN.test(email)
-        ) {
+        } else if (!isEmailAddress(email)) {
           problems.push({
             code: FieldErrorCodeEnum.INVALID,
             field: RequestFieldEnum.EMAIL,

@@ -7,6 +7,7 @@ import {
   HttpMethodEnum,
   HttpStatusEnum,
   IDEMPOTENCY_KEY_PATTERN,
+  IDENTIFIER_PATTERN,
   QueryParameterEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
@@ -39,7 +40,6 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,

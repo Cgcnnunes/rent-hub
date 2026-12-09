@@ -10,10 +10,11 @@ import {
   HttpMethodEnum,
   HttpStatusEnum,
   RequestFieldEnum,
+  TOKEN_PATTERN,
+  isEmailAddress,
 } from '@rent-hub/contracts';
 
 import {
-  EMAIL_MAXIMUM_LENGTH,
   PASSWORD_MAXIMUM_LENGTH,
   PASSWORD_MINIMUM_LENGTH,
 } from './application/auth/auth-policy.ts';
@@ -65,10 +66,6 @@ const PASSWORD_RESET_CONFIRM_PATH = `${AUTH_PATH}/password-reset/confirm`;
 
 const PROFILE_PATH = `${API_BASE_PATH}/me`;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
-
 const NO_STORE_HEADERS = { [HttpHeaderEnum.CACHE_CONTROL]: NO_STORE };
 
 const CLEAR_COOKIE_HEADERS = {
@@ -77,10 +74,7 @@ const CLEAR_COOKIE_HEADERS = {
 };
 
 const validateEmail: FieldValidator = (value) =>
-  value.trim().length > EMAIL_MAXIMUM_LENGTH ||
-  !EMAIL_PATTERN.test(value.trim())
-    ? FieldErrorCodeEnum.INVALID
-    : null;
+  isEmailAddress(value.trim()) ? null : FieldErrorCodeEnum.INVALID;
 
 const validateNewPassword: FieldValidator = (value) => {
   const length = [...value].length;

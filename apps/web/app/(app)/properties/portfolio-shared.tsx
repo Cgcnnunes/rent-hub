@@ -5,13 +5,11 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ErrorCodeEnum } from '@rent-hub/contracts';
+import { ErrorCodeEnum, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
 import { PageParameterEnum, PagePathEnum } from '../../_lib/paths';
-
-const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 const MULTILINE_ROWS = 4;
 

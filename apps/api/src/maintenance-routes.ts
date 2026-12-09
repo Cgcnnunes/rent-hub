@@ -4,6 +4,7 @@ import {
   FieldErrorCodeEnum,
   HttpMethodEnum,
   HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_TITLE_MAXIMUM_LENGTH,
   QueryParameterEnum,
@@ -41,7 +42,6 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
-  IDENTIFIER_PATTERN,
   createReader,
   defined,
   finish,

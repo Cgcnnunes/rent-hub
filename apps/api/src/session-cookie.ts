@@ -1,4 +1,4 @@
-import { HttpHeaderEnum } from '@rent-hub/contracts';
+import { HttpHeaderEnum, TOKEN_PATTERN } from '@rent-hub/contracts';
 
 const COOKIE_NAME = '__Host-rent_hub_session';
 
@@ -7,8 +7,6 @@ const COOKIE_ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Strict';
 const COOKIE_SEPARATOR = ';';
 
 const VALUE_SEPARATOR = '=';
-
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 export function sessionCookie(token: string, maxAgeSeconds: number): string {
   return `${COOKIE_NAME}=${token}; ${COOKIE_ATTRIBUTES}; Max-Age=${maxAgeSeconds}`;

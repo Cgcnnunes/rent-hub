@@ -3,8 +3,6 @@ import { FieldErrorCodeEnum, RequestFieldEnum } from '@rent-hub/contracts';
 
 import { validationFailed } from './errors.ts';
 
-export const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-
 export type Input = Record<string, unknown>;
 
 export interface Reader {

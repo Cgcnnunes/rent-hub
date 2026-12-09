@@ -7,6 +7,7 @@ import {
   HttpHeaderEnum,
   HttpMethodEnum,
   HttpStatusEnum,
+  IDENTIFIER_PATTERN,
   QueryParameterEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
@@ -41,12 +42,7 @@ import {
   unsupportedMediaType,
   validationFailed,
 } from './errors.ts';
-import {
-  IDENTIFIER_PATTERN,
-  createReader,
-  finish,
-  requiredText,
-} from './field-reader.ts';
+import { createReader, finish, requiredText } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { NO_STORE } from './http.ts';
 import { readJsonObject } from './request-body.ts';

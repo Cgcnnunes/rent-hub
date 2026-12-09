@@ -6,10 +6,12 @@ import {
   BUILDING_NUMBER_MAXIMUM_LENGTH,
   FLOOR_DOOR_MAXIMUM_LENGTH,
   LOCALITY_MAXIMUM_LENGTH,
+  POSTAL_CODE_LENGTH,
   PROPERTY_ADDRESS_MAXIMUM_LENGTH,
   PROPERTY_NAME_MAXIMUM_LENGTH,
   PROPERTY_NOTES_MAXIMUM_LENGTH,
   PROPERTY_TYPES,
+  isPostalCode,
 } from '@rent-hub/contracts';
 import type {
   PropertyDetail,
@@ -42,10 +44,6 @@ import {
   useRecordId,
   viewPropertyPath,
 } from './portfolio-shared';
-
-const POSTAL_CODE_PATTERN = /^[0-9]{4}-[0-9]{3}$/;
-
-const POSTAL_CODE_LENGTH = 8;
 
 const WHOLE_NUMBER_PATTERN = /^[0-9]{1,2}$/;
 
@@ -120,7 +118,7 @@ function check(draft: Draft): Problems {
 
   const postalCode = draft.postalCode.trim();
 
-  if (postalCode.length > 0 && !POSTAL_CODE_PATTERN.test(postalCode)) {
+  if (postalCode.length > 0 && !isPostalCode(postalCode)) {
     problems.postalCode = MESSAGES.portfolioInvalidPostalCode;
   }
 
