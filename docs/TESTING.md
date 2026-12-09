@@ -38,6 +38,8 @@ Test notification recipients, individual preferences, and access revocation/rest
 
 Test Viewer defaults for invited members, owner adjustments before invitation, owner-only membership administration, and associated-record restrictions for documents.
 
+Implemented for documents, in SQLite with one journey in local D1: the size limit to the byte, type detection from content, the missing-scanner, malware, and failed-scan paths (each storing nothing), names, every access level including hidden records and another account, download headers, moving, account-scoped usage, the deletion block on properties, tenants, and contracts, record-before-document restore, purge order, and a storage failure during purge. Not tested: a real scanner, R2, and a deployed Worker.
+
 Test document size/type boundaries and content validation, required malware scanning and unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior in the actual deployed Worker runtime. Recheck provider limits and free-tier terms before provisioning.
 
 Test that attached active documents block record deletion until moved or deleted separately, including permission checks and non-leaking error responses. Test record-before-document restoration, no automatic document restoration, independent recovery deadlines, expiry boundaries, authorization changes, and purge/restore concurrency.

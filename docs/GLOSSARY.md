@@ -30,6 +30,8 @@
 | Rent schedule           | The frequency, amount, and due day a landlord chose to generate expected rent for a contract. It is remembered with the contract.                                                            |
 | Calendar period         | The week (Monday to Sunday), month, quarter, half-year, or year that a generated expected rent follows. The first and last may be partial.                                                   |
 | Deposit movement        | Deposit money recorded as received, returned, or deducted for a contract. It is tracked apart from rent.                                                                                     |
+| Document                | A private PDF, JPEG, or PNG file attached to one record of an account: a property, a tenant, or a contract.                                                                                  |
+| Malware scan            | The check every uploaded file must pass before it is stored. Without a scanner the application accepts no uploads.                                                                           |
 | Tracked deposit balance | Deposit money recorded as received less what was recorded as returned and deducted. It can be negative, and it does not mean that anyone holds the money.                                    |
 | Rent change             | A later rent amount with the day it takes effect. It is proposed first and changes expected rent only when the landlord applies it.                                                          |
 | Ongoing rent            | The rent amount in effect on a day: the latest applied rent change, otherwise the schedule's or the contract's amount.                                                                       |

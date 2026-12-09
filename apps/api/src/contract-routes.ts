@@ -113,6 +113,11 @@ function toApiError(error: unknown): ApiError | null {
         'ARCHIVED',
         'The property, the room, or a signer is archived or no longer exists.',
       );
+    case 'documents':
+      return conflict(
+        'DOCUMENTS_ATTACHED',
+        'Move or delete the attached documents first.',
+      );
     case 'changed':
       return conflict(
         'CONTRACT_CHANGED',

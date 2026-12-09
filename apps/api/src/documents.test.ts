@@ -1,0 +1,996 @@
+import {
+  DOCUMENT_MAXIMUM_BYTES,
+  DOCUMENT_NAME_HEADER,
+} from '@rent-hub/contracts';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { FileStorage } from './application/file-storage.ts';
+import type {
+  MalwareScanner,
+  ScanVerdict,
+} from './application/malware-scanner.ts';
+import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
+import { createUser, signIn } from './testing/account-helpers.ts';
+import type { TestUser } from './testing/account-helpers.ts';
+import {
+  TEST_APP_ORIGIN,
+  TEST_BASE_URL,
+  createHarness,
+  createMemoryDatabase,
+} from './testing/auth-harness.ts';
+import type { Harness } from './testing/auth-harness.ts';
+
+const DAY = 86_400;
+const RECOVERY = 30 * DAY;
+const MINUTE = 60;
+const PDF = 'application/pdf';
+const PNG = 'image/png';
+const PNG_START = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const CLIENT_ADDRESS = '203.0.113.10';
+const LONGEST_NAME = 200;
+
+const HOUSE = {
+  address: 'Rua das Flores',
+  locality: 'Lisboa',
+  name: 'Casa Alfama',
+  postalCode: '1100-123',
+};
+
+type Data = Record<string, unknown> & { id: string };
+
+interface Json {
+  data: Data;
+  error: { code: string; details?: { fields: unknown[] } };
+}
+
+interface Upload {
+  body?: Uint8Array<ArrayBuffer> | null;
+  mediaType?: string | null;
+  name?: string | null;
+  origin?: string | null;
+  recordId?: string;
+  recordType?: string;
+  user?: TestUser;
+}
+
+function pdf(text = 'recibo de renda'): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(`%PDF-1.7\n${text}`);
+}
+
+describe('documents', () => {
+  let database: SqlDatabase;
+  let harness: Harness;
+  let owner: TestUser;
+  let guest: TestUser;
+  let outsider: TestUser;
+  let houseId: string;
+  let anaId: string;
+  let stored: Map<string, Uint8Array>;
+  let scanned: number;
+  let verdict: ScanVerdict | 'unavailable';
+  let failingDeletes: boolean;
+
+  const fileStorage: FileStorage = {
+    delete(key) {
+      if (failingDeletes) return Promise.reject(new Error('storage down'));
+
+      stored.delete(key);
+
+      return Promise.resolve();
+    },
+    get: (key) => Promise.resolve(stored.get(key) ?? null),
+    put(key, content) {
+      stored.set(key, content);
+
+      return Promise.resolve();
+    },
+  };
+
+  const malwareScanner: MalwareScanner = {
+    scan() {
+      scanned += 1;
+
+      return verdict === 'unavailable'
+        ? Promise.reject(new Error('scanner down'))
+        : Promise.resolve(verdict);
+    },
+  };
+
+  function path(suffix: string, account: TestUser = owner): string {
+    return `/accounts/${account.accountId}${suffix}`;
+  }
+
+  function send(
+    method: string,
+    suffix: string,
+    body?: unknown,
+    user: TestUser = owner,
+  ): Promise<Response> {
+    return harness.send(method, path(suffix), body, { cookie: user.cookie });
+  }
+
+  function get(suffix: string, user: TestUser = owner): Promise<Response> {
+    return harness.get(path(suffix), user.cookie);
+  }
+
+  async function data(response: Response | Promise<Response>): Promise<Data> {
+    const json: Json = await (await response).json();
+
+    return json.data;
+  }
+
+  async function code(response: Response | Promise<Response>): Promise<string> {
+    const json: Json = await (await response).json();
+
+    return json.error.code;
+  }
+
+  async function fields(response: Response): Promise<unknown[] | undefined> {
+    const json: Json = await response.json();
+
+    expect(response.status).toBe(422);
+
+    return json.error.details?.fields;
+  }
+
+  async function created(suffix: string, body: unknown): Promise<Data> {
+    const response = await send('POST', suffix, body);
+
+    expect(response.status).toBe(201);
+
+    return data(response);
+  }
+
+  function upload(
+    options: Upload = {},
+    target: Harness = harness,
+  ): Promise<Response> {
+    const user = options.user ?? owner;
+
+    const headers = new Headers();
+
+    const origin =
+      options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
+
+    const mediaType = options.mediaType === undefined ? PDF : options.mediaType;
+
+    const name = options.name === undefined ? 'Recibo março.pdf' : options.name;
+
+    if (user.cookie) headers.set('cookie', user.cookie);
+
+    if (origin !== null) headers.set('origin', origin);
+
+    if (mediaType !== null) headers.set('content-type', mediaType);
+
+    if (name !== null) {
+      headers.set(DOCUMENT_NAME_HEADER, encodeURIComponent(name));
+    }
+
+    const query = new URLSearchParams({
+      recordId: options.recordId ?? houseId,
+      recordType: options.recordType ?? 'property',
+    });
+
+    return target.handler(
+      new Request(`${TEST_BASE_URL}${path('/documents')}?${query.toString()}`, {
+        body: options.body === undefined ? pdf() : options.body,
+        headers,
+        method: 'POST',
+      }),
+      { clientAddress: CLIENT_ADDRESS },
+    );
+  }
+
+  async function uploaded(options: Upload = {}): Promise<Data> {
+    const response = await upload(options);
+
+    expect(response.status).toBe(201);
+
+    return data(response);
+  }
+
+  async function list(suffix = '', user: TestUser = owner): Promise<Data[]> {
+    const response = await get(`/documents${suffix}`, user);
+
+    expect(response.status).toBe(200);
+
+    const json: { data: Data[] } = await response.json();
+
+    return json.data;
+  }
+
+  async function remove(
+    suffix: string,
+    user: TestUser = owner,
+  ): Promise<number> {
+    return (await send('DELETE', suffix, undefined, user)).status;
+  }
+
+  async function join(access: Record<string, string>): Promise<void> {
+    await harness.post(
+      path('/invitations'),
+      { access, email: guest.email },
+      { cookie: owner.cookie },
+    );
+
+    const accepted = await harness.post(
+      '/invitations/accept',
+      { token: harness.lastToken() },
+      { clientAddress: guest.clientAddress, cookie: guest.cookie },
+    );
+
+    expect(accepted.status).toBe(200);
+  }
+
+  async function draftContract(): Promise<string> {
+    const contract = await created('/contracts', {
+      endDate: '2026-12-31',
+      propertyId: houseId,
+      startDate: '2026-01-01',
+      tenantIds: [anaId],
+    });
+
+    return contract.id;
+  }
+
+  async function otherAccountProperty(): Promise<string> {
+    const response = await harness.post(path('/properties', outsider), HOUSE, {
+      cookie: outsider.cookie,
+    });
+
+    expect(response.status).toBe(201);
+
+    return (await data(response)).id;
+  }
+
+  beforeEach(async () => {
+    database = createMemoryDatabase();
+    stored = new Map();
+    scanned = 0;
+    verdict = 'clean';
+    failingDeletes = false;
+
+    harness = createHarness(database, undefined, {
+      fileStorage,
+      malwareScanner,
+    });
+
+    owner = await createUser(harness, 'owner@example.com', '203.0.113.20');
+    guest = await createUser(harness, 'guest@example.com', '203.0.113.21');
+
+    outsider = await createUser(
+      harness,
+      'outsider@example.com',
+      '203.0.113.22',
+    );
+
+    houseId = (await created('/properties', HOUSE)).id;
+
+    anaId = (await created('/tenants', { name: 'Ana Silva' })).id;
+  });
+
+  describe('uploading', () => {
+    it('stores a checked file and returns its details without the storage key', async () => {
+      const document = await uploaded();
+
+      expect(document).toEqual({
+        createdAt: harness.now().toISOString(),
+        id: document.id,
+        mediaType: PDF,
+        name: 'Recibo março.pdf',
+        recordId: houseId,
+        recordType: 'property',
+        sizeBytes: pdf().byteLength,
+        updatedAt: harness.now().toISOString(),
+        uploadedByUserId: owner.userId,
+      });
+
+      expect(scanned).toBe(1);
+
+      expect([...stored.keys()]).toEqual([
+        `accounts/${owner.accountId}/documents/${document.id}`,
+      ]);
+
+      expect(await data(get(`/documents/${document.id}`))).toEqual(document);
+    });
+
+    it('accepts images and attaches to tenants and contracts', async () => {
+      const contractId = await draftContract();
+
+      const photo = await uploaded({
+        body: new Uint8Array(PNG_START),
+        mediaType: PNG,
+        name: 'Vistoria.png',
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      const contract = await uploaded({
+        recordId: contractId,
+        recordType: 'contract',
+      });
+
+      expect(photo.mediaType).toBe(PNG);
+      expect(contract.recordType).toBe('contract');
+    });
+
+    it('refuses every upload while no scanner is configured', async () => {
+      const unscanned = createHarness(database, undefined, { fileStorage });
+
+      const response = await upload({}, unscanned);
+
+      expect(response.status).toBe(503);
+      expect(await code(response)).toBe('UPLOADS_UNAVAILABLE');
+      expect(stored.size).toBe(0);
+
+      const status = await unscanned.get(
+        path('/documents/status'),
+        owner.cookie,
+      );
+
+      expect(await data(status)).toMatchObject({ uploadsAvailable: false });
+    });
+
+    it('keeps nothing when the scanner finds malware', async () => {
+      verdict = 'infected';
+
+      const response = await upload();
+
+      expect(response.status).toBe(422);
+      expect(await code(response)).toBe('FILE_REJECTED');
+      expect(stored.size).toBe(0);
+      expect(await list()).toEqual([]);
+    });
+
+    it('keeps nothing when the file could not be checked', async () => {
+      verdict = 'unavailable';
+
+      const response = await upload();
+
+      expect(response.status).toBe(503);
+      expect(await code(response)).toBe('SCAN_UNAVAILABLE');
+      expect(stored.size).toBe(0);
+      expect(await list()).toEqual([]);
+    });
+
+    it('refuses a type outside PDF, JPEG, and PNG', async () => {
+      const response = await upload({ mediaType: 'text/html' });
+
+      expect(response.status).toBe(415);
+      expect(await code(response)).toBe('UNSUPPORTED_MEDIA_TYPE');
+    });
+
+    it('refuses content that is not what it claims to be', async () => {
+      const mismatch = [{ code: 'CONTENT_MISMATCH', field: 'file' }];
+
+      const disguised = await upload({
+        body: new TextEncoder().encode('<script>alert(1)</script>'),
+      });
+
+      expect(await fields(disguised)).toEqual(mismatch);
+      expect(await fields(await upload({ mediaType: PNG }))).toEqual(mismatch);
+      expect(scanned).toBe(0);
+      expect(stored.size).toBe(0);
+    });
+
+    it('refuses an empty file', async () => {
+      const required = [{ code: 'REQUIRED', field: 'file' }];
+
+      expect(await fields(await upload({ body: null }))).toEqual(required);
+
+      expect(await fields(await upload({ body: new Uint8Array(0) }))).toEqual(
+        required,
+      );
+    });
+
+    it('accepts a file at the size limit and refuses one byte more', async () => {
+      const atLimit = new Uint8Array(DOCUMENT_MAXIMUM_BYTES);
+
+      atLimit.set(pdf());
+
+      expect((await upload({ body: atLimit })).status).toBe(201);
+
+      const tooLarge = new Uint8Array(DOCUMENT_MAXIMUM_BYTES + 1);
+
+      tooLarge.set(pdf());
+
+      const response = await upload({ body: tooLarge });
+
+      expect(response.status).toBe(413);
+      expect(await code(response)).toBe('FILE_TOO_LARGE');
+      expect(scanned).toBe(1);
+      expect(stored.size).toBe(1);
+    });
+
+    it('refuses names that are missing, too long, or carry a path', async () => {
+      expect(await fields(await upload({ name: null }))).toEqual([
+        { code: 'REQUIRED', field: 'name' },
+      ]);
+
+      for (const name of [
+        '../../etc/passwd',
+        'a'.repeat(LONGEST_NAME + 1),
+        'x\r\ny.pdf',
+      ]) {
+        expect(await fields(await upload({ name }))).toEqual([
+          { code: 'INVALID', field: 'name' },
+        ]);
+      }
+    });
+
+    it('refuses a record that is unknown, deleted, or in another account', async () => {
+      const missing = [{ code: 'NOT_FOUND', field: 'recordId' }];
+
+      const otherId = await otherAccountProperty();
+
+      // A tenant identifier is not a property.
+      for (const recordId of ['unknown', anaId, otherId]) {
+        expect(await fields(await upload({ recordId }))).toEqual(missing);
+      }
+
+      expect(await remove(`/tenants/${anaId}`)).toBe(204);
+
+      expect(
+        await fields(await upload({ recordId: anaId, recordType: 'tenant' })),
+      ).toEqual(missing);
+
+      expect(await fields(await upload({ recordType: 'expense' }))).toEqual([
+        { code: 'INVALID', field: 'recordType' },
+      ]);
+
+      expect(stored.size).toBe(0);
+    });
+
+    it('needs a session, the application origin, and membership', async () => {
+      expect((await upload({ origin: 'https://evil.example' })).status).toBe(
+        403,
+      );
+
+      expect((await upload({ origin: null })).status).toBe(403);
+      expect((await upload({ user: outsider })).status).toBe(404);
+      expect((await upload({ user: { ...owner, cookie: '' } })).status).toBe(
+        401,
+      );
+
+      expect(stored.size).toBe(0);
+    });
+  });
+
+  describe('reading', () => {
+    it('downloads the content as an attachment that the browser may not run', async () => {
+      const document = await uploaded({ name: 'Contrato (cópia)' });
+
+      const response = await get(`/documents/${document.id}/content`);
+
+      expect(response.status).toBe(200);
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(pdf());
+      expect(response.headers.get('content-type')).toBe(PDF);
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+
+      expect(response.headers.get('content-length')).toBe(
+        String(pdf().byteLength),
+      );
+
+      expect(response.headers.get('content-security-policy')).toBe(
+        "default-src 'none'; sandbox",
+      );
+
+      expect(response.headers.get('content-disposition')).toBe(
+        "attachment; filename*=UTF-8''Contrato%20%28c%C3%B3pia%29.pdf",
+      );
+    });
+
+    it('lists the newest first and filters by record', async () => {
+      const first = await uploaded({ name: 'Primeiro.pdf' });
+
+      harness.advance(MINUTE);
+
+      const second = await uploaded({
+        name: 'Segundo.pdf',
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      expect((await list()).map((document) => document.id)).toEqual([
+        second.id,
+        first.id,
+      ]);
+
+      expect(await list('?recordType=tenant')).toEqual([second]);
+
+      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual([
+        first,
+      ]);
+
+      expect(await list(`?recordType=tenant&recordId=${houseId}`)).toEqual([]);
+    });
+
+    it('refuses filters it does not know', async () => {
+      for (const query of [
+        '?recordType=expense',
+        `?recordId=${houseId}`,
+        '?name=x',
+        '?recordType=tenant&recordType=property',
+      ]) {
+        expect((await get(`/documents${query}`)).status).toBe(400);
+      }
+    });
+
+    it('reports the usage of the account alone and whether uploads work', async () => {
+      const kept = await uploaded();
+
+      const removed = await uploaded({ body: pdf('outro') });
+
+      expect(await remove(`/documents/${removed.id}`)).toBe(204);
+
+      // The file of a deleted document still takes space until it is purged.
+      expect(await data(get('/documents/status'))).toEqual({
+        documentCount: 1,
+        uploadsAvailable: true,
+        usedBytes: Number(kept.sizeBytes) + Number(removed.sizeBytes),
+      });
+
+      const elsewhere = await harness.get(
+        path('/documents/status', outsider),
+        outsider.cookie,
+      );
+
+      expect(await data(elsewhere)).toEqual({
+        documentCount: 0,
+        uploadsAvailable: true,
+        usedBytes: 0,
+      });
+    });
+  });
+
+  describe('access', () => {
+    it('hides everything from another account', async () => {
+      const document = await uploaded();
+
+      for (const suffix of [
+        '/documents',
+        '/documents/status',
+        `/documents/${document.id}`,
+        `/documents/${document.id}/content`,
+      ]) {
+        expect((await get(suffix, outsider)).status).toBe(404);
+      }
+
+      expect(await remove(`/documents/${document.id}`, outsider)).toBe(404);
+
+      // The identifier of this document means nothing inside the other account.
+      const viaOwnAccount = await harness.get(
+        path(`/documents/${document.id}/content`, outsider),
+        outsider.cookie,
+      );
+
+      expect(viaOwnAccount.status).toBe(404);
+    });
+
+    it('refuses a member without access to documents', async () => {
+      const document = await uploaded();
+
+      await join({ documents: 'no_access', properties: 'editor' });
+
+      for (const suffix of [
+        '/documents',
+        '/documents/status',
+        `/documents/${document.id}`,
+        `/documents/${document.id}/content`,
+      ]) {
+        expect((await get(suffix, guest)).status).toBe(403);
+      }
+
+      expect((await upload({ user: guest })).status).toBe(403);
+    });
+
+    it('shows a viewer only the documents of records they may see', async () => {
+      const ofHouse = await uploaded();
+
+      const ofTenant = await uploaded({
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      await join({
+        documents: 'viewer',
+        properties: 'viewer',
+        tenants: 'no_access',
+      });
+
+      expect(await list('', guest)).toEqual([ofHouse]);
+      expect(await list('?recordType=tenant', guest)).toEqual([]);
+
+      expect(
+        (await get(`/documents/${ofHouse.id}/content`, guest)).status,
+      ).toBe(200);
+
+      // Reported as missing, not as forbidden, so its existence is not revealed.
+      for (const suffix of ['', '/content']) {
+        expect(
+          (await get(`/documents/${ofTenant.id}${suffix}`, guest)).status,
+        ).toBe(404);
+      }
+
+      expect(await remove(`/documents/${ofTenant.id}`, guest)).toBe(404);
+    });
+
+    it('lets a viewer read but not upload, rename, or delete', async () => {
+      const document = await uploaded();
+
+      await join({ documents: 'viewer', properties: 'editor' });
+
+      expect((await upload({ user: guest })).status).toBe(403);
+
+      const renamed = await send(
+        'PATCH',
+        `/documents/${document.id}`,
+        { name: 'x.pdf' },
+        guest,
+      );
+
+      expect(renamed.status).toBe(403);
+      expect(await remove(`/documents/${document.id}`, guest)).toBe(403);
+      expect(await list()).toEqual([document]);
+    });
+
+    it('lets a documents editor who can only view the record upload and delete', async () => {
+      await join({
+        documents: 'editor',
+        properties: 'viewer',
+        tenants: 'no_access',
+      });
+
+      const document = await uploaded({ user: guest });
+
+      expect(document.uploadedByUserId).toBe(guest.userId);
+
+      // The tenants area is closed to this member.
+      const closed = await upload({
+        recordId: anaId,
+        recordType: 'tenant',
+        user: guest,
+      });
+
+      expect(closed.status).toBe(403);
+      expect(await remove(`/documents/${document.id}`, guest)).toBe(204);
+    });
+  });
+
+  describe('changing', () => {
+    it('renames a document', async () => {
+      const document = await uploaded();
+
+      harness.advance(MINUTE);
+
+      const renamed = await send('PATCH', `/documents/${document.id}`, {
+        name: '  Recibo de março.pdf ',
+      });
+
+      expect(renamed.status).toBe(200);
+
+      expect(await data(renamed)).toEqual({
+        ...document,
+        name: 'Recibo de março.pdf',
+        updatedAt: harness.now().toISOString(),
+      });
+    });
+
+    it('moves a document to another record', async () => {
+      const document = await uploaded();
+
+      const moved = await send('PATCH', `/documents/${document.id}`, {
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      expect(await data(moved)).toMatchObject({
+        name: document.name,
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual(
+        [],
+      );
+    });
+
+    it('validates what is changed', async () => {
+      const document = await uploaded();
+
+      const cases: [unknown, unknown[]][] = [
+        [{}, [{ code: 'REQUIRED', field: 'body' }]],
+        [{ name: '' }, [{ code: 'REQUIRED', field: 'name' }]],
+        [{ name: 'a/b.pdf' }, [{ code: 'INVALID', field: 'name' }]],
+        [{ recordId: anaId }, [{ code: 'INVALID', field: 'recordType' }]],
+        [{ recordType: 'tenant' }, [{ code: 'INVALID', field: 'recordId' }]],
+        [{ size: 1 }, [{ code: 'UNKNOWN_FIELD', field: 'size' }]],
+        [
+          { recordId: 'unknown', recordType: 'tenant' },
+          [{ code: 'NOT_FOUND', field: 'recordId' }],
+        ],
+      ];
+
+      for (const [body, expected] of cases) {
+        const response = await send('PATCH', `/documents/${document.id}`, body);
+
+        expect(await fields(response)).toEqual(expected);
+      }
+    });
+
+    it('needs to see both records to move a document', async () => {
+      const document = await uploaded();
+
+      const ofTenant = await uploaded({
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      await join({
+        documents: 'editor',
+        properties: 'viewer',
+        tenants: 'no_access',
+      });
+
+      const blocked = await send(
+        'PATCH',
+        `/documents/${document.id}`,
+        { recordId: anaId, recordType: 'tenant' },
+        guest,
+      );
+
+      expect(blocked.status).toBe(403);
+
+      const hidden = await send(
+        'PATCH',
+        `/documents/${ofTenant.id}`,
+        { recordId: houseId, recordType: 'property' },
+        guest,
+      );
+
+      expect(hidden.status).toBe(404);
+    });
+  });
+
+  describe('deleting and restoring', () => {
+    async function restore(
+      documentId: string,
+      user: TestUser = owner,
+    ): Promise<Response> {
+      return send(
+        'POST',
+        `/deleted-items/document/${documentId}/restore`,
+        undefined,
+        user,
+      );
+    }
+
+    async function deletedItems(user: TestUser = owner): Promise<unknown[]> {
+      const json: { data: unknown[] } = await (
+        await get('/deleted-items', user)
+      ).json();
+
+      return json.data;
+    }
+
+    it('keeps the file while the document can be restored', async () => {
+      const document = await uploaded();
+
+      expect(await remove(`/documents/${document.id}`)).toBe(204);
+
+      expect(await list()).toEqual([]);
+      expect((await get(`/documents/${document.id}`)).status).toBe(404);
+      expect((await get(`/documents/${document.id}/content`)).status).toBe(404);
+      expect(await remove(`/documents/${document.id}`)).toBe(404);
+      expect(stored.size).toBe(1);
+
+      expect(await deletedItems()).toEqual([
+        expect.objectContaining({
+          area: 'documents',
+          associatedArea: 'properties',
+          label: document.name,
+          parent: { resourceId: houseId, resourceType: 'property' },
+          resourceId: document.id,
+          resourceType: 'document',
+        }),
+      ]);
+
+      expect((await restore(document.id)).status).toBe(204);
+      expect(await list()).toEqual([document]);
+      expect((await get(`/documents/${document.id}/content`)).status).toBe(200);
+    });
+
+    it('removes the file when the recovery period ends', async () => {
+      const document = await uploaded();
+
+      await remove(`/documents/${document.id}`);
+
+      harness.advance(RECOVERY - 1);
+
+      expect(await harness.purgeExpired()).toMatchObject({ purged: 0 });
+      expect(stored.size).toBe(1);
+
+      harness.advance(1);
+
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 0,
+        purged: 1,
+      });
+
+      // The session ended during the recovery period.
+      owner.cookie = await signIn(harness, owner);
+
+      expect(stored.size).toBe(0);
+      expect((await restore(document.id)).status).toBe(404);
+
+      expect(await data(get('/documents/status'))).toMatchObject({
+        usedBytes: 0,
+      });
+    });
+
+    it('keeps the document row until its file is really gone', async () => {
+      const document = await uploaded();
+
+      await remove(`/documents/${document.id}`);
+
+      harness.advance(RECOVERY);
+      failingDeletes = true;
+      owner.cookie = await signIn(harness, owner);
+
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 1,
+        purged: 0,
+      });
+
+      expect(await data(get('/documents/status'))).toMatchObject({
+        usedBytes: document.sizeBytes,
+      });
+
+      failingDeletes = false;
+
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 0,
+        purged: 1,
+      });
+
+      expect(stored.size).toBe(0);
+    });
+
+    it('stops a contract and a tenant from being deleted while documents are attached', async () => {
+      const contractId = await draftContract();
+
+      // A tenant without a contract, which would otherwise keep them from being deleted.
+      const ruiId = (await created('/tenants', { name: 'Rui Costa' })).id;
+
+      const targets: [string, string, string][] = [
+        ['contract', contractId, `/contracts/${contractId}`],
+        ['tenant', ruiId, `/tenants/${ruiId}`],
+      ];
+
+      for (const [recordType, recordId, suffix] of targets) {
+        const document = await uploaded({ recordId, recordType });
+
+        const blocked = await send('DELETE', suffix);
+
+        expect(blocked.status).toBe(409);
+        expect(await code(blocked)).toBe('DOCUMENTS_ATTACHED');
+
+        await remove(`/documents/${document.id}`);
+
+        // A deleted document that can still be restored no longer blocks.
+        expect(await remove(suffix)).toBe(204);
+      }
+    });
+
+    it('stops a property from being deleted, but not from being archived', async () => {
+      const document = await uploaded();
+
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
+        'DOCUMENTS_ATTACHED',
+      );
+
+      for (const action of ['archive', 'unarchive']) {
+        expect(
+          (await send('POST', `/properties/${houseId}/${action}`)).status,
+        ).toBe(200);
+      }
+
+      // Moving the document away frees the property as well.
+      const elsewhere = await created('/properties', {
+        ...HOUSE,
+        name: 'Outra',
+      });
+
+      await send('PATCH', `/documents/${document.id}`, {
+        recordId: elsewhere.id,
+        recordType: 'property',
+      });
+
+      expect(await remove(`/properties/${houseId}`)).toBe(204);
+    });
+
+    it('restores the record before the document, and never both at once', async () => {
+      const document = await uploaded({
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      await remove(`/documents/${document.id}`);
+      await remove(`/tenants/${anaId}`);
+
+      const early = await restore(document.id);
+
+      expect(early.status).toBe(409);
+      expect(await code(early)).toBe('PARENT_DELETED');
+
+      const tenant = await send(
+        'POST',
+        `/deleted-items/tenant/${anaId}/restore`,
+      );
+
+      expect(tenant.status).toBe(204);
+      expect(await list()).toEqual([]);
+
+      expect((await restore(document.id)).status).toBe(204);
+      expect(await list()).toEqual([document]);
+    });
+
+    it('purges the document before the record it belonged to', async () => {
+      const document = await uploaded({
+        recordId: anaId,
+        recordType: 'tenant',
+      });
+
+      await remove(`/documents/${document.id}`);
+      await remove(`/tenants/${anaId}`);
+
+      harness.advance(RECOVERY);
+
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 0,
+        purged: 2,
+      });
+
+      expect(stored.size).toBe(0);
+    });
+
+    it('applies current access to deleted documents', async () => {
+      const document = await uploaded();
+
+      await remove(`/documents/${document.id}`);
+
+      await join({ documents: 'editor', properties: 'no_access' });
+
+      // Without access to properties the document stays hidden.
+      expect(await deletedItems(guest)).toEqual([]);
+      expect((await restore(document.id, guest)).status).toBe(404);
+    });
+
+    it('records who uploaded, changed, and deleted a document', async () => {
+      const document = await uploaded();
+
+      harness.advance(MINUTE);
+
+      await send('PATCH', `/documents/${document.id}`, { name: 'Novo.pdf' });
+
+      harness.advance(MINUTE);
+
+      await remove(`/documents/${document.id}`);
+
+      const activity: { data: Record<string, unknown>[] } = await (
+        await get('/activity')
+      ).json();
+
+      const actions = activity.data
+        .filter((entry) => entry.resourceType === 'document')
+        .map((entry) => [entry.action, entry.area, entry.actorUserId]);
+
+      expect(actions).toEqual([
+        ['deleted', 'documents', owner.userId],
+        ['updated', 'documents', owner.userId],
+        ['created', 'documents', owner.userId],
+      ]);
+    });
+  });
+});

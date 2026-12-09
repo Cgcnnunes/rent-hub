@@ -108,7 +108,7 @@ Rules the schema and the API enforce together:
 - **Deletion.** Only drafts and cancelled contracts can be deleted. A deleted contract names its property as parent in `deleted_items`; purging removes its signers and periods with it. A room or a tenant cannot be deleted while a contract row names it, even a deleted one, so restoring a contract always finds its room and signers.
 - **Activity.** Creating, changing, signing, returning to draft, cancelling, each early-end, renewal, and non-renewal step, and deleting record an activity entry in the area `contracts`, in the same batch as the change.
 
-Not implemented: the supporting document of a non-renewal (documents do not exist yet) and reminders for the notice deadline. Rent records block a return to draft and a cancellation; see the [rent slice](#implemented-rent-slice).
+Not implemented: the supporting document of a non-renewal as its own link (a document can be attached to the contract; see the [documents slice](#implemented-documents-slice)) and reminders for the notice deadline. Rent records block a return to draft and a cancellation; see the [rent slice](#implemented-rent-slice).
 
 ## Implemented rent slice
 
@@ -152,6 +152,22 @@ Rules the schema and the API enforce together:
 - **Rent changes.** Applying a change rewrites the chosen expected rent in one statement, adds one history row per entry, and marks the change applied, in one batch. The amounts of applied changes are read when expected rent is generated; the schedule's own amount and the contract's agreed rent are not rewritten. Rent changes are never deleted one by one: they go when the contract returns to draft, is cancelled, or is purged.
 
 Not implemented: the notice document of a rent change.
+
+## Implemented documents slice
+
+Migration `0011_documents.sql` adds one table:
+
+- `documents`: the account, the record it belongs to (`record_type` of `contract`, `property`, or `tenant`, and `record_id`), the name, the verified media type, the size in bytes (1 to 20,971,520), the unique storage key, the time of the clean scan, who uploaded it, and the creation, change, and deletion times. The file bytes are not in the database.
+
+Rules that the schema or the adapter enforces:
+
+- **Link to the record.** `record_id` has no foreign key, because it points into one of several tables. A document is inserted, and moved, by a statement that succeeds only while the target record exists in the same account and is not deleted.
+- **Deleting the record.** The statements that delete a property, a tenant, or a contract succeed only while no document that is not deleted is attached, so a document uploaded at the same moment still stops the deletion. A deleted document names its record as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the document before its record and refuses to restore it while the record is deleted.
+- **Storage key.** `accounts/{accountId}/documents/{documentId}`. It never leaves the API. The purge reads it to remove the file before the row.
+- **Order of an upload.** The file is written to storage after the clean scan and before the row. If the row cannot be written the file is removed again. A crash between the two steps can leave a file that no row names; it is unreachable through the API, and nothing removes it yet.
+- **Usage.** An account's stored bytes are the sum of `size_bytes` over all its rows, including deleted documents until they are purged.
+
+Not implemented: account-level erasure of documents, cleanup of files that no row names, and document types for expenses and maintenance.
 
 ## Initial entities
 

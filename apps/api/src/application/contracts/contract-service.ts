@@ -42,6 +42,7 @@ import {
   UPDATED_ACTION,
 } from '../activity.ts';
 import type { ActivityRecord } from '../activity.ts';
+import type { DocumentAttachments } from '../documents/ports.ts';
 import type { AuthenticatedUser } from '../auth/auth-service.ts';
 import type { Clock, Secrets } from '../auth/ports.ts';
 import { newDeletion } from '../lifecycle/lifecycle-service.ts';
@@ -91,6 +92,7 @@ export type ContractErrorReason =
   | 'archived'
   | 'changed'
   | 'conflict'
+  | 'documents'
   | 'events'
   | 'forbidden'
   | 'invalid_field'
@@ -139,6 +141,7 @@ export interface ContractDependencies {
   accounts: AccountService;
   afterRenewal?: RenewalConfirmed;
   clock: Clock;
+  documents: DocumentAttachments;
   portfolio: PortfolioRepository;
   repository: ContractRepository;
   secrets: Secrets;
@@ -321,7 +324,8 @@ function label(record: ContractRecord): string {
 export function createContractService(
   dependencies: ContractDependencies,
 ): ContractService {
-  const { accounts, clock, portfolio, repository, secrets } = dependencies;
+  const { accounts, clock, documents, portfolio, repository, secrets } =
+    dependencies;
 
   function today(): string {
     return businessDate(clock.now());
@@ -712,6 +716,10 @@ export function createContractService(
 
       if (record.status === SIGNED_STATUS) {
         throw new ContractError('not_deletable');
+      }
+
+      if (await documents.hasActive(accountId, CONTRACT_RESOURCE, record.id)) {
+        throw new ContractError('documents');
       }
 
       const deleted = await repository.softDelete(

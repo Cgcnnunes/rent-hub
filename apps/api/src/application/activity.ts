@@ -95,3 +95,5 @@ export const RENT_PERIOD_REENABLED_ACTION = 'rent_period_reenabled';
 export const RENT_GENERATED_ACTION = 'rent_generated';
 
 export const RENT_SCHEDULE_CHANGED_ACTION = 'rent_schedule_changed';
+
+export const DOCUMENT_RESOURCE = 'document';

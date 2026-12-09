@@ -10,6 +10,7 @@ import {
 import { createLocalEmailSender } from './infrastructure/local/local-email-sender.ts';
 import { assertLocalEnvironment } from './infrastructure/local/local-environment.ts';
 import { createLocalFileStorage } from './infrastructure/local/local-file-storage.ts';
+import { createLocalMalwareScanner } from './infrastructure/local/local-malware-scanner.ts';
 import { createSqliteDatabase } from './infrastructure/sql/sqlite-database.ts';
 import {
   NODE_SERVER_FAILED_EVENT,
@@ -45,6 +46,7 @@ const application = createApplication({
   fileStorage: createLocalFileStorage(paths.storage),
   identifierKey: LOCAL_IDENTIFIER_KEY,
   logger: consoleLogger,
+  malwareScanner: createLocalMalwareScanner(),
   passwordIterations: RECOMMENDED_PBKDF2_ITERATIONS,
 });
 
