@@ -157,17 +157,17 @@ Not implemented: the notice document of a rent change.
 
 Migration `0011_documents.sql` adds one table:
 
-- `documents`: the account, the record it belongs to (`record_type` of `contract`, `property`, or `tenant`, and `record_id`), the name, the verified media type, the size in bytes (1 to 20,971,520), the unique storage key, the time of the clean scan, who uploaded it, and the creation, change, and deletion times. The file bytes are not in the database.
+- `documents`: the account, the record it belongs to (`record_type` of `contract`, `property`, or `tenant` at first, with `expense` and `maintenance` added by later migrations, and `record_id`), the name, the verified media type, the size in bytes (1 to 20,971,520), the unique storage key, the time of the clean scan, who uploaded it, and the creation, change, and deletion times. The file bytes are not in the database.
 
 Rules that the schema or the adapter enforces:
 
 - **Link to the record.** `record_id` has no foreign key, because it points into one of several tables. A document is inserted, and moved, by a statement that succeeds only while the target record exists in the same account and is not deleted.
-- **Deleting the record.** The statements that delete a property, a tenant, a contract, or an expense succeed only while no document that is not deleted is attached, so a document uploaded at the same moment still stops the deletion. A deleted document names its record as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the document before its record and refuses to restore it while the record is deleted.
+- **Deleting the record.** The statements that delete a property, a tenant, a contract, an expense, or a maintenance record succeed only while no document that is not deleted is attached, so a document uploaded at the same moment still stops the deletion. A deleted document names its record as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the document before its record and refuses to restore it while the record is deleted.
 - **Storage key.** `accounts/{accountId}/documents/{documentId}`. It never leaves the API. The purge reads it to remove the file before the row.
 - **Order of an upload.** The file is written to storage after the clean scan and before the row. If the row cannot be written the file is removed again. A crash between the two steps can leave a file that no row names; it is unreachable through the API, and nothing removes it yet.
 - **Usage.** An account's stored bytes are the sum of `size_bytes` over all its rows, including deleted documents until they are purged.
 
-Not implemented: account-level erasure of documents, cleanup of files that no row names, and a document type for maintenance. Expenses added theirs; see the [expenses slice](#implemented-expenses-slice).
+Not implemented: account-level erasure of documents and cleanup of files that no row names. Expenses and maintenance added their document types; see the [expenses slice](#implemented-expenses-slice) and the [maintenance slice](#implemented-maintenance-slice).
 
 ## Implemented expenses slice
 
@@ -185,7 +185,28 @@ Rules that the schema or the adapter enforces:
 - **Documents.** The statement that deletes an expense succeeds only while no document that is not deleted is attached to it.
 - **Totals.** Totals are added up from the listed rows when read and are never stored.
 
-Not implemented: custom categories and the link to maintenance records.
+Not implemented: custom categories. The link to maintenance records is in the [maintenance slice](#implemented-maintenance-slice).
+
+## Implemented maintenance slice
+
+Migration `0013_maintenance.sql` adds two tables and rebuilds `documents`:
+
+- `maintenance`: the account, the property, the title (1 to 120 characters), an optional description of at most 2,000 characters, the status (`open`, `in_progress`, `completed`, or `cancelled`), the reported date, the optional planned and completion dates, an optional estimate in whole cents (1 to 100,000,000), and the creation, change, and deletion times.
+- `maintenance_expenses`: one row for each expense that is an actual cost of a maintenance record, with the account, the record, the expense, and the time of the link.
+- `documents` is created again with `maintenance` added to the allowed values of `record_type`. Its rows are copied unchanged and its index is created again.
+
+Rules that the schema or the adapter enforces:
+
+- **Dates.** The planned and the completion date are never before the reported date, and the completion date is set exactly while the status is `completed`. Both are `CHECK` constraints, so no row can break them.
+- **Status changes.** Which change is allowed is decided in the application. The update succeeds only while the row still has the status the request read, so two simultaneous changes cannot both apply.
+- **Property.** A record is inserted by a statement that succeeds only while its property exists in the same account, is not deleted, and is not archived. The foreign key to `properties` keeps the row from outliving its property.
+- **Deleting the property.** The statement that deletes a property succeeds only while it has no maintenance record that is not deleted. A deleted record names its property as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the record before its property and refuses to restore it while the property is deleted.
+- **One record per expense.** The primary key of `maintenance_expenses` is the account and the expense, so an expense has at most one link. A link is inserted by a statement that succeeds only while the record and the expense both exist, are not deleted, and belong to the same property.
+- **Estimate and actual cost.** The estimate is a column of the record. The actual cost is never stored: it is added up from the linked expenses that are not deleted when the record is read, so an expense exists once and its amount cannot drift.
+- **Deleted and purged sides.** A soft-deleted record or expense keeps its link, which comes back with a restore. Both foreign keys cascade, so purging either side removes the link with it.
+- **Documents.** The statement that deletes a record succeeds only while no document that is not deleted is attached to it.
+
+Not implemented: a history table of status changes; the activity log records each change.
 
 ## Initial entities
 

@@ -895,6 +895,7 @@ export interface AllocationSuggestionResponse {
 export const DOCUMENT_RECORD_TYPES = [
   'contract',
   'expense',
+  'maintenance',
   'property',
   'tenant',
 ] as const;
@@ -1007,4 +1008,64 @@ export interface ExpenseListResponse {
   page: Page;
   // Of every expense that matches the filters.
   totals: ExpenseTotals;
+}
+
+export const MAINTENANCE_STATUSES = [
+  'open',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const;
+
+export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
+
+export const MAINTENANCE_TITLE_MAXIMUM_LENGTH = 120;
+
+export const MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH = 2000;
+
+// An estimate is whole cents, with the same limit as an expense.
+export const MAINTENANCE_ESTIMATE_MAXIMUM = EXPENSE_AMOUNT_MAXIMUM;
+
+export interface MaintenanceFields {
+  description: string | null;
+  // What the work is expected to cost. It is not an expense, and no total counts it.
+  estimatedAmount: number | null;
+  // The date the work is planned for; never before the reported date.
+  plannedDate: string | null;
+  // The date the landlord gives the request. It is not the day it was entered.
+  reportedDate: string;
+  title: string;
+}
+
+export interface MaintenanceState {
+  // Set exactly while the status is completed; never before the reported date.
+  completedDate: string | null;
+  status: MaintenanceStatus;
+}
+
+export interface Maintenance extends MaintenanceFields, MaintenanceState {
+  // The sum of the linked expenses; null when the member cannot read expenses.
+  actualAmount: number | null;
+  createdAt: string;
+  currency: typeof EXPENSE_CURRENCY;
+  // The expenses linked as actual costs; null when the member cannot read expenses.
+  expenses: Expense[] | null;
+  id: string;
+  propertyId: string;
+  updatedAt: string;
+}
+
+export type MaintenanceRequest = Partial<
+  MaintenanceFields & MaintenanceState
+> & {
+  currency?: typeof EXPENSE_CURRENCY;
+};
+
+export interface MaintenanceResponse {
+  data: Maintenance;
+}
+
+export interface MaintenanceListResponse {
+  data: Maintenance[];
+  page: Page;
 }

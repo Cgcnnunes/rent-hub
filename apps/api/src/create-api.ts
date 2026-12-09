@@ -14,6 +14,10 @@ import { getHealth } from './application/health.ts';
 import { createLifecycleService } from './application/lifecycle/lifecycle-service.ts';
 import type { PurgeSummary } from './application/lifecycle/lifecycle-service.ts';
 import type { Logger } from './application/logger.ts';
+import {
+  createMaintenanceService,
+  withMaintenanceBlocks,
+} from './application/maintenance/maintenance-service.ts';
 import type { MalwareScanner } from './application/malware-scanner.ts';
 import type { PortfolioGuards } from './application/portfolio/ports.ts';
 import {
@@ -50,6 +54,10 @@ import {
 import { createSqlLifecycleRepository } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './infrastructure/sql/sql-lifecycle-repository.ts';
 import {
+  MAINTENANCE_LIFECYCLES,
+  createSqlMaintenanceRepository,
+} from './infrastructure/sql/sql-maintenance-repository.ts';
+import {
   PORTFOLIO_LIFECYCLES,
   createSqlPortfolioRepository,
 } from './infrastructure/sql/sql-portfolio-repository.ts';
@@ -61,6 +69,7 @@ import {
 } from './infrastructure/sql/sql-rent-repository.ts';
 import { systemClock } from './infrastructure/system-clock.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
+import { createMaintenanceRoutes } from './maintenance-routes.ts';
 import { createPortfolioRoutes } from './portfolio-routes.ts';
 import { createPreferencesRoutes } from './preferences-routes.ts';
 import { createRentRoutes } from './rent-routes.ts';
@@ -121,6 +130,7 @@ export function createApplication(options: ApiOptions): Application {
       ...RENT_LIFECYCLES,
       ...DOCUMENT_LIFECYCLES,
       ...EXPENSE_LIFECYCLES,
+      ...MAINTENANCE_LIFECYCLES,
       ...(options.resources ?? []),
     ]),
     secrets,
@@ -134,17 +144,24 @@ export function createApplication(options: ApiOptions): Application {
 
   const expenseRepository = createSqlExpenseRepository(options.database);
 
+  const maintenanceRepository = createSqlMaintenanceRepository(
+    options.database,
+  );
+
   const portfolio = createPortfolioService({
     accounts,
     clock,
     guards:
       options.portfolioGuards ??
-      withExpenseBlocks(
-        withDocumentBlocks(
-          createContractGuards(contractRepository, clock),
-          documentRepository,
+      withMaintenanceBlocks(
+        withExpenseBlocks(
+          withDocumentBlocks(
+            createContractGuards(contractRepository, clock),
+            documentRepository,
+          ),
+          expenseRepository,
         ),
-        expenseRepository,
+        maintenanceRepository,
       ),
     repository: portfolioRepository,
     secrets,
@@ -186,6 +203,16 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
+  const maintenance = createMaintenanceService({
+    accounts,
+    clock,
+    documents: documentRepository,
+    expenses: expenseRepository,
+    properties: portfolioRepository,
+    repository: maintenanceRepository,
+    secrets,
+  });
+
   const preferences = createPreferencesService(
     createSqlPreferencesRepository(options.database),
     clock,
@@ -201,6 +228,7 @@ export function createApplication(options: ApiOptions): Application {
       createDocumentRoutes(documents, requireUser, options.appOrigin),
       createExpenseRoutes(expenses, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
+      createMaintenanceRoutes(maintenance, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),
       createRentRoutes(rent, requireUser, options.appOrigin),

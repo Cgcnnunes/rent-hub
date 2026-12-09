@@ -434,9 +434,9 @@ describe('documents', () => {
         await fields(await upload({ recordId: anaId, recordType: 'tenant' })),
       ).toEqual(missing);
 
-      expect(await fields(await upload({ recordType: 'maintenance' }))).toEqual(
-        [{ code: 'INVALID', field: 'recordType' }],
-      );
+      expect(
+        await fields(await upload({ recordType: 'notification' })),
+      ).toEqual([{ code: 'INVALID', field: 'recordType' }]);
 
       expect(stored.size).toBe(0);
     });
@@ -508,7 +508,7 @@ describe('documents', () => {
 
     it('refuses filters it does not know', async () => {
       for (const query of [
-        '?recordType=maintenance',
+        '?recordType=notification',
         `?recordId=${houseId}`,
         '?name=x',
         '?recordType=tenant&recordType=property',

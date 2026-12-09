@@ -43,7 +43,7 @@ export interface ArchiveChange {
 /**
  * Answers what stops a record from being archived or deleted, or a tenant
  * from being removed from a property. Contracts supply the answers, and
- * documents and expenses add theirs.
+ * documents, expenses, and maintenance add theirs.
  */
 export interface PortfolioGuards {
   linkBlocks(
