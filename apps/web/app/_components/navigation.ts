@@ -44,6 +44,8 @@ export const CONTRACTS_PATH = '/contracts';
 
 export const PAYMENTS_PATH = '/payments';
 
+export const EXPENSES_PATH = '/expenses';
+
 export const DOCUMENTS_PATH = '/documents';
 
 function areaItem(
@@ -74,7 +76,7 @@ const ITEMS: NavigationItem[] = [
   areaItem('tenants', false),
   areaItem('contracts', true, CONTRACTS_PATH),
   areaItem('payments', true, PAYMENTS_PATH),
-  areaItem('expenses', false),
+  areaItem('expenses', false, EXPENSES_PATH),
   areaItem('maintenance', false),
   areaItem('documents', false, DOCUMENTS_PATH),
   areaItem('notifications', false),

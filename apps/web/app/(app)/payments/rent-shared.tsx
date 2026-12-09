@@ -163,19 +163,22 @@ function isWholeMonth(start: string, end: string): boolean {
   );
 }
 
-// A whole calendar month is named ("Março de 2026"); any other period shows its two days.
-export function periodLabel(start: string, end: string, day: Day): string {
-  if (!isWholeMonth(start, end)) {
-    return `${day(start)} ${MESSAGES.contractDateTo} ${day(end)}`;
-  }
-
+// The month of a calendar day, named with its year ("Março de 2026").
+export function monthName(date: string): string {
   const name = new Intl.DateTimeFormat(LOCALE, {
     month: 'long',
     timeZone: MONTH_TIME_ZONE,
     year: 'numeric',
-  }).format(instantOf(start));
+  }).format(instantOf(date));
 
   return `${name.charAt(0).toLocaleUpperCase(LOCALE)}${name.slice(1)}`;
+}
+
+// A whole calendar month is named ("Março de 2026"); any other period shows its two days.
+export function periodLabel(start: string, end: string, day: Day): string {
+  return isWholeMonth(start, end)
+    ? monthName(start)
+    : `${day(start)} ${MESSAGES.contractDateTo} ${day(end)}`;
 }
 
 export function rentLabel(rent: ExpectedRent, day: Day): string {

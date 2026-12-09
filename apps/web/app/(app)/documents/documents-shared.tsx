@@ -28,6 +28,7 @@ import {
   UPLOADS_UNAVAILABLE_CODE,
 } from '../../_lib/documents-api';
 import type { RecordReference } from '../../_lib/documents-api';
+import { listExpenses } from '../../_lib/expenses-api';
 import { failureMessage } from '../../_lib/messages';
 import {
   FORBIDDEN_CODE,
@@ -37,6 +38,7 @@ import {
   listTenants,
 } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
+import { expenseTitle } from '../expenses/expenses-shared';
 import { NO_ACCESS_LEVEL } from '../properties/portfolio-shared';
 
 export const DOCUMENTS_PATH = '/documents';
@@ -77,12 +79,12 @@ const TYPE_LABELS: Record<DocumentMediaType, string> = {
   'image/png': MESSAGES.documentTypeImage,
 };
 
-// The records a document can be given to here. Documents of an expense are only listed,
-// until the expense pages exist.
+// The records a document can be given to.
 export const RECORD_TYPES: readonly DocumentRecordType[] = [
   'property',
   'tenant',
   'contract',
+  'expense',
 ];
 
 export const KIND_LABELS: Record<DocumentRecordType, string> = {
@@ -240,12 +242,17 @@ async function options<Item>(
   return result.ok ? { data: result.data.map(toOption), ok: true } : result;
 }
 
-// Loads the records a document can belong to, leaving out the areas the member cannot see.
+/**
+ * Loads the records a document can belong to, leaving out the areas the member
+ * cannot see. An expense is named by its type, amount, and date, so it needs
+ * the formatter of calendar days.
+ */
 export async function loadRecords(
   accountId: string,
   access: AreaAccess,
+  day: (date: string) => string,
 ): Promise<ApiResult<Records>> {
-  const [property, tenant, contract] = await Promise.all([
+  const [property, tenant, contract, expense] = await Promise.all([
     options(
       canSee(access, 'property'),
       () => listProperties(accountId, false),
@@ -264,6 +271,18 @@ export async function loadRecords(
         label: `${spaceName(item)}${NAME_SEPARATOR}${signerNames(item)}`,
       }),
     ),
+    options(
+      canSee(access, 'expense'),
+      async () => {
+        const result = await listExpenses(accountId);
+
+        return result.ok ? { data: result.data.expenses, ok: true } : result;
+      },
+      (item) => ({
+        id: item.id,
+        label: `${expenseTitle(item)}${NAME_SEPARATOR}${day(item.expenseDate)}`,
+      }),
+    ),
   ]);
 
   if (!property.ok) return property;
@@ -272,10 +291,12 @@ export async function loadRecords(
 
   if (!contract.ok) return contract;
 
+  if (!expense.ok) return expense;
+
   return {
     data: {
       contract: contract.data,
-      expense: [],
+      expense: expense.data,
       property: property.data,
       tenant: tenant.data,
     },

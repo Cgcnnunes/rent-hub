@@ -16,6 +16,7 @@ import {
   getDocument,
   updateDocument,
 } from '../../_lib/documents-api';
+import { useDay } from '../contracts/contracts-shared';
 import { RadioChoice, SelectField } from '../payments/rent-shared';
 import {
   EDITOR_LEVEL,
@@ -49,10 +50,11 @@ async function loadEditing(
   accountId: string,
   documentId: string,
   access: Parameters<typeof loadRecords>[1],
+  day: Parameters<typeof loadRecords>[2],
 ): Promise<ApiResult<Editing>> {
   const [document, records] = await Promise.all([
     getDocument(accountId, documentId),
-    loadRecords(accountId, access),
+    loadRecords(accountId, access, day),
   ]);
 
   if (!document.ok) return document;
@@ -279,8 +281,10 @@ function Form({
 function Loaded({ documentId }: { documentId: string }): ReactNode {
   const { account } = useSession();
 
+  const day = useDay();
+
   const { retry, setData, state } = useLoad(documentId, () =>
-    loadEditing(account.id, documentId, account.access),
+    loadEditing(account.id, documentId, account.access, day),
   );
 
   if (state.status === 'loading') {
