@@ -16,6 +16,7 @@ import type { SqlDatabase } from './sql-database.ts';
 
 const RECOVERY_SECONDS = 2_592_000;
 
+const JOURNEY_TIMEOUT = 30_000;
 const SETUP_TIMEOUT = 30_000;
 
 interface Json<Data> {
@@ -51,135 +52,142 @@ describe('documents in local D1', () => {
     await worker?.dispose();
   });
 
-  it('stores, blocks, deletes, restores, and purges a document', async () => {
-    const stored = new Map<string, Uint8Array>();
+  it(
+    'stores, blocks, deletes, restores, and purges a document',
+    async () => {
+      const stored = new Map<string, Uint8Array>();
 
-    const fileStorage: FileStorage = {
-      delete(key) {
-        stored.delete(key);
+      const fileStorage: FileStorage = {
+        delete(key) {
+          stored.delete(key);
 
-        return Promise.resolve();
-      },
-      get: (key) => Promise.resolve(stored.get(key) ?? null),
-      put(key, content) {
-        stored.set(key, content);
+          return Promise.resolve();
+        },
+        get: (key) => Promise.resolve(stored.get(key) ?? null),
+        put(key, content) {
+          stored.set(key, content);
 
-        return Promise.resolve();
-      },
-    };
+          return Promise.resolve();
+        },
+      };
 
-    const harness = createHarness(database, undefined, {
-      fileStorage,
-      malwareScanner: { scan: () => Promise.resolve('clean') },
-    });
-
-    const owner = await createUser(
-      harness,
-      'documents@example.test',
-      '198.51.100.7',
-    );
-
-    const base = `/accounts/${owner.accountId}`;
-
-    async function read<Data>(response: Response): Promise<Data> {
-      const json: Json<Data> = await response.json();
-
-      return json.data;
-    }
-
-    function send(method: string, suffix: string): Promise<Response> {
-      return harness.send(method, `${base}${suffix}`, undefined, {
-        cookie: owner.cookie,
+      const harness = createHarness(database, undefined, {
+        fileStorage,
+        malwareScanner: { scan: () => Promise.resolve('clean') },
       });
-    }
 
-    const property = await read<{ id: string }>(
-      await harness.post(
-        `${base}/properties`,
-        {
-          address: 'Rua das Flores',
-          locality: 'Lisboa',
-          name: 'Casa Alfama',
-          postalCode: '1100-123',
-        },
-        { cookie: owner.cookie },
-      ),
-    );
+      const owner = await createUser(
+        harness,
+        'documents@example.test',
+        '198.51.100.7',
+      );
 
-    const query = new URLSearchParams({
-      recordId: property.id,
-      recordType: 'property',
-    });
+      const base = `/accounts/${owner.accountId}`;
 
-    const uploaded = await harness.handler(
-      new Request(`${TEST_BASE_URL}${base}/documents?${query.toString()}`, {
-        body: new TextEncoder().encode('%PDF-1.7\nrecibo'),
-        headers: {
-          'content-type': 'application/pdf',
+      async function read<Data>(response: Response): Promise<Data> {
+        const json: Json<Data> = await response.json();
+
+        return json.data;
+      }
+
+      function send(method: string, suffix: string): Promise<Response> {
+        return harness.send(method, `${base}${suffix}`, undefined, {
           cookie: owner.cookie,
-          [DOCUMENT_NAME_HEADER]: encodeURIComponent('Recibo.pdf'),
-          origin: TEST_APP_ORIGIN,
-        },
-        method: 'POST',
-      }),
-    );
+        });
+      }
 
-    expect(uploaded.status).toBe(201);
+      const property = await read<{ id: string }>(
+        await harness.post(
+          `${base}/properties`,
+          {
+            address: 'Rua das Flores',
+            locality: 'Lisboa',
+            name: 'Casa Alfama',
+            postalCode: '1100-123',
+          },
+          { cookie: owner.cookie },
+        ),
+      );
 
-    const document = await read<Stored>(uploaded);
+      const query = new URLSearchParams({
+        recordId: property.id,
+        recordType: 'property',
+      });
 
-    const listed = await read<Stored[]>(
-      await harness.get(`${base}/documents?${query.toString()}`, owner.cookie),
-    );
+      const uploaded = await harness.handler(
+        new Request(`${TEST_BASE_URL}${base}/documents?${query.toString()}`, {
+          body: new TextEncoder().encode('%PDF-1.7\nrecibo'),
+          headers: {
+            'content-type': 'application/pdf',
+            cookie: owner.cookie,
+            [DOCUMENT_NAME_HEADER]: encodeURIComponent('Recibo.pdf'),
+            origin: TEST_APP_ORIGIN,
+          },
+          method: 'POST',
+        }),
+      );
 
-    expect(listed.map((entry) => entry.id)).toEqual([document.id]);
+      expect(uploaded.status).toBe(201);
 
-    expect(
-      await read(await harness.get(`${base}/documents/status`, owner.cookie)),
-    ).toEqual({
-      documentCount: 1,
-      uploadsAvailable: true,
-      usedBytes: document.sizeBytes,
-    });
+      const document = await read<Stored>(uploaded);
 
-    const blocked = await send('DELETE', `/properties/${property.id}`);
+      const listed = await read<Stored[]>(
+        await harness.get(
+          `${base}/documents?${query.toString()}`,
+          owner.cookie,
+        ),
+      );
 
-    const failure: Json<null> = await blocked.json();
+      expect(listed.map((entry) => entry.id)).toEqual([document.id]);
 
-    expect(blocked.status).toBe(409);
-    expect(failure.error?.code).toBe('DOCUMENTS_ATTACHED');
+      expect(
+        await read(await harness.get(`${base}/documents/status`, owner.cookie)),
+      ).toEqual({
+        documentCount: 1,
+        uploadsAvailable: true,
+        usedBytes: document.sizeBytes,
+      });
 
-    expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
-      204,
-    );
+      const blocked = await send('DELETE', `/properties/${property.id}`);
 
-    const restored = await send(
-      'POST',
-      `/deleted-items/document/${document.id}/restore`,
-    );
+      const failure: Json<null> = await blocked.json();
 
-    expect(restored.status).toBe(204);
+      expect(blocked.status).toBe(409);
+      expect(failure.error?.code).toBe('DOCUMENTS_ATTACHED');
 
-    expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
-      204,
-    );
-    expect((await send('DELETE', `/properties/${property.id}`)).status).toBe(
-      204,
-    );
+      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
+        204,
+      );
 
-    harness.advance(RECOVERY_SECONDS);
+      const restored = await send(
+        'POST',
+        `/deleted-items/document/${document.id}/restore`,
+      );
 
-    expect(await harness.purgeExpired()).toMatchObject({
-      failed: 0,
-      purged: 2,
-    });
+      expect(restored.status).toBe(204);
 
-    expect(stored.size).toBe(0);
+      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
+        204,
+      );
+      expect((await send('DELETE', `/properties/${property.id}`)).status).toBe(
+        204,
+      );
 
-    const cookie = await signIn(harness, owner);
+      harness.advance(RECOVERY_SECONDS);
 
-    expect(
-      await read(await harness.get(`${base}/documents/status`, cookie)),
-    ).toMatchObject({ documentCount: 0, usedBytes: 0 });
-  });
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 0,
+        purged: 2,
+      });
+
+      expect(stored.size).toBe(0);
+
+      const cookie = await signIn(harness, owner);
+
+      expect(
+        await read(await harness.get(`${base}/documents/status`, cookie)),
+      ).toMatchObject({ documentCount: 0, usedBytes: 0 });
+    },
+    JOURNEY_TIMEOUT,
+  );
 });

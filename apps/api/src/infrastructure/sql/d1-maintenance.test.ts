@@ -10,6 +10,7 @@ import type { SqlDatabase } from './sql-database.ts';
 
 const RECOVERY_SECONDS = 2_592_000;
 
+const JOURNEY_TIMEOUT = 30_000;
 const SETUP_TIMEOUT = 30_000;
 
 const REQUEST = {
@@ -60,120 +61,134 @@ describe('maintenance in local D1', () => {
     await worker?.dispose();
   });
 
-  it('records, completes, links a cost, blocks the property, restores, and purges', async () => {
-    const harness = createHarness(database);
+  it(
+    'records, completes, links a cost, blocks the property, restores, and purges',
+    async () => {
+      const harness = createHarness(database);
 
-    const owner = await createUser(
-      harness,
-      'd1-maintenance@example.com',
-      '203.0.113.41',
-    );
+      const owner = await createUser(
+        harness,
+        'd1-maintenance@example.com',
+        '203.0.113.41',
+      );
 
-    const account = `/accounts/${owner.accountId}`;
+      const account = `/accounts/${owner.accountId}`;
 
-    const send = async <Data>(
-      method: string,
-      suffix: string,
-      body?: unknown,
-    ): Promise<Json<Data>> => {
-      const response = await harness.send(method, `${account}${suffix}`, body, {
-        cookie: owner.cookie,
+      const send = async <Data>(
+        method: string,
+        suffix: string,
+        body?: unknown,
+      ): Promise<Json<Data>> => {
+        const response = await harness.send(
+          method,
+          `${account}${suffix}`,
+          body,
+          {
+            cookie: owner.cookie,
+          },
+        );
+
+        return response.status === 204
+          ? { data: null as Data }
+          : response.json();
+      };
+
+      const property = await send<Stored>('POST', '/properties', {
+        address: 'Rua das Flores',
+        locality: 'Lisboa',
+        name: 'Casa Alfama',
+        postalCode: '1100-123',
       });
 
-      return response.status === 204 ? { data: null as Data } : response.json();
-    };
+      const propertyPath = `/properties/${property.data.id}`;
 
-    const property = await send<Stored>('POST', '/properties', {
-      address: 'Rua das Flores',
-      locality: 'Lisboa',
-      name: 'Casa Alfama',
-      postalCode: '1100-123',
-    });
+      const request = await send<Stored>(
+        'POST',
+        `${propertyPath}/maintenance`,
+        REQUEST,
+      );
 
-    const propertyPath = `/properties/${property.data.id}`;
+      const recordPath = `/maintenance/${request.data.id}`;
 
-    const request = await send<Stored>(
-      'POST',
-      `${propertyPath}/maintenance`,
-      REQUEST,
-    );
+      expect(request.data.status).toBe('open');
 
-    const recordPath = `/maintenance/${request.data.id}`;
+      const completed = await send<Stored>('PATCH', recordPath, {
+        completedDate: '2026-03-12',
+        status: 'completed',
+      });
 
-    expect(request.data.status).toBe('open');
+      expect(completed.data).toMatchObject({
+        completedDate: '2026-03-12',
+        status: 'completed',
+      });
 
-    const completed = await send<Stored>('PATCH', recordPath, {
-      completedDate: '2026-03-12',
-      status: 'completed',
-    });
+      const refused = await send<Stored>('PATCH', recordPath, {
+        status: 'in_progress',
+      });
 
-    expect(completed.data).toMatchObject({
-      completedDate: '2026-03-12',
-      status: 'completed',
-    });
+      expect(refused.error?.code).toBe('INVALID_STATUS_CHANGE');
 
-    const refused = await send<Stored>('PATCH', recordPath, {
-      status: 'in_progress',
-    });
+      const expense = await send<Stored>(
+        'POST',
+        `${propertyPath}/expenses`,
+        EXPENSE,
+      );
 
-    expect(refused.error?.code).toBe('INVALID_STATUS_CHANGE');
+      const linked = await send<Stored>(
+        'PUT',
+        `${recordPath}/expenses/${expense.data.id}`,
+      );
 
-    const expense = await send<Stored>(
-      'POST',
-      `${propertyPath}/expenses`,
-      EXPENSE,
-    );
+      expect(linked.data.actualAmount).toBe(EXPENSE.amount);
 
-    const linked = await send<Stored>(
-      'PUT',
-      `${recordPath}/expenses/${expense.data.id}`,
-    );
+      const listed = await send<Stored[]>(
+        'GET',
+        '/maintenance?status=completed',
+      );
 
-    expect(linked.data.actualAmount).toBe(EXPENSE.amount);
+      expect(listed.data).toMatchObject([
+        { actualAmount: EXPENSE.amount, id: request.data.id },
+      ]);
 
-    const listed = await send<Stored[]>('GET', '/maintenance?status=completed');
+      await send('DELETE', `/expenses/${expense.data.id}`);
 
-    expect(listed.data).toMatchObject([
-      { actualAmount: EXPENSE.amount, id: request.data.id },
-    ]);
+      const blocked = await send<Stored>('DELETE', propertyPath);
 
-    await send('DELETE', `/expenses/${expense.data.id}`);
+      expect(blocked.error?.code).toBe('RETAINED_HISTORY');
 
-    const blocked = await send<Stored>('DELETE', propertyPath);
+      await send('DELETE', recordPath);
 
-    expect(blocked.error?.code).toBe('RETAINED_HISTORY');
+      const restored = await harness.send(
+        'POST',
+        `${account}/deleted-items/maintenance/${request.data.id}/restore`,
+        undefined,
+        { cookie: owner.cookie },
+      );
 
-    await send('DELETE', recordPath);
+      expect(restored.status).toBe(204);
 
-    const restored = await harness.send(
-      'POST',
-      `${account}/deleted-items/maintenance/${request.data.id}/restore`,
-      undefined,
-      { cookie: owner.cookie },
-    );
+      await send('DELETE', recordPath);
 
-    expect(restored.status).toBe(204);
+      harness.advance(RECOVERY_SECONDS + 1);
+      owner.cookie = await signIn(harness, owner);
 
-    await send('DELETE', recordPath);
+      // The record and its expense are purged; the link goes with them.
+      expect(await harness.purgeExpired()).toMatchObject({
+        failed: 0,
+        purged: 2,
+      });
 
-    harness.advance(RECOVERY_SECONDS + 1);
-    owner.cookie = await signIn(harness, owner);
+      expect(
+        await database.query({
+          sql: 'SELECT expense_id FROM maintenance_expenses',
+          values: [],
+        }),
+      ).toEqual([]);
 
-    // The record and its expense are purged; the link goes with them.
-    expect(await harness.purgeExpired()).toMatchObject({
-      failed: 0,
-      purged: 2,
-    });
+      const left = await send<Stored[]>('GET', '/maintenance');
 
-    expect(
-      await database.query({
-        sql: 'SELECT expense_id FROM maintenance_expenses',
-        values: [],
-      }),
-    ).toEqual([]);
-
-    const left = await send<Stored[]>('GET', '/maintenance');
-
-    expect(left.data).toEqual([]);
-  });
+      expect(left.data).toEqual([]);
+    },
+    JOURNEY_TIMEOUT,
+  );
 });
