@@ -162,12 +162,30 @@ Migration `0011_documents.sql` adds one table:
 Rules that the schema or the adapter enforces:
 
 - **Link to the record.** `record_id` has no foreign key, because it points into one of several tables. A document is inserted, and moved, by a statement that succeeds only while the target record exists in the same account and is not deleted.
-- **Deleting the record.** The statements that delete a property, a tenant, or a contract succeed only while no document that is not deleted is attached, so a document uploaded at the same moment still stops the deletion. A deleted document names its record as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the document before its record and refuses to restore it while the record is deleted.
+- **Deleting the record.** The statements that delete a property, a tenant, a contract, or an expense succeed only while no document that is not deleted is attached, so a document uploaded at the same moment still stops the deletion. A deleted document names its record as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the document before its record and refuses to restore it while the record is deleted.
 - **Storage key.** `accounts/{accountId}/documents/{documentId}`. It never leaves the API. The purge reads it to remove the file before the row.
 - **Order of an upload.** The file is written to storage after the clean scan and before the row. If the row cannot be written the file is removed again. A crash between the two steps can leave a file that no row names; it is unreachable through the API, and nothing removes it yet.
 - **Usage.** An account's stored bytes are the sum of `size_bytes` over all its rows, including deleted documents until they are purged.
 
-Not implemented: account-level erasure of documents, cleanup of files that no row names, and document types for expenses and maintenance.
+Not implemented: account-level erasure of documents, cleanup of files that no row names, and a document type for maintenance. Expenses added theirs; see the [expenses slice](#implemented-expenses-slice).
+
+## Implemented expenses slice
+
+Migration `0012_expenses.sql` adds one table and rebuilds `documents`:
+
+- `expenses`: the account, the property, the category (`maintenance`, `utilities`, `insurance`, `condominium`, `taxes`, or `other`), the expense date, the amount in whole cents (1 to 100,000,000), an optional description of at most 500 characters, an optional request key with the fingerprint of its request, and the creation, change, and deletion times. The currency is not stored: every amount is in EUR.
+- `documents` is created again with `expense` added to the allowed values of `record_type`, because SQLite cannot change a `CHECK`. Its rows are copied unchanged and its index is created again.
+
+Rules that the schema or the adapter enforces:
+
+- **Expense date.** `expense_date` is the date the landlord gives. It is separate from `created_at`, and nothing derives one from the other. The list is filtered and ordered by it.
+- **Property.** An expense is inserted by a statement that succeeds only while its property exists in the same account, is not deleted, and is not archived. The foreign key to `properties` keeps the row from outliving its property.
+- **Deleting the property.** The statement that deletes a property succeeds only while it has no expense that is not deleted, so an expense recorded at the same moment still stops the deletion. A deleted expense names its property as its parent in `deleted_items`; the [lifecycle](#implemented-data-lifecycle-slice) therefore purges the expense before its property and refuses to restore it while the property is deleted.
+- **Request key.** At most one expense of an account carries a given key (a unique index over the rows that have one). An expense is inserted only while no row has its key. A key older than 24 hours is taken off its expense by the same batch, so it can be used again. The fingerprint is a hash of the request, never its content.
+- **Documents.** The statement that deletes an expense succeeds only while no document that is not deleted is attached to it.
+- **Totals.** Totals are added up from the listed rows when read and are never stored.
+
+Not implemented: custom categories and the link to maintenance records.
 
 ## Initial entities
 

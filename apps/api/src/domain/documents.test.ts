@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CONTRACT_RESOURCE,
+  EXPENSE_RESOURCE,
   PROPERTY_RESOURCE,
   TENANT_RESOURCE,
 } from '../application/activity.ts';
@@ -63,7 +64,12 @@ describe('document rules', () => {
 
   it('names records the way the deleted items do', () => {
     expect(Object.keys(RECORD_AREAS).sort()).toEqual(
-      [CONTRACT_RESOURCE, PROPERTY_RESOURCE, TENANT_RESOURCE].sort(),
+      [
+        CONTRACT_RESOURCE,
+        EXPENSE_RESOURCE,
+        PROPERTY_RESOURCE,
+        TENANT_RESOURCE,
+      ].sort(),
     );
   });
 

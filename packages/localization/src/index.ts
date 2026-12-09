@@ -247,6 +247,7 @@ export const MESSAGES = {
   developmentNotice: 'Aplicação em desenvolvimento.',
   documentBackToList: 'Voltar aos documentos',
   documentBelongsContract: 'A um contrato',
+  documentBelongsExpense: 'A uma despesa',
   documentBelongsProperty: 'A um imóvel',
   documentBelongsTenant: 'A um inquilino',
   documentChange: 'Alterar',
@@ -282,6 +283,7 @@ export const MESSAGES = {
   documentFileLabel: 'Ficheiro',
   documentFileRequired: 'Escolha um ficheiro para continuar.',
   documentKindContract: 'contrato',
+  documentKindExpense: 'despesa',
   documentKindProperty: 'imóvel',
   documentKindTenant: 'inquilino',
   documentListDescription:
@@ -302,6 +304,7 @@ export const MESSAGES = {
   documentRecordAdd: 'Guardar um documento aqui',
   documentRecordContract: 'Qual contrato?',
   documentRecordEmpty: 'Ainda não há documentos guardados aqui.',
+  documentRecordExpense: 'Qual despesa?',
   documentRecordOther: 'Registo arquivado ou indisponível',
   documentRecordProperty: 'Qual imóvel?',
   documentRecordTenant: 'Qual inquilino?',

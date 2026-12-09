@@ -42,8 +42,8 @@ export interface ArchiveChange {
 
 /**
  * Answers what stops a record from being archived or deleted, or a tenant
- * from being removed from a property. Contracts supply the answers; financial
- * history and documents do not exist yet and will add theirs.
+ * from being removed from a property. Contracts supply the answers, and
+ * documents and expenses add theirs.
  */
 export interface PortfolioGuards {
   linkBlocks(

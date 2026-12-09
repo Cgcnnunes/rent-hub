@@ -77,6 +77,8 @@ const TYPE_LABELS: Record<DocumentMediaType, string> = {
   'image/png': MESSAGES.documentTypeImage,
 };
 
+// The records a document can be given to here. Documents of an expense are only listed,
+// until the expense pages exist.
 export const RECORD_TYPES: readonly DocumentRecordType[] = [
   'property',
   'tenant',
@@ -85,24 +87,28 @@ export const RECORD_TYPES: readonly DocumentRecordType[] = [
 
 export const KIND_LABELS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentKindContract,
+  expense: MESSAGES.documentKindExpense,
   property: MESSAGES.documentKindProperty,
   tenant: MESSAGES.documentKindTenant,
 };
 
 export const BELONGS_LABELS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentBelongsContract,
+  expense: MESSAGES.documentBelongsExpense,
   property: MESSAGES.documentBelongsProperty,
   tenant: MESSAGES.documentBelongsTenant,
 };
 
 export const RECORD_QUESTIONS: Record<DocumentRecordType, string> = {
   contract: MESSAGES.documentRecordContract,
+  expense: MESSAGES.documentRecordExpense,
   property: MESSAGES.documentRecordProperty,
   tenant: MESSAGES.documentRecordTenant,
 };
 
 const RECORD_AREAS: Record<DocumentRecordType, keyof AreaAccess> = {
   contract: 'contracts',
+  expense: 'expenses',
   property: 'properties',
   tenant: 'tenants',
 };
@@ -269,6 +275,7 @@ export async function loadRecords(
   return {
     data: {
       contract: contract.data,
+      expense: [],
       property: property.data,
       tenant: tenant.data,
     },

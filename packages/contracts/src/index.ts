@@ -894,6 +894,7 @@ export interface AllocationSuggestionResponse {
 
 export const DOCUMENT_RECORD_TYPES = [
   'contract',
+  'expense',
   'property',
   'tenant',
 ] as const;
@@ -951,4 +952,59 @@ export interface DocumentStatus {
 
 export interface DocumentStatusResponse {
   data: DocumentStatus;
+}
+
+export const EXPENSE_CATEGORIES = [
+  'maintenance',
+  'utilities',
+  'insurance',
+  'condominium',
+  'taxes',
+  'other',
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export const EXPENSE_CURRENCY = 'EUR';
+
+// Amounts are whole cents.
+export const EXPENSE_AMOUNT_MAXIMUM = 100_000_000;
+
+export const EXPENSE_DESCRIPTION_MAXIMUM_LENGTH = 500;
+
+export interface ExpenseFields {
+  amount: number;
+  category: ExpenseCategory;
+  description: string | null;
+  // The date the landlord gives the expense. It is not a payment date.
+  expenseDate: string;
+}
+
+export interface Expense extends ExpenseFields {
+  createdAt: string;
+  currency: typeof EXPENSE_CURRENCY;
+  id: string;
+  propertyId: string;
+  updatedAt: string;
+}
+
+export type ExpenseRequest = Partial<ExpenseFields> & {
+  currency?: typeof EXPENSE_CURRENCY;
+};
+
+export interface ExpenseTotals {
+  amount: number;
+  byCategory: Record<ExpenseCategory, number>;
+  count: number;
+}
+
+export interface ExpenseResponse {
+  data: Expense;
+}
+
+export interface ExpenseListResponse {
+  data: Expense[];
+  page: Page;
+  // Of every expense that matches the filters.
+  totals: ExpenseTotals;
 }

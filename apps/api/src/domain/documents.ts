@@ -50,6 +50,7 @@ function toHexadecimal(bytes: Uint8Array): string {
 
 export const RECORD_AREAS: Record<DocumentRecordType, Area> = {
   contract: 'contracts',
+  expense: 'expenses',
   property: 'properties',
   tenant: 'tenants',
 };
