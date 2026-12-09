@@ -1,13 +1,7 @@
 import type { FieldError } from '@rent-hub/contracts';
+import { FieldErrorCodeEnum, RequestFieldEnum } from '@rent-hub/contracts';
 
 import { validationFailed } from './errors.ts';
-import {
-  INVALID_CODE,
-  REQUIRED_CODE,
-  UNKNOWN_FIELD_CODE,
-} from './request-body.ts';
-
-const BODY_FIELD = 'body';
 
 export const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -30,12 +24,15 @@ export function createReader(
 
   for (const field of Object.keys(input)) {
     if (!fields.includes(field)) {
-      problems.push({ code: UNKNOWN_FIELD_CODE, field });
+      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
     }
   }
 
   if (partial && Object.keys(input).length === 0) {
-    problems.push({ code: REQUIRED_CODE, field: BODY_FIELD });
+    problems.push({
+      code: FieldErrorCodeEnum.REQUIRED,
+      field: RequestFieldEnum.BODY,
+    });
   }
 
   return { input, partial, problems };
@@ -55,7 +52,7 @@ function checkedText(
   const text = typeof value === 'string' ? value.trim() : null;
 
   if (text === null || text.length > maximum || (check && !check(text))) {
-    reader.problems.push({ code: INVALID_CODE, field });
+    reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field });
 
     return undefined;
   }
@@ -78,7 +75,7 @@ export function requiredText(
 
   if (isBlank) {
     if (value !== undefined || !reader.partial) {
-      reader.problems.push({ code: REQUIRED_CODE, field });
+      reader.problems.push({ code: FieldErrorCodeEnum.REQUIRED, field });
     }
 
     return undefined;
@@ -116,7 +113,7 @@ export function optionalNumber(
   if (value === null) return null;
 
   if (typeof value !== 'number' || !isValid(value)) {
-    reader.problems.push({ code: INVALID_CODE, field });
+    reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field });
 
     return undefined;
   }

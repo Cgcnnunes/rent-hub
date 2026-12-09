@@ -11,27 +11,11 @@ import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import { ErrorCodeEnum } from '@rent-hub/contracts';
 
 import { useSession } from '../../_components/session';
 import type { ApiFailure } from '../../_lib/api';
-import {
-  CONTRACT_ARCHIVED_CODE,
-  CONTRACT_CHANGED_CODE,
-  CONTRACT_CONFLICT_CODE,
-  CONTRACT_HAS_EVENTS_CODE,
-  CONTRACT_HAS_PAYMENTS_CODE,
-  CONTRACT_RETAINED_CODE,
-  CONTRACT_SIGNED_CODE,
-  CONTRACT_STARTED_CODE,
-  CONTRACT_STATE_CODE,
-  NO_PENDING_RENEWAL_CODE,
-} from '../../_lib/contracts-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
 
 export const CONTRACTS_PATH = '/contracts';
 
@@ -105,19 +89,19 @@ export const PET_LABELS: Record<PetAnswer, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [CONTRACT_ARCHIVED_CODE]: MESSAGES.contractErrorArchived,
-  [CONTRACT_CHANGED_CODE]: MESSAGES.contractErrorChanged,
-  [CONTRACT_CONFLICT_CODE]: MESSAGES.contractErrorConflict,
-  [CONTRACT_HAS_EVENTS_CODE]: MESSAGES.contractErrorEvents,
-  [CONTRACT_HAS_PAYMENTS_CODE]: MESSAGES.contractErrorPayments,
-  [CONTRACT_RETAINED_CODE]: MESSAGES.contractErrorRetained,
-  [CONTRACT_SIGNED_CODE]: MESSAGES.contractErrorSigned,
-  [CONTRACT_STARTED_CODE]: MESSAGES.contractErrorStarted,
-  [CONTRACT_STATE_CODE]: MESSAGES.contractErrorState,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NO_PENDING_RENEWAL_CODE]: MESSAGES.contractErrorNoRenewal,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.contractErrorArchived,
+  [ErrorCodeEnum.CONTRACT_CHANGED]: MESSAGES.contractErrorChanged,
+  [ErrorCodeEnum.CONTRACT_CONFLICT]: MESSAGES.contractErrorConflict,
+  [ErrorCodeEnum.CONTRACT_HAS_EVENTS]: MESSAGES.contractErrorEvents,
+  [ErrorCodeEnum.CONTRACT_HAS_PAYMENTS]: MESSAGES.contractErrorPayments,
+  [ErrorCodeEnum.CONTRACT_RETAINED]: MESSAGES.contractErrorRetained,
+  [ErrorCodeEnum.CONTRACT_SIGNED]: MESSAGES.contractErrorSigned,
+  [ErrorCodeEnum.CONTRACT_STARTED]: MESSAGES.contractErrorStarted,
+  [ErrorCodeEnum.CONTRACT_STATE]: MESSAGES.contractErrorState,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NO_PENDING_RENEWAL]: MESSAGES.contractErrorNoRenewal,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function viewContractPath(contractId: string): string {

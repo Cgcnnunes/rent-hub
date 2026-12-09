@@ -1,4 +1,9 @@
-import { EXPENSE_CURRENCY, MAINTENANCE_STATUSES } from '@rent-hub/contracts';
+import {
+  EXPENSE_CURRENCY,
+  HttpMethodEnum,
+  MAINTENANCE_STATUSES,
+  QueryParameterEnum,
+} from '@rent-hub/contracts';
 import type {
   Expense,
   Maintenance,
@@ -10,38 +15,6 @@ import type {
 import { apiRequest, dataOf, isObject, parseNothing } from './api';
 import type { ApiResult } from './api';
 import { expenseOf } from './expenses-api';
-
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PUT_METHOD = 'PUT';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
-const STATUS_PARAMETER = 'status';
-
-const PROPERTY_PARAMETER = 'propertyId';
-
-export const TITLE_FIELD = 'title';
-
-export const REPORTED_DATE_FIELD = 'reportedDate';
-
-export const PLANNED_DATE_FIELD = 'plannedDate';
-
-export const COMPLETED_DATE_FIELD = 'completedDate';
-
-export const ESTIMATED_AMOUNT_FIELD = 'estimatedAmount';
-
-export const MAINTENANCE_CHANGED_CODE = 'MAINTENANCE_CHANGED';
-
-export const INVALID_STATUS_CHANGE_CODE = 'INVALID_STATUS_CHANGE';
-
-export const EXPENSE_ALREADY_LINKED_CODE = 'EXPENSE_ALREADY_LINKED';
-
-export const EXPENSE_OTHER_PROPERTY_CODE = 'EXPENSE_OTHER_PROPERTY';
 
 // Which records a list shows; a null leaves that choice open.
 export interface MaintenanceFilters {
@@ -177,9 +150,10 @@ function linkPath(
 function queryOf(filters: MaintenanceFilters): string {
   const query = new URLSearchParams();
 
-  if (filters.status) query.set(STATUS_PARAMETER, filters.status);
+  if (filters.status) query.set(QueryParameterEnum.STATUS, filters.status);
 
-  if (filters.propertyId) query.set(PROPERTY_PARAMETER, filters.propertyId);
+  if (filters.propertyId)
+    query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
 
   const text = query.toString();
 
@@ -192,7 +166,7 @@ export function listMaintenance(
   filters: MaintenanceFilters = NO_FILTERS,
 ): Promise<ApiResult<Maintenance[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${listPath(accountId)}${queryOf(filters)}`,
     parseList,
   );
@@ -203,7 +177,7 @@ export function getMaintenance(
   maintenanceId: string,
 ): Promise<ApiResult<Maintenance>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     recordPath(accountId, maintenanceId),
     parseMaintenance,
   );
@@ -216,7 +190,7 @@ export function createMaintenance(
   fields: MaintenanceFields,
 ): Promise<ApiResult<Maintenance>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `/accounts/${accountId}/properties/${propertyId}/maintenance`,
     parseMaintenance,
     fields,
@@ -229,7 +203,7 @@ export function updateMaintenance(
   changes: MaintenanceRequest,
 ): Promise<ApiResult<Maintenance>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     recordPath(accountId, maintenanceId),
     parseMaintenance,
     changes,
@@ -241,7 +215,7 @@ export function deleteMaintenance(
   maintenanceId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     recordPath(accountId, maintenanceId),
     parseNothing,
   );
@@ -254,7 +228,7 @@ export function linkExpense(
   expenseId: string,
 ): Promise<ApiResult<Maintenance>> {
   return apiRequest(
-    PUT_METHOD,
+    HttpMethodEnum.PUT,
     linkPath(accountId, maintenanceId, expenseId),
     parseMaintenance,
   );
@@ -267,7 +241,7 @@ export function unlinkExpense(
   expenseId: string,
 ): Promise<ApiResult<Maintenance>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     linkPath(accountId, maintenanceId, expenseId),
     parseMaintenance,
   );

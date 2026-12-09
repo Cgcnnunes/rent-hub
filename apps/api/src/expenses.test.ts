@@ -1,7 +1,4 @@
-import {
-  DOCUMENT_NAME_HEADER,
-  EXPENSE_AMOUNT_MAXIMUM,
-} from '@rent-hub/contracts';
+import { EXPENSE_AMOUNT_MAXIMUM, HttpHeaderEnum } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { SqlDatabase } from './infrastructure/sql/sql-database.ts';
@@ -202,7 +199,7 @@ describe('expenses', () => {
           'content-type': 'application/pdf',
           cookie: user.cookie,
           origin: TEST_APP_ORIGIN,
-          [DOCUMENT_NAME_HEADER]: encodeURIComponent('Fatura.pdf'),
+          [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Fatura.pdf'),
         },
         method: 'POST',
       }),

@@ -1,4 +1,9 @@
 import type { FieldError } from '@rent-hub/contracts';
+import {
+  FieldErrorCodeEnum,
+  HttpHeaderEnum,
+  MediaTypeEnum,
+} from '@rent-hub/contracts';
 
 import {
   malformedRequest,
@@ -6,21 +11,10 @@ import {
   unsupportedMediaType,
   validationFailed,
 } from './errors.ts';
-import {
-  CONTENT_LENGTH_HEADER,
-  CONTENT_TYPE_HEADER,
-  JSON_MEDIA_TYPE,
-} from './http.ts';
 
 const MAXIMUM_BODY_BYTES = 65_536;
 
 const MEDIA_TYPE_SEPARATOR = ';';
-
-export const UNKNOWN_FIELD_CODE = 'UNKNOWN_FIELD';
-
-export const REQUIRED_CODE = 'REQUIRED';
-
-export const INVALID_CODE = 'INVALID';
 
 export type FieldValidator = (value: string) => string | null;
 
@@ -30,14 +24,17 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 
 async function readText(request: Request): Promise<string> {
   const mediaType = request.headers
-    .get(CONTENT_TYPE_HEADER)
+    .get(HttpHeaderEnum.CONTENT_TYPE)
     ?.split(MEDIA_TYPE_SEPARATOR)[0]
     .trim()
     .toLowerCase();
 
-  if (mediaType !== JSON_MEDIA_TYPE) throw unsupportedMediaType();
+  if (mediaType !== MediaTypeEnum.JSON) throw unsupportedMediaType();
 
-  if (Number(request.headers.get(CONTENT_LENGTH_HEADER)) > MAXIMUM_BODY_BYTES) {
+  if (
+    Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) >
+    MAXIMUM_BODY_BYTES
+  ) {
     throw payloadTooLarge();
   }
 
@@ -103,7 +100,8 @@ export async function readFields<Field extends string>(
   const names = new Set<string>(Object.keys(validators));
 
   for (const field of Object.keys(body)) {
-    if (!names.has(field)) problems.push({ code: UNKNOWN_FIELD_CODE, field });
+    if (!names.has(field))
+      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
   }
 
   const values = new Map<string, string>();
@@ -112,7 +110,7 @@ export async function readFields<Field extends string>(
     const value = body[field];
 
     if (typeof value !== 'string' || value.length === 0) {
-      problems.push({ code: REQUIRED_CODE, field });
+      problems.push({ code: FieldErrorCodeEnum.REQUIRED, field });
 
       continue;
     }

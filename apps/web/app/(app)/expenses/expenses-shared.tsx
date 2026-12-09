@@ -3,6 +3,8 @@
 import {
   EXPENSE_AMOUNT_MAXIMUM,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   AreaAccess,
@@ -16,17 +18,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
-import { AMOUNT_FIELD, EXPENSE_DATE_FIELD } from '../../_lib/expenses-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  ARCHIVED_CODE,
-  DOCUMENTS_ATTACHED_CODE,
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-  listProperties,
-} from '../../_lib/portfolio-api';
-import { IDEMPOTENCY_KEY_REUSED_CODE } from '../../_lib/rent-api';
+import { listProperties } from '../../_lib/portfolio-api';
 import {
   DateField,
   byName,
@@ -60,20 +53,20 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ARCHIVED_CODE]: MESSAGES.expenseErrorArchived,
-  [DOCUMENTS_ATTACHED_CODE]: MESSAGES.expenseErrorDocuments,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [IDEMPOTENCY_KEY_REUSED_CODE]: MESSAGES.expenseErrorRepeated,
-  [NOT_FOUND_CODE]: MESSAGES.expenseErrorMissing,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.expenseErrorArchived,
+  [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.expenseErrorDocuments,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED]: MESSAGES.expenseErrorRepeated,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.expenseErrorMissing,
 };
 
 const FIELD_MESSAGES: Record<string, string> = {
-  [AMOUNT_FIELD]: MESSAGES.rentAmountInvalid,
-  [EXPENSE_DATE_FIELD]: MESSAGES.rentDateRequired,
+  [RequestFieldEnum.AMOUNT]: MESSAGES.rentAmountInvalid,
+  [RequestFieldEnum.EXPENSE_DATE]: MESSAGES.rentDateRequired,
 };
 
 export function expenseFailure(failure: ApiFailure): string {
-  if (failure.code === VALIDATION_FAILED_CODE) {
+  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
     const field = failure.fields.find((name) => name in FIELD_MESSAGES);
 
     return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;

@@ -11,35 +11,12 @@ import { LOCALE, MESSAGES, formatMoney } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { ErrorCodeEnum } from '@rent-hub/contracts';
 
 import { FormError } from '../../_components/fields';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
-import {
-  ALLOCATIONS_EXCEED_RECEIPT_CODE,
-  ALLOCATION_TOO_LARGE_CODE,
-  AMOUNT_BELOW_SETTLED_CODE,
-  CONTRACT_NOT_SIGNED_CODE,
-  DEPOSIT_BALANCE_NEGATIVE_CODE,
-  IDEMPOTENCY_KEY_REUSED_CODE,
-  RECEIPT_ALLOCATED_CODE,
-  REDUCTION_TOO_LARGE_CODE,
-  RENT_CHANGED_CODE,
-  RENT_CHANGE_DATE_TAKEN_CODE,
-  RENT_CHANGE_NOT_PROPOSED_CODE,
-  RENT_CHANGE_PREVIEW_OUTDATED_CODE,
-  RENT_HAS_ACTIVITY_CODE,
-  RENT_PERIOD_DELETED_CODE,
-  RENT_PERIOD_SUPPRESSED_CODE,
-  RENT_PERIOD_TAKEN_CODE,
-  RENT_SCHEDULE_TOO_LONG_CODE,
-  newRequestKey,
-} from '../../_lib/rent-api';
+import { newRequestKey } from '../../_lib/rent-api';
 
 export const PAYMENTS_PATH = '/payments';
 
@@ -98,26 +75,28 @@ export const DEPOSIT_KIND_LABELS: Record<DepositMovementKind, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ALLOCATION_TOO_LARGE_CODE]: MESSAGES.rentErrorAllocationTooLarge,
-  [ALLOCATIONS_EXCEED_RECEIPT_CODE]: MESSAGES.rentErrorAllocationsExceed,
-  [AMOUNT_BELOW_SETTLED_CODE]: MESSAGES.rentErrorAmountBelowSettled,
-  [CONTRACT_NOT_SIGNED_CODE]: MESSAGES.rentErrorNotSigned,
-  [DEPOSIT_BALANCE_NEGATIVE_CODE]: MESSAGES.rentErrorDepositNegative,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [IDEMPOTENCY_KEY_REUSED_CODE]: MESSAGES.rentErrorChanged,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [RECEIPT_ALLOCATED_CODE]: MESSAGES.rentErrorReceiptAllocated,
-  [REDUCTION_TOO_LARGE_CODE]: MESSAGES.rentErrorReductionTooLarge,
-  [RENT_CHANGE_DATE_TAKEN_CODE]: MESSAGES.rentErrorChangeDateTaken,
-  [RENT_CHANGE_NOT_PROPOSED_CODE]: MESSAGES.rentErrorChangeNotProposed,
-  [RENT_CHANGE_PREVIEW_OUTDATED_CODE]: MESSAGES.rentErrorPreviewOutdated,
-  [RENT_CHANGED_CODE]: MESSAGES.rentErrorChanged,
-  [RENT_HAS_ACTIVITY_CODE]: MESSAGES.rentErrorHasActivity,
-  [RENT_PERIOD_DELETED_CODE]: MESSAGES.rentErrorPeriodDeleted,
-  [RENT_PERIOD_SUPPRESSED_CODE]: MESSAGES.rentErrorPeriodSuppressed,
-  [RENT_PERIOD_TAKEN_CODE]: MESSAGES.rentErrorPeriodTaken,
-  [RENT_SCHEDULE_TOO_LONG_CODE]: MESSAGES.rentErrorScheduleTooLong,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ALLOCATION_TOO_LARGE]: MESSAGES.rentErrorAllocationTooLarge,
+  [ErrorCodeEnum.ALLOCATIONS_EXCEED_RECEIPT]:
+    MESSAGES.rentErrorAllocationsExceed,
+  [ErrorCodeEnum.AMOUNT_BELOW_SETTLED]: MESSAGES.rentErrorAmountBelowSettled,
+  [ErrorCodeEnum.CONTRACT_NOT_SIGNED]: MESSAGES.rentErrorNotSigned,
+  [ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE]: MESSAGES.rentErrorDepositNegative,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED]: MESSAGES.rentErrorChanged,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.RECEIPT_ALLOCATED]: MESSAGES.rentErrorReceiptAllocated,
+  [ErrorCodeEnum.REDUCTION_TOO_LARGE]: MESSAGES.rentErrorReductionTooLarge,
+  [ErrorCodeEnum.RENT_CHANGE_DATE_TAKEN]: MESSAGES.rentErrorChangeDateTaken,
+  [ErrorCodeEnum.RENT_CHANGE_NOT_PROPOSED]: MESSAGES.rentErrorChangeNotProposed,
+  [ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED]:
+    MESSAGES.rentErrorPreviewOutdated,
+  [ErrorCodeEnum.RENT_CHANGED]: MESSAGES.rentErrorChanged,
+  [ErrorCodeEnum.RENT_HAS_ACTIVITY]: MESSAGES.rentErrorHasActivity,
+  [ErrorCodeEnum.RENT_PERIOD_DELETED]: MESSAGES.rentErrorPeriodDeleted,
+  [ErrorCodeEnum.RENT_PERIOD_SUPPRESSED]: MESSAGES.rentErrorPeriodSuppressed,
+  [ErrorCodeEnum.RENT_PERIOD_TAKEN]: MESSAGES.rentErrorPeriodTaken,
+  [ErrorCodeEnum.RENT_SCHEDULE_TOO_LONG]: MESSAGES.rentErrorScheduleTooLong,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function rentFailure(failure: ApiFailure): string {

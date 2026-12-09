@@ -1,4 +1,4 @@
-import { COOKIE_HEADER } from './http.ts';
+import { HttpHeaderEnum } from '@rent-hub/contracts';
 
 const COOKIE_NAME = '__Host-rent_hub_session';
 
@@ -19,7 +19,7 @@ export function clearedSessionCookie(): string {
 }
 
 export function readSessionToken(request: Request): string | null {
-  const header = request.headers.get(COOKIE_HEADER);
+  const header = request.headers.get(HttpHeaderEnum.COOKIE);
 
   if (!header) return null;
 

@@ -1,4 +1,9 @@
-import { EXPENSE_CATEGORIES, EXPENSE_CURRENCY } from '@rent-hub/contracts';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_CURRENCY,
+  HttpMethodEnum,
+  QueryParameterEnum,
+} from '@rent-hub/contracts';
 import type {
   Expense,
   ExpenseCategory,
@@ -9,26 +14,6 @@ import type {
 
 import { apiRequest, dataOf, isObject, parseNothing } from './api';
 import type { ApiResult } from './api';
-
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
-const FROM_PARAMETER = 'from';
-
-const TO_PARAMETER = 'to';
-
-const CATEGORY_PARAMETER = 'category';
-
-const PROPERTY_PARAMETER = 'propertyId';
-
-export const AMOUNT_FIELD = 'amount';
-
-export const EXPENSE_DATE_FIELD = 'expenseDate';
 
 // Which expenses a list shows; a null leaves that choice open.
 export interface ExpenseFilters {
@@ -161,13 +146,15 @@ function expensePath(accountId: string, expenseId: string): string {
 function queryOf(filters: ExpenseFilters): string {
   const query = new URLSearchParams();
 
-  if (filters.from) query.set(FROM_PARAMETER, filters.from);
+  if (filters.from) query.set(QueryParameterEnum.FROM, filters.from);
 
-  if (filters.to) query.set(TO_PARAMETER, filters.to);
+  if (filters.to) query.set(QueryParameterEnum.TO, filters.to);
 
-  if (filters.category) query.set(CATEGORY_PARAMETER, filters.category);
+  if (filters.category)
+    query.set(QueryParameterEnum.CATEGORY, filters.category);
 
-  if (filters.propertyId) query.set(PROPERTY_PARAMETER, filters.propertyId);
+  if (filters.propertyId)
+    query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
 
   const text = query.toString();
 
@@ -180,7 +167,7 @@ export function listExpenses(
   filters: ExpenseFilters = NO_FILTERS,
 ): Promise<ApiResult<ExpenseList>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${expensesPath(accountId)}${queryOf(filters)}`,
     parseList,
   );
@@ -191,7 +178,7 @@ export function getExpense(
   expenseId: string,
 ): Promise<ApiResult<Expense>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     expensePath(accountId, expenseId),
     parseExpense,
   );
@@ -205,7 +192,7 @@ export function createExpense(
   requestKey: string,
 ): Promise<ApiResult<Expense>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `/accounts/${accountId}/properties/${propertyId}/expenses`,
     parseExpense,
     fields,
@@ -219,7 +206,7 @@ export function updateExpense(
   changes: ExpenseRequest,
 ): Promise<ApiResult<Expense>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     expensePath(accountId, expenseId),
     parseExpense,
     changes,
@@ -231,7 +218,7 @@ export function deleteExpense(
   expenseId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     expensePath(accountId, expenseId),
     parseNothing,
   );

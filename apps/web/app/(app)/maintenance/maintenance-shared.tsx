@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  ErrorCodeEnum,
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_ESTIMATE_MAXIMUM,
   MAINTENANCE_TITLE_MAXIMUM_LENGTH,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   Maintenance,
@@ -17,25 +19,7 @@ import type { ReactNode } from 'react';
 
 import { MAINTENANCE_PATH } from '../../_components/navigation';
 import type { ApiFailure } from '../../_lib/api';
-import {
-  COMPLETED_DATE_FIELD,
-  ESTIMATED_AMOUNT_FIELD,
-  EXPENSE_ALREADY_LINKED_CODE,
-  EXPENSE_OTHER_PROPERTY_CODE,
-  INVALID_STATUS_CHANGE_CODE,
-  MAINTENANCE_CHANGED_CODE,
-  PLANNED_DATE_FIELD,
-  REPORTED_DATE_FIELD,
-  TITLE_FIELD,
-} from '../../_lib/maintenance-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  ARCHIVED_CODE,
-  DOCUMENTS_ATTACHED_CODE,
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
 import { DateField, isMoney, toCents } from '../contracts/contracts-shared';
 import { propertyName } from '../expenses/expenses-shared';
 import { money } from '../payments/rent-shared';
@@ -75,26 +59,28 @@ export const STATUS_LABELS: Record<MaintenanceStatus, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ARCHIVED_CODE]: MESSAGES.maintenanceErrorArchived,
-  [DOCUMENTS_ATTACHED_CODE]: MESSAGES.maintenanceErrorDocuments,
-  [EXPENSE_ALREADY_LINKED_CODE]: MESSAGES.maintenanceErrorExpenseLinked,
-  [EXPENSE_OTHER_PROPERTY_CODE]: MESSAGES.maintenanceErrorExpenseProperty,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [INVALID_STATUS_CHANGE_CODE]: MESSAGES.maintenanceErrorStatus,
-  [MAINTENANCE_CHANGED_CODE]: MESSAGES.maintenanceErrorChanged,
-  [NOT_FOUND_CODE]: MESSAGES.maintenanceErrorMissing,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.maintenanceErrorArchived,
+  [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.maintenanceErrorDocuments,
+  [ErrorCodeEnum.EXPENSE_ALREADY_LINKED]:
+    MESSAGES.maintenanceErrorExpenseLinked,
+  [ErrorCodeEnum.EXPENSE_OTHER_PROPERTY]:
+    MESSAGES.maintenanceErrorExpenseProperty,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.INVALID_STATUS_CHANGE]: MESSAGES.maintenanceErrorStatus,
+  [ErrorCodeEnum.MAINTENANCE_CHANGED]: MESSAGES.maintenanceErrorChanged,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.maintenanceErrorMissing,
 };
 
 const FIELD_MESSAGES: Record<string, string> = {
-  [COMPLETED_DATE_FIELD]: MESSAGES.maintenanceDateEarly,
-  [ESTIMATED_AMOUNT_FIELD]: MESSAGES.rentAmountInvalid,
-  [PLANNED_DATE_FIELD]: MESSAGES.maintenanceDateEarly,
-  [REPORTED_DATE_FIELD]: MESSAGES.rentDateRequired,
-  [TITLE_FIELD]: MESSAGES.maintenanceTitleRequired,
+  [RequestFieldEnum.COMPLETED_DATE]: MESSAGES.maintenanceDateEarly,
+  [RequestFieldEnum.ESTIMATED_AMOUNT]: MESSAGES.rentAmountInvalid,
+  [RequestFieldEnum.PLANNED_DATE]: MESSAGES.maintenanceDateEarly,
+  [RequestFieldEnum.REPORTED_DATE]: MESSAGES.rentDateRequired,
+  [RequestFieldEnum.TITLE]: MESSAGES.maintenanceTitleRequired,
 };
 
 export function maintenanceFailure(failure: ApiFailure): string {
-  if (failure.code === VALIDATION_FAILED_CODE) {
+  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
     const field = failure.fields.find((name) => name in FIELD_MESSAGES);
 
     return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;

@@ -3,6 +3,8 @@
 import {
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  ErrorCodeEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   AreaAccess,
@@ -17,27 +19,11 @@ import type { ReactNode } from 'react';
 import { useSession } from '../../_components/session';
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { listContracts } from '../../_lib/contracts-api';
-import {
-  FILE_FIELD,
-  FILE_REJECTED_CODE,
-  FILE_TOO_LARGE_CODE,
-  NAME_FIELD,
-  RECORD_ID_FIELD,
-  SCAN_UNAVAILABLE_CODE,
-  UNSUPPORTED_MEDIA_TYPE_CODE,
-  UPLOADS_UNAVAILABLE_CODE,
-} from '../../_lib/documents-api';
 import type { RecordReference } from '../../_lib/documents-api';
 import { listExpenses } from '../../_lib/expenses-api';
 import { listMaintenance } from '../../_lib/maintenance-api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  VALIDATION_FAILED_CODE,
-  listProperties,
-  listTenants,
-} from '../../_lib/portfolio-api';
+import { listProperties, listTenants } from '../../_lib/portfolio-api';
 import { signerNames, spaceName } from '../contracts/contracts-shared';
 import { expenseTitle } from '../expenses/expenses-shared';
 import { NO_ACCESS_LEVEL } from '../properties/portfolio-shared';
@@ -122,23 +108,23 @@ const RECORD_AREAS: Record<DocumentRecordType, keyof AreaAccess> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [FILE_REJECTED_CODE]: MESSAGES.documentErrorRejected,
-  [FILE_TOO_LARGE_CODE]: MESSAGES.documentErrorTooLarge,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NOT_FOUND_CODE]: MESSAGES.documentErrorMissing,
-  [SCAN_UNAVAILABLE_CODE]: MESSAGES.documentErrorScan,
-  [UNSUPPORTED_MEDIA_TYPE_CODE]: MESSAGES.documentErrorType,
-  [UPLOADS_UNAVAILABLE_CODE]: MESSAGES.documentErrorUnavailable,
+  [ErrorCodeEnum.FILE_REJECTED]: MESSAGES.documentErrorRejected,
+  [ErrorCodeEnum.FILE_TOO_LARGE]: MESSAGES.documentErrorTooLarge,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.documentErrorMissing,
+  [ErrorCodeEnum.SCAN_UNAVAILABLE]: MESSAGES.documentErrorScan,
+  [ErrorCodeEnum.UNSUPPORTED_MEDIA_TYPE]: MESSAGES.documentErrorType,
+  [ErrorCodeEnum.UPLOADS_UNAVAILABLE]: MESSAGES.documentErrorUnavailable,
 };
 
 const FIELD_MESSAGES: Record<string, string> = {
-  [FILE_FIELD]: MESSAGES.documentErrorContent,
-  [NAME_FIELD]: MESSAGES.documentNameInvalid,
-  [RECORD_ID_FIELD]: MESSAGES.documentErrorRecord,
+  [RequestFieldEnum.FILE]: MESSAGES.documentErrorContent,
+  [RequestFieldEnum.NAME]: MESSAGES.documentNameInvalid,
+  [RequestFieldEnum.RECORD_ID]: MESSAGES.documentErrorRecord,
 };
 
 export function documentFailure(failure: ApiFailure): string {
-  if (failure.code === VALIDATION_FAILED_CODE) {
+  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
     const field = failure.fields.find((name) => name in FIELD_MESSAGES);
 
     return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;

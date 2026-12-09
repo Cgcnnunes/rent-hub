@@ -2,6 +2,7 @@
 
 import {
   DEPOSIT_MOVEMENT_KINDS,
+  ErrorCodeEnum,
   RENT_NOTE_MAXIMUM_LENGTH,
 } from '@rent-hub/contracts';
 import type {
@@ -20,7 +21,6 @@ import type { ReactNode } from 'react';
 
 import type { ApiFailure } from '../../_lib/api';
 import {
-  RENT_CHANGE_PREVIEW_OUTDATED_CODE,
   addDepositMovement,
   addRentReduction,
   applyRentChange,
@@ -565,7 +565,8 @@ export function ChangeApply({
         onDone,
         MESSAGES.rentChangeApplied,
       ).then((failure) => {
-        if (failure?.code === RENT_CHANGE_PREVIEW_OUTDATED_CODE) retry();
+        if (failure?.code === ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED)
+          retry();
 
         return failure;
       }),

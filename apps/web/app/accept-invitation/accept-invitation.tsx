@@ -5,16 +5,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+  ErrorCodeEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+} from '@rent-hub/contracts';
 
 import { DASHBOARD_PATH } from '../_components/navigation';
-import { UNAUTHORIZED_STATUS, apiRequest, parseNothing } from '../_lib/api';
+import { apiRequest, parseNothing } from '../_lib/api';
 import type { ApiResult } from '../_lib/api';
 import { isInvalidLink } from '../_lib/auth-api';
 import { useLinkToken } from '../_lib/location-hash';
-import {
-  INVITATION_EMAIL_MISMATCH_CODE,
-  acceptInvitation,
-} from '../_lib/members-api';
+import { acceptInvitation } from '../_lib/members-api';
 import { failureMessage } from '../_lib/messages';
 import { REGISTER_PATH, SIGN_IN_PATH } from '../_lib/paths';
 import {
@@ -22,8 +24,6 @@ import {
   forgetSession,
   rememberInvitation,
 } from '../_lib/storage';
-
-const POST_METHOD = 'POST';
 
 const NOT_STARTED = -1;
 
@@ -54,7 +54,7 @@ export function AcceptInvitation(): ReactNode {
     void acceptInvitation(token).then((outcome) => {
       if (outcome.ok) {
         window.localStorage.setItem(ACCOUNT_STORAGE_KEY, outcome.data);
-      } else if (outcome.status === UNAUTHORIZED_STATUS) {
+      } else if (outcome.status === HttpStatusEnum.UNAUTHORIZED) {
         // Kept for this tab only, so signing in can return to the invitation.
         rememberInvitation(token);
       }
@@ -92,7 +92,7 @@ export function AcceptInvitation(): ReactNode {
     );
   }
 
-  if (outcome?.status === UNAUTHORIZED_STATUS) {
+  if (outcome?.status === HttpStatusEnum.UNAUTHORIZED) {
     return (
       <>
         <p className="notice">{MESSAGES.acceptSignInRequired}</p>
@@ -106,19 +106,22 @@ export function AcceptInvitation(): ReactNode {
     );
   }
 
-  if (outcome?.code === INVITATION_EMAIL_MISMATCH_CODE) {
+  if (outcome?.code === ErrorCodeEnum.INVITATION_EMAIL_MISMATCH) {
     const switchUser = (): void => {
       setLeaving(true);
 
-      void apiRequest(POST_METHOD, '/auth/logout', parseNothing, {}).then(
-        () => {
-          forgetSession();
+      void apiRequest(
+        HttpMethodEnum.POST,
+        '/auth/logout',
+        parseNothing,
+        {},
+      ).then(() => {
+        forgetSession();
 
-          rememberInvitation(token);
+        rememberInvitation(token);
 
-          router.replace(SIGN_IN_PATH);
-        },
-      );
+        router.replace(SIGN_IN_PATH);
+      });
     };
 
     return (

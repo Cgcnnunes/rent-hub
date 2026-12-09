@@ -1,6 +1,7 @@
 import {
   CONTRACT_CURRENCY,
   CONTRACT_STATUSES,
+  HttpMethodEnum,
   PET_ANSWERS,
   RENEWAL_STATES,
   RENT_FREQUENCIES,
@@ -20,36 +21,6 @@ import type {
 
 import { apiRequest, dataOf, isObject, parseNothing } from './api';
 import type { ApiResult } from './api';
-
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PATCH_METHOD = 'PATCH';
-
-const PUT_METHOD = 'PUT';
-
-const DELETE_METHOD = 'DELETE';
-
-export const CONTRACT_ARCHIVED_CODE = 'ARCHIVED';
-
-export const CONTRACT_CHANGED_CODE = 'CONTRACT_CHANGED';
-
-export const CONTRACT_CONFLICT_CODE = 'CONTRACT_CONFLICT';
-
-export const CONTRACT_HAS_EVENTS_CODE = 'CONTRACT_HAS_EVENTS';
-
-export const CONTRACT_HAS_PAYMENTS_CODE = 'CONTRACT_HAS_PAYMENTS';
-
-export const CONTRACT_RETAINED_CODE = 'CONTRACT_RETAINED';
-
-export const CONTRACT_SIGNED_CODE = 'CONTRACT_SIGNED';
-
-export const CONTRACT_STARTED_CODE = 'CONTRACT_STARTED';
-
-export const CONTRACT_STATE_CODE = 'CONTRACT_STATE';
-
-export const NO_PENDING_RENEWAL_CODE = 'NO_PENDING_RENEWAL';
 
 export function isOptionalText(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
@@ -265,7 +236,7 @@ export function listContracts(
   propertyId: string | null = null,
 ): Promise<ApiResult<Contract[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${contractsPath(accountId)}${propertyId === null ? '' : `?propertyId=${propertyId}`}`,
     parseContracts,
   );
@@ -276,7 +247,7 @@ export function getContract(
   contractId: string,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     contractPath(accountId, contractId),
     parseContract,
   );
@@ -287,7 +258,7 @@ export function createContract(
   fields: ContractFields,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     contractsPath(accountId),
     parseContract,
     fields,
@@ -300,7 +271,7 @@ export function updateContract(
   changes: ContractRequest,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     contractPath(accountId, contractId),
     parseContract,
     changes,
@@ -312,7 +283,7 @@ export function deleteContract(
   contractId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     contractPath(accountId, contractId),
     parseNothing,
     {},
@@ -326,7 +297,7 @@ function post(
   body: unknown = {},
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `${contractPath(accountId, contractId)}/${action}`,
     parseContract,
     body,
@@ -339,7 +310,7 @@ function remove(
   part: string,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `${contractPath(accountId, contractId)}/${part}`,
     parseContract,
     {},
@@ -388,7 +359,7 @@ export function setEarlyEnd(
   date: string,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    PUT_METHOD,
+    HttpMethodEnum.PUT,
     `${contractPath(accountId, contractId)}/early-end`,
     parseContract,
     { date },
@@ -408,7 +379,7 @@ export function recordNonRenewal(
   nonRenewal: NonRenewal,
 ): Promise<ApiResult<Contract>> {
   return apiRequest(
-    PUT_METHOD,
+    HttpMethodEnum.PUT,
     `${contractPath(accountId, contractId)}/non-renewal`,
     parseContract,
     nonRenewal,

@@ -1,6 +1,6 @@
-import { DOCUMENT_NAME_HEADER } from '@rent-hub/contracts';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HttpHeaderEnum } from '@rent-hub/contracts';
 
 import type { FileStorage } from '../../application/file-storage.ts';
 import { createUser, signIn } from '../../testing/account-helpers.ts';
@@ -120,7 +120,7 @@ describe('documents in local D1', () => {
           headers: {
             'content-type': 'application/pdf',
             cookie: owner.cookie,
-            [DOCUMENT_NAME_HEADER]: encodeURIComponent('Recibo.pdf'),
+            [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Recibo.pdf'),
             origin: TEST_APP_ORIGIN,
           },
           method: 'POST',

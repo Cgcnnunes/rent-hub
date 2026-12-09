@@ -1,7 +1,8 @@
 import {
   DOCUMENT_MEDIA_TYPES,
-  DOCUMENT_NAME_HEADER,
   DOCUMENT_RECORD_TYPES,
+  HttpHeaderEnum,
+  HttpMethodEnum,
 } from '@rent-hub/contracts';
 import type {
   DocumentFile,
@@ -20,30 +21,6 @@ import {
   parseNothing,
 } from './api';
 import type { ApiResult } from './api';
-
-const GET_METHOD = 'GET';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
-const CONTENT_TYPE_HEADER = 'content-type';
-
-export const UPLOADS_UNAVAILABLE_CODE = 'UPLOADS_UNAVAILABLE';
-
-export const SCAN_UNAVAILABLE_CODE = 'SCAN_UNAVAILABLE';
-
-export const FILE_REJECTED_CODE = 'FILE_REJECTED';
-
-export const FILE_TOO_LARGE_CODE = 'FILE_TOO_LARGE';
-
-export const UNSUPPORTED_MEDIA_TYPE_CODE = 'UNSUPPORTED_MEDIA_TYPE';
-
-export const FILE_FIELD = 'file';
-
-export const RECORD_ID_FIELD = 'recordId';
-
-export const NAME_FIELD = 'name';
 
 export interface RecordReference {
   recordId: string;
@@ -149,7 +126,7 @@ export function listDocuments(
   record: RecordReference | null = null,
 ): Promise<ApiResult<DocumentFile[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${documentsPath(accountId)}${record ? recordQuery(record) : ''}`,
     parseDocuments,
   );
@@ -159,7 +136,7 @@ export function getDocumentStatus(
   accountId: string,
 ): Promise<ApiResult<DocumentStatus>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `${documentsPath(accountId)}/status`,
     parseStatus,
   );
@@ -170,7 +147,7 @@ export function getDocument(
   documentId: string,
 ): Promise<ApiResult<DocumentFile>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     documentPath(accountId, documentId),
     parseDocument,
   );
@@ -189,8 +166,8 @@ export function uploadDocument(
     parseDocument,
     file,
     {
-      [CONTENT_TYPE_HEADER]: mediaType,
-      [DOCUMENT_NAME_HEADER]: encodeURIComponent(name),
+      [HttpHeaderEnum.CONTENT_TYPE]: mediaType,
+      [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(name),
     },
   );
 }
@@ -201,7 +178,7 @@ export function updateDocument(
   changes: DocumentRequest,
 ): Promise<ApiResult<DocumentFile>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     documentPath(accountId, documentId),
     parseDocument,
     changes,
@@ -213,7 +190,7 @@ export function deleteDocument(
   documentId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     documentPath(accountId, documentId),
     parseNothing,
   );

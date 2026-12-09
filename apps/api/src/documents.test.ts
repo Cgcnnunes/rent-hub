@@ -1,7 +1,4 @@
-import {
-  DOCUMENT_MAXIMUM_BYTES,
-  DOCUMENT_NAME_HEADER,
-} from '@rent-hub/contracts';
+import { DOCUMENT_MAXIMUM_BYTES, HttpHeaderEnum } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { FileStorage } from './application/file-storage.ts';
@@ -163,7 +160,7 @@ describe('documents', () => {
     if (mediaType !== null) headers.set('content-type', mediaType);
 
     if (name !== null) {
-      headers.set(DOCUMENT_NAME_HEADER, encodeURIComponent(name));
+      headers.set(HttpHeaderEnum.DOCUMENT_NAME, encodeURIComponent(name));
     }
 
     const query = new URLSearchParams({

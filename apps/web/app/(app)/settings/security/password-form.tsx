@@ -3,24 +3,22 @@
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { ErrorCodeEnum, RequestFieldEnum } from '@rent-hub/contracts';
 
 import { PasswordField } from '../../../_components/fields';
 import { Panel } from '../../../_components/page-header';
 import { useSession } from '../../../_components/session';
 import type { ApiFailure } from '../../../_lib/api';
-import {
-  CURRENT_PASSWORD_FIELD,
-  VALIDATION_FAILED_CODE,
-  isAcceptablePassword,
-} from '../../../_lib/auth-api';
+import { isAcceptablePassword } from '../../../_lib/auth-api';
 import { failureMessage } from '../../../_lib/messages';
 import { IDLE, SAVING, SaveStatus } from '../save-status';
 import type { SaveState } from '../save-status';
 
 function changeMessage(failure: ApiFailure): string {
-  if (failure.code !== VALIDATION_FAILED_CODE) return failureMessage(failure);
+  if (failure.code !== ErrorCodeEnum.VALIDATION_FAILED)
+    return failureMessage(failure);
 
-  return failure.fields.includes(CURRENT_PASSWORD_FIELD)
+  return failure.fields.includes(RequestFieldEnum.CURRENT_PASSWORD)
     ? MESSAGES.passwordCurrentWrong
     : MESSAGES.passwordInvalid;
 }

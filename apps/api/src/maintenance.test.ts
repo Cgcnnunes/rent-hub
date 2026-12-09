@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_NAME_HEADER,
+  HttpHeaderEnum,
   MAINTENANCE_ESTIMATE_MAXIMUM,
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -233,7 +233,7 @@ describe('maintenance', () => {
           'content-type': 'application/pdf',
           cookie: user.cookie,
           origin: TEST_APP_ORIGIN,
-          [DOCUMENT_NAME_HEADER]: encodeURIComponent('Orçamento.pdf'),
+          [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent('Orçamento.pdf'),
         },
         method: 'POST',
       }),

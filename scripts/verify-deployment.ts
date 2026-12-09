@@ -4,6 +4,7 @@ import path from 'node:path';
 import { setTimeout as sleepFor } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { isObject } from './github-api.ts';
 
@@ -41,10 +42,6 @@ const JSON_TYPE = 'application/json';
 
 const HTML_TYPE = 'text/html';
 
-const OK_STATUS = 200;
-
-const NOT_FOUND_STATUS = 404;
-
 const MESSAGE_ANNOTATION = 'workers/message';
 
 const FULL_PERCENTAGE = 100;
@@ -62,27 +59,27 @@ export function smokeChecks(apiUrl: string, webUrl: string): Check[] {
     {
       name: 'API health',
       url: `${apiUrl}${HEALTH_PATH}`,
-      status: OK_STATUS,
+      status: HttpStatusEnum.OK,
       contentType: JSON_TYPE,
       json: HEALTHY_BODY,
     },
     {
       name: 'API unknown route',
       url: `${apiUrl}${MISSING_API_PATH}`,
-      status: NOT_FOUND_STATUS,
+      status: HttpStatusEnum.NOT_FOUND,
       contentType: JSON_TYPE,
     },
     {
       name: 'Website start page',
       url: `${webUrl}/`,
-      status: OK_STATUS,
+      status: HttpStatusEnum.OK,
       contentType: HTML_TYPE,
       bodyIncludes: HTML_MARKER,
     },
     {
       name: 'Website unknown page',
       url: `${webUrl}${MISSING_PAGE_PATH}`,
-      status: NOT_FOUND_STATUS,
+      status: HttpStatusEnum.NOT_FOUND,
       contentType: HTML_TYPE,
       bodyIncludes: HTML_MARKER,
     },

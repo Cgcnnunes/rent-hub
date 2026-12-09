@@ -3,6 +3,7 @@
 import {
   DOCUMENT_MEDIA_TYPES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  QueryParameterEnum,
 } from '@rent-hub/contracts';
 import type { DocumentRecordType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
@@ -37,10 +38,8 @@ import {
   BackToDocuments,
   DOCUMENTS_PATH,
   DocumentLoadFailure,
-  RECORD_ID_PARAMETER,
   RECORD_QUESTIONS,
   RECORD_TYPES,
-  RECORD_TYPE_PARAMETER,
   canSee,
   documentFailure,
   formatSize,
@@ -358,9 +357,9 @@ export function UploadSteps(): ReactNode {
 
   const firstKind = RECORD_TYPES.find((type) => canSee(account.access, type));
 
-  const asked = recordTypeOf(parameters.get(RECORD_TYPE_PARAMETER));
+  const asked = recordTypeOf(parameters.get(QueryParameterEnum.RECORD_TYPE));
 
-  const askedId = parameters.get(RECORD_ID_PARAMETER);
+  const askedId = parameters.get(QueryParameterEnum.RECORD_ID);
 
   const setup = state.status === 'ready' ? state.data : null;
 

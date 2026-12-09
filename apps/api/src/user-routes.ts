@@ -1,20 +1,20 @@
+import {
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
+} from '@rent-hub/contracts';
+
 import type { AuthenticatedUser } from './application/auth/auth-service.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { originNotAllowed } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
-import {
-  CACHE_CONTROL_HEADER,
-  GET_METHOD,
-  NO_CONTENT_STATUS,
-  NO_STORE,
-  ORIGIN_HEADER,
-} from './http.ts';
+import { NO_STORE } from './http.ts';
 import type { RequestContext } from './http.ts';
 import { matchPath } from './route-path.ts';
 import type { PathParameters } from './route-path.ts';
 
-const NO_STORE_HEADERS = { [CACHE_CONTROL_HEADER]: NO_STORE };
+const NO_STORE_HEADERS = { [HttpHeaderEnum.CACHE_CONTROL]: NO_STORE };
 
 export interface RouteInput {
   context: RequestContext;
@@ -39,7 +39,7 @@ export function json(body: unknown, status?: number): Response {
 export function noContent(): Response {
   return new Response(null, {
     headers: NO_STORE_HEADERS,
-    status: NO_CONTENT_STATUS,
+    status: HttpStatusEnum.NO_CONTENT,
   });
 }
 
@@ -58,8 +58,8 @@ export function createUserRoutes(
       if (!parameters) continue;
 
       if (
-        request.method !== GET_METHOD &&
-        request.headers.get(ORIGIN_HEADER) !== appOrigin
+        request.method !== HttpMethodEnum.GET &&
+        request.headers.get(HttpHeaderEnum.ORIGIN) !== appOrigin
       ) {
         throw originNotAllowed();
       }

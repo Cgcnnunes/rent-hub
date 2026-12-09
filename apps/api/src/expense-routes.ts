@@ -1,7 +1,14 @@
 import {
+  API_BASE_PATH,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
-  IDEMPOTENCY_KEY_HEADER,
+  ErrorCodeEnum,
+  FieldErrorCodeEnum,
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
   IDEMPOTENCY_KEY_PATTERN,
+  QueryParameterEnum,
+  RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
   ExpenseFields,
@@ -40,16 +47,8 @@ import {
   requiredText,
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import {
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  PATCH_METHOD,
-  POST_METHOD,
-} from './http.ts';
-import { INVALID_CODE, REQUIRED_CODE, readJsonObject } from './request-body.ts';
+import { readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -58,24 +57,23 @@ const PROPERTY_EXPENSES_PATH = `${ACCOUNT_PATH}/properties/:propertyId/expenses`
 const EXPENSES_PATH = `${ACCOUNT_PATH}/expenses`;
 const EXPENSE_PATH = `${EXPENSES_PATH}/:expenseId`;
 
-const AMOUNT_FIELD = 'amount';
-const CATEGORY_FIELD = 'category';
-const CURRENCY_FIELD = 'currency';
-const DESCRIPTION_FIELD = 'description';
-const EXPENSE_DATE_FIELD = 'expenseDate';
 const EXPENSE_FIELDS = [
-  AMOUNT_FIELD,
-  CATEGORY_FIELD,
-  CURRENCY_FIELD,
-  DESCRIPTION_FIELD,
-  EXPENSE_DATE_FIELD,
+  RequestFieldEnum.AMOUNT,
+  RequestFieldEnum.CATEGORY,
+  RequestFieldEnum.CURRENCY,
+  RequestFieldEnum.DESCRIPTION,
+  RequestFieldEnum.EXPENSE_DATE,
 ];
 
-const FROM_PARAMETER = 'from';
-const TO_PARAMETER = 'to';
-const PROPERTY_PARAMETER = 'propertyId';
-const PERIOD_PARAMETERS = [CATEGORY_FIELD, FROM_PARAMETER, TO_PARAMETER];
-const ACCOUNT_PARAMETERS = [...PERIOD_PARAMETERS, PROPERTY_PARAMETER];
+const PERIOD_PARAMETERS = [
+  RequestFieldEnum.CATEGORY,
+  QueryParameterEnum.FROM,
+  QueryParameterEnum.TO,
+];
+const ACCOUNT_PARAMETERS = [
+  ...PERIOD_PARAMETERS,
+  QueryParameterEnum.PROPERTY_ID,
+];
 
 const DATE_LENGTH = 10;
 const CATEGORY_MAXIMUM_LENGTH = 20;
@@ -87,19 +85,19 @@ function toApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'archived':
       return conflict(
-        'ARCHIVED',
+        ErrorCodeEnum.ARCHIVED,
         'Restore this property from the archive before recording an expense.',
       );
     case 'documents':
       return conflict(
-        'DOCUMENTS_ATTACHED',
+        ErrorCodeEnum.DOCUMENTS_ATTACHED,
         'Move or delete the attached documents first.',
       );
     case 'forbidden':
       return forbidden();
     case 'key_reused':
       return conflict(
-        'IDEMPOTENCY_KEY_REUSED',
+        ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED,
         'This request key was already used for a different request.',
       );
     case 'not_found':
@@ -108,18 +106,24 @@ function toApiError(error: unknown): ApiError | null {
 }
 
 function amountField(reader: Reader): number | undefined {
-  const value = reader.input[AMOUNT_FIELD];
+  const value = reader.input[RequestFieldEnum.AMOUNT];
 
   if (value === undefined || value === null) {
     if (value === null || !reader.partial) {
-      reader.problems.push({ code: REQUIRED_CODE, field: AMOUNT_FIELD });
+      reader.problems.push({
+        code: FieldErrorCodeEnum.REQUIRED,
+        field: RequestFieldEnum.AMOUNT,
+      });
     }
 
     return undefined;
   }
 
   if (!isExpenseAmount(value)) {
-    reader.problems.push({ code: INVALID_CODE, field: AMOUNT_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.AMOUNT,
+    });
 
     return undefined;
   }
@@ -134,29 +138,32 @@ function readFields(input: Input, partial: boolean): ExpenseChanges {
 
   const category = requiredText(
     reader,
-    CATEGORY_FIELD,
+    RequestFieldEnum.CATEGORY,
     CATEGORY_MAXIMUM_LENGTH,
     isExpenseCategory,
   );
 
   const expenseDate = requiredText(
     reader,
-    EXPENSE_DATE_FIELD,
+    RequestFieldEnum.EXPENSE_DATE,
     DATE_LENGTH,
     isDate,
   );
 
   const description = optionalText(
     reader,
-    DESCRIPTION_FIELD,
+    RequestFieldEnum.DESCRIPTION,
     EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
   );
 
-  const currency = input[CURRENCY_FIELD];
+  const currency = input[RequestFieldEnum.CURRENCY];
 
   // Only euros exist; a request may say so, and nothing else.
   if (currency !== undefined && !isExpenseCurrency(currency)) {
-    reader.problems.push({ code: INVALID_CODE, field: CURRENCY_FIELD });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: RequestFieldEnum.CURRENCY,
+    });
   }
 
   finish(reader);
@@ -188,7 +195,7 @@ function parseNew(input: Input): ExpenseFields {
 
 // The key a client sends so that a repeated request records the expense only once.
 function requestKey(request: Request): string | null {
-  const key = request.headers.get(IDEMPOTENCY_KEY_HEADER);
+  const key = request.headers.get(HttpHeaderEnum.IDEMPOTENCY_KEY);
 
   if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key)) {
     throw malformedRequest();
@@ -216,11 +223,11 @@ function dateParameter(url: URL, name: string): string | null {
 function readPeriod(url: URL, known: string[]): ExpensePeriod {
   requireKnownParameters(url, known);
 
-  const category = url.searchParams.get(CATEGORY_FIELD);
+  const category = url.searchParams.get(QueryParameterEnum.CATEGORY);
 
-  const from = dateParameter(url, FROM_PARAMETER);
+  const from = dateParameter(url, QueryParameterEnum.FROM);
 
-  const to = dateParameter(url, TO_PARAMETER);
+  const to = dateParameter(url, QueryParameterEnum.TO);
 
   if (category !== null && !isExpenseCategory(category)) {
     throw malformedRequest();
@@ -232,7 +239,7 @@ function readPeriod(url: URL, known: string[]): ExpensePeriod {
 }
 
 function readProperty(url: URL): string | null {
-  const propertyId = url.searchParams.get(PROPERTY_PARAMETER);
+  const propertyId = url.searchParams.get(QueryParameterEnum.PROPERTY_ID);
 
   if (propertyId !== null && !IDENTIFIER_PATTERN.test(propertyId)) {
     throw malformedRequest();
@@ -264,7 +271,7 @@ export function createExpenseRoutes(
           ),
         );
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: PROPERTY_EXPENSES_PATH,
     },
     {
@@ -281,9 +288,9 @@ export function createExpenseRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: PROPERTY_EXPENSES_PATH,
     },
     {
@@ -299,7 +306,7 @@ export function createExpenseRoutes(
           ),
         );
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: EXPENSES_PATH,
     },
     {
@@ -314,7 +321,7 @@ export function createExpenseRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: EXPENSE_PATH,
     },
     {
@@ -330,7 +337,7 @@ export function createExpenseRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: EXPENSE_PATH,
     },
     {
@@ -339,7 +346,7 @@ export function createExpenseRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: EXPENSE_PATH,
     },
   ];

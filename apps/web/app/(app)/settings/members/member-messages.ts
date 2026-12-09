@@ -1,34 +1,33 @@
 import { MESSAGES } from '@rent-hub/localization';
+import {
+  ErrorCodeEnum,
+  HttpStatusEnum,
+  RequestFieldEnum,
+} from '@rent-hub/contracts';
 
 import type { ApiFailure } from '../../../_lib/api';
-import { VALIDATION_FAILED_CODE } from '../../../_lib/auth-api';
-import {
-  ALREADY_MEMBER_CODE,
-  EMAIL_FIELD,
-  INVITATION_PENDING_CODE,
-  OWNER_CANNOT_CHANGE_CODE,
-} from '../../../_lib/members-api';
 import { failureMessage } from '../../../_lib/messages';
 
-const FORBIDDEN_STATUS = 403;
-
 export function memberFailureMessage(failure: ApiFailure): string {
-  if (failure.code === ALREADY_MEMBER_CODE) return MESSAGES.inviteAlreadyMember;
+  if (failure.code === ErrorCodeEnum.ALREADY_MEMBER)
+    return MESSAGES.inviteAlreadyMember;
 
-  if (failure.code === INVITATION_PENDING_CODE) return MESSAGES.invitePending;
+  if (failure.code === ErrorCodeEnum.INVITATION_PENDING)
+    return MESSAGES.invitePending;
 
-  if (failure.code === OWNER_CANNOT_CHANGE_CODE) {
+  if (failure.code === ErrorCodeEnum.OWNER_CANNOT_CHANGE) {
     return MESSAGES.memberOwnerFixed;
   }
 
   if (
-    failure.code === VALIDATION_FAILED_CODE &&
-    failure.fields.includes(EMAIL_FIELD)
+    failure.code === ErrorCodeEnum.VALIDATION_FAILED &&
+    failure.fields.includes(RequestFieldEnum.EMAIL)
   ) {
     return MESSAGES.inviteEmailInvalid;
   }
 
-  if (failure.status === FORBIDDEN_STATUS) return MESSAGES.membersOwnerOnly;
+  if (failure.status === HttpStatusEnum.FORBIDDEN)
+    return MESSAGES.membersOwnerOnly;
 
   return failureMessage(failure);
 }

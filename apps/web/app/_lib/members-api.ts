@@ -5,31 +5,14 @@ import type {
   Invitation,
   Member,
 } from '@rent-hub/contracts';
+import { HttpMethodEnum } from '@rent-hub/contracts';
 
 import { apiRequest, dataOf, isObject, parseAccess, parseNothing } from './api';
 import type { ApiResult } from './api';
 
-const GET_METHOD = 'GET';
-
-const POST_METHOD = 'POST';
-
-const PATCH_METHOD = 'PATCH';
-
-const DELETE_METHOD = 'DELETE';
-
 const OWNER_ROLE: AccountRole = 'owner';
 
 const MEMBER_ROLE: AccountRole = 'member';
-
-export const ALREADY_MEMBER_CODE = 'ALREADY_MEMBER';
-
-export const INVITATION_PENDING_CODE = 'INVITATION_PENDING';
-
-export const OWNER_CANNOT_CHANGE_CODE = 'OWNER_CANNOT_CHANGE';
-
-export const INVITATION_EMAIL_MISMATCH_CODE = 'INVITATION_EMAIL_MISMATCH';
-
-export const EMAIL_FIELD = 'email';
 
 export const DEFAULT_INVITATION_LEVEL: AccessLevel = 'viewer';
 
@@ -122,7 +105,7 @@ function parseAccepted(value: unknown): string | null {
 
 export function listMembers(accountId: string): Promise<ApiResult<Member[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `/accounts/${accountId}/members`,
     listOf(memberOf),
   );
@@ -134,7 +117,7 @@ export function changeAccess(
   access: AreaAccess,
 ): Promise<ApiResult<Member>> {
   return apiRequest(
-    PATCH_METHOD,
+    HttpMethodEnum.PATCH,
     `/accounts/${accountId}/members/${userId}`,
     parseMember,
     { access },
@@ -146,7 +129,7 @@ export function removeMember(
   userId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `/accounts/${accountId}/members/${userId}`,
     parseNothing,
     {},
@@ -157,7 +140,7 @@ export function listInvitations(
   accountId: string,
 ): Promise<ApiResult<Invitation[]>> {
   return apiRequest(
-    GET_METHOD,
+    HttpMethodEnum.GET,
     `/accounts/${accountId}/invitations`,
     listOf(invitationOf),
   );
@@ -169,7 +152,7 @@ export function invite(
   access: AreaAccess,
 ): Promise<ApiResult<Invitation>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `/accounts/${accountId}/invitations`,
     parseInvitation,
     { access, email },
@@ -181,7 +164,7 @@ export function resendInvitation(
   invitationId: string,
 ): Promise<ApiResult<Invitation>> {
   return apiRequest(
-    POST_METHOD,
+    HttpMethodEnum.POST,
     `/accounts/${accountId}/invitations/${invitationId}/resend`,
     parseInvitation,
     {},
@@ -193,7 +176,7 @@ export function revokeInvitation(
   invitationId: string,
 ): Promise<ApiResult<true>> {
   return apiRequest(
-    DELETE_METHOD,
+    HttpMethodEnum.DELETE,
     `/accounts/${accountId}/invitations/${invitationId}`,
     parseNothing,
     {},
@@ -201,7 +184,7 @@ export function revokeInvitation(
 }
 
 export function acceptInvitation(token: string): Promise<ApiResult<string>> {
-  return apiRequest(POST_METHOD, '/invitations/accept', parseAccepted, {
+  return apiRequest(HttpMethodEnum.POST, '/invitations/accept', parseAccepted, {
     token,
   });
 }

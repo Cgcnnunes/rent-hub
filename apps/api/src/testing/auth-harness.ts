@@ -1,6 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 
-import { IDEMPOTENCY_KEY_HEADER } from '@rent-hub/contracts';
+import {
+  HttpHeaderEnum,
+  HttpMethodEnum,
+  MediaTypeEnum,
+} from '@rent-hub/contracts';
 
 import type { EmailMessage } from '../application/auth/ports.ts';
 import type { FileStorage } from '../application/file-storage.ts';
@@ -33,10 +37,6 @@ const DEFAULT_CLIENT_ADDRESS = '203.0.113.10';
 const MILLISECONDS_PER_SECOND = 1000;
 
 const TOKEN_PATTERN = /#token=([A-Za-z0-9_-]+)/;
-
-const JSON_MEDIA_TYPE = 'application/json';
-
-const POST_METHOD = 'POST';
 
 export interface PostOptions {
   clientAddress?: string;
@@ -137,7 +137,9 @@ export function createHarness(
       options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
 
     const contentType =
-      options.contentType === undefined ? JSON_MEDIA_TYPE : options.contentType;
+      options.contentType === undefined
+        ? MediaTypeEnum.JSON
+        : options.contentType;
 
     const text = options.rawBody ?? JSON.stringify(body);
 
@@ -150,7 +152,7 @@ export function createHarness(
     if (options.cookie) headers.set('cookie', options.cookie);
 
     if (options.idempotencyKey !== undefined) {
-      headers.set(IDEMPOTENCY_KEY_HEADER, options.idempotencyKey);
+      headers.set(HttpHeaderEnum.IDEMPOTENCY_KEY, options.idempotencyKey);
     }
 
     return handler(
@@ -189,7 +191,7 @@ export function createHarness(
     now: () => now,
 
     post(path, body, options) {
-      return send(POST_METHOD, path, body, options);
+      return send(HttpMethodEnum.POST, path, body, options);
     },
 
     purgeExpired: () => application.purgeExpired(),

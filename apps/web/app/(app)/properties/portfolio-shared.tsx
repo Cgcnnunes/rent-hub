@@ -5,19 +5,10 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ErrorCodeEnum } from '@rent-hub/contracts';
 
 import type { ApiFailure, ApiResult } from '../../_lib/api';
 import { failureMessage } from '../../_lib/messages';
-import {
-  ACTIVE_COMMITMENTS_CODE,
-  ARCHIVED_CODE,
-  DOCUMENTS_ATTACHED_CODE,
-  FORBIDDEN_CODE,
-  NOT_FOUND_CODE,
-  RETAINED_HISTORY_CODE,
-  ROOM_NAME_TAKEN_CODE,
-  VALIDATION_FAILED_CODE,
-} from '../../_lib/portfolio-api';
 
 export const PROPERTIES_PATH = '/properties';
 
@@ -53,14 +44,14 @@ export const TYPE_LABELS: Record<PropertyType, string> = {
 };
 
 const FAILURE_MESSAGES: Record<string, string> = {
-  [ACTIVE_COMMITMENTS_CODE]: MESSAGES.portfolioErrorCommitments,
-  [ARCHIVED_CODE]: MESSAGES.portfolioErrorArchived,
-  [DOCUMENTS_ATTACHED_CODE]: MESSAGES.portfolioErrorDocuments,
-  [FORBIDDEN_CODE]: MESSAGES.portfolioErrorForbidden,
-  [NOT_FOUND_CODE]: MESSAGES.portfolioErrorNotFound,
-  [RETAINED_HISTORY_CODE]: MESSAGES.portfolioErrorHistory,
-  [ROOM_NAME_TAKEN_CODE]: MESSAGES.portfolioErrorRoomName,
-  [VALIDATION_FAILED_CODE]: MESSAGES.portfolioFieldsInvalid,
+  [ErrorCodeEnum.ACTIVE_COMMITMENTS]: MESSAGES.portfolioErrorCommitments,
+  [ErrorCodeEnum.ARCHIVED]: MESSAGES.portfolioErrorArchived,
+  [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.portfolioErrorDocuments,
+  [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
+  [ErrorCodeEnum.NOT_FOUND]: MESSAGES.portfolioErrorNotFound,
+  [ErrorCodeEnum.RETAINED_HISTORY]: MESSAGES.portfolioErrorHistory,
+  [ErrorCodeEnum.ROOM_NAME_TAKEN]: MESSAGES.portfolioErrorRoomName,
+  [ErrorCodeEnum.VALIDATION_FAILED]: MESSAGES.portfolioFieldsInvalid,
 };
 
 export function portfolioFailure(failure: ApiFailure): string {

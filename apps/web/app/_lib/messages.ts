@@ -1,8 +1,9 @@
 import type { AccessLevel, AccountSummary, Area } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
+import { ErrorCodeEnum } from '@rent-hub/contracts';
 
-import { NETWORK_ERROR_CODE, RATE_LIMITED_CODE } from './api';
 import type { ApiFailure } from './api';
+import { ClientErrorCodeEnum } from './api';
 
 export const AREA_LABELS: Record<Area, string> = {
   activity: MESSAGES.areaActivity,
@@ -32,9 +33,11 @@ export function accountName(account: AccountSummary): string {
 }
 
 export function failureMessage(failure: ApiFailure): string {
-  if (failure.code === NETWORK_ERROR_CODE) return MESSAGES.errorNetwork;
+  if (failure.code === ClientErrorCodeEnum.NETWORK_ERROR)
+    return MESSAGES.errorNetwork;
 
-  if (failure.code === RATE_LIMITED_CODE) return MESSAGES.errorRateLimited;
+  if (failure.code === ErrorCodeEnum.RATE_LIMITED)
+    return MESSAGES.errorRateLimited;
 
   return MESSAGES.errorGeneric;
 }

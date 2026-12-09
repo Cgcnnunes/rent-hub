@@ -1,12 +1,7 @@
 import { MESSAGES } from '@rent-hub/localization';
+import { EmailLinkPathEnum } from '@rent-hub/contracts';
 
 import type { EmailMessage } from './ports.ts';
-
-const VERIFY_EMAIL_PATH = '/verify-email';
-
-const RESET_PASSWORD_PATH = '/reset-password';
-
-const ACCEPT_INVITATION_PATH = '/accept-invitation';
 
 const TOKEN_FRAGMENT = '#token=';
 
@@ -29,7 +24,7 @@ export function verificationEmail(
     subject: MESSAGES.emailVerificationSubject,
     text: text(
       MESSAGES.emailVerificationBody,
-      link(appOrigin, VERIFY_EMAIL_PATH, token),
+      link(appOrigin, EmailLinkPathEnum.VERIFY_EMAIL, token),
       MESSAGES.emailIgnoreNotice,
     ),
     to,
@@ -45,7 +40,7 @@ export function passwordResetEmail(
     subject: MESSAGES.emailPasswordResetSubject,
     text: text(
       MESSAGES.emailPasswordResetBody,
-      link(appOrigin, RESET_PASSWORD_PATH, token),
+      link(appOrigin, EmailLinkPathEnum.RESET_PASSWORD, token),
       MESSAGES.emailIgnoreNotice,
     ),
     to,
@@ -61,7 +56,7 @@ export function invitationEmail(
     subject: MESSAGES.emailInvitationSubject,
     text: text(
       MESSAGES.emailInvitationBody,
-      link(appOrigin, ACCEPT_INVITATION_PATH, token),
+      link(appOrigin, EmailLinkPathEnum.ACCEPT_INVITATION, token),
       MESSAGES.emailIgnoreNotice,
     ),
     to,

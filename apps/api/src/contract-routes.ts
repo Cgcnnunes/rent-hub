@@ -1,7 +1,13 @@
 import {
+  API_BASE_PATH,
   CONTRACT_AMOUNT_MAXIMUM,
   CONTRACT_SIGNERS_MAXIMUM,
+  ErrorCodeEnum,
+  FieldErrorCodeEnum,
+  HttpMethodEnum,
+  HttpStatusEnum,
   OCCUPANTS_MAXIMUM,
+  QueryParameterEnum,
   RENEWAL_MONTHS_MAXIMUM,
 } from '@rent-hub/contracts';
 import type {
@@ -44,17 +50,8 @@ import {
   requiredText,
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
-import { API_BASE_PATH } from './handler.ts';
 import type { Route } from './handler.ts';
-import {
-  CREATED_STATUS,
-  DELETE_METHOD,
-  GET_METHOD,
-  PATCH_METHOD,
-  POST_METHOD,
-  PUT_METHOD,
-} from './http.ts';
-import { INVALID_CODE, REQUIRED_CODE, readJsonObject } from './request-body.ts';
+import { readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition, RouteInput } from './user-routes.ts';
 
@@ -69,10 +66,6 @@ const RENEWALS_PATH = `${CONTRACT_PATH}/renewals`;
 const LATEST_RENEWAL_PATH = `${RENEWALS_PATH}/latest`;
 
 const NON_RENEWAL_PATH = `${CONTRACT_PATH}/non-renewal`;
-
-const PROPERTY_PARAMETER = 'propertyId';
-
-const STATUS_PARAMETER = 'status';
 
 const IDENTIFIER_MAXIMUM_LENGTH = 64;
 
@@ -110,62 +103,62 @@ function toApiError(error: unknown): ApiError | null {
   switch (error.reason) {
     case 'archived':
       return conflict(
-        'ARCHIVED',
+        ErrorCodeEnum.ARCHIVED,
         'The property, the room, or a signer is archived or no longer exists.',
       );
     case 'documents':
       return conflict(
-        'DOCUMENTS_ATTACHED',
+        ErrorCodeEnum.DOCUMENTS_ATTACHED,
         'Move or delete the attached documents first.',
       );
     case 'changed':
       return conflict(
-        'CONTRACT_CHANGED',
+        ErrorCodeEnum.CONTRACT_CHANGED,
         'The contract was changed in the meantime. Load it again.',
       );
     case 'conflict':
       return contractConflict(error.conflicts);
     case 'events':
       return conflict(
-        'CONTRACT_HAS_EVENTS',
+        ErrorCodeEnum.CONTRACT_HAS_EVENTS,
         'Undo the early end, the non-renewal, and the confirmed renewals first.',
       );
     case 'forbidden':
       return forbidden();
     case 'invalid_field':
       return validationFailed([
-        { code: INVALID_CODE, field: error.field ?? '' },
+        { code: FieldErrorCodeEnum.INVALID, field: error.field ?? '' },
       ]);
     case 'no_renewal':
       return conflict(
-        'NO_PENDING_RENEWAL',
+        ErrorCodeEnum.NO_PENDING_RENEWAL,
         'This contract has no renewal waiting for a decision.',
       );
     case 'not_deletable':
       return conflict(
-        'CONTRACT_RETAINED',
+        ErrorCodeEnum.CONTRACT_RETAINED,
         'Only draft and cancelled contracts can be deleted.',
       );
     case 'not_found':
       return apiNotFound();
     case 'payments':
       return conflict(
-        'CONTRACT_HAS_PAYMENTS',
+        ErrorCodeEnum.CONTRACT_HAS_PAYMENTS,
         'This contract has rent records, including deleted ones that can still be restored. Remove them first.',
       );
     case 'signed':
       return conflict(
-        'CONTRACT_SIGNED',
+        ErrorCodeEnum.CONTRACT_SIGNED,
         'Return the contract to draft before changing these fields.',
       );
     case 'started':
       return conflict(
-        'CONTRACT_STARTED',
+        ErrorCodeEnum.CONTRACT_STARTED,
         'A contract that has started cannot be cancelled. Record an early end instead.',
       );
     case 'state':
       return conflict(
-        'CONTRACT_STATE',
+        ErrorCodeEnum.CONTRACT_STATE,
         'This action is not available for a contract in this state.',
       );
   }
@@ -210,7 +203,7 @@ function readPets(reader: Reader): ContractFields['pets'] | undefined {
   if (value === null) return DEFAULT_PETS;
 
   if (!isPetAnswer(value)) {
-    reader.problems.push({ code: INVALID_CODE, field: 'pets' });
+    reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field: 'pets' });
 
     return undefined;
   }
@@ -228,7 +221,10 @@ function readFrequency(
   if (value === null) return null;
 
   if (!isRentFrequency(value)) {
-    reader.problems.push({ code: INVALID_CODE, field: 'rentFrequency' });
+    reader.problems.push({
+      code: FieldErrorCodeEnum.INVALID,
+      field: 'rentFrequency',
+    });
 
     return undefined;
   }
@@ -242,7 +238,8 @@ function readTenantIds(reader: Reader): string[] | undefined {
   const value = reader.input[field];
 
   if (value === undefined) {
-    if (!reader.partial) reader.problems.push({ code: REQUIRED_CODE, field });
+    if (!reader.partial)
+      reader.problems.push({ code: FieldErrorCodeEnum.REQUIRED, field });
 
     return undefined;
   }
@@ -262,7 +259,7 @@ function readTenantIds(reader: Reader): string[] | undefined {
     new Set(ids).size === ids.length;
 
   if (!isValid) {
-    reader.problems.push({ code: INVALID_CODE, field });
+    reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field });
 
     return undefined;
   }
@@ -380,16 +377,18 @@ function parseConfirmation(input: Input): RenewalConfirmationRequest {
 
 function readFilter(url: URL): ContractFilter {
   for (const name of url.searchParams.keys()) {
-    const isKnown = name === PROPERTY_PARAMETER || name === STATUS_PARAMETER;
+    const isKnown =
+      name === QueryParameterEnum.PROPERTY_ID ||
+      name === QueryParameterEnum.STATUS;
 
     if (!isKnown || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
 
-  const propertyId = url.searchParams.get(PROPERTY_PARAMETER);
+  const propertyId = url.searchParams.get(QueryParameterEnum.PROPERTY_ID);
 
-  const status = url.searchParams.get(STATUS_PARAMETER);
+  const status = url.searchParams.get(QueryParameterEnum.STATUS);
 
   if (propertyId !== null && !isIdentifier(propertyId)) {
     throw malformedRequest();
@@ -444,7 +443,7 @@ export function createContractRoutes(
 
         return json(body);
       },
-      method: GET_METHOD,
+      method: HttpMethodEnum.GET,
       pattern: CONTRACTS_PATH,
     },
     {
@@ -457,12 +456,12 @@ export function createContractRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: CONTRACTS_PATH,
     },
-    action(GET_METHOD, CONTRACT_PATH, contracts.get),
+    action(HttpMethodEnum.GET, CONTRACT_PATH, contracts.get),
     {
       async handle({ parameters, request, user }) {
         const body: ContractResponse = {
@@ -476,7 +475,7 @@ export function createContractRoutes(
 
         return json(body);
       },
-      method: PATCH_METHOD,
+      method: HttpMethodEnum.PATCH,
       pattern: CONTRACT_PATH,
     },
     {
@@ -489,16 +488,16 @@ export function createContractRoutes(
 
         return noContent();
       },
-      method: DELETE_METHOD,
+      method: HttpMethodEnum.DELETE,
       pattern: CONTRACT_PATH,
     },
-    action(POST_METHOD, `${CONTRACT_PATH}/sign`, contracts.sign),
+    action(HttpMethodEnum.POST, `${CONTRACT_PATH}/sign`, contracts.sign),
     action(
-      POST_METHOD,
+      HttpMethodEnum.POST,
       `${CONTRACT_PATH}/return-to-draft`,
       contracts.returnToDraft,
     ),
-    action(POST_METHOD, `${CONTRACT_PATH}/cancel`, contracts.cancel),
+    action(HttpMethodEnum.POST, `${CONTRACT_PATH}/cancel`, contracts.cancel),
     {
       async handle({ parameters, request, user }) {
         const body: ContractResponse = {
@@ -512,10 +511,10 @@ export function createContractRoutes(
 
         return json(body);
       },
-      method: PUT_METHOD,
+      method: HttpMethodEnum.PUT,
       pattern: EARLY_END_PATH,
     },
-    action(DELETE_METHOD, EARLY_END_PATH, contracts.removeEarlyEnd),
+    action(HttpMethodEnum.DELETE, EARLY_END_PATH, contracts.removeEarlyEnd),
     {
       async handle({ parameters, request, user }) {
         const body: ContractResponse = {
@@ -527,12 +526,12 @@ export function createContractRoutes(
           ),
         };
 
-        return json(body, CREATED_STATUS);
+        return json(body, HttpStatusEnum.CREATED);
       },
-      method: POST_METHOD,
+      method: HttpMethodEnum.POST,
       pattern: RENEWALS_PATH,
     },
-    action(DELETE_METHOD, LATEST_RENEWAL_PATH, contracts.undoRenewal),
+    action(HttpMethodEnum.DELETE, LATEST_RENEWAL_PATH, contracts.undoRenewal),
     {
       async handle({ parameters, request, user }) {
         const body: ContractResponse = {
@@ -546,10 +545,10 @@ export function createContractRoutes(
 
         return json(body);
       },
-      method: PUT_METHOD,
+      method: HttpMethodEnum.PUT,
       pattern: NON_RENEWAL_PATH,
     },
-    action(DELETE_METHOD, NON_RENEWAL_PATH, contracts.removeNonRenewal),
+    action(HttpMethodEnum.DELETE, NON_RENEWAL_PATH, contracts.removeNonRenewal),
   ];
 
   return createUserRoutes(routes, requireUser, appOrigin, toApiError);
