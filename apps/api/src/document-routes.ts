@@ -29,6 +29,7 @@ import type {
 } from './application/documents/document-service.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
+  HEXADECIMAL,
   downloadName,
   isDocumentMediaType,
   isDocumentName,
@@ -45,7 +46,7 @@ import {
 import { createReader, finish, requiredText } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { NO_STORE } from './http.ts';
-import { readJsonObject } from './request-body.ts';
+import { MEDIA_TYPE_SEPARATOR, readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -64,13 +65,11 @@ const FILTER_PARAMETERS: readonly string[] = [
   QueryParameterEnum.RECORD_TYPE,
 ];
 
-const MEDIA_TYPE_SEPARATOR = ';';
 // A downloaded file is never run or shown as a page of this site.
 const DOWNLOAD_POLICY = "default-src 'none'; sandbox";
 const NO_SNIFF = 'nosniff';
 // Characters that encodeURIComponent leaves alone but RFC 5987 does not allow.
 const UNESCAPED_PATTERN = /['()*]/g;
-const HEXADECIMAL = 16;
 const LAST_PAGE = { nextCursor: null };
 
 function toApiError(error: unknown): ApiError | null {

@@ -2,6 +2,7 @@ import {
   API_BASE_PATH,
   CONTRACT_AMOUNT_MAXIMUM,
   CONTRACT_SIGNERS_MAXIMUM,
+  DATE_LENGTH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
   HttpMethodEnum,
@@ -69,8 +70,6 @@ const LATEST_RENEWAL_PATH = `${RENEWALS_PATH}/latest`;
 const NON_RENEWAL_PATH = `${CONTRACT_PATH}/non-renewal`;
 
 const IDENTIFIER_MAXIMUM_LENGTH = 64;
-
-const DATE_LENGTH = 10;
 
 const LAST_PAGE = { nextCursor: null };
 

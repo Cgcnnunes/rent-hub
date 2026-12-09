@@ -1,5 +1,6 @@
 import {
   API_BASE_PATH,
+  DATE_LENGTH,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
@@ -75,7 +76,6 @@ const ACCOUNT_PARAMETERS = [
   QueryParameterEnum.PROPERTY_ID,
 ];
 
-const DATE_LENGTH = 10;
 const CATEGORY_MAXIMUM_LENGTH = 20;
 const LAST_PAGE = { nextCursor: null };
 

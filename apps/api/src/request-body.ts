@@ -14,7 +14,7 @@ import {
 
 const MAXIMUM_BODY_BYTES = 65_536;
 
-const MEDIA_TYPE_SEPARATOR = ';';
+export const MEDIA_TYPE_SEPARATOR = ';';
 
 export type FieldValidator = (value: string) => string | null;
 

@@ -1,14 +1,12 @@
 import { MESSAGES } from '@rent-hub/localization';
-import { EmailLinkPathEnum } from '@rent-hub/contracts';
+import { EmailLinkPathEnum, TOKEN_FRAGMENT_PREFIX } from '@rent-hub/contracts';
 
 import type { EmailMessage } from './ports.ts';
-
-const TOKEN_FRAGMENT = '#token=';
 
 const PARAGRAPH_SEPARATOR = '\n\n';
 
 function link(appOrigin: string, path: string, token: string): string {
-  return `${appOrigin}${path}${TOKEN_FRAGMENT}${encodeURIComponent(token)}`;
+  return `${appOrigin}${path}${TOKEN_FRAGMENT_PREFIX}${encodeURIComponent(token)}`;
 }
 
 function text(...paragraphs: string[]): string {

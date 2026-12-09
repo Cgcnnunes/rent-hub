@@ -48,7 +48,5 @@ export const PageParameterEnum = {
   RECORD_TYPE: 'recordType',
 } as const;
 
-export const TOKEN_HASH_PREFIX = '#token=';
-
 // Fragment added to the sign-in address after a password change ended the session.
 export const PASSWORD_CHANGED_HASH = '#password-changed';

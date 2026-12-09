@@ -1,5 +1,8 @@
 export const MONTHS_PER_YEAR = 12;
 
+/** Length of a calendar date written as YYYY-MM-DD. */
+export const DATE_LENGTH = 10;
+
 const SECONDS_PER_MINUTE = 60;
 
 const MINUTES_PER_HOUR = 60;

@@ -21,6 +21,7 @@ import type {
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
+import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
 
 const EXPENSE_RECORD_TYPE = ActivityResourceEnum.EXPENSE;
 
@@ -30,9 +31,7 @@ const EXPENSE_COLUMNS = `
   FROM expenses
 `;
 
-const EXPENSE_MATCH_SQL = 'account_id = ? AND id = ?';
-
-const ACTIVE_EXPENSE_SQL = `${EXPENSE_MATCH_SQL} AND deleted_at IS NULL`;
+const ACTIVE_EXPENSE_SQL = `${SqlFragmentEnum.RECORD_MATCH} AND deleted_at IS NULL`;
 
 const SELECT_EXPENSE_SQL = `${EXPENSE_COLUMNS} WHERE ${ACTIVE_EXPENSE_SQL}`;
 
@@ -47,8 +46,6 @@ const RELEASE_KEY_SQL = `
 `;
 
 const LIST_ORDER_SQL = 'ORDER BY expense_date DESC, created_at DESC, id';
-
-const PROPERTY_FILTER_SQL = 'property_id = ?';
 
 const CATEGORY_FILTER_SQL = 'category = ?';
 
@@ -86,13 +83,9 @@ const UPDATE_EXPENSE_SQL = `
 
 const DELETE_EXPENSE_SQL = `UPDATE expenses SET deleted_at = ? WHERE ${ACTIVE_EXPENSE_SQL} AND`;
 
-const RESTORE_EXPENSE_SQL = `UPDATE expenses SET deleted_at = NULL WHERE ${EXPENSE_MATCH_SQL} AND`;
+const RESTORE_EXPENSE_SQL = `UPDATE expenses SET deleted_at = NULL WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
-const PURGE_EXPENSE_SQL = `DELETE FROM expenses WHERE ${EXPENSE_MATCH_SQL} AND`;
-
-const AND_SEPARATOR = ' AND ';
-
-const TRUE_FLAG = 1;
+const PURGE_EXPENSE_SQL = `DELETE FROM expenses WHERE ${SqlFragmentEnum.RECORD_MATCH} AND`;
 
 /**
  * Holds only while the property has no expense that is not deleted. The
@@ -111,7 +104,9 @@ export function noActiveExpenses(
 
 function all(conditions: SqlCondition[]): SqlCondition {
   return {
-    sql: conditions.map((condition) => condition.sql).join(AND_SEPARATOR),
+    sql: conditions
+      .map((condition) => condition.sql)
+      .join(SqlFragmentEnum.AND_SEPARATOR),
     values: conditions.flatMap((condition) => condition.values),
   };
 }
@@ -213,7 +208,7 @@ export function createSqlExpenseRepository(
         values: [accountId, propertyId],
       });
 
-      return numberColumn(rows[0], 'found') === TRUE_FLAG;
+      return numberColumn(rows[0], 'found') === SQL_TRUE;
     },
 
     insert(record, request, activity) {
@@ -263,7 +258,7 @@ export function createSqlExpenseRepository(
 
     async list(accountId, filter) {
       const filters: [string, string | null][] = [
-        [PROPERTY_FILTER_SQL, filter.propertyId],
+        [SqlFragmentEnum.PROPERTY_FILTER, filter.propertyId],
         [CATEGORY_FILTER_SQL, filter.category],
         [FROM_FILTER_SQL, filter.from],
         [TO_FILTER_SQL, filter.to],
@@ -276,7 +271,7 @@ export function createSqlExpenseRepository(
       const rows = await database.query({
         sql: `
           ${EXPENSE_COLUMNS}
-          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(AND_SEPARATOR)}
+          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(SqlFragmentEnum.AND_SEPARATOR)}
           ${LIST_ORDER_SQL}
         `,
         values: [accountId, ...applied.map(({ value }) => value)],

@@ -1,6 +1,7 @@
 import {
   API_BASE_PATH,
   CONTRACT_AMOUNT_MAXIMUM,
+  DATE_LENGTH,
   DEPOSIT_MOVEMENT_KINDS,
   ErrorCodeEnum,
   FIRST_DUE_MONTH,
@@ -126,8 +127,6 @@ const RENT_CHANGE_FIELDS = [
   'note',
   'noticeSentDate',
 ] as const;
-
-const DATE_LENGTH = 10;
 
 const WHOLE_NUMBER_PATTERN = /^[0-9]{1,9}$/;
 

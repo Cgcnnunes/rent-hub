@@ -1,10 +1,9 @@
 import type { PasswordHasher } from '../../application/auth/ports.ts';
 
 import { fromBase64Url, toBase64Url } from './encoding.ts';
+import { DIGEST } from './digest.ts';
 
 const ALGORITHM = 'PBKDF2';
-
-const DIGEST = 'SHA-256';
 
 const FORMAT_NAME = 'pbkdf2-sha256';
 

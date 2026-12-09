@@ -30,6 +30,7 @@ import { noActiveExpenses } from './sql-expense-repository.ts';
 import { noActiveMaintenance } from './sql-maintenance-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
+import { SqlFragmentEnum } from './sql-text.ts';
 
 const TABLES: Record<PortfolioTable, string> = {
   property: 'properties',
@@ -102,14 +103,12 @@ const SELECT_TENANT_SQL = `
   WHERE t.account_id = ? AND t.id = ? AND t.deleted_at IS NULL
 `;
 
-const TENANT_ORDER_SQL = 'ORDER BY t.name COLLATE NOCASE, t.id';
-
 const SELECT_PROPERTY_TENANTS_SQL = `
   SELECT ${TENANT_COLUMNS}
   FROM tenants t
   JOIN property_tenants l ON l.account_id = t.account_id AND l.tenant_id = t.id
   WHERE l.account_id = ? AND l.property_id = ? AND t.deleted_at IS NULL
-  ${TENANT_ORDER_SQL}
+  ${SqlFragmentEnum.TENANT_ORDER}
 `;
 
 const INSERT_TENANT_SQL = `
@@ -137,8 +136,6 @@ const DELETE_LINK_SQL = `DELETE FROM property_tenants WHERE ${LINK_MATCH_SQL}`;
 
 const LINKED_SQL = `EXISTS (SELECT 1 FROM property_tenants WHERE ${LINK_MATCH_SQL})`;
 
-const AND_SEPARATOR = ' AND ';
-
 function rowExists(
   table: PortfolioTable,
   accountId: string,
@@ -157,7 +154,9 @@ function not(condition: SqlCondition): SqlCondition {
 
 function all(conditions: SqlCondition[]): SqlCondition {
   return {
-    sql: conditions.map((condition) => condition.sql).join(AND_SEPARATOR),
+    sql: conditions
+      .map((condition) => condition.sql)
+      .join(SqlFragmentEnum.AND_SEPARATOR),
     values: conditions.flatMap((condition) => condition.values),
   };
 }
@@ -484,7 +483,7 @@ export function createSqlPortfolioRepository(
     listTenants(accountId, archived) {
       return list(
         {
-          sql: `SELECT ${TENANT_COLUMNS} FROM tenants t WHERE t.account_id = ? AND ${stateSql(archived, 't')} ${TENANT_ORDER_SQL}`,
+          sql: `SELECT ${TENANT_COLUMNS} FROM tenants t WHERE t.account_id = ? AND ${stateSql(archived, 't')} ${SqlFragmentEnum.TENANT_ORDER}`,
           values: [accountId],
         },
         toTenant,

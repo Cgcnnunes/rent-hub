@@ -1,5 +1,6 @@
 import {
   API_BASE_PATH,
+  DATE_LENGTH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
   HttpMethodEnum,
@@ -84,7 +85,6 @@ const ACCOUNT_LIST_PARAMETERS: readonly string[] = [
   QueryParameterEnum.PROPERTY_ID,
 ];
 
-const DATE_LENGTH = 10;
 const STATUS_MAXIMUM_LENGTH = 20;
 const LAST_PAGE = { nextCursor: null };
 

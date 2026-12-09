@@ -18,7 +18,7 @@ const LOCAL_REQUEST_ORIGIN = 'http://localhost';
 
 const PATH_PREFIX = '/';
 
-const RESPONSE_ERROR_EVENT = 'error';
+export const ERROR_EVENT = 'error';
 
 function toRequest(message: IncomingMessage): Request {
   if (!message.url?.startsWith(PATH_PREFIX) || !message.method) {
@@ -96,9 +96,7 @@ export function createNodeServer(
   logger: Logger = consoleLogger,
 ): Server {
   return createServer((incoming, outgoing) => {
-    outgoing.on(RESPONSE_ERROR_EVENT, () =>
-      logger.error(NODE_RESPONSE_FAILED_EVENT),
-    );
+    outgoing.on(ERROR_EVENT, () => logger.error(NODE_RESPONSE_FAILED_EVENT));
 
     void (async () => {
       try {

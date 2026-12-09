@@ -197,6 +197,9 @@ export type RequestField =
   (typeof RequestFieldEnum)[keyof typeof RequestFieldEnum];
 
 // Website pages that the API links to from the emails it sends.
+/** Email links carry their token in the fragment, which browsers never send to a server. */
+export const TOKEN_FRAGMENT_PREFIX = '#token=';
+
 export const EmailLinkPathEnum = {
   ACCEPT_INVITATION: '/accept-invitation',
   RESET_PASSWORD: '/reset-password',

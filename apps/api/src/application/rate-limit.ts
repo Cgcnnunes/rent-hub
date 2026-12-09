@@ -5,6 +5,9 @@ import type { RateLimiter, Secrets } from './auth/ports.ts';
 
 const KEY_SEPARATOR = ':';
 
+/** Stands in for the client address when the request does not carry one. */
+export const UNKNOWN_CLIENT = 'unknown';
+
 export interface LimitChecker {
   exceeds(limit: RateLimit, subject: string, now: Date): Promise<boolean>;
 

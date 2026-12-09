@@ -19,7 +19,11 @@ import type {
   RateLimiter,
   Secrets,
 } from '../auth/ports.ts';
-import { createLimitChecker, retryAfterSeconds } from '../rate-limit.ts';
+import {
+  UNKNOWN_CLIENT,
+  createLimitChecker,
+  retryAfterSeconds,
+} from '../rate-limit.ts';
 
 import {
   INVITATION_ACCOUNT_LIMIT,
@@ -33,8 +37,6 @@ import type {
   MemberRecord,
   MembershipRecord,
 } from './ports.ts';
-
-const UNKNOWN_CLIENT = 'unknown';
 
 export type Role = typeof AccountRoleEnum.MEMBER | typeof AccountRoleEnum.OWNER;
 

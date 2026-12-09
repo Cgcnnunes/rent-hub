@@ -21,7 +21,11 @@ import {
   SESSION_TOUCH_INTERVAL_SECONDS,
 } from './auth-policy.ts';
 import type { RateLimit } from './auth-policy.ts';
-import { createLimitChecker, retryAfterSeconds } from '../rate-limit.ts';
+import {
+  UNKNOWN_CLIENT,
+  createLimitChecker,
+  retryAfterSeconds,
+} from '../rate-limit.ts';
 import type {
   AuthRepository,
   ChallengePurpose,
@@ -35,8 +39,6 @@ import type {
 const EMAIL_VERIFICATION_PURPOSE: ChallengePurpose = 'email_verification';
 
 const PASSWORD_RESET_PURPOSE: ChallengePurpose = 'password_reset';
-
-const UNKNOWN_CLIENT = 'unknown';
 
 const DUMMY_PASSWORD = 'timing-equalization-only';
 

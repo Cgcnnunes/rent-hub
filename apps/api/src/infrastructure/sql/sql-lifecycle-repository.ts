@@ -13,6 +13,7 @@ import type {
   SqlStatement,
   SqlValue,
 } from './sql-database.ts';
+import { SqlFragmentEnum } from './sql-text.ts';
 
 export const OBJECT_KEY_COLUMN = 'object_key';
 
@@ -97,10 +98,6 @@ const NO_ENTRY_SQL = '1 = 0';
 
 const DELETE_ACTIVITY_SQL = 'DELETE FROM activity_logs WHERE occurred_at < ?';
 
-const PLACEHOLDER = '?';
-
-const LIST_SEPARATOR = ', ';
-
 const OR_SEPARATOR = ' OR ';
 
 function exists(matchSql: string): string {
@@ -148,7 +145,9 @@ function toActivity(row: SqlRow): ActivityRecord {
 }
 
 function placeholders(count: number): string {
-  return Array.from({ length: count }, () => PLACEHOLDER).join(LIST_SEPARATOR);
+  return Array.from({ length: count }, () => SqlFragmentEnum.PLACEHOLDER).join(
+    SqlFragmentEnum.LIST_SEPARATOR,
+  );
 }
 
 export function softDeleteStatements(

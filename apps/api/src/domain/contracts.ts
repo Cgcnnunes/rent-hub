@@ -1,6 +1,7 @@
 import {
   CONTRACT_STATUSES,
   ContractStatusEnum,
+  DATE_LENGTH,
   ISO_DATE_LOCALE,
   PET_ANSWERS,
   RENT_FREQUENCIES,
@@ -15,8 +16,6 @@ import type {
 } from '@rent-hub/contracts';
 
 const DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
-
-const DATE_LENGTH = 10;
 
 const YEAR_GROUP = 1;
 

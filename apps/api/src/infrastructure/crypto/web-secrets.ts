@@ -1,10 +1,9 @@
 import type { Secrets } from '../../application/auth/ports.ts';
 
 import { toBase64Url } from './encoding.ts';
+import { DIGEST } from './digest.ts';
 
 const TOKEN_BYTES = 32;
-
-const DIGEST = 'SHA-256';
 
 const HMAC = 'HMAC';
 
