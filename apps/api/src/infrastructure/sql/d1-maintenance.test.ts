@@ -1,17 +1,13 @@
-import { Miniflare } from 'miniflare';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   LOCAL_D1_TIMEOUT,
   RECOVERY_SECONDS,
-  applyMigrationsToD1,
   createHarness,
   createUser,
   signIn,
+  useLocalD1,
 } from '../../testing/index.ts';
-
-import { createD1Database } from './d1-database.ts';
-import type { SqlDatabase } from './sql-database.ts';
 
 const REQUEST = {
   estimatedAmount: 15_000,
@@ -39,32 +35,12 @@ interface Stored {
 }
 
 describe('maintenance in local D1', () => {
-  let worker: Miniflare;
-  let database: SqlDatabase;
-
-  beforeAll(async () => {
-    worker = new Miniflare({
-      compatibilityDate: '2026-07-30',
-      d1Databases: ['DB'],
-      modules: true,
-      script: 'export default { fetch() { return new Response("ok") } }',
-    });
-
-    const d1 = await worker.getD1Database('DB');
-
-    await applyMigrationsToD1(d1);
-
-    database = createD1Database(d1);
-  }, LOCAL_D1_TIMEOUT);
-
-  afterAll(async () => {
-    await worker?.dispose();
-  });
+  const database = useLocalD1();
 
   it(
     'records, completes, links a cost, blocks the property, restores, and purges',
     async () => {
-      const harness = createHarness(database);
+      const harness = createHarness(database());
 
       const owner = await createUser(
         harness,
@@ -179,7 +155,7 @@ describe('maintenance in local D1', () => {
       });
 
       expect(
-        await database.query({
+        await database().query({
           sql: 'SELECT expense_id FROM maintenance_expenses',
           values: [],
         }),

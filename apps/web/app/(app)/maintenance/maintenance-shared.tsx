@@ -1,5 +1,6 @@
 'use client';
 
+import { RetryNotice } from '../../_components';
 import {
   ErrorCodeEnum,
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
@@ -19,7 +20,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import type { ApiFailure } from '../../_lib';
-import { PageParameterEnum, PagePathEnum, failureMessage } from '../../_lib';
+import { areaFailureMessage } from '../../_lib';
+import { PageParameterEnum, PagePathEnum } from '../../_lib';
 import { DateField, isMoney, toCents } from '../contracts';
 import { propertyName } from '../expenses';
 import { money } from '../payments';
@@ -60,13 +62,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 export function maintenanceFailure(failure: ApiFailure): string {
-  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
-    const field = failure.fields.find((name) => name in FIELD_MESSAGES);
-
-    return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;
-  }
-
-  return FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
+  return areaFailureMessage(failure, FAILURE_MESSAGES, FIELD_MESSAGES);
 }
 
 export function viewMaintenancePath(maintenanceId: string): string {
@@ -312,15 +308,6 @@ export function MaintenanceLoadFailure({
   onRetry: () => void;
 }): ReactNode {
   return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {maintenanceFailure(failure)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
+    <RetryNotice message={maintenanceFailure(failure)} onRetry={onRetry} />
   );
 }

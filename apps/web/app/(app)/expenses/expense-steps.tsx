@@ -8,23 +8,19 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { PageHeader, Panel, useSession } from '../../_components';
-import { PagePathEnum, createExpense, listProperties } from '../../_lib';
+import { PageHeader, Panel, RadioChoice, useSession } from '../../_components';
+import { PagePathEnum, createExpense } from '../../_lib';
 import { toCents, today, useDay } from '../contracts';
 import { newDocumentPath } from '../documents';
-import {
-  QuestionPanel,
-  RadioChoice,
-  SelectField,
-  useRequestKey,
-} from '../payments';
-import { useLoad, usePropertyId } from '../properties';
+import { QuestionPanel, useRequestKey } from '../payments';
 
 import {
   BackToExpenses,
   CATEGORY_LABELS,
   DetailFields,
   ExpenseLoadFailure,
+  NewRecordLoader,
+  PropertySelect,
   detailProblems,
   expenseFailure,
   expenseTitle,
@@ -164,17 +160,11 @@ function Steps({
         title={MESSAGES.expenseStepProperty}
         total={STEP_COUNT}
       >
-        <SelectField
-          label={MESSAGES.expensePropertyLabel}
+        <PropertySelect
           onChange={setPropertyId}
+          properties={properties}
           value={propertyId}
-        >
-          {properties.map((property) => (
-            <option key={property.id} value={property.id}>
-              {property.name}
-            </option>
-          ))}
-        </SelectField>
+        />
       </QuestionPanel>
     );
   }
@@ -237,49 +227,6 @@ function Steps({
   );
 }
 
-function Loaded({ accountId }: { accountId: string }): ReactNode {
-  const asked = usePropertyId();
-
-  // An archived property accepts no new expense, so only the active ones are offered.
-  const { retry, state } = useLoad(accountId, () =>
-    listProperties(accountId, false),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ExpenseLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
-  const [first] = state.data;
-
-  if (!first) {
-    return (
-      <>
-        <p className="notice">{MESSAGES.expenseNoProperties}</p>
-        <div className="form__actions">
-          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
-            {MESSAGES.portfolioAddProperty}
-          </Link>
-        </div>
-      </>
-    );
-  }
-
-  // A property named in the address is used only when it is one the person can choose.
-  const preset = state.data.find((property) => property.id === asked);
-
-  return (
-    <Steps
-      accountId={accountId}
-      firstPropertyId={(preset ?? first).id}
-      properties={state.data}
-    />
-  );
-}
-
 export function ExpenseSteps(): ReactNode {
   const { account } = useSession();
 
@@ -294,7 +241,13 @@ export function ExpenseSteps(): ReactNode {
         title={MESSAGES.expenseAdd}
       />
       {canRecord ? (
-        <Loaded key={account.id} accountId={account.id} />
+        <NewRecordLoader
+          accountId={account.id}
+          failure={ExpenseLoadFailure}
+          key={account.id}
+          noProperties={MESSAGES.expenseNoProperties}
+          steps={Steps}
+        />
       ) : (
         <p className="notice">{MESSAGES.expenseNeedsProperties}</p>
       )}

@@ -7,7 +7,14 @@ import type {
 } from '@rent-hub/contracts';
 import { AccessLevelEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
-import { apiRequest, dataOf, isObject, parseAccess, parseNothing } from './api';
+import {
+  apiRequest,
+  dataOf,
+  isObject,
+  listOf,
+  parseAccess,
+  parseNothing,
+} from './api';
 import type { ApiResult } from './api';
 
 const OWNER_ROLE: AccountRole = 'owner';
@@ -63,28 +70,6 @@ function invitationOf(value: unknown): Invitation | null {
   }
 
   return { access, createdAt, email, expired, expiresAt, id };
-}
-
-function listOf<Item>(
-  parse: (value: unknown) => Item | null,
-): (value: unknown) => Item[] | null {
-  return (value) => {
-    const data = dataOf(value);
-
-    if (!Array.isArray(data)) return null;
-
-    const items: Item[] = [];
-
-    for (const entry of data) {
-      const item = parse(entry);
-
-      if (!item) return null;
-
-      items.push(item);
-    }
-
-    return items;
-  };
 }
 
 function parseMember(value: unknown): Member | null {

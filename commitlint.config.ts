@@ -32,7 +32,7 @@ const config: UserConfig = {
   defaultIgnores: false,
   parserPreset: {
     parserOpts: {
-      headerPattern: /^([a-z]+)\((RENT-[0-9]{5})\): (.+)$/u,
+      headerPattern: /^([a-z]+)\((RENT-\d{5})\): (.+)$/u,
       headerCorrespondence: ['type', 'scope', 'subject'],
     },
   },

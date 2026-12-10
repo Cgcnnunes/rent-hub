@@ -6,11 +6,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { PageHeader, Panel, useSession } from '../../_components';
+import { ListTabs, PageHeader, Panel, useSession } from '../../_components';
 import { PagePathEnum, listProperties } from '../../_lib';
 
 import {
   LoadFailure,
+  LoadPending,
   TYPE_LABELS,
   useLoad,
   viewPropertyPath,
@@ -95,21 +96,13 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
         description={MESSAGES.portfolioListDescription}
         title={MESSAGES.areaProperties}
       />
-      <nav aria-label={MESSAGES.portfolioListTabsLabel} className="tabs">
-        <ul className="tabs__list">
-          {TABS.map((tab) => (
-            <li key={tab.href}>
-              <Link
-                aria-current={tab.archived === archived ? 'page' : undefined}
-                className="tabs__item"
-                href={tab.href}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <ListTabs
+        label={MESSAGES.portfolioListTabsLabel}
+        tabs={TABS.map((tab) => ({
+          ...tab,
+          current: tab.archived === archived,
+        }))}
+      />
       <Panel
         title={
           archived
@@ -117,12 +110,9 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
             : MESSAGES.portfolioListActive
         }
       >
-        {state.status === 'loading' ? (
-          <p role="status">{MESSAGES.loading}</p>
-        ) : null}
-        {state.status === 'failed' ? (
-          <LoadFailure failure={state.failure} onRetry={retry} />
-        ) : null}
+        {state.status === 'ready' ? null : (
+          <LoadPending failure={LoadFailure} onRetry={retry} state={state} />
+        )}
         {state.status === 'ready' && state.data.length === 0 ? (
           <p className="notice">
             {archived

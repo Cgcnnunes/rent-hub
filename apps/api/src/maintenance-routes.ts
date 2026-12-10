@@ -5,7 +5,6 @@ import {
   FieldErrorCodeEnum,
   HttpMethodEnum,
   HttpStatusEnum,
-  IDENTIFIER_PATTERN,
   MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   MAINTENANCE_TITLE_MAXIMUM_LENGTH,
   QueryParameterEnum,
@@ -52,7 +51,7 @@ import {
 } from './field-reader.ts';
 import type { Input } from './field-reader.ts';
 import type { Route } from './handler.ts';
-import { readJsonObject } from './request-body.ts';
+import { identifierParameter, readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -262,16 +261,6 @@ function readStatus(
   return status;
 }
 
-function readProperty(url: URL): string | null {
-  const propertyId = url.searchParams.get(QueryParameterEnum.PROPERTY_ID);
-
-  if (propertyId !== null && !IDENTIFIER_PATTERN.test(propertyId)) {
-    throw malformedRequest();
-  }
-
-  return propertyId;
-}
-
 function listBody(records: Maintenance[]): MaintenanceListResponse {
   return { data: records, page: LAST_PAGE };
 }
@@ -326,7 +315,10 @@ export function createMaintenanceRoutes(
         return json(
           listBody(
             await maintenance.list(user, parameters.accountId, {
-              propertyId: readProperty(url),
+              propertyId: identifierParameter(
+                url,
+                QueryParameterEnum.PROPERTY_ID,
+              ),
               status,
             }),
           ),

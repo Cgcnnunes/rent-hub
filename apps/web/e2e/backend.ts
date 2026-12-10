@@ -1,4 +1,15 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import {
+  answerWith,
+  data,
+  error,
+  listPage,
+  noContent,
+  notFound,
+  readRequest,
+} from './mock-route';
+import type { MockHandler, MockRequest } from './mock-route';
 
 const EDITOR = 'editor';
 
@@ -42,6 +53,11 @@ export function access(level: string, overrides: Record<string, string> = {}) {
     ...Object.fromEntries(AREAS.map((area) => [area, level])),
     ...overrides,
   };
+}
+
+/** The account of the signed-in user, joined as a member with this access. */
+export function memberAccount(memberAccess: Record<string, string>) {
+  return { access: memberAccess, id: 'own', name: null, role: 'member' };
 }
 
 export interface Backend {
@@ -124,310 +140,312 @@ export function createBackend(): Backend {
   };
 }
 
-export function error(
-  route: Route,
-  status: number,
-  code: string,
-  fields: string[] = [],
-): Promise<void> {
-  return route.fulfill({
-    json: {
-      error: {
-        code,
-        details: {
-          fields: fields.map((field) => ({ code: 'INVALID', field })),
-        },
-        message: code,
-      },
-    },
-    status,
+export { error };
+
+type Handler = MockHandler<Backend>;
+
+const ACCOUNT_COLLECTION_PATH =
+  /^\/accounts\/([^/]+)\/(members|invitations)(?:\/([^/]+))?(?:\/(resend))?$/;
+
+const EMPTY_EXPENSE_TOTALS = {
+  amount: 0,
+  byCategory: {
+    condominium: 0,
+    insurance: 0,
+    maintenance: 0,
+    other: 0,
+    taxes: 0,
+    utilities: 0,
+  },
+  count: 0,
+};
+
+const forcedFailure: Handler = (backend, { path, route }) => {
+  const forced = backend.failures[path];
+
+  return forced ? error(route, forced.status, forced.code) : null;
+};
+
+const acceptedRequest: Handler = (_, { path, route }) =>
+  ACCEPTED_PATHS.includes(path)
+    ? route.fulfill({ json: { data: { status: 'accepted' } }, status: 202 })
+    : null;
+
+const confirmation: Handler = (_, { body, path, route }) => {
+  if (!CONFIRM_PATHS.includes(path)) return null;
+
+  return body.token === GOOD_TOKEN
+    ? noContent(route)
+    : error(route, 400, 'CHALLENGE_INVALID');
+};
+
+const signIn: Handler = (backend, { body, path, route }) => {
+  if (path !== '/auth/login') return null;
+
+  if (body.password === UNVERIFIED_PASSWORD) {
+    return error(route, 403, 'EMAIL_NOT_VERIFIED');
+  }
+
+  if (body.password !== PASSWORD) {
+    return error(route, 401, 'INVALID_CREDENTIALS');
+  }
+
+  backend.signedIn = true;
+
+  return data(route, { user: { email: USER_EMAIL, id: USER_ID } });
+};
+
+const signedInOnly: Handler = (backend, { route }) =>
+  backend.signedIn ? null : error(route, 401, 'UNAUTHENTICATED');
+
+const signOut: Handler = (backend, { path, route }) => {
+  if (path !== '/auth/logout') return null;
+
+  backend.signedIn = false;
+
+  return noContent(route);
+};
+
+const passwordChange: Handler = (backend, { body, path, route }) => {
+  if (path !== '/auth/password-change') return null;
+
+  if (body.currentPassword !== PASSWORD) {
+    return error(route, 422, 'VALIDATION_FAILED', ['currentPassword']);
+  }
+
+  backend.signedIn = false;
+
+  return noContent(route);
+};
+
+const profile: Handler = (_, { path, route }) =>
+  path === '/me'
+    ? data(route, { accounts: [], email: USER_EMAIL, id: USER_ID })
+    : null;
+
+const accountList: Handler = (backend, { path, route }) =>
+  path === '/accounts' ? listPage(route, backend.accounts) : null;
+
+const preferences: Handler = (backend, { body, method, path, route }) => {
+  if (path !== '/me/preferences') return null;
+
+  if (method === 'PATCH' && backend.failPreferences) {
+    return error(route, 500, 'INTERNAL_ERROR');
+  }
+
+  if (method === 'PATCH') Object.assign(backend.preferences, body);
+
+  return data(route, backend.preferences);
+};
+
+const invitationAcceptance: Handler = (backend, { body, path, route }) => {
+  if (path !== '/invitations/accept') return null;
+
+  if (body.token === OTHER_ADDRESS_TOKEN) {
+    return error(route, 403, 'INVITATION_EMAIL_MISMATCH');
+  }
+
+  if (body.token !== GOOD_TOKEN) return error(route, 400, 'CHALLENGE_INVALID');
+
+  backend.accounts.push({
+    access: access('viewer'),
+    id: 'invited',
+    name: 'Casas do Rui',
+    role: 'member',
   });
+
+  return data(route, { accountId: 'invited' });
+};
+
+interface AccountCollection {
+  accountId: string;
+  action: string | undefined;
+  collection: string;
+  itemId: string | undefined;
 }
 
+function accountCollection(path: string): AccountCollection | null {
+  const [, accountId, collection, itemId, action] =
+    ACCOUNT_COLLECTION_PATH.exec(path) ?? [];
+
+  return accountId && collection
+    ? { accountId, action, collection, itemId }
+    : null;
+}
+
+// In an account the user does not own, the user may only leave.
+function sharedAccount(
+  backend: Backend,
+  { method, route }: MockRequest,
+  { accountId, collection, itemId }: AccountCollection,
+): Promise<void> {
+  if (collection === 'members' && itemId === USER_ID && method === 'DELETE') {
+    backend.accounts = backend.accounts.filter(
+      (account) => account.id !== accountId,
+    );
+
+    return noContent(route);
+  }
+
+  return error(route, 403, 'FORBIDDEN');
+}
+
+function members(
+  backend: Backend,
+  { body, method, route }: MockRequest,
+  itemId: string | undefined,
+): Promise<void> {
+  if (!itemId) return listPage(route, backend.members);
+
+  const member = backend.members.find((entry) => entry.userId === itemId);
+
+  if (!member) return notFound(route);
+
+  if (member.role === 'owner') return error(route, 409, 'OWNER_CANNOT_CHANGE');
+
+  if (method === 'DELETE') {
+    backend.members = backend.members.filter((entry) => entry !== member);
+
+    return noContent(route);
+  }
+
+  Object.assign(member.access, body.access);
+
+  return data(route, member);
+}
+
+function invite(backend: Backend, { body, route }: MockRequest): Promise<void> {
+  const email = String(body.email);
+
+  if (email === USER_EMAIL) {
+    return error(route, 422, 'VALIDATION_FAILED', ['email']);
+  }
+
+  if (backend.members.some((entry) => entry.email === email)) {
+    return error(route, 409, 'ALREADY_MEMBER');
+  }
+
+  if (
+    backend.invitations.some((entry) => entry.email === email && !entry.expired)
+  ) {
+    return error(route, 409, 'INVITATION_PENDING');
+  }
+
+  const created = {
+    access: { ...access('viewer'), ...(body.access as Record<string, string>) },
+    createdAt: '2026-12-08T12:00:00.000Z',
+    email,
+    expired: false,
+    expiresAt: EXPIRES_AT,
+    id: `inv-${backend.requests.length}`,
+  };
+
+  backend.invitations = [
+    created,
+    ...backend.invitations.filter((entry) => entry.email !== email),
+  ];
+
+  return data(route, created, 201);
+}
+
+function invitations(
+  backend: Backend,
+  request: MockRequest,
+  { action, itemId }: AccountCollection,
+): Promise<void> {
+  const { method, route } = request;
+
+  if (!itemId && method === 'GET') return listPage(route, backend.invitations);
+
+  if (!itemId) return invite(backend, request);
+
+  const invitation = backend.invitations.find((entry) => entry.id === itemId);
+
+  if (!invitation) return notFound(route);
+
+  if (action === 'resend') {
+    invitation.expired = false;
+    invitation.expiresAt = EXPIRES_AT;
+
+    return data(route, invitation);
+  }
+
+  backend.invitations = backend.invitations.filter(
+    (entry) => entry !== invitation,
+  );
+
+  return noContent(route);
+}
+
+const membersAndInvitations: Handler = (backend, request) => {
+  const target = accountCollection(request.path);
+
+  if (target === null) return null;
+
+  if (target.accountId !== 'own')
+    return sharedAccount(backend, request, target);
+
+  return target.collection === 'members'
+    ? members(backend, request, target.itemId)
+    : invitations(backend, request, target);
+};
+
+const accountSettings: Handler = (backend, { body, method, path, route }) => {
+  if (path !== '/accounts/own/settings' || method !== 'PATCH') return null;
+
+  backend.accounts[0].name = String(body.name);
+
+  return data(route, { name: body.name });
+};
+
+// Record pages list documents, expenses and maintenance; without their mocks there are none.
+const emptyRecords: Handler = (_, { method, path, route }) => {
+  if (method !== 'GET') return null;
+
+  if (DOCUMENT_STATUS_PATH.test(path)) {
+    return data(route, {
+      documentCount: 0,
+      uploadsAvailable: false,
+      usedBytes: 0,
+    });
+  }
+
+  if (DOCUMENT_LIST_PATH.test(path) || MAINTENANCE_LIST_PATH.test(path)) {
+    return listPage(route, []);
+  }
+
+  return EXPENSE_LIST_PATH.test(path)
+    ? listPage(route, [], { totals: EMPTY_EXPENSE_TOTALS })
+    : null;
+};
+
+const API_HANDLERS: readonly Handler[] = [
+  forcedFailure,
+  acceptedRequest,
+  confirmation,
+  signIn,
+  signedInOnly,
+  signOut,
+  passwordChange,
+  profile,
+  accountList,
+  preferences,
+  invitationAcceptance,
+  membersAndInvitations,
+  accountSettings,
+  emptyRecords,
+];
+
 export async function mockApi(page: Page, backend: Backend): Promise<void> {
-  await page.route('**/api/v1/**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname.replace('/api/v1', '');
-    const method = request.method();
-    const body: unknown = request.postDataJSON();
+  await page.route('**/api/v1/**', (route) => {
+    const request = readRequest(route);
 
-    backend.requests.push({ body, method, path });
+    backend.requests.push({
+      body: request.rawBody,
+      method: request.method,
+      path: request.path,
+    });
 
-    const forced = backend.failures[path];
-
-    if (forced) return error(route, forced.status, forced.code);
-
-    if (ACCEPTED_PATHS.includes(path)) {
-      return route.fulfill({
-        json: { data: { status: 'accepted' } },
-        status: 202,
-      });
-    }
-
-    if (CONFIRM_PATHS.includes(path)) {
-      const { token } = body as { token: string };
-
-      return token === GOOD_TOKEN
-        ? route.fulfill({ status: 204 })
-        : error(route, 400, 'CHALLENGE_INVALID');
-    }
-
-    if (path === '/auth/login') {
-      const credentials = body as { password: string };
-
-      if (credentials.password === UNVERIFIED_PASSWORD) {
-        return error(route, 403, 'EMAIL_NOT_VERIFIED');
-      }
-
-      if (credentials.password !== PASSWORD) {
-        return error(route, 401, 'INVALID_CREDENTIALS');
-      }
-
-      backend.signedIn = true;
-
-      return route.fulfill({
-        json: { data: { user: { email: 'ana@example.test', id: 'user-1' } } },
-      });
-    }
-
-    if (!backend.signedIn) return error(route, 401, 'UNAUTHENTICATED');
-
-    if (path === '/auth/logout') {
-      backend.signedIn = false;
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (path === '/auth/password-change') {
-      const { currentPassword } = body as { currentPassword: string };
-
-      if (currentPassword !== PASSWORD) {
-        return error(route, 422, 'VALIDATION_FAILED', ['currentPassword']);
-      }
-
-      backend.signedIn = false;
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (path === '/me') {
-      return route.fulfill({
-        json: {
-          data: { accounts: [], email: 'ana@example.test', id: 'user-1' },
-        },
-      });
-    }
-
-    if (path === '/accounts') {
-      return route.fulfill({
-        json: { data: backend.accounts, page: { nextCursor: null } },
-      });
-    }
-
-    if (path === '/me/preferences') {
-      if (method === 'PATCH') {
-        if (backend.failPreferences) {
-          return error(route, 500, 'INTERNAL_ERROR');
-        }
-
-        Object.assign(backend.preferences, body);
-      }
-
-      return route.fulfill({ json: { data: backend.preferences } });
-    }
-
-    if (path === '/invitations/accept') {
-      const { token } = body as { token: string };
-
-      if (token === OTHER_ADDRESS_TOKEN) {
-        return error(route, 403, 'INVITATION_EMAIL_MISMATCH');
-      }
-
-      if (token !== GOOD_TOKEN) return error(route, 400, 'CHALLENGE_INVALID');
-
-      backend.accounts.push({
-        access: access('viewer'),
-        id: 'invited',
-        name: 'Casas do Rui',
-        role: 'member',
-      });
-
-      return route.fulfill({ json: { data: { accountId: 'invited' } } });
-    }
-
-    const [, accountId, collection, itemId, action] =
-      /^\/accounts\/([^/]+)\/(members|invitations)(?:\/([^/]+))?(?:\/(resend))?$/.exec(
-        path,
-      ) ?? [];
-
-    if (collection && accountId !== 'own') {
-      if (
-        collection === 'members' &&
-        itemId === USER_ID &&
-        method === 'DELETE'
-      ) {
-        backend.accounts = backend.accounts.filter(
-          (account) => account.id !== accountId,
-        );
-
-        return route.fulfill({ status: 204 });
-      }
-
-      return error(route, 403, 'FORBIDDEN');
-    }
-
-    if (collection === 'members') {
-      const member = backend.members.find((entry) => entry.userId === itemId);
-
-      if (!itemId) {
-        return route.fulfill({
-          json: { data: backend.members, page: { nextCursor: null } },
-        });
-      }
-
-      if (!member) return error(route, 404, 'NOT_FOUND');
-
-      if (member.role === 'owner') {
-        return error(route, 409, 'OWNER_CANNOT_CHANGE');
-      }
-
-      if (method === 'DELETE') {
-        backend.members = backend.members.filter((entry) => entry !== member);
-
-        return route.fulfill({ status: 204 });
-      }
-
-      Object.assign(
-        member.access,
-        (body as { access: Record<string, string> }).access,
-      );
-
-      return route.fulfill({ json: { data: member } });
-    }
-
-    if (collection === 'invitations') {
-      const invitation = backend.invitations.find(
-        (entry) => entry.id === itemId,
-      );
-
-      if (!itemId && method === 'GET') {
-        return route.fulfill({
-          json: { data: backend.invitations, page: { nextCursor: null } },
-        });
-      }
-
-      if (!itemId) {
-        const request = body as {
-          access: Record<string, string>;
-          email: string;
-        };
-
-        if (request.email === USER_EMAIL) {
-          return error(route, 422, 'VALIDATION_FAILED', ['email']);
-        }
-
-        if (backend.members.some((entry) => entry.email === request.email)) {
-          return error(route, 409, 'ALREADY_MEMBER');
-        }
-
-        if (
-          backend.invitations.some(
-            (entry) => entry.email === request.email && !entry.expired,
-          )
-        ) {
-          return error(route, 409, 'INVITATION_PENDING');
-        }
-
-        const created = {
-          access: { ...access('viewer'), ...request.access },
-          createdAt: '2026-12-08T12:00:00.000Z',
-          email: request.email,
-          expired: false,
-          expiresAt: EXPIRES_AT,
-          id: `inv-${backend.requests.length}`,
-        };
-
-        backend.invitations = [
-          created,
-          ...backend.invitations.filter(
-            (entry) => entry.email !== request.email,
-          ),
-        ];
-
-        return route.fulfill({ json: { data: created }, status: 201 });
-      }
-
-      if (!invitation) return error(route, 404, 'NOT_FOUND');
-
-      if (action === 'resend') {
-        invitation.expired = false;
-        invitation.expiresAt = EXPIRES_AT;
-
-        return route.fulfill({ json: { data: invitation } });
-      }
-
-      backend.invitations = backend.invitations.filter(
-        (entry) => entry !== invitation,
-      );
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (path === '/accounts/own/settings' && method === 'PATCH') {
-      const { name } = body as { name: string };
-
-      backend.accounts[0].name = name;
-
-      return route.fulfill({ json: { data: { name } } });
-    }
-
-    // Record pages show a documents panel; without the documents mock there
-    // are none, and none can be saved.
-    if (method === 'GET' && DOCUMENT_STATUS_PATH.test(path)) {
-      return route.fulfill({
-        json: {
-          data: { documentCount: 0, uploadsAvailable: false, usedBytes: 0 },
-        },
-      });
-    }
-
-    if (method === 'GET' && DOCUMENT_LIST_PATH.test(path)) {
-      return route.fulfill({
-        json: { data: [], page: { nextCursor: null } },
-      });
-    }
-
-    // The property page and the document pages list maintenance records;
-    // without the maintenance mock there are none.
-    if (method === 'GET' && MAINTENANCE_LIST_PATH.test(path)) {
-      return route.fulfill({
-        json: { data: [], page: { nextCursor: null } },
-      });
-    }
-
-    // The property page and the document pages list expenses; without the
-    // expenses mock there are none.
-    if (method === 'GET' && EXPENSE_LIST_PATH.test(path)) {
-      return route.fulfill({
-        json: {
-          data: [],
-          page: { nextCursor: null },
-          totals: {
-            amount: 0,
-            byCategory: {
-              condominium: 0,
-              insurance: 0,
-              maintenance: 0,
-              other: 0,
-              taxes: 0,
-              utilities: 0,
-            },
-            count: 0,
-          },
-        },
-      });
-    }
-
-    return error(route, 404, 'NOT_FOUND');
+    return answerWith(backend, request, API_HANDLERS, () => notFound(route));
   });
 }

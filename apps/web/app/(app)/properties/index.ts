@@ -2,6 +2,7 @@ export * from './portfolio-shared';
 export * from './property-form';
 export * from './property-list';
 export * from './property-view';
+export * from './record-page';
 export * from './rooms-panel';
 export * from './tenant-edit';
 export * from './tenant-fields';

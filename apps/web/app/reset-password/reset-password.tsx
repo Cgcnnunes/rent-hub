@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { FormError, PasswordField } from '../_components';
+import { DoneSignIn, FormError, PasswordField } from '../_components';
 import {
   PagePathEnum,
   confirmPasswordReset,
@@ -31,18 +31,7 @@ export function ResetPassword(): ReactNode {
   if (!ready) return <p role="status">{MESSAGES.loading}</p>;
 
   if (stage === 'done') {
-    return (
-      <>
-        <p className="notice" role="status">
-          {MESSAGES.resetDone}
-        </p>
-        <p className="form__links">
-          <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
-            {MESSAGES.signInLink}
-          </Link>
-        </p>
-      </>
-    );
+    return <DoneSignIn message={MESSAGES.resetDone} />;
   }
 
   if (token === null || stage === 'invalid') {

@@ -34,7 +34,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/u;
 
-const RELEASE_TYPE_PATTERN = /^\s*-\s+\[[xX]\]\s+(Major|Minor|Patch)\s*$/gimu;
+const RELEASE_TYPE_PATTERN =
+  /^[ \t]*-[ \t]+\[x\][ \t]+(Major|Minor|Patch)[ \t\r]*$/gimu;
 
 const RELEASE_TYPES: ReleaseType[] = ['Major', 'Minor', 'Patch'];
 

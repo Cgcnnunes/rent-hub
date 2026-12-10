@@ -38,7 +38,7 @@ const PAGE_PARAMETERS: readonly string[] = [
   QueryParameterEnum.LIMIT,
 ];
 
-const LIMIT_PATTERN = /^[1-9][0-9]{0,2}$/;
+const LIMIT_PATTERN = /^[1-9]\d{0,2}$/;
 
 const LAST_PAGE = { nextCursor: null };
 

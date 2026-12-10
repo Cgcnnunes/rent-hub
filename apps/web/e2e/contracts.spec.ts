@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, createBackend, memberAccount, mockApi } from './backend';
 import type { Backend } from './backend';
 import {
   DRAFT_CONTRACT_ID,
@@ -22,22 +22,19 @@ import {
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import { ALERT } from './fixtures';
+import {
+  PHONE,
+  fitsTheScreen,
+  next,
+  openLink,
+  panel,
+  proceed,
+} from './page-helpers';
 
 const CONTRACTS_URL = /\/contracts\/?$/;
 const VIEW_URL = /\/contracts\/view\/?\?id=/;
 const SIGNED_PATH = `/accounts/own/contracts/${SIGNED_CONTRACT_ID}`;
 const DRAFT_PATH = `/accounts/own/contracts/${DRAFT_CONTRACT_ID}`;
-const PHONE = { height: 800, width: 390 };
-
-function panel(page: Page, title: string): Locator {
-  return page.locator('.panel', {
-    has: page.getByRole('heading', { exact: true, name: title }),
-  });
-}
-
-function next(page: Page): Locator {
-  return page.locator('.next');
-}
 
 function sent(contracts: Contracts, method: string, path: string) {
   return contracts.requests.filter(
@@ -45,22 +42,9 @@ function sent(contracts: Contracts, method: string, path: string) {
   );
 }
 
-function fitsTheScreen(page: Page): Promise<boolean> {
-  return page.evaluate(
-    () =>
-      document.documentElement.scrollWidth <=
-      document.documentElement.clientWidth,
-  );
-}
-
 async function openContract(page: Page, id: string): Promise<void> {
   await page.goto(`/contracts/view?id=${id}`);
   await expect(next(page)).toBeVisible();
-}
-
-async function proceed(page: Page, question: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: question })).toBeFocused();
 }
 
 test.describe('contracts', () => {
@@ -100,12 +84,7 @@ test.describe('contracts', () => {
     );
     await expect(page.getByText('Terminado', { exact: true })).toHaveCount(0);
 
-    await page.getByRole('link', { name: SPACE_NAME }).click();
-    await page.waitForURL(VIEW_URL);
-
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      SPACE_NAME,
-    );
+    await openLink(page, SPACE_NAME, VIEW_URL);
 
     const details = panel(page, 'Dados do contrato');
 
@@ -554,9 +533,7 @@ test.describe('contracts', () => {
   });
 
   test('lets a viewer read without offering changes', async ({ page }) => {
-    backend.accounts = [
-      { access: access('viewer'), id: 'own', name: null, role: 'member' },
-    ];
+    backend.accounts = [memberAccount(access('viewer'))];
 
     await page.goto('/contracts');
 

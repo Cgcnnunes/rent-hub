@@ -85,3 +85,42 @@ export async function createUser(
     ),
   };
 }
+
+type UserSet = Record<'guest' | 'outsider' | 'owner', [string, string]>;
+
+// The addresses and client addresses of the three people most tests need.
+export const EXAMPLE_COM_USERS: UserSet = {
+  guest: ['guest@example.com', '203.0.113.21'],
+  outsider: ['outsider@example.com', '203.0.113.22'],
+  owner: ['owner@example.com', '203.0.113.20'],
+};
+
+export const EXAMPLE_TEST_USERS: UserSet = {
+  guest: ['guest@example.test', '198.51.100.2'],
+  outsider: ['other@example.test', '198.51.100.3'],
+  owner: ['owner@example.test', '198.51.100.1'],
+};
+
+// An account owner, a guest to invite, and a person outside the account, created in that order.
+export async function createTestUsers(
+  harness: Harness,
+  users: UserSet = EXAMPLE_COM_USERS,
+): Promise<{ guest: TestUser; outsider: TestUser; owner: TestUser }> {
+  return {
+    owner: await createUser(harness, ...users.owner),
+    guest: await createUser(harness, ...users.guest),
+    outsider: await createUser(harness, ...users.outsider),
+  };
+}
+
+// Accepts the invitation the harness sent last, as the user.
+export function acceptInvitation(
+  harness: Harness,
+  user: TestUser,
+): Promise<Response> {
+  return harness.post(
+    '/invitations/accept',
+    { token: harness.lastToken() },
+    { clientAddress: user.clientAddress, cookie: user.cookie },
+  );
+}

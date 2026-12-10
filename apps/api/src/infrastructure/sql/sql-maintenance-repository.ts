@@ -5,7 +5,13 @@ import type {
   MaintenanceRepository,
 } from '../../application/maintenance/index.ts';
 import { isMaintenanceStatus } from '../../domain/index.ts';
-import { activityInsert } from './sql-activity.ts';
+import {
+  activeListQuery,
+  activityInsert,
+  allConditions,
+  conditionalStatement,
+  lastStatementChanged,
+} from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import {
   numberColumn,
@@ -13,12 +19,7 @@ import {
   optionalTextColumn,
   textColumn,
 } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { toExpenseRecord } from './sql-expense-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
@@ -141,30 +142,10 @@ export function noActiveMaintenance(
   };
 }
 
-function all(conditions: SqlCondition[]): SqlCondition {
-  return {
-    sql: conditions
-      .map((condition) => condition.sql)
-      .join(SqlFragmentEnum.AND_SEPARATOR),
-    values: conditions.flatMap((condition) => condition.values),
-  };
-}
-
 function maintenanceActive(accountId: string, id: string): SqlCondition {
   return {
     sql: `EXISTS (SELECT 1 FROM maintenance WHERE ${ACTIVE_MAINTENANCE_SQL})`,
     values: [accountId, id],
-  };
-}
-
-function conditional(
-  sql: string,
-  values: SqlValue[],
-  condition: SqlCondition,
-): SqlStatement {
-  return {
-    sql: `${sql} ${condition.sql}`,
-    values: [...values, ...condition.values],
   };
 }
 
@@ -194,7 +175,7 @@ function toRecord(row: SqlRow): MaintenanceRecord {
 export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) => [
-      conditional(
+      conditionalStatement(
         PURGE_MAINTENANCE_SQL,
         [item.accountId, item.resourceId],
         condition,
@@ -202,7 +183,7 @@ export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
     ],
     resourceType: ActivityResourceEnum.MAINTENANCE,
     restore: (item, condition) => [
-      conditional(
+      conditionalStatement(
         RESTORE_MAINTENANCE_SQL,
         [item.accountId, item.resourceId],
         condition,
@@ -214,11 +195,8 @@ export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
 export function createSqlMaintenanceRepository(
   database: SqlDatabase,
 ): MaintenanceRepository {
-  async function changedLast(statements: SqlStatement[]): Promise<boolean> {
-    const changes = await database.batch(statements);
-
-    return changes[changes.length - 1] === 1;
-  }
+  const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
+    lastStatementChanged(database, statements);
 
   return {
     async find(accountId, id) {
@@ -256,7 +234,7 @@ export function createSqlMaintenanceRepository(
 
       return changedLast([
         activityInsert(activity, openProperty),
-        conditional(
+        conditionalStatement(
           INSERT_MAINTENANCE_SQL,
           [
             record.id,
@@ -294,7 +272,7 @@ export function createSqlMaintenanceRepository(
 
       return changedLast([
         activityInsert(activity, linkable),
-        conditional(
+        conditionalStatement(
           INSERT_LINK_SQL,
           [link.accountId, link.maintenanceId, link.expenseId, link.linkedAt],
           linkable,
@@ -308,18 +286,14 @@ export function createSqlMaintenanceRepository(
         [STATUS_FILTER_SQL, filter.status],
       ];
 
-      const applied = filters.flatMap(([sql, value]) =>
-        value === null ? [] : [{ sql, value }],
+      const rows = await database.query(
+        activeListQuery(
+          MAINTENANCE_COLUMNS,
+          LIST_ORDER_SQL,
+          accountId,
+          filters,
+        ),
       );
-
-      const rows = await database.query({
-        sql: `
-          ${MAINTENANCE_COLUMNS}
-          WHERE ${['account_id = ? AND deleted_at IS NULL', ...applied.map(({ sql }) => sql)].join(SqlFragmentEnum.AND_SEPARATOR)}
-          ${LIST_ORDER_SQL}
-        `,
-        values: [accountId, ...applied.map(({ value }) => value)],
-      });
 
       return rows.map(toRecord);
     },
@@ -354,12 +328,12 @@ export function createSqlMaintenanceRepository(
         ...softDeleteStatements(
           item,
           activity,
-          all([
+          allConditions([
             maintenanceActive(item.accountId, item.resourceId),
             noDocuments,
           ]),
         ),
-        conditional(
+        conditionalStatement(
           DELETE_MAINTENANCE_SQL,
           [item.deletedAt, item.accountId, item.resourceId],
           noDocuments,

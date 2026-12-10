@@ -1,5 +1,6 @@
 'use client';
 
+import { RadioChoice } from '../../_components';
 import {
   DEPOSIT_MOVEMENT_KINDS,
   DepositMovementKindEnum,
@@ -43,7 +44,6 @@ import { TextField, useLoad } from '../properties';
 import {
   DEPOSIT_KIND_LABELS,
   QuestionPanel,
-  RadioChoice,
   RentLoadFailure,
   money,
   periodLabel,

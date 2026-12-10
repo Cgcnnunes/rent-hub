@@ -9,20 +9,20 @@ import type {
   TenantFields,
 } from '@rent-hub/contracts';
 
-import { apiRequest, dataOf, isObject, parseNothing } from './api';
+import {
+  apiRequest,
+  dataOf,
+  isObject,
+  isOptionalNumber,
+  isOptionalText,
+  listOf,
+  parseNothing,
+} from './api';
 import type { ApiResult } from './api';
 
 const ARCHIVED_QUERY = '?archived=true';
 
 type Json = Record<string, unknown>;
-
-function isOptionalText(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
-}
-
-function isOptionalNumber(value: unknown): value is number | null {
-  return value === null || typeof value === 'number';
-}
 
 function typeOf(value: unknown): PropertyType | null | undefined {
   if (value === null) return null;
@@ -130,28 +130,6 @@ function tenantOf(value: unknown): Tenant | null {
   }
 
   return { archivedAt, createdAt, email, id, name, nif, phone, updatedAt };
-}
-
-function listOf<Item>(
-  parse: (value: unknown) => Item | null,
-): (value: unknown) => Item[] | null {
-  return (value) => {
-    const data = dataOf(value);
-
-    if (!Array.isArray(data)) return null;
-
-    const items: Item[] = [];
-
-    for (const entry of data) {
-      const item = parse(entry);
-
-      if (!item) return null;
-
-      items.push(item);
-    }
-
-    return items;
-  };
 }
 
 function parseDetail(value: unknown): PropertyDetail | null {

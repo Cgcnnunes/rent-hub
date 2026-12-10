@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, createBackend, memberAccount, mockApi } from './backend';
 import type { Backend } from './backend';
 import {
   ARCHIVED_PROPERTY_ID,
@@ -13,18 +13,12 @@ import {
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import { ALERT } from './fixtures';
+import { PHONE, fitsTheScreen, panel } from './page-helpers';
 
 const ARCHIVED_NAME = 'Garagem antiga';
 const TENANT_NAME = 'Maria Santos';
 const OTHER_TENANT_NAME = 'Bruno Costa';
 const VIEW_URL = new RegExp(`/properties/view/?\\?id=${PROPERTY_ID}$`);
-const PHONE = { height: 800, width: 390 };
-
-function panel(page: Page, title: string): Locator {
-  return page.locator('.panel', {
-    has: page.getByRole('heading', { exact: true, name: title }),
-  });
-}
 
 function item(scope: Locator, name: string): Locator {
   return scope.locator('.people__item', { hasText: name });
@@ -100,13 +94,7 @@ test.describe('properties, rooms and tenants', () => {
       page.getByRole('columnheader', { name: 'Localidade' }),
     ).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Tipo' })).toBeHidden();
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
+    expect(await fitsTheScreen(page)).toBe(true);
   });
 
   test('shows archived properties in their own list', async ({ page }) => {
@@ -398,12 +386,7 @@ test.describe('properties, rooms and tenants', () => {
 
   test('lets a viewer read without offering changes', async ({ page }) => {
     backend.accounts = [
-      {
-        access: access('viewer', { tenants: 'no_access' }),
-        id: 'own',
-        name: null,
-        role: 'member',
-      },
+      memberAccount(access('viewer', { tenants: 'no_access' })),
     ];
 
     await page.goto('/properties');

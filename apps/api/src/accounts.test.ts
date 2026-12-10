@@ -6,9 +6,11 @@ import { AREAS } from './domain/index.ts';
 import { createSqlAccountRepository } from './infrastructure/sql/index.ts';
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import {
+  EXAMPLE_TEST_USERS,
+  acceptInvitation,
   createHarness,
   createMemoryDatabase,
-  createUser,
+  createTestUsers,
 } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
@@ -40,11 +42,7 @@ describe('accounts, invitations, and access', () => {
   ): Promise<void> {
     await invite(user.email, access);
 
-    const accepted = await harness.post(
-      '/invitations/accept',
-      { token: harness.lastToken() },
-      { clientAddress: user.clientAddress, cookie: user.cookie },
-    );
+    const accepted = await acceptInvitation(harness, user);
 
     expect(accepted.status).toBe(200);
   }
@@ -52,9 +50,10 @@ describe('accounts, invitations, and access', () => {
   beforeEach(async () => {
     database = createMemoryDatabase();
     harness = createHarness(database);
-    owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
-    guest = await createUser(harness, 'guest@example.test', '198.51.100.2');
-    outsider = await createUser(harness, 'other@example.test', '198.51.100.3');
+    ({ guest, outsider, owner } = await createTestUsers(
+      harness,
+      EXAMPLE_TEST_USERS,
+    ));
   });
 
   it('invites with Viewer in every area by default and lets the invited user accept', async () => {

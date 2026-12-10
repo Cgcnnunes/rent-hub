@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 
-import { error } from './backend';
+import {
+  data,
+  idSequence,
+  listPage,
+  notFound,
+  queuedFailure,
+  readRequest,
+  recordItem,
+  recordOf,
+  textOrNull,
+} from './mock-route';
+import type { Failure, MockRequest, RecordedRequest } from './mock-route';
 import { REPAIR_ID } from './expenses-backend';
 import type { Expenses } from './expenses-backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
@@ -14,8 +25,6 @@ export const TAP_ID = 'maintenance-1';
 export const PAINT_ID = 'maintenance-2';
 export const HEATER_ID = 'maintenance-3';
 export const GATE_ID = 'maintenance-4';
-
-type Fields = Record<string, unknown>;
 
 interface StoredMaintenance {
   completedDate: string | null;
@@ -36,16 +45,11 @@ interface StoredMaintenance {
 
 export interface MaintenanceRecords {
   // Answers the next change with this error instead of applying it.
-  failNext: { code: string; fields?: string[]; status: number } | null;
+  failNext: Failure | null;
   // Answers as for a member who cannot read expenses.
   hideCosts: boolean;
   records: StoredMaintenance[];
-  requests: {
-    body: Fields | null;
-    method: string;
-    path: string;
-    query: string;
-  }[];
+  requests: RecordedRequest[];
 }
 
 function stored(
@@ -118,135 +122,137 @@ export function createMaintenance(): MaintenanceRecords {
   };
 }
 
+interface MaintenanceContext {
+  expenses: Expenses;
+  maintenance: MaintenanceRecords;
+  nextId: (prefix: string) => string;
+}
+
+// A record as the API answers it, with its linked expenses and their sum.
+function present(
+  { expenses, maintenance }: MaintenanceContext,
+  record: StoredMaintenance,
+) {
+  const { expenseIds, ...rest } = record;
+
+  const linked = expenses.expenses.filter((expense) =>
+    expenseIds.includes(expense.id),
+  );
+
+  return {
+    ...rest,
+    actualAmount: maintenance.hideCosts
+      ? null
+      : linked.reduce((sum, expense) => sum + expense.amount, 0),
+    expenses: maintenance.hideCosts ? null : linked,
+  };
+}
+
+function maintenanceList(
+  context: MaintenanceContext,
+  { route, url }: MockRequest,
+  propertyId: string | undefined,
+): Promise<void> {
+  const status = url.searchParams.get('status');
+  const property = propertyId ?? url.searchParams.get('propertyId');
+
+  return listPage(
+    route,
+    context.maintenance.records
+      .filter(
+        (record) =>
+          (status === null || record.status === status) &&
+          (property === null || record.propertyId === property),
+      )
+      .sort((first, second) =>
+        second.reportedDate.localeCompare(first.reportedDate),
+      )
+      .map((record) => present(context, record)),
+  );
+}
+
+function reportMaintenance(
+  context: MaintenanceContext,
+  { body, route }: MockRequest,
+  propertyId: string | undefined,
+): Promise<void> {
+  const created = stored(
+    context.nextId('maintenance'),
+    propertyId ?? '',
+    String(body.title),
+    'open',
+    String(body.reportedDate),
+    {
+      description: textOrNull(body, 'description'),
+      estimatedAmount:
+        typeof body.estimatedAmount === 'number' ? body.estimatedAmount : null,
+      plannedDate: textOrNull(body, 'plannedDate'),
+    },
+  );
+
+  context.maintenance.records.push(created);
+
+  return data(route, present(context, created), 201);
+}
+
+function answerMaintenance(
+  context: MaintenanceContext,
+  request: MockRequest,
+): Promise<void> {
+  const [, propertyId, maintenanceId, expenseId] =
+    MAINTENANCE_PATH.exec(request.path) ?? [];
+
+  if (maintenanceId === undefined) {
+    return request.method === 'GET'
+      ? maintenanceList(context, request, propertyId)
+      : reportMaintenance(context, request, propertyId);
+  }
+
+  const { maintenance } = context;
+  const found = maintenance.records.find(
+    (record) => record.id === maintenanceId,
+  );
+
+  if (!found) return notFound(request.route);
+
+  if (expenseId !== undefined) {
+    found.expenseIds =
+      request.method === 'PUT'
+        ? [...new Set([...found.expenseIds, expenseId])]
+        : found.expenseIds.filter((id) => id !== expenseId);
+
+    return data(request.route, present(context, found));
+  }
+
+  return recordItem(request, found, {
+    // Only a completed record has a completion date.
+    changed: (record) => {
+      if (record.status !== 'completed') record.completedDate = null;
+    },
+    present: (record) => present(context, record),
+    remove: () => {
+      maintenance.records = maintenance.records.filter(
+        (record) => record !== found,
+      );
+    },
+  });
+}
+
 // Answers the maintenance endpoints. Register it last so that it takes these paths.
 export async function mockMaintenance(
   page: Page,
   maintenance: MaintenanceRecords,
   expenses: Expenses,
 ): Promise<void> {
-  let sequence = 0;
+  const context = { expenses, maintenance, nextId: idSequence() };
 
-  // A record as the API answers it, with its linked expenses and their sum.
-  const answer = (record: StoredMaintenance) => {
-    const { expenseIds, ...rest } = record;
+  await page.route(MAINTENANCE_ROUTE, (route) => {
+    const request = readRequest(route);
 
-    const linked = expenses.expenses.filter((expense) =>
-      expenseIds.includes(expense.id),
+    maintenance.requests.push(recordOf(request));
+
+    return (
+      queuedFailure(maintenance, request) ?? answerMaintenance(context, request)
     );
-
-    return {
-      ...rest,
-      actualAmount: maintenance.hideCosts
-        ? null
-        : linked.reduce((sum, expense) => sum + expense.amount, 0),
-      expenses: maintenance.hideCosts ? null : linked,
-    };
-  };
-
-  await page.route(MAINTENANCE_ROUTE, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.replace('/api/v1', '');
-    const method = request.method();
-    const [, propertyId, maintenanceId, expenseId] =
-      MAINTENANCE_PATH.exec(path) ?? [];
-
-    maintenance.requests.push({
-      body: (request.postDataJSON() ?? null) as Fields | null,
-      method,
-      path,
-      query: url.search,
-    });
-
-    if (method !== 'GET' && maintenance.failNext) {
-      const { code, fields, status } = maintenance.failNext;
-
-      maintenance.failNext = null;
-
-      return error(route, status, code, fields);
-    }
-
-    if (maintenanceId === undefined && method === 'GET') {
-      const status = url.searchParams.get('status');
-      const property = propertyId ?? url.searchParams.get('propertyId');
-
-      return route.fulfill({
-        json: {
-          data: maintenance.records
-            .filter(
-              (record) =>
-                (status === null || record.status === status) &&
-                (property === null || record.propertyId === property),
-            )
-            .sort((first, second) =>
-              second.reportedDate.localeCompare(first.reportedDate),
-            )
-            .map(answer),
-          page: { nextCursor: null },
-        },
-      });
-    }
-
-    if (maintenanceId === undefined) {
-      const fields = request.postDataJSON() as Fields;
-
-      sequence += 1;
-
-      const created = stored(
-        `maintenance-new-${sequence}`,
-        propertyId ?? '',
-        String(fields.title),
-        'open',
-        String(fields.reportedDate),
-        {
-          description:
-            typeof fields.description === 'string' ? fields.description : null,
-          estimatedAmount:
-            typeof fields.estimatedAmount === 'number'
-              ? fields.estimatedAmount
-              : null,
-          plannedDate:
-            typeof fields.plannedDate === 'string' ? fields.plannedDate : null,
-        },
-      );
-
-      maintenance.records.push(created);
-
-      return route.fulfill({ json: { data: answer(created) }, status: 201 });
-    }
-
-    const found = maintenance.records.find(
-      (record) => record.id === maintenanceId,
-    );
-
-    if (!found) return error(route, 404, 'NOT_FOUND');
-
-    if (expenseId !== undefined) {
-      found.expenseIds =
-        method === 'PUT'
-          ? [...new Set([...found.expenseIds, expenseId])]
-          : found.expenseIds.filter((id) => id !== expenseId);
-
-      return route.fulfill({ json: { data: answer(found) } });
-    }
-
-    if (method === 'DELETE') {
-      maintenance.records = maintenance.records.filter(
-        (record) => record !== found,
-      );
-
-      return route.fulfill({ status: 204 });
-    }
-
-    if (method === 'PATCH') {
-      Object.assign(found, request.postDataJSON() as Fields, {
-        updatedAt: NOW,
-      });
-
-      // Only a completed record has a completion date.
-      if (found.status !== 'completed') found.completedDate = null;
-    }
-
-    return route.fulfill({ json: { data: answer(found) } });
   });
 }

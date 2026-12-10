@@ -2,7 +2,7 @@ const PLUS_PATTERN = /\+/g;
 
 const SLASH_PATTERN = /\//g;
 
-const PADDING_PATTERN = /=+$/;
+const PADDING_PATTERN = /={1,2}$/;
 
 const URL_SAFE_PATTERN = /^[A-Za-z0-9_-]*$/;
 

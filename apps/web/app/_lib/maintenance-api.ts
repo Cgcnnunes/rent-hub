@@ -12,7 +12,14 @@ import type {
   MaintenanceStatus,
 } from '@rent-hub/contracts';
 
-import { apiRequest, dataOf, isObject, parseNothing } from './api';
+import {
+  apiRequest,
+  dataOf,
+  isObject,
+  isOptionalNumber,
+  isOptionalText,
+  parseNothing,
+} from './api';
 import type { ApiResult } from './api';
 import { expenseOf } from './expenses-api';
 
@@ -29,14 +36,6 @@ export const NO_MAINTENANCE_FILTERS: MaintenanceFilters = {
 
 export function statusOf(value: unknown): MaintenanceStatus | null {
   return MAINTENANCE_STATUSES.find((status) => status === value) ?? null;
-}
-
-function isOptionalText(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
-}
-
-function isOptionalNumber(value: unknown): value is number | null {
-  return value === null || typeof value === 'number';
 }
 
 // The linked expenses; null when the member cannot read expenses, undefined when the answer is unreadable.

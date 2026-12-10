@@ -8,12 +8,13 @@ import type {
   RentReceipt,
 } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum, RentStatusEnum } from '@rent-hub/contracts';
 
 import {
   ConfirmDialog,
+  NextSection,
   PageHeader,
   Panel,
   useSession,
@@ -31,7 +32,7 @@ import {
   updateRentReceipt,
 } from '../../_lib';
 import { useDay } from '../contracts';
-import { useLoad, useRecordId } from '../properties';
+import { LoadPending, useLoad, useRecordId } from '../properties';
 
 import { ReceiptSteps } from './receipt-steps';
 import {
@@ -125,12 +126,234 @@ function nextOf(ledger: RentLedger, day: Day): Next {
   };
 }
 
+interface FormBase {
+  accountId: string;
+  ledger: RentLedger;
+  onCancel: () => void;
+}
+
+type Done = (updated: RentLedger, message: string) => void;
+
+// The form for the open mode.
+function ModeForm({
+  form,
+  mode,
+  onDone,
+}: {
+  form: FormBase;
+  mode: Mode;
+  onDone: Done;
+}): ReactNode {
+  switch (mode.kind) {
+    case 'receipt':
+      return (
+        <ReceiptSteps
+          {...form}
+          key={mode.receipt?.id}
+          onDone={onDone}
+          receipt={mode.receipt}
+        />
+      );
+    case 'schedule':
+      return <ScheduleSteps {...form} onDone={onDone} />;
+    case 'entry':
+      return (
+        <EntryForm
+          {...form}
+          key={mode.rent?.id}
+          onDone={onDone}
+          rent={mode.rent}
+        />
+      );
+    case 'reduction':
+      return (
+        <ReductionForm
+          {...form}
+          key={mode.rent.id}
+          onDone={onDone}
+          rent={mode.rent}
+        />
+      );
+    case 'deposit':
+      return <DepositForm {...form} onDone={onDone} />;
+    case 'change':
+      return <ChangeForm {...form} onDone={onDone} />;
+    case 'apply':
+      return (
+        <ChangeApply
+          {...form}
+          change={mode.change}
+          key={mode.change.id}
+          onDone={onDone}
+        />
+      );
+  }
+}
+
+// The buttons that create the rents: a schedule, or one rent by hand.
+function CreateRentButtons({
+  busy,
+  onAddEntry,
+  onSchedule,
+  primary,
+}: {
+  busy: boolean;
+  onAddEntry: () => void;
+  onSchedule: () => void;
+  primary: boolean;
+}): ReactNode {
+  return (
+    <>
+      <button
+        className={primary ? 'button button--primary' : 'button'}
+        disabled={busy}
+        onClick={onSchedule}
+        type="button"
+      >
+        {MESSAGES.rentScheduleOpen}
+      </button>
+      <button
+        className="button"
+        disabled={busy}
+        onClick={onAddEntry}
+        type="button"
+      >
+        {MESSAGES.rentEntryAdd}
+      </button>
+    </>
+  );
+}
+
+// What to do next, with the button that starts it.
+function RentNextStep({
+  busy,
+  ledger,
+  next,
+  onAddEntry,
+  onReceipt,
+  onSchedule,
+  showActions,
+}: {
+  busy: boolean;
+  ledger: RentLedger;
+  next: Next;
+  onAddEntry: () => void;
+  onReceipt: () => void;
+  onSchedule: () => void;
+  showActions: boolean;
+}): ReactNode {
+  const hasRents = ledger.expectedRents.length > 0;
+
+  return (
+    <NextSection text={next.text} title={next.title}>
+      {ledger.summary.creditAmount > 0 ? (
+        <p>
+          {MESSAGES.rentCreditText} {money(ledger.summary.creditAmount)}.
+        </p>
+      ) : null}
+      {showActions ? (
+        <div className="form__actions">
+          {hasRents ? (
+            <button
+              className="button button--primary"
+              disabled={busy}
+              onClick={onReceipt}
+              type="button"
+            >
+              {MESSAGES.rentReceiptAdd}
+            </button>
+          ) : (
+            <CreateRentButtons
+              busy={busy}
+              onAddEntry={onAddEntry}
+              onSchedule={onSchedule}
+              primary
+            />
+          )}
+        </div>
+      ) : null}
+    </NextSection>
+  );
+}
+
+// The less frequent actions and the history of changes.
+function OtherActions({
+  accountId,
+  busy,
+  canEdit,
+  contractId,
+  isHistoryShown,
+  ledger,
+  onAddEntry,
+  onAutomatic,
+  onHistory,
+  onSchedule,
+  version,
+}: {
+  accountId: string;
+  busy: boolean;
+  canEdit: boolean;
+  contractId: string;
+  isHistoryShown: boolean;
+  ledger: RentLedger;
+  onAddEntry: () => void;
+  onAutomatic: (automatic: boolean) => void;
+  onHistory: () => void;
+  onSchedule: () => void;
+  version: number;
+}): ReactNode {
+  const { schedule } = ledger;
+
+  return (
+    <Panel
+      description={MESSAGES.rentOtherDescription}
+      title={MESSAGES.contractOtherActionsTitle}
+    >
+      <div className="form__actions">
+        {canEdit ? (
+          <CreateRentButtons
+            busy={busy}
+            onAddEntry={onAddEntry}
+            onSchedule={onSchedule}
+            primary={false}
+          />
+        ) : null}
+        {canEdit && schedule ? (
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => onAutomatic(!schedule.automatic)}
+            type="button"
+          >
+            {schedule.automatic
+              ? MESSAGES.rentAutomaticStop
+              : MESSAGES.rentAutomaticStart}
+          </button>
+        ) : null}
+        <button
+          aria-expanded={isHistoryShown}
+          className="button"
+          onClick={onHistory}
+          type="button"
+        >
+          {isHistoryShown ? MESSAGES.rentHistoryHide : MESSAGES.rentHistoryShow}
+        </button>
+      </div>
+      {isHistoryShown ? (
+        <RentHistory
+          accountId={accountId}
+          contractId={contractId}
+          version={version}
+        />
+      ) : null}
+    </Panel>
+  );
+}
+
 function Loaded({ contractId }: { contractId: string }): ReactNode {
   const { account } = useSession();
 
   const day = useDay();
-
-  const nextId = useId();
 
   const { retry, setData, state } = useLoad(`${account.id}:${contractId}`, () =>
     getRentLedger(account.id, contractId),
@@ -152,27 +375,15 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const [version, setVersion] = useState(0);
 
-  if (state.status === 'loading') {
+  if (state.status !== 'ready') {
     return (
       <>
         <PageHeader
           description={MESSAGES.rentViewDescription}
           title={MESSAGES.areaPayments}
         />
-        <p role="status">{MESSAGES.loading}</p>
-      </>
-    );
-  }
-
-  if (state.status === 'failed') {
-    return (
-      <>
-        <PageHeader
-          description={MESSAGES.rentViewDescription}
-          title={MESSAGES.areaPayments}
-        />
-        <RentLoadFailure failure={state.failure} onRetry={retry} />
-        <BackToPayments />
+        <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />
+        {state.status === 'failed' ? <BackToPayments /> : null}
       </>
     );
   }
@@ -375,7 +586,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const sections = { actions, busy, canEdit, ledger };
 
-  const hasRents = ledger.expectedRents.length > 0;
+  const schedule = open({ kind: 'schedule' });
 
   return (
     <>
@@ -391,89 +602,18 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
           {error}
         </p>
       ) : null}
-      <section aria-labelledby={nextId} className="next">
-        <h2 className="panel__title" id={nextId}>
-          {next.title}
-        </h2>
-        <p>{next.text}</p>
-        {ledger.summary.creditAmount > 0 ? (
-          <p>
-            {MESSAGES.rentCreditText} {money(ledger.summary.creditAmount)}.
-          </p>
-        ) : null}
-        {canEdit && mode === null ? (
-          <div className="form__actions">
-            {hasRents ? (
-              <button
-                className="button button--primary"
-                disabled={busy}
-                onClick={open({ kind: 'receipt', receipt: null })}
-                type="button"
-              >
-                {MESSAGES.rentReceiptAdd}
-              </button>
-            ) : (
-              <>
-                <button
-                  className="button button--primary"
-                  disabled={busy}
-                  onClick={open({ kind: 'schedule' })}
-                  type="button"
-                >
-                  {MESSAGES.rentScheduleOpen}
-                </button>
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={actions.addEntry}
-                  type="button"
-                >
-                  {MESSAGES.rentEntryAdd}
-                </button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </section>
-      {mode?.kind === 'receipt' ? (
-        <ReceiptSteps
-          {...form}
-          key={mode.receipt?.id}
-          onDone={done}
-          receipt={mode.receipt}
-        />
-      ) : null}
-      {mode?.kind === 'schedule' ? (
-        <ScheduleSteps {...form} onDone={done} />
-      ) : null}
-      {mode?.kind === 'entry' ? (
-        <EntryForm
-          {...form}
-          key={mode.rent?.id}
-          onDone={done}
-          rent={mode.rent}
-        />
-      ) : null}
-      {mode?.kind === 'reduction' ? (
-        <ReductionForm
-          {...form}
-          key={mode.rent.id}
-          onDone={done}
-          rent={mode.rent}
-        />
-      ) : null}
-      {mode?.kind === 'deposit' ? (
-        <DepositForm {...form} onDone={done} />
-      ) : null}
-      {mode?.kind === 'change' ? <ChangeForm {...form} onDone={done} /> : null}
-      {mode?.kind === 'apply' ? (
-        <ChangeApply
-          {...form}
-          change={mode.change}
-          key={mode.change.id}
-          onDone={done}
-        />
-      ) : null}
+      <RentNextStep
+        busy={busy}
+        ledger={ledger}
+        next={next}
+        onAddEntry={actions.addEntry}
+        onReceipt={open({ kind: 'receipt', receipt: null })}
+        onSchedule={schedule}
+        showActions={canEdit && mode === null}
+      />
+      {mode === null ? null : (
+        <ModeForm form={form} mode={mode} onDone={done} />
+      )}
       {mode === null ? (
         <>
           <RentEntries {...sections} />
@@ -481,76 +621,27 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
           <RentDeposit {...sections} />
           <RentChanges {...sections} />
           <RentHeldPeriods {...sections} />
-          <Panel
-            description={MESSAGES.rentOtherDescription}
-            title={MESSAGES.contractOtherActionsTitle}
-          >
-            <div className="form__actions">
-              {canEdit ? (
-                <>
-                  <button
-                    className="button"
-                    disabled={busy}
-                    onClick={open({ kind: 'schedule' })}
-                    type="button"
-                  >
-                    {MESSAGES.rentScheduleOpen}
-                  </button>
-                  <button
-                    className="button"
-                    disabled={busy}
-                    onClick={actions.addEntry}
-                    type="button"
-                  >
-                    {MESSAGES.rentEntryAdd}
-                  </button>
-                </>
-              ) : null}
-              {canEdit && ledger.schedule ? (
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const automatic = !ledger.schedule?.automatic;
-
-                    direct(
-                      () =>
-                        setRentScheduleAutomatic(
-                          account.id,
-                          contractId,
-                          automatic,
-                        ),
-                      automatic
-                        ? MESSAGES.rentAutomaticOn
-                        : MESSAGES.rentAutomaticOff,
-                    );
-                  }}
-                  type="button"
-                >
-                  {ledger.schedule.automatic
-                    ? MESSAGES.rentAutomaticStop
-                    : MESSAGES.rentAutomaticStart}
-                </button>
-              ) : null}
-              <button
-                aria-expanded={isHistoryShown}
-                className="button"
-                onClick={() => setIsHistoryShown((previous) => !previous)}
-                type="button"
-              >
-                {isHistoryShown
-                  ? MESSAGES.rentHistoryHide
-                  : MESSAGES.rentHistoryShow}
-              </button>
-            </div>
-            {isHistoryShown ? (
-              <RentHistory
-                accountId={account.id}
-                contractId={contractId}
-                version={version}
-              />
-            ) : null}
-          </Panel>
+          <OtherActions
+            accountId={account.id}
+            busy={busy}
+            canEdit={canEdit}
+            contractId={contractId}
+            isHistoryShown={isHistoryShown}
+            ledger={ledger}
+            onAddEntry={actions.addEntry}
+            onAutomatic={(automatic) =>
+              direct(
+                () =>
+                  setRentScheduleAutomatic(account.id, contractId, automatic),
+                automatic
+                  ? MESSAGES.rentAutomaticOn
+                  : MESSAGES.rentAutomaticOff,
+              )
+            }
+            onHistory={() => setIsHistoryShown((previous) => !previous)}
+            onSchedule={schedule}
+            version={version}
+          />
         </>
       ) : null}
       <BackToPayments />

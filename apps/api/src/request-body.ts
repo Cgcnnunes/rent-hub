@@ -2,6 +2,8 @@ import type { FieldError } from '@rent-hub/contracts';
 import {
   FieldErrorCodeEnum,
   HttpHeaderEnum,
+  IDEMPOTENCY_KEY_PATTERN,
+  IDENTIFIER_PATTERN,
   MediaTypeEnum,
 } from '@rent-hub/contracts';
 
@@ -148,4 +150,26 @@ function isComplete<Field extends string>(
   return Object.keys(validators).every(
     (field) => isField(field, validators) && typeof result[field] === 'string',
   );
+}
+
+// The key a client sends so that a repeated request changes the records only once.
+export function requestKey(request: Request): string | null {
+  const key = request.headers.get(HttpHeaderEnum.IDEMPOTENCY_KEY);
+
+  if (key !== null && !IDEMPOTENCY_KEY_PATTERN.test(key)) {
+    throw malformedRequest();
+  }
+
+  return key;
+}
+
+// An identifier given in the query; any other value is a malformed request.
+export function identifierParameter(url: URL, name: string): string | null {
+  const value = url.searchParams.get(name);
+
+  if (value !== null && !IDENTIFIER_PATTERN.test(value)) {
+    throw malformedRequest();
+  }
+
+  return value;
 }

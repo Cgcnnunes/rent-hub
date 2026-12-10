@@ -1,5 +1,8 @@
 import { MESSAGES } from '@rent-hub/localization';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+
+import { PagePathEnum } from '../_lib';
 
 export function PublicPage({
   children,
@@ -16,5 +19,21 @@ export function PublicPage({
         {children}
       </div>
     </main>
+  );
+}
+
+// Says the step is done and offers to sign in.
+export function DoneSignIn({ message }: { message: string }): ReactNode {
+  return (
+    <>
+      <p className="notice" role="status">
+        {message}
+      </p>
+      <p className="form__links">
+        <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
+          {MESSAGES.signInLink}
+        </Link>
+      </p>
+    </>
   );
 }

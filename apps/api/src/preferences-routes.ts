@@ -1,5 +1,6 @@
 import type {
   FieldError,
+  FieldErrorCode,
   Preferences,
   PreferencesResponse,
 } from '@rent-hub/contracts';
@@ -20,40 +21,51 @@ import { createUserRoutes, json } from './user-routes.ts';
 
 const PREFERENCES_PATH = `${API_BASE_PATH}/me/preferences`;
 
+// Applies one requested change; returns the problem with it, or null when it is valid.
+function applyChange(
+  changes: Partial<Preferences>,
+  field: string,
+  value: unknown,
+): FieldErrorCode | null {
+  switch (field) {
+    case 'dateFormat':
+      if (!isDateFormat(value)) return FieldErrorCodeEnum.INVALID;
+
+      changes.dateFormat = value;
+
+      return null;
+    case 'locale':
+      if (!isLocale(value)) return FieldErrorCodeEnum.INVALID;
+
+      changes.locale = value;
+
+      return null;
+    case 'theme':
+      if (!isTheme(value)) return FieldErrorCodeEnum.INVALID;
+
+      changes.theme = value;
+
+      return null;
+    case 'timeZone':
+      if (!isTimeZone(value)) return FieldErrorCodeEnum.INVALID;
+
+      changes.timeZone = value;
+
+      return null;
+    default:
+      return FieldErrorCodeEnum.UNKNOWN_FIELD;
+  }
+}
+
 function parseChanges(input: Record<string, unknown>): Partial<Preferences> {
   const changes: Partial<Preferences> = {};
 
   const problems: FieldError[] = [];
 
-  const invalid = (field: string): void => {
-    problems.push({ code: FieldErrorCodeEnum.INVALID, field });
-  };
-
   for (const [field, value] of Object.entries(input)) {
-    switch (field) {
-      case 'dateFormat':
-        if (isDateFormat(value)) changes.dateFormat = value;
-        else invalid(field);
+    const code = applyChange(changes, field, value);
 
-        break;
-      case 'locale':
-        if (isLocale(value)) changes.locale = value;
-        else invalid(field);
-
-        break;
-      case 'theme':
-        if (isTheme(value)) changes.theme = value;
-        else invalid(field);
-
-        break;
-      case 'timeZone':
-        if (isTimeZone(value)) changes.timeZone = value;
-        else invalid(field);
-
-        break;
-      default:
-        problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
-    }
+    if (code !== null) problems.push({ code, field });
   }
 
   if (Object.keys(input).length === 0) {

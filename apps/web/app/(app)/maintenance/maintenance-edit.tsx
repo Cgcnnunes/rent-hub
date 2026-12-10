@@ -1,28 +1,22 @@
 'use client';
 
-import type { AreaAccess, Maintenance, Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
+import { AreaEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
 import {
-  ConfirmDialog,
+  DeletePanel,
   FormError,
-  PageHeader,
   Panel,
-  useSession,
+  SaveActions,
+  deleteRecord,
+  useEditState,
 } from '../../_components';
-import type { ApiResult } from '../../_lib';
-import {
-  deleteMaintenance,
-  getMaintenance,
-  updateMaintenance,
-} from '../../_lib';
+import { deleteMaintenance, updateMaintenance } from '../../_lib';
 import { DateField, fromCents } from '../contracts';
-import { loadProperties, propertyName } from '../expenses';
-import { useLoad, useRecordId } from '../properties';
+import { propertyName } from '../expenses';
 
 import {
   BackToMaintenance,
@@ -37,31 +31,10 @@ import {
   viewMaintenancePath,
 } from './maintenance-shared';
 import type { AnswerProblems, Answers } from './maintenance-shared';
-
-interface Editing {
-  properties: Property[];
-  record: Maintenance;
-}
-
-async function loadEditing(
-  accountId: string,
-  maintenanceId: string,
-  access: AreaAccess,
-): Promise<ApiResult<Editing>> {
-  const [record, properties] = await Promise.all([
-    getMaintenance(accountId, maintenanceId),
-    loadProperties(accountId, access),
-  ]);
-
-  if (!record.ok) return record;
-
-  if (!properties.ok) return properties;
-
-  return {
-    data: { properties: properties.data, record: record.data },
-    ok: true,
-  };
-}
+import { RecordPage } from '../properties';
+import type { RecordContentProps } from '../properties';
+import { loadWithProperties } from './maintenance-load';
+import type { RecordWithProperties } from './maintenance-load';
 
 // What is wrong with the completion date of a completed record; null when it can be sent.
 function completionProblem(date: string, reportedDate: string): string | null {
@@ -72,13 +45,9 @@ function completionProblem(date: string, reportedDate: string): string | null {
 
 function Form({
   accountId,
-  editing,
-  onSaved,
-}: {
-  accountId: string;
-  editing: Editing;
-  onSaved: (record: Maintenance) => void;
-}): ReactNode {
+  data: editing,
+  setData,
+}: RecordContentProps<RecordWithProperties>): ReactNode {
   const { properties, record } = editing;
 
   const isCompleted = record.status === MaintenanceStatusEnum.COMPLETED;
@@ -99,15 +68,18 @@ function Form({
 
   const [completedProblem, setCompletedProblem] = useState<string | null>(null);
 
-  const [error, setError] = useState<string | null>(null);
+  const state = useEditState();
 
-  const [message, setMessage] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [confirming, setConfirming] = useState(false);
-
-  const [deleted, setDeleted] = useState(false);
+  const {
+    busy,
+    confirming,
+    deleted,
+    error,
+    message,
+    setBusy,
+    setError,
+    setMessage,
+  } = state;
 
   const change = (changes: Partial<Answers>): void => {
     setAnswers({ ...answers, ...changes });
@@ -151,27 +123,16 @@ function Form({
       return;
     }
 
-    onSaved(result.data);
+    setData({ ...editing, record: result.data });
     setMessage(MESSAGES.maintenanceChanged);
   };
 
-  const remove = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-
-    const result = await deleteMaintenance(accountId, record.id);
-
-    setBusy(false);
-
-    if (!result.ok) {
-      setError(maintenanceFailure(result));
-
-      return;
-    }
-
-    setConfirming(false);
-    setDeleted(true);
-  };
+  const remove = (): Promise<void> =>
+    deleteRecord(
+      state,
+      () => deleteMaintenance(accountId, record.id),
+      maintenanceFailure,
+    );
 
   if (deleted) {
     return (
@@ -206,15 +167,7 @@ function Form({
               value={completedDate}
             />
           ) : null}
-          <div className="form__actions">
-            <button
-              className="button button--primary"
-              disabled={busy}
-              type="submit"
-            >
-              {MESSAGES.save}
-            </button>
-          </div>
+          <SaveActions busy={busy} />
         </form>
       </Panel>
       <p>
@@ -222,85 +175,27 @@ function Form({
           {MESSAGES.maintenanceBackToRecord}
         </Link>
       </p>
-      <Panel
+      <DeletePanel
+        confirmDescription={MESSAGES.maintenanceDeleteConfirm}
         description={MESSAGES.maintenanceDeleteDescription}
-        title={MESSAGES.maintenanceDelete}
-      >
-        <div className="form__actions">
-          <button
-            className="button button--danger"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setMessage(null);
-              setConfirming(true);
-            }}
-            type="button"
-          >
-            {MESSAGES.maintenanceDelete}
-          </button>
-        </div>
-      </Panel>
-      <ConfirmDialog
-        busy={busy}
-        confirmLabel={MESSAGES.maintenanceDelete}
-        description={MESSAGES.maintenanceDeleteConfirm}
-        error={confirming ? error : null}
-        onCancel={() => {
-          setError(null);
-          setConfirming(false);
-        }}
+        label={MESSAGES.maintenanceDelete}
         onConfirm={() => void remove()}
-        open={confirming}
-        title={MESSAGES.maintenanceDelete}
+        state={state}
       />
     </>
-  );
-}
-
-function Loaded({ maintenanceId }: { maintenanceId: string }): ReactNode {
-  const { account } = useSession();
-
-  const { retry, setData, state } = useLoad(maintenanceId, () =>
-    loadEditing(account.id, maintenanceId, account.access),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
-  if (account.access.maintenance !== AccessLevelEnum.EDITOR) {
-    return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
-  }
-
-  return (
-    <Form
-      accountId={account.id}
-      editing={state.data}
-      onSaved={(record) => setData({ ...state.data, record })}
-    />
   );
 }
 
 export function MaintenanceEdit(): ReactNode {
-  const maintenanceId = useRecordId();
-
   return (
-    <>
-      <PageHeader
-        description={MESSAGES.maintenanceChangeDescription}
-        title={MESSAGES.maintenanceChangeTitle}
-      />
-      {maintenanceId ? (
-        <Loaded key={maintenanceId} maintenanceId={maintenanceId} />
-      ) : (
-        <p className="notice">{MESSAGES.portfolioMissingRecord}</p>
-      )}
-      <BackToMaintenance />
-    </>
+    <RecordPage
+      back={<BackToMaintenance />}
+      content={Form}
+      description={MESSAGES.maintenanceChangeDescription}
+      editorOf={AreaEnum.MAINTENANCE}
+      failure={MaintenanceLoadFailure}
+      load={loadWithProperties}
+      title={MESSAGES.maintenanceChangeTitle}
+    />
   );
 }

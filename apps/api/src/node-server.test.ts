@@ -1,6 +1,8 @@
 import { once } from 'node:events';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { notFoundBody } from './testing/index.ts';
+
 import { createNodeServer } from './node-server.ts';
 
 describe('Node HTTP adapter', () => {
@@ -40,13 +42,7 @@ describe('Node HTTP adapter', () => {
     });
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({
-      error: {
-        code: 'NOT_FOUND',
-        message: 'Resource not found.',
-        requestId: response.headers.get('x-request-id'),
-      },
-    });
+    expect(await response.json()).toEqual(notFoundBody(response));
   });
 
   it('passes the socket address and cookies between HTTP and the handler', async () => {

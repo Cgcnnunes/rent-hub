@@ -15,7 +15,7 @@ import type {
   RentFrequency,
 } from '@rent-hub/contracts';
 
-const DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const YEAR_GROUP = 1;
 

@@ -23,6 +23,7 @@ const NETWORK_TEXT =
 const INVALID_LINK_TEXT = 'Esta ligação é inválida ou já expirou.';
 const PASSWORD_RULE_TEXT =
   'A palavra-passe tem de ter entre 12 e 128 caracteres.';
+const RESEND = 'Enviar nova ligação de confirmação';
 const RESENT_TEXT =
   'Se o endereço ainda precisar de confirmação, enviámos uma nova ligação.';
 
@@ -32,6 +33,16 @@ function password(page: Page, name = 'Palavra-passe') {
 
 function sent(backend: Backend, path: string) {
   return backend.requests.filter((request) => request.path === path);
+}
+
+// Asks for a new verification link and expects it sent to the user's address.
+async function resendVerification(page: Page, backend: Backend): Promise<void> {
+  await page.getByRole('button', { name: RESEND }).click();
+
+  await expect(page.locator(STATUS)).toHaveText(RESENT_TEXT);
+  expect(sent(backend, '/auth/email-verification/resend')[0].body).toEqual({
+    email: USER_EMAIL,
+  });
 }
 
 test.describe('registration, verification and password pages', () => {
@@ -173,14 +184,7 @@ test.describe('registration, verification and password pages', () => {
     await expect(page.locator(ALERT)).toHaveText(INVALID_LINK_TEXT);
 
     await page.getByLabel('Email').fill(USER_EMAIL);
-    await page
-      .getByRole('button', { name: 'Enviar nova ligação de confirmação' })
-      .click();
-
-    await expect(page.locator(STATUS)).toHaveText(RESENT_TEXT);
-    expect(sent(backend, '/auth/email-verification/resend')[0].body).toEqual({
-      email: USER_EMAIL,
-    });
+    await resendVerification(page, backend);
   });
 
   test('treats a verification link without a token as invalid', async ({
@@ -222,17 +226,8 @@ test.describe('registration, verification and password pages', () => {
       'Confirme o seu endereço de email',
     );
 
-    await page
-      .getByRole('button', { name: 'Enviar nova ligação de confirmação' })
-      .click();
-
-    await expect(page.locator(STATUS)).toHaveText(RESENT_TEXT);
-    expect(sent(backend, '/auth/email-verification/resend')[0].body).toEqual({
-      email: USER_EMAIL,
-    });
-    await expect(
-      page.getByRole('button', { name: 'Enviar nova ligação de confirmação' }),
-    ).toHaveCount(0);
+    await resendVerification(page, backend);
+    await expect(page.getByRole('button', { name: RESEND })).toHaveCount(0);
   });
 
   test('does not offer a resend for a wrong password', async ({ page }) => {
@@ -244,9 +239,7 @@ test.describe('registration, verification and password pages', () => {
     await expect(page.locator(ALERT)).toHaveText(
       'O email ou a palavra-passe estão incorretos.',
     );
-    await expect(
-      page.getByRole('button', { name: 'Enviar nova ligação de confirmação' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: RESEND })).toHaveCount(0);
   });
 
   test('requests a password reset with the same result for any address', async ({

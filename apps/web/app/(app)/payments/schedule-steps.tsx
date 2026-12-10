@@ -1,5 +1,6 @@
 'use client';
 
+import { RadioChoice } from '../../_components';
 import {
   DUE_DAY_MAXIMUM,
   DUE_DAY_MINIMUM,
@@ -29,7 +30,6 @@ import { TextField } from '../properties';
 
 import {
   QuestionPanel,
-  RadioChoice,
   SelectField,
   money,
   periodLabel,
@@ -43,7 +43,7 @@ const DUE_STEP = 2;
 
 const PREVIEW_STEP = 3;
 
-const WHOLE_NUMBER_PATTERN = /^[0-9]{1,2}$/;
+const WHOLE_NUMBER_PATTERN = /^\d{1,2}$/;
 
 // 1 January 2024 was a Monday, so day n of that month is weekday n.
 const REFERENCE_YEAR = 2024;

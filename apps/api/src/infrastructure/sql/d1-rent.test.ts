@@ -1,17 +1,13 @@
-import { Miniflare } from 'miniflare';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
 import {
   RENT,
   RENT_REQUEST_KEY,
-  applyMigrationsToD1,
   createHarness,
   createUser,
+  useLocalD1,
 } from '../../testing/index.ts';
-
-import { createD1Database } from './d1-database.ts';
-import type { SqlDatabase } from './sql-database.ts';
 
 interface Ledger {
   expectedRents: { id: string; status: string }[];
@@ -24,30 +20,10 @@ interface Json<Data> {
 }
 
 describe('rent records in local D1', () => {
-  let worker: Miniflare;
-  let database: SqlDatabase;
-
-  beforeAll(async () => {
-    worker = new Miniflare({
-      compatibilityDate: '2026-07-30',
-      d1Databases: ['DB'],
-      modules: true,
-      script: 'export default { fetch() { return new Response("ok") } }',
-    });
-
-    const d1 = await worker.getD1Database('DB');
-
-    await applyMigrationsToD1(d1);
-
-    database = createD1Database(d1);
-  }, 30_000);
-
-  afterAll(async () => {
-    await worker?.dispose();
-  });
+  const database = useLocalD1();
 
   it('generates a schedule in one batch and records a keyed receipt once', async () => {
-    const harness = createHarness(database);
+    const harness = createHarness(database());
 
     const owner = await createUser(
       harness,
@@ -127,7 +103,7 @@ describe('rent records in local D1', () => {
       outstandingAmount: RENT * (MONTHS_PER_YEAR - 1),
     });
     expect(
-      await database.query({
+      await database().query({
         sql: 'SELECT COUNT(*) AS entries FROM rent_history',
         values: [],
       }),

@@ -1,12 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { access, createBackend, mockApi } from './backend';
+import { access, memberAccount } from './backend';
 import type { Backend } from './backend';
-import { TODAY, createContracts, mockContracts } from './contracts-backend';
-import { createDocuments, mockDocuments } from './documents-backend';
 import type { Documents } from './documents-backend';
-import { REPAIR_ID, createExpenses, mockExpenses } from './expenses-backend';
+import { REPAIR_ID } from './expenses-backend';
 import {
   GATE_ID,
   HEATER_ID,
@@ -16,20 +14,20 @@ import {
   mockMaintenance,
 } from './maintenance-backend';
 import type { MaintenanceRecords } from './maintenance-backend';
-import {
-  ARCHIVED_PROPERTY_ID,
-  PROPERTY_ID,
-  createPortfolio,
-  mockPortfolio,
-} from './portfolio-backend';
+import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { ALERT } from './fixtures';
+import {
+  expectNotice,
+  mockPropertyRecords,
+  openNewRecord,
+} from './property-records';
+import { fitsAPhone, next, panel, press, proceed } from './page-helpers';
 
 const LIST_URL = /\/maintenance\/?$/;
 const NEW_URL = /\/maintenance\/new\/?/;
 const VIEW_URL = /\/maintenance\/view\/?\?id=/;
 const EDIT_URL = /\/maintenance\/edit\/?\?id=/;
 const NEW_DOCUMENT_URL = /\/documents\/new\/?\?recordType=maintenance/;
-const PHONE = { height: 800, width: 390 };
 const PROPERTY_QUESTION = 'Em que imóvel é o trabalho?';
 const WHAT_QUESTION = 'O que é preciso fazer?';
 const WHEN_QUESTION = 'Quando foi comunicado?';
@@ -40,32 +38,13 @@ const EARLY_DATE =
   'Esta data não pode ser anterior à data em que foi comunicado.';
 const INVALID_FIELDS = 'Verifique os campos assinalados e tente novamente.';
 
-function next(page: Page): Locator {
-  return page.locator('.next');
-}
-
 function status(page: Page): Locator {
   // The page's own status comes first; the documents panel has another.
   return page.locator('.form__status').first();
 }
 
-function panel(page: Page, title: string): Locator {
-  return page.locator('.panel', {
-    has: page.getByRole('heading', { exact: true, name: title }),
-  });
-}
-
 function changes(maintenance: MaintenanceRecords, method: string) {
   return maintenance.requests.filter((request) => request.method === method);
-}
-
-async function proceed(page: Page, question: string): Promise<void> {
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: question })).toBeFocused();
-}
-
-async function press(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { exact: true, name }).click();
 }
 
 test.describe('maintenance', () => {
@@ -74,20 +53,12 @@ test.describe('maintenance', () => {
   let maintenance: MaintenanceRecords;
 
   test.beforeEach(async ({ page }) => {
-    const portfolio = createPortfolio();
-    const expenses = createExpenses();
+    const records = await mockPropertyRecords(page);
 
-    backend = createBackend();
-    documents = createDocuments();
+    ({ backend, documents } = records);
     maintenance = createMaintenance();
 
-    await page.clock.setFixedTime(TODAY);
-    await mockApi(page, backend);
-    await mockPortfolio(page, portfolio);
-    await mockContracts(page, createContracts(), portfolio);
-    await mockDocuments(page, documents);
-    await mockExpenses(page, expenses);
-    await mockMaintenance(page, maintenance, expenses);
+    await mockMaintenance(page, maintenance, records.expenses);
   });
 
   test('reaches the list from the navigation and shows what is pending first', async ({
@@ -153,18 +124,12 @@ test.describe('maintenance', () => {
   });
 
   test('records a piece of work in three steps', async ({ page }) => {
-    await page.goto('/maintenance');
-    await next(page).getByRole('link', { name: RECORD }).click();
-    await page.waitForURL(NEW_URL);
-
-    await expect(page.locator('.steps')).toHaveText('Passo 1 de 3');
-    await expect(
-      page.getByRole('heading', { name: PROPERTY_QUESTION }),
-    ).toBeFocused();
-    // An archived property accepts no new record, so it is not offered.
-    await expect(page.getByLabel('Imóvel').locator('option')).toHaveText([
-      'Apartamento da Baixa',
-    ]);
+    await openNewRecord(page, {
+      list: '/maintenance',
+      newUrl: NEW_URL,
+      propertyQuestion: PROPERTY_QUESTION,
+      record: RECORD,
+    });
 
     await proceed(page, WHAT_QUESTION);
     await press(page, 'Continuar');
@@ -435,12 +400,7 @@ test.describe('maintenance', () => {
     page,
   }) => {
     backend.accounts = [
-      {
-        access: access('editor', { expenses: 'no_access' }),
-        id: 'own',
-        name: null,
-        role: 'member',
-      },
+      memberAccount(access('editor', { expenses: 'no_access' })),
     ];
     maintenance.hideCosts = true;
 
@@ -648,9 +608,7 @@ test.describe('maintenance', () => {
   });
 
   test('lets a viewer read, but not record or change', async ({ page }) => {
-    backend.accounts = [
-      { access: access('viewer'), id: 'own', name: null, role: 'member' },
-    ];
+    backend.accounts = [memberAccount(access('viewer'))];
 
     await page.goto('/maintenance');
 
@@ -670,15 +628,15 @@ test.describe('maintenance', () => {
     ).toHaveCount(0);
     await expect(page.getByLabel('Despesa já registada')).toHaveCount(0);
 
-    await page.goto(`/maintenance/edit?id=${HEATER_ID}`);
-
-    await expect(page.locator('.notice')).toHaveText(
+    await expectNotice(
+      page,
+      `/maintenance/edit?id=${HEATER_ID}`,
       'Não tem permissão para fazer isto.',
     );
 
-    await page.goto('/maintenance/new');
-
-    await expect(page.locator('.notice')).toHaveText(
+    await expectNotice(
+      page,
+      '/maintenance/new',
       'Para registar um trabalho precisa de ser editor em Manutenção e de ter acesso a Imóveis.',
     );
   });
@@ -687,12 +645,7 @@ test.describe('maintenance', () => {
     page,
   }) => {
     backend.accounts = [
-      {
-        access: access('editor', { properties: 'no_access' }),
-        id: 'own',
-        name: null,
-        role: 'member',
-      },
+      memberAccount(access('editor', { properties: 'no_access' })),
     ];
 
     await page.goto('/maintenance');
@@ -711,32 +664,21 @@ test.describe('maintenance', () => {
       'Este trabalho já não existe ou não tem acesso a ele.',
     );
 
-    await page.goto('/maintenance/view');
-
-    await expect(page.locator('.notice')).toHaveText(
+    await expectNotice(
+      page,
+      '/maintenance/view',
       'Não foi indicado nenhum registo.',
     );
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-
-    for (const path of [
-      '/maintenance',
-      '/maintenance/new',
-      `/maintenance/view?id=${HEATER_ID}`,
-      `/maintenance/edit?id=${HEATER_ID}`,
-    ]) {
-      await page.goto(path);
-      await expect(page.locator('.panel').first()).toBeVisible();
-
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <=
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(true);
-    }
+    expect(
+      await fitsAPhone(page, [
+        '/maintenance',
+        '/maintenance/new',
+        `/maintenance/view?id=${HEATER_ID}`,
+        `/maintenance/edit?id=${HEATER_ID}`,
+      ]),
+    ).toBe(true);
   });
 });

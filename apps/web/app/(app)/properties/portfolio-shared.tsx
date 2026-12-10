@@ -3,12 +3,20 @@
 import type { PropertyType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ErrorCodeEnum, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
+import {
+  FieldNotes,
+  PageHeader,
+  Panel,
+  RetryNotice,
+  useFieldIds,
+} from '../../_components';
 import type { ApiFailure, ApiResult } from '../../_lib';
-import { PageParameterEnum, PagePathEnum, failureMessage } from '../../_lib';
+import { areaFailureMessage } from '../../_lib';
+import { PageParameterEnum, PagePathEnum } from '../../_lib';
 
 const MULTILINE_ROWS = 4;
 
@@ -33,7 +41,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
 };
 
 export function portfolioFailure(failure: ApiFailure): string {
-  return FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
+  return areaFailureMessage(failure, FAILURE_MESSAGES);
 }
 
 export function viewPropertyPath(propertyId: string): string {
@@ -113,6 +121,58 @@ export function useLoad<Data>(
   };
 }
 
+// Shows why loading failed, with a button that tries again.
+export type FailureView = (props: {
+  failure: ApiFailure;
+  onRetry: () => void;
+}) => ReactNode;
+
+// The loading notice, or the failure with a retry button, while the data is not ready.
+export function LoadPending({
+  failure: Failure,
+  onRetry,
+  state,
+}: {
+  failure: FailureView;
+  onRetry: () => void;
+  state: Exclude<Load<unknown>, { status: 'ready' }>;
+}): ReactNode {
+  return state.status === 'failed' ? (
+    <Failure failure={state.failure} onRetry={onRetry} />
+  ) : (
+    <p role="status">{MESSAGES.loading}</p>
+  );
+}
+
+// A record page while its record loads or after loading failed.
+export function PendingPage({
+  back,
+  description,
+  failure,
+  onRetry,
+  panelTitle,
+  state,
+  title,
+}: {
+  back: ReactNode;
+  description: string;
+  failure: FailureView;
+  onRetry: () => void;
+  panelTitle: string;
+  state: Exclude<Load<unknown>, { status: 'ready' }>;
+  title: string;
+}): ReactNode {
+  return (
+    <>
+      <PageHeader description={description} title={title} />
+      <Panel title={panelTitle}>
+        <LoadPending failure={failure} onRetry={onRetry} state={state} />
+      </Panel>
+      {back}
+    </>
+  );
+}
+
 export function LoadFailure({
   failure,
   onRetry,
@@ -120,18 +180,7 @@ export function LoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {portfolioFailure(failure)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
-  );
+  return <RetryNotice message={portfolioFailure(failure)} onRetry={onRetry} />;
 }
 
 export function TextField({
@@ -155,16 +204,7 @@ export function TextField({
   onChange: (value: string) => void;
   value: string;
 }): ReactNode {
-  const id = useId();
-
-  const helpId = useId();
-
-  const errorId = useId();
-
-  const describedBy =
-    [help ? helpId : null, error ? errorId : null]
-      .filter((entry) => entry !== null)
-      .join(' ') || undefined;
+  const { describedBy, errorId, helpId, id } = useFieldIds(help, error);
 
   const shared = {
     'aria-describedby': describedBy,
@@ -196,16 +236,7 @@ export function TextField({
           type="text"
         />
       )}
-      {help ? (
-        <p className="field__help" id={helpId}>
-          {help}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="field__error" id={errorId}>
-          {error}
-        </p>
-      ) : null}
+      <FieldNotes error={error} errorId={errorId} help={help} helpId={helpId} />
     </div>
   );
 }

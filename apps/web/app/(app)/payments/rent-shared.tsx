@@ -1,5 +1,6 @@
 'use client';
 
+import { RetryNotice } from '../../_components';
 import type {
   DepositMovementKind,
   ExpectedRent,
@@ -20,12 +21,12 @@ import {
 
 import { FormError } from '../../_components';
 import type { ApiFailure, ApiResult } from '../../_lib';
+import { areaFailureMessage } from '../../_lib';
 import {
   MIDDAY_SUFFIX,
   PageParameterEnum,
   PagePathEnum,
   SeparatorEnum,
-  failureMessage,
   newRequestKey,
 } from '../../_lib';
 
@@ -77,7 +78,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
 };
 
 export function rentFailure(failure: ApiFailure): string {
-  return FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
+  return areaFailureMessage(failure, FAILURE_MESSAGES);
 }
 
 export function viewRentPath(contractId: string): string {
@@ -304,38 +305,6 @@ export function SelectField({
   );
 }
 
-export function RadioChoice<Value extends string>({
-  legend,
-  onChange,
-  options,
-  value,
-}: {
-  legend: string;
-  onChange: (value: Value) => void;
-  options: readonly { label: string; value: Value }[];
-  value: Value;
-}): ReactNode {
-  const group = useId();
-
-  return (
-    <fieldset className="choice">
-      <legend className="field__label">{legend}</legend>
-      {options.map((option) => (
-        <label className="choice__option" key={option.value}>
-          <input
-            checked={value === option.value}
-            name={group}
-            onChange={() => onChange(option.value)}
-            type="radio"
-            value={option.value}
-          />
-          {option.label}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 export function BackToPayments(): ReactNode {
   return (
     <p>
@@ -353,16 +322,5 @@ export function RentLoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {rentFailure(failure)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
-  );
+  return <RetryNotice message={rentFailure(failure)} onRetry={onRetry} />;
 }

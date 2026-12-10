@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -12,6 +10,7 @@ import {
   migrationsCompatibility,
 } from './prod-deployment.ts';
 import type { ReleaseState } from './prod-deployment.ts';
+import { createTestRepository } from './test-repository.ts';
 
 const RELEASES: ReleaseState[] = [
   { tag: 'v0.3.0', prerelease: true, draft: false },
@@ -150,22 +149,8 @@ test('deploys only apps that differ from what PROD runs', () => {
 });
 
 test('compares database migrations between two commits', () => {
-  const repository = mkdtempSync(path.join(tmpdir(), 'prod-deployment-'));
-
-  const git = (...args: string[]): string =>
-    execFileSync(
-      'git',
-      [
-        '-c',
-        'user.name=Test',
-        '-c',
-        'user.email=test@example.com',
-        '-c',
-        'commit.gpgsign=false',
-        ...args,
-      ],
-      { cwd: repository, encoding: 'utf8' },
-    ).trim();
+  const { directory: repository, git } =
+    createTestRepository('prod-deployment-');
 
   const commit = (file: string, content: string): string => {
     mkdirSync(path.dirname(path.join(repository, file)), { recursive: true });

@@ -1,5 +1,6 @@
 'use client';
 
+import { RetryNotice } from '../../_components';
 import {
   AccessLevelEnum,
   EXPENSE_AMOUNT_MAXIMUM,
@@ -8,6 +9,7 @@ import {
   RequestFieldEnum,
 } from '@rent-hub/contracts';
 import type {
+  AccountSummary,
   AreaAccess,
   Expense,
   ExpenseCategory,
@@ -16,20 +18,23 @@ import type {
 } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { ApiFailure, ApiResult } from '../../_lib';
+import { areaFailureMessage } from '../../_lib';
 import {
+  EVERYTHING,
   PageParameterEnum,
   PagePathEnum,
   SeparatorEnum,
-  failureMessage,
   isSingular,
   listProperties,
 } from '../../_lib';
 import { DateField, byName, isMoney, toCents } from '../contracts';
-import { money } from '../payments';
-import { TextField } from '../properties';
+import { SelectField, money } from '../payments';
+import { LoadPending, TextField, useLoad, usePropertyId } from '../properties';
+import type { FailureView } from '../properties';
 
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   condominium: MESSAGES.expenseCategoryCondominium,
@@ -54,13 +59,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 export function expenseFailure(failure: ApiFailure): string {
-  if (failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
-    const field = failure.fields.find((name) => name in FIELD_MESSAGES);
-
-    return field ? FIELD_MESSAGES[field] : MESSAGES.portfolioFieldsInvalid;
-  }
-
-  return FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
+  return areaFailureMessage(failure, FAILURE_MESSAGES, FIELD_MESSAGES);
 }
 
 export function editExpensePath(expenseId: string): string {
@@ -108,6 +107,141 @@ export async function loadProperties(
   if (!archived.ok) return archived;
 
   return { data: [...active.data, ...archived.data].sort(byName), ok: true };
+}
+
+// The properties a list can be filtered by, and the chosen one.
+export interface PropertyChoice {
+  choose: (choice: string) => void;
+  properties: Property[];
+  propertyId: string | null;
+}
+
+export function usePropertyChoice(account: AccountSummary): PropertyChoice {
+  const [choice, choose] = useState(EVERYTHING);
+
+  const { state } = useLoad(account.id, () =>
+    loadProperties(account.id, account.access),
+  );
+
+  const properties = state.status === 'ready' ? state.data : [];
+
+  // A property chosen in another account is not a choice in this one.
+  const propertyId =
+    properties.find((property) => property.id === choice)?.id ?? null;
+
+  return { choose, properties, propertyId };
+}
+
+// The property filter; hidden when there is no property to choose.
+export function PropertyFilter({
+  choice,
+}: {
+  choice: PropertyChoice;
+}): ReactNode {
+  if (choice.properties.length === 0) return null;
+
+  return (
+    <SelectField
+      label={MESSAGES.expensePropertyLabel}
+      onChange={choice.choose}
+      value={choice.propertyId ?? EVERYTHING}
+    >
+      <option value={EVERYTHING}>{MESSAGES.expenseAllProperties}</option>
+      {choice.properties.map((property) => (
+        <option key={property.id} value={property.id}>
+          {property.name}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+// A section of a property page that lists the records of one area.
+export interface PropertySectionProps {
+  canAdd: boolean;
+  propertyId: string;
+}
+
+// What the steps for a new record receive once the active properties have loaded.
+export interface NewRecordProps {
+  accountId: string;
+  firstPropertyId: string;
+  properties: readonly Property[];
+}
+
+// Loads the properties a new record can belong to and starts the steps on the one the address names.
+export function NewRecordLoader({
+  accountId,
+  failure,
+  noProperties,
+  steps: Steps,
+}: {
+  accountId: string;
+  failure: FailureView;
+  noProperties: string;
+  steps: (props: NewRecordProps) => ReactNode;
+}): ReactNode {
+  const asked = usePropertyId();
+
+  // An archived property accepts no new record, so only the active ones are offered.
+  const { retry, state } = useLoad(accountId, () =>
+    listProperties(accountId, false),
+  );
+
+  if (state.status !== 'ready') {
+    return <LoadPending failure={failure} onRetry={retry} state={state} />;
+  }
+
+  const [first] = state.data;
+
+  if (!first) {
+    return (
+      <>
+        <p className="notice">{noProperties}</p>
+        <div className="form__actions">
+          <Link className="button" href={PagePathEnum.NEW_PROPERTY}>
+            {MESSAGES.portfolioAddProperty}
+          </Link>
+        </div>
+      </>
+    );
+  }
+
+  // A property named in the address is used only when it is one the person can choose.
+  const preset = state.data.find((property) => property.id === asked);
+
+  return (
+    <Steps
+      accountId={accountId}
+      firstPropertyId={(preset ?? first).id}
+      properties={state.data}
+    />
+  );
+}
+
+// The choice of property in the first step of a new record.
+export function PropertySelect({
+  onChange,
+  properties,
+  value,
+}: {
+  onChange: (value: string) => void;
+  properties: readonly Property[];
+  value: string;
+}): ReactNode {
+  return (
+    <SelectField
+      label={MESSAGES.expensePropertyLabel}
+      onChange={onChange}
+      value={value}
+    >
+      {properties.map((property) => (
+        <option key={property.id} value={property.id}>
+          {property.name}
+        </option>
+      ))}
+    </SelectField>
+  );
 }
 
 export function propertyName(
@@ -257,16 +391,5 @@ export function ExpenseLoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <>
-      <p className="notice notice--danger" role="alert">
-        {expenseFailure(failure)}
-      </p>
-      <div className="form__actions">
-        <button className="button" onClick={onRetry} type="button">
-          {MESSAGES.retry}
-        </button>
-      </div>
-    </>
-  );
+  return <RetryNotice message={expenseFailure(failure)} onRetry={onRetry} />;
 }

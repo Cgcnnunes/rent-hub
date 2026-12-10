@@ -6,6 +6,8 @@
 | Account owner           | User who created/owns an account and may manage its members and access.                                                                                                                      |
 | Enum object             | A constant object, named in `PascalCase` with the `Enum` suffix, that groups the values of one kind, such as `HttpMethodEnum`; a type of the same name without the suffix lists its values.  |
 | Index file              | A folder's `index.ts`, which re-exports the folder's modules so that other folders import the folder rather than its files.                                                                  |
+| Cognitive complexity    | SonarJS's measure of how hard a function is to follow, counting branches, loops, and nesting; ESLint rejects a function above 15.                                                            |
+| Copied code             | A block of at least 5 lines and 50 tokens that appears more than once in the workspace; `npm run duplication` rejects it.                                                                    |
 | Magic number or word    | An unexplained number or string literal in code whose meaning is not given by a named constant.                                                                                              |
 | Jurisdiction            | Cloudflare setting, fixed when a D1 database or R2 bucket is created, that keeps its stored data in a region such as the EU. It does not limit where requests are processed.                 |
 | Location hint           | Cloudflare's best-effort preference for where a database or bucket is placed; not a guarantee.                                                                                               |

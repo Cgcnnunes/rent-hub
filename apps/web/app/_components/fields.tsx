@@ -8,6 +8,32 @@ const PASSWORD_TYPE = 'password';
 
 const TEXT_TYPE = 'text';
 
+const ID_SEPARATOR = ' ';
+
+// The ids that tie a field to its label, help and error; describedBy names the help and error that are shown.
+export function useFieldIds(
+  help: string | null | undefined,
+  error: string | null | undefined,
+): {
+  describedBy: string | undefined;
+  errorId: string;
+  helpId: string;
+  id: string;
+} {
+  const id = useId();
+
+  const helpId = useId();
+
+  const errorId = useId();
+
+  const describedBy =
+    [help ? helpId : null, error ? errorId : null]
+      .filter((entry) => entry !== null)
+      .join(ID_SEPARATOR) || undefined;
+
+  return { describedBy, errorId, helpId, id };
+}
+
 export function EmailField({
   onChange,
   value,
@@ -96,4 +122,91 @@ export function FormError({ message }: { message: string | null }): ReactNode {
       {message}
     </p>
   ) : null;
+}
+
+export function RadioChoice<Value extends string>({
+  legend,
+  onChange,
+  options,
+  value,
+}: {
+  legend: string;
+  onChange: (value: Value) => void;
+  options: readonly { label: string; value: Value }[];
+  value: Value;
+}): ReactNode {
+  const group = useId();
+
+  return (
+    <fieldset className="choice">
+      <legend className="field__label">{legend}</legend>
+      {options.map((option) => (
+        <label className="choice__option" key={option.value}>
+          <input
+            checked={value === option.value}
+            name={group}
+            onChange={() => onChange(option.value)}
+            type="radio"
+            value={option.value}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+// The save button of a form, with a cancel button when the form can be closed.
+export function SaveActions({
+  busy,
+  onCancel,
+}: {
+  busy: boolean;
+  onCancel?: () => void;
+}): ReactNode {
+  return (
+    <div className="form__actions">
+      <button className="button button--primary" disabled={busy} type="submit">
+        {MESSAGES.save}
+      </button>
+      {onCancel ? (
+        <button
+          className="button"
+          disabled={busy}
+          onClick={onCancel}
+          type="button"
+        >
+          {MESSAGES.cancel}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+// The help and the error under a field, with the ids its input refers to.
+export function FieldNotes({
+  error,
+  errorId,
+  help,
+  helpId,
+}: {
+  error?: string | null;
+  errorId: string;
+  help?: string | null;
+  helpId: string;
+}): ReactNode {
+  return (
+    <>
+      {help ? (
+        <p className="field__help" id={helpId}>
+          {help}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="field__error" id={errorId}>
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
 }

@@ -3,6 +3,7 @@ import {
   CURRENCY,
   HttpMethodEnum,
   PET_ANSWERS,
+  QueryParameterEnum,
   RENEWAL_STATES,
   RENT_FREQUENCIES,
 } from '@rent-hub/contracts';
@@ -19,16 +20,15 @@ import type {
   RentFrequency,
 } from '@rent-hub/contracts';
 
-import { apiRequest, dataOf, isObject, parseNothing } from './api';
+import {
+  apiRequest,
+  dataOf,
+  isObject,
+  isOptionalNumber,
+  isOptionalText,
+  parseNothing,
+} from './api';
 import type { ApiResult } from './api';
-
-export function isOptionalText(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
-}
-
-export function isOptionalNumber(value: unknown): value is number | null {
-  return value === null || typeof value === 'number';
-}
 
 export function oneOf<Value extends string>(
   values: readonly Value[],
@@ -119,6 +119,38 @@ export function frequencyOf(value: unknown): RentFrequency | null | undefined {
   return value === null ? null : oneOf(RENT_FREQUENCIES, value);
 }
 
+type ContractParties = Pick<
+  Contract,
+  'property' | 'rentFrequency' | 'room' | 'signers' | 'status'
+>;
+
+// The space, the signers and the state that every answer about a contract carries; null when any is unreadable.
+export function contractPartiesOf(
+  value: Record<string, unknown>,
+): ContractParties | null {
+  const property = partyOf(value.property);
+
+  const rentFrequency = frequencyOf(value.rentFrequency);
+
+  const room = value.room === null ? null : partyOf(value.room);
+
+  const signers = allOf(value.signers, partyOf);
+
+  const status = oneOf(CONTRACT_STATUSES, value.status);
+
+  if (
+    !property ||
+    rentFrequency === undefined ||
+    (room === null && value.room !== null) ||
+    !signers ||
+    !status
+  ) {
+    return null;
+  }
+
+  return { property, rentFrequency, room, signers, status };
+}
+
 function contractOf(value: unknown): Contract | null {
   if (!isObject(value)) return null;
 
@@ -145,17 +177,9 @@ function contractOf(value: unknown): Contract | null {
 
   const pets = oneOf(PET_ANSWERS, value.pets);
 
-  const property = partyOf(value.property);
-
   const renewal = renewalOf(value.renewal);
 
-  const rentFrequency = frequencyOf(value.rentFrequency);
-
-  const room = value.room === null ? null : partyOf(value.room);
-
-  const signers = allOf(value.signers, partyOf);
-
-  const status = oneOf(CONTRACT_STATUSES, value.status);
+  const parties = contractPartiesOf(value);
 
   if (
     !isOptionalText(cancelledAt) ||
@@ -170,17 +194,13 @@ function contractOf(value: unknown): Contract | null {
     !isOptionalText(noticeDeadline) ||
     !isOptionalNumber(otherAdults) ||
     !periods ||
+    !parties ||
     !pets ||
-    !property ||
     !renewal ||
     !isOptionalNumber(renewalMonths) ||
     !isOptionalNumber(rentAmount) ||
-    rentFrequency === undefined ||
-    (room === null && value.room !== null) ||
     !isOptionalText(signedAt) ||
-    !signers ||
     typeof startDate !== 'string' ||
-    !status ||
     typeof updatedAt !== 'string'
   ) {
     return null;
@@ -200,17 +220,13 @@ function contractOf(value: unknown): Contract | null {
     noticeDeadline,
     otherAdults,
     periods,
+    ...parties,
     pets,
-    property,
     renewal,
     renewalMonths,
     rentAmount,
-    rentFrequency,
-    room,
     signedAt,
-    signers,
     startDate,
-    status,
     updatedAt,
   };
 }
@@ -235,9 +251,14 @@ export function listContracts(
   accountId: string,
   propertyId: string | null = null,
 ): Promise<ApiResult<Contract[]>> {
+  const query =
+    propertyId === null
+      ? ''
+      : `?${new URLSearchParams({ [QueryParameterEnum.PROPERTY_ID]: propertyId })}`;
+
   return apiRequest(
     HttpMethodEnum.GET,
-    `${contractsPath(accountId)}${propertyId === null ? '' : `?propertyId=${propertyId}`}`,
+    `${contractsPath(accountId)}${query}`,
     parseContracts,
   );
 }

@@ -36,6 +36,7 @@ import {
 
 import {
   LoadFailure,
+  LoadPending,
   TYPE_LABELS,
   TextField,
   portfolioFailure,
@@ -44,9 +45,9 @@ import {
   viewPropertyPath,
 } from './portfolio-shared';
 
-const WHOLE_NUMBER_PATTERN = /^[0-9]{1,2}$/;
+const WHOLE_NUMBER_PATTERN = /^\d{1,2}$/;
 
-const DECIMAL_PATTERN = /^[0-9]+([.,][0-9]+)?$/;
+const DECIMAL_PATTERN = /^\d+([.,]\d+)?$/;
 
 const NUMBER_MAXIMUM_LENGTH = 9;
 
@@ -368,12 +369,8 @@ function EditLoaded({ propertyId }: { propertyId: string }): ReactNode {
     getProperty(account.id, propertyId),
   );
 
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <LoadFailure failure={state.failure} onRetry={retry} />;
+  if (state.status !== 'ready') {
+    return <LoadPending failure={LoadFailure} onRetry={retry} state={state} />;
   }
 
   if (state.data.archivedAt !== null) {

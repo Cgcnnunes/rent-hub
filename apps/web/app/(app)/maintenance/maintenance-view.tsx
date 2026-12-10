@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  AccountSummary,
   AreaAccess,
   Expense,
   Maintenance,
@@ -13,12 +14,11 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum, MaintenanceStatusEnum } from '@rent-hub/contracts';
 
-import { FormError, PageHeader, Panel, useSession } from '../../_components';
+import { FormError, Panel, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   NO_EXPENSE_FILTERS,
   SeparatorEnum,
-  getMaintenance,
   isSingular,
   linkExpense,
   listExpenses,
@@ -27,14 +27,8 @@ import {
 } from '../../_lib';
 import { DateField, today, useDay } from '../contracts';
 import { RecordDocuments } from '../documents';
-import {
-  expenseTitle,
-  loadProperties,
-  newExpensePath,
-  propertyName,
-} from '../expenses';
+import { expenseTitle, newExpensePath, propertyName } from '../expenses';
 import { QuestionPanel, SelectField, money } from '../payments';
-import { useLoad, useRecordId } from '../properties';
 
 import {
   BackToMaintenance,
@@ -44,6 +38,9 @@ import {
   maintenanceFailure,
   statusSentence,
 } from './maintenance-shared';
+import { RecordPage } from '../properties';
+import type { RecordContentProps } from '../properties';
+import { loadWithProperties } from './maintenance-load';
 
 interface Viewing {
   // The expenses of the same property, from which a cost can be chosen; empty when the member cannot link.
@@ -68,30 +65,20 @@ function canLink(access: AreaAccess): boolean {
 }
 
 async function loadViewing(
-  accountId: string,
   maintenanceId: string,
-  access: AreaAccess,
+  account: AccountSummary,
 ): Promise<ApiResult<Viewing>> {
-  const [record, properties] = await Promise.all([
-    getMaintenance(accountId, maintenanceId),
-    loadProperties(accountId, access),
-  ]);
+  const loaded = await loadWithProperties(maintenanceId, account);
 
-  if (!record.ok) return record;
+  if (!loaded.ok) return loaded;
 
-  if (!properties.ok) return properties;
+  const viewing = { ...loaded.data, candidates: [] };
 
-  const viewing = {
-    candidates: [],
-    properties: properties.data,
-    record: record.data,
-  };
+  if (!canLink(account.access)) return { data: viewing, ok: true };
 
-  if (!canLink(access)) return { data: viewing, ok: true };
-
-  const expenses = await listExpenses(accountId, {
+  const expenses = await listExpenses(account.id, {
     ...NO_EXPENSE_FILTERS,
-    propertyId: record.data.propertyId,
+    propertyId: loaded.data.record.propertyId,
   });
 
   if (!expenses.ok) return expenses;
@@ -271,6 +258,16 @@ function NextStep({
   );
 }
 
+// What the parts of the costs section receive.
+interface CostProps {
+  accountId: string;
+  busy: boolean;
+  candidates: readonly Expense[];
+  day: Day;
+  record: Maintenance;
+  send: Send;
+}
+
 // Chooses one of the property's expenses as an actual cost of the work.
 function LinkExpense({
   accountId,
@@ -279,14 +276,7 @@ function LinkExpense({
   day,
   record,
   send,
-}: {
-  accountId: string;
-  busy: boolean;
-  candidates: readonly Expense[];
-  day: Day;
-  record: Maintenance;
-  send: Send;
-}): ReactNode {
+}: CostProps): ReactNode {
   const [choice, setChoice] = useState('');
 
   // The choice is kept only while that expense can still be chosen.
@@ -339,14 +329,7 @@ function Costs({
   day,
   record,
   send,
-}: {
-  accountId: string;
-  busy: boolean;
-  candidates: readonly Expense[];
-  day: Day;
-  record: Maintenance;
-  send: Send;
-}): ReactNode {
+}: CostProps): ReactNode {
   const { account } = useSession();
 
   const { expenses } = record;
@@ -517,45 +500,29 @@ function Record({
   );
 }
 
-function Loaded({ maintenanceId }: { maintenanceId: string }): ReactNode {
-  const { account } = useSession();
-
-  const { retry, setData, state } = useLoad(maintenanceId, () =>
-    loadViewing(account.id, maintenanceId, account.access),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <MaintenanceLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
+function Viewer({
+  accountId,
+  data,
+  setData,
+}: RecordContentProps<Viewing>): ReactNode {
   return (
     <Record
-      accountId={account.id}
-      onChanged={(record) => setData({ ...state.data, record })}
-      viewing={state.data}
+      accountId={accountId}
+      onChanged={(record) => setData({ ...data, record })}
+      viewing={data}
     />
   );
 }
 
 export function MaintenanceView(): ReactNode {
-  const maintenanceId = useRecordId();
-
   return (
-    <>
-      <PageHeader
-        description={MESSAGES.maintenanceViewDescription}
-        title={MESSAGES.maintenanceViewTitle}
-      />
-      {maintenanceId ? (
-        <Loaded key={maintenanceId} maintenanceId={maintenanceId} />
-      ) : (
-        <p className="notice">{MESSAGES.portfolioMissingRecord}</p>
-      )}
-      <BackToMaintenance />
-    </>
+    <RecordPage
+      back={<BackToMaintenance />}
+      content={Viewer}
+      description={MESSAGES.maintenanceViewDescription}
+      failure={MaintenanceLoadFailure}
+      load={loadViewing}
+      title={MESSAGES.maintenanceViewTitle}
+    />
   );
 }

@@ -1,7 +1,17 @@
 import type { Page, Route } from '@playwright/test';
-import { MillisecondsPerEnum } from '@rent-hub/contracts';
+import { MillisecondsPerEnum, RenewalStateEnum } from '@rent-hub/contracts';
+import type { RenewalState } from '@rent-hub/contracts';
 
-import { error } from './backend';
+import {
+  data,
+  error,
+  idSequence,
+  listPage,
+  noContent,
+  notFound,
+  readRequest,
+} from './mock-route';
+import type { MockRequest } from './mock-route';
 import { OTHER_TENANT_ID, PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import { NOW } from './fixtures';
@@ -14,8 +24,6 @@ export const ENDED_CONTRACT_ID = 'contract-3';
 export const ROOM_ID = 'room-1';
 // The browser clock of the contract tests: contract-1 is running and contract-2 has not started.
 export const TODAY = new Date(NOW);
-
-type Fields = Record<string, unknown>;
 
 interface Period {
   endDate: string;
@@ -170,12 +178,7 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
               startDate: proposedStart,
             }
           : null,
-      state:
-        signed && nonRenewal
-          ? 'non_renewal_recorded'
-          : isPending
-            ? 'upcoming'
-            : 'none',
+      state: renewalState(signed && nonRenewal !== null, isPending),
     },
     room: roomId === null ? null : { id: roomId, name: room?.name ?? null },
     signedAt: signed ? NOW : null,
@@ -190,133 +193,229 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
   };
 }
 
+interface ContractsContext {
+  contracts: Contracts;
+  nextId: (prefix: string) => string;
+  portfolio: Portfolio;
+}
+
+type ContractAction = (
+  context: ContractsContext,
+  request: MockRequest,
+  found: StoredContract,
+  part: string | undefined,
+) => Promise<void>;
+
+function answerContract(
+  { portfolio }: ContractsContext,
+  route: Route,
+  entry: StoredContract,
+  status = 200,
+): Promise<void> {
+  return data(route, contract(entry, portfolio), status);
+}
+
+function contractList(
+  { contracts, portfolio }: ContractsContext,
+  { route, url }: MockRequest,
+): Promise<void> {
+  const propertyId = url.searchParams.get('propertyId');
+
+  return listPage(
+    route,
+    contracts.contracts
+      .filter((entry) => propertyId === null || entry.propertyId === propertyId)
+      .map((entry) => contract(entry, portfolio)),
+  );
+}
+
+function createContract(
+  context: ContractsContext,
+  { body, route }: MockRequest,
+): Promise<void> {
+  if (!Array.isArray(body.tenantIds) || body.tenantIds.length === 0) {
+    return error(route, 422, 'VALIDATION_FAILED', ['tenantIds']);
+  }
+
+  const created = {
+    ...stored(context.nextId('contract'), {
+      endDate: String(body.endDate),
+      startDate: String(body.startDate),
+    }),
+    ...body,
+  } as StoredContract;
+
+  context.contracts.contracts.push(created);
+
+  return answerContract(context, route, created, 201);
+}
+
+const sign: ContractAction = (context, { route }, found) => {
+  const conflicts = context.contracts.signConflicts;
+
+  if (conflicts.length === 0) {
+    found.signed = true;
+
+    return answerContract(context, route, found);
+  }
+
+  return route.fulfill({
+    json: {
+      error: {
+        code: 'CONTRACT_CONFLICT',
+        details: {
+          conflicts: conflicts.map((period) => ({
+            ...period,
+            contractId: SIGNED_CONTRACT_ID,
+            pendingRenewal: false,
+            roomId: null,
+          })),
+          fields: [],
+        },
+        message: 'CONTRACT_CONFLICT',
+      },
+    },
+    status: 409,
+  });
+};
+
+const returnToDraft: ContractAction = (context, { route }, found) => {
+  found.signed = false;
+
+  return answerContract(context, route, found);
+};
+
+const cancel: ContractAction = (context, { route }, found) => {
+  found.cancelledAt = NOW;
+
+  return answerContract(context, route, found);
+};
+
+const earlyEnd: ContractAction = (context, { body, method, route }, found) => {
+  found.earlyEndDate = method === 'PUT' ? String(body.date) : null;
+
+  return answerContract(context, route, found);
+};
+
+const nonRenewal: ContractAction = (
+  context,
+  { body, method, route },
+  found,
+) => {
+  found.nonRenewal =
+    method === 'PUT'
+      ? {
+          intendedEndDate: String(body.intendedEndDate),
+          noticeSentDate: String(body.noticeSentDate),
+        }
+      : null;
+
+  return answerContract(context, route, found);
+};
+
+const renewals: ContractAction = (context, { body, route }, found, part) => {
+  if (part === 'latest') {
+    found.periods.pop();
+
+    return answerContract(context, route, found);
+  }
+
+  const currentEndDate = found.periods.at(-1)?.endDate ?? found.endDate;
+  const startDate = addDays(currentEndDate, 1);
+
+  found.periods.push({
+    confirmedAt: NOW,
+    endDate: addDays(addMonths(startDate, found.renewalMonths ?? 0), -1),
+    sequence: found.periods.length + 1,
+    startDate,
+  });
+
+  found.noticeDeadline =
+    typeof body.noticeDeadline === 'string' ? body.noticeDeadline : null;
+
+  if (body.renewalMonths === null) found.renewalMonths = null;
+
+  return answerContract(context, route, found, 201);
+};
+
+const CONTRACT_ACTIONS: Record<string, ContractAction> = {
+  cancel,
+  'early-end': earlyEnd,
+  'non-renewal': nonRenewal,
+  renewals,
+  'return-to-draft': returnToDraft,
+  sign,
+};
+
+function contractItem(
+  context: ContractsContext,
+  request: MockRequest,
+  found: StoredContract,
+  action: string | undefined,
+  part: string | undefined,
+): Promise<void> {
+  const { body, method, route } = request;
+  const handler = action === undefined ? undefined : CONTRACT_ACTIONS[action];
+
+  if (handler) return handler(context, request, found, part);
+
+  if (method === 'DELETE') {
+    context.contracts.contracts = context.contracts.contracts.filter(
+      (entry) => entry !== found,
+    );
+
+    return noContent(route);
+  }
+
+  if (method === 'PATCH') Object.assign(found, body);
+
+  return answerContract(context, route, found);
+}
+
+function answerContracts(
+  context: ContractsContext,
+  request: MockRequest,
+): Promise<void> {
+  const [, contractId, action, part] = CONTRACT_PATH.exec(request.path) ?? [];
+
+  if (!contractId) {
+    return request.method === 'GET'
+      ? contractList(context, request)
+      : createContract(context, request);
+  }
+
+  const found = context.contracts.contracts.find(
+    (entry) => entry.id === contractId,
+  );
+
+  return found
+    ? contractItem(context, request, found, action, part)
+    : notFound(request.route);
+}
+
 // Answers the contract endpoints. Register it after mockApi so that it takes these paths.
 export async function mockContracts(
   page: Page,
   contracts: Contracts,
   portfolio: Portfolio,
 ): Promise<void> {
-  let sequence = 0;
+  const context = { contracts, nextId: idSequence(), portfolio };
 
-  const answer = (route: Route, entry: StoredContract, status = 200) =>
-    route.fulfill({ json: { data: contract(entry, portfolio) }, status });
+  await page.route(/\/api\/v1\/accounts\/[^/]+\/contracts/, (route) => {
+    const request = readRequest(route);
 
-  await page.route(/\/api\/v1\/accounts\/[^/]+\/contracts/, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const path = url.pathname.replace('/api/v1', '');
-    const method = request.method();
-    const body = (request.postDataJSON() ?? {}) as Fields;
-    const [, contractId, action, part] = CONTRACT_PATH.exec(path) ?? [];
+    contracts.requests.push({
+      body: request.body,
+      method: request.method,
+      path: request.path,
+    });
 
-    contracts.requests.push({ body, method, path });
-
-    if (!contractId && method === 'GET') {
-      const propertyId = url.searchParams.get('propertyId');
-
-      return route.fulfill({
-        json: {
-          data: contracts.contracts
-            .filter(
-              (entry) => propertyId === null || entry.propertyId === propertyId,
-            )
-            .map((entry) => contract(entry, portfolio)),
-          page: { nextCursor: null },
-        },
-      });
-    }
-
-    if (!contractId) {
-      if (!Array.isArray(body.tenantIds) || body.tenantIds.length === 0) {
-        return error(route, 422, 'VALIDATION_FAILED', ['tenantIds']);
-      }
-
-      sequence += 1;
-
-      const created = {
-        ...stored(`contract-new-${sequence}`, {
-          endDate: String(body.endDate),
-          startDate: String(body.startDate),
-        }),
-        ...body,
-      } as StoredContract;
-
-      contracts.contracts.push(created);
-
-      return answer(route, created, 201);
-    }
-
-    const found = contracts.contracts.find((entry) => entry.id === contractId);
-
-    if (!found) return error(route, 404, 'NOT_FOUND');
-
-    const currentEndDate = found.periods.at(-1)?.endDate ?? found.endDate;
-
-    if (action === 'sign') {
-      if (contracts.signConflicts.length > 0) {
-        return route.fulfill({
-          json: {
-            error: {
-              code: 'CONTRACT_CONFLICT',
-              details: {
-                conflicts: contracts.signConflicts.map((period) => ({
-                  ...period,
-                  contractId: SIGNED_CONTRACT_ID,
-                  pendingRenewal: false,
-                  roomId: null,
-                })),
-                fields: [],
-              },
-              message: 'CONTRACT_CONFLICT',
-            },
-          },
-          status: 409,
-        });
-      }
-
-      found.signed = true;
-    } else if (action === 'return-to-draft') {
-      found.signed = false;
-    } else if (action === 'cancel') {
-      found.cancelledAt = NOW;
-    } else if (action === 'early-end') {
-      found.earlyEndDate = method === 'PUT' ? String(body.date) : null;
-    } else if (action === 'non-renewal') {
-      found.nonRenewal =
-        method === 'PUT'
-          ? {
-              intendedEndDate: String(body.intendedEndDate),
-              noticeSentDate: String(body.noticeSentDate),
-            }
-          : null;
-    } else if (action === 'renewals' && part === 'latest') {
-      found.periods.pop();
-    } else if (action === 'renewals') {
-      const startDate = addDays(currentEndDate, 1);
-
-      found.periods.push({
-        confirmedAt: NOW,
-        endDate: addDays(addMonths(startDate, found.renewalMonths ?? 0), -1),
-        sequence: found.periods.length + 1,
-        startDate,
-      });
-
-      found.noticeDeadline =
-        typeof body.noticeDeadline === 'string' ? body.noticeDeadline : null;
-
-      if (body.renewalMonths === null) found.renewalMonths = null;
-
-      return answer(route, found, 201);
-    } else if (method === 'DELETE') {
-      contracts.contracts = contracts.contracts.filter(
-        (entry) => entry !== found,
-      );
-
-      return route.fulfill({ status: 204 });
-    } else if (method === 'PATCH') {
-      Object.assign(found, body);
-    }
-
-    return answer(route, found);
+    return answerContracts(context, request);
   });
+}
+
+function renewalState(declined: boolean, isPending: boolean): RenewalState {
+  if (declined) return RenewalStateEnum.NON_RENEWAL_RECORDED;
+
+  return isPending ? RenewalStateEnum.UPCOMING : RenewalStateEnum.NONE;
 }

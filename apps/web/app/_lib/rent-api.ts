@@ -1,5 +1,4 @@
 import {
-  CONTRACT_STATUSES,
   CURRENCY,
   DEPOSIT_MOVEMENT_KINDS,
   HttpMethodEnum,
@@ -46,17 +45,16 @@ import type {
   SkippedRentPeriod,
 } from '@rent-hub/contracts';
 
-import { apiRequest, dataOf, isObject, parseNothing } from './api';
-import type { ApiResult } from './api';
 import {
-  allOf,
-  frequencyOf,
+  apiRequest,
+  dataOf,
+  isObject,
   isOptionalNumber,
   isOptionalText,
-  oneOf,
-  partyOf,
-  periodOf,
-} from './contracts-api';
+  parseNothing,
+} from './api';
+import type { ApiResult } from './api';
+import { allOf, contractPartiesOf, oneOf, periodOf } from './contracts-api';
 
 const REQUEST_KEY_BYTES = 16;
 
@@ -284,41 +282,19 @@ function rentContractOf(value: unknown): RentContract | null {
 
   const { endDate, id, rentAmount, startDate } = value;
 
-  const property = partyOf(value.property);
-
-  const rentFrequency = frequencyOf(value.rentFrequency);
-
-  const room = value.room === null ? null : partyOf(value.room);
-
-  const signers = allOf(value.signers, partyOf);
-
-  const status = oneOf(CONTRACT_STATUSES, value.status);
+  const parties = contractPartiesOf(value);
 
   if (
     typeof endDate !== 'string' ||
     typeof id !== 'string' ||
-    !property ||
+    !parties ||
     !isOptionalNumber(rentAmount) ||
-    rentFrequency === undefined ||
-    (room === null && value.room !== null) ||
-    !signers ||
-    typeof startDate !== 'string' ||
-    !status
+    typeof startDate !== 'string'
   ) {
     return null;
   }
 
-  return {
-    endDate,
-    id,
-    property,
-    rentAmount,
-    rentFrequency,
-    room,
-    signers,
-    startDate,
-    status,
-  };
+  return { ...parties, endDate, id, rentAmount, startDate };
 }
 
 function movementOf(value: unknown): DepositMovement | null {

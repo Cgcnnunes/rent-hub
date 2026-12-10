@@ -1,17 +1,18 @@
 'use client';
 
-import { AccessLevelEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
+import { AreaEnum, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { Expense, Property } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import {
-  ConfirmDialog,
+  DeletePanel,
   FormError,
-  PageHeader,
   Panel,
-  useSession,
+  SaveActions,
+  deleteRecord,
+  useEditState,
 } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
@@ -23,7 +24,8 @@ import {
 import { fromCents, toCents } from '../contracts';
 import { RecordDocuments } from '../documents';
 import { SelectField } from '../payments';
-import { useLoad, useRecordId } from '../properties';
+import { RecordPage } from '../properties';
+import type { RecordContentProps } from '../properties';
 
 import {
   BackToExpenses,
@@ -65,13 +67,9 @@ async function loadEditing(
 
 function Form({
   accountId,
-  editing,
-  onSaved,
-}: {
-  accountId: string;
-  editing: Editing;
-  onSaved: (expense: Expense) => void;
-}): ReactNode {
+  data: editing,
+  setData,
+}: RecordContentProps<Editing>): ReactNode {
   const { expense, properties } = editing;
 
   const [category, setCategory] = useState(expense.category);
@@ -84,15 +82,18 @@ function Form({
 
   const [problems, setProblems] = useState<DetailProblems>({});
 
-  const [error, setError] = useState<string | null>(null);
+  const state = useEditState();
 
-  const [message, setMessage] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [confirming, setConfirming] = useState(false);
-
-  const [deleted, setDeleted] = useState(false);
+  const {
+    busy,
+    confirming,
+    deleted,
+    error,
+    message,
+    setBusy,
+    setError,
+    setMessage,
+  } = state;
 
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -126,27 +127,16 @@ function Form({
       return;
     }
 
-    onSaved(result.data);
+    setData({ ...editing, expense: result.data });
     setMessage(MESSAGES.expenseChanged);
   };
 
-  const remove = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-
-    const result = await deleteExpense(accountId, expense.id);
-
-    setBusy(false);
-
-    if (!result.ok) {
-      setError(expenseFailure(result));
-
-      return;
-    }
-
-    setConfirming(false);
-    setDeleted(true);
-  };
+  const remove = (): Promise<void> =>
+    deleteRecord(
+      state,
+      () => deleteExpense(accountId, expense.id),
+      expenseFailure,
+    );
 
   if (deleted) {
     return (
@@ -191,99 +181,35 @@ function Form({
             onDescription={setDescription}
             problems={problems}
           />
-          <div className="form__actions">
-            <button
-              className="button button--primary"
-              disabled={busy}
-              type="submit"
-            >
-              {MESSAGES.save}
-            </button>
-          </div>
+          <SaveActions busy={busy} />
         </form>
       </Panel>
       <RecordDocuments
         record={{ recordId: expense.id, recordType: 'expense' }}
       />
-      <Panel
+      <DeletePanel
+        confirmDescription={MESSAGES.expenseDeleteConfirm}
         description={MESSAGES.expenseDeleteDescription}
-        title={MESSAGES.expenseDelete}
-      >
-        <div className="form__actions">
-          <button
-            className="button button--danger"
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setMessage(null);
-              setConfirming(true);
-            }}
-            type="button"
-          >
-            {MESSAGES.expenseDelete}
-          </button>
-        </div>
-      </Panel>
-      <ConfirmDialog
-        busy={busy}
-        confirmLabel={MESSAGES.expenseDelete}
-        description={MESSAGES.expenseDeleteConfirm}
-        error={confirming ? error : null}
-        onCancel={() => {
-          setError(null);
-          setConfirming(false);
-        }}
+        label={MESSAGES.expenseDelete}
         onConfirm={() => void remove()}
-        open={confirming}
-        title={MESSAGES.expenseDelete}
+        state={state}
       />
     </>
-  );
-}
-
-function Loaded({ expenseId }: { expenseId: string }): ReactNode {
-  const { account } = useSession();
-
-  const { retry, setData, state } = useLoad(expenseId, () =>
-    loadEditing(account.id, expenseId, account.access),
-  );
-
-  if (state.status === 'loading') {
-    return <p role="status">{MESSAGES.loading}</p>;
-  }
-
-  if (state.status === 'failed') {
-    return <ExpenseLoadFailure failure={state.failure} onRetry={retry} />;
-  }
-
-  if (account.access.expenses !== AccessLevelEnum.EDITOR) {
-    return <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>;
-  }
-
-  return (
-    <Form
-      accountId={account.id}
-      editing={state.data}
-      onSaved={(expense) => setData({ ...state.data, expense })}
-    />
   );
 }
 
 export function ExpenseEdit(): ReactNode {
-  const expenseId = useRecordId();
-
   return (
-    <>
-      <PageHeader
-        description={MESSAGES.expenseChangeDescription}
-        title={MESSAGES.expenseChangeTitle}
-      />
-      {expenseId ? (
-        <Loaded key={expenseId} expenseId={expenseId} />
-      ) : (
-        <p className="notice">{MESSAGES.portfolioMissingRecord}</p>
-      )}
-      <BackToExpenses />
-    </>
+    <RecordPage
+      back={<BackToExpenses />}
+      content={Form}
+      description={MESSAGES.expenseChangeDescription}
+      editorOf={AreaEnum.EXPENSES}
+      failure={ExpenseLoadFailure}
+      load={(expenseId, account) =>
+        loadEditing(account.id, expenseId, account.access)
+      }
+      title={MESSAGES.expenseChangeTitle}
+    />
   );
 }

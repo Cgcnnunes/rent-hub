@@ -16,13 +16,19 @@ export const IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /** Opaque tokens and keys: URL-safe characters, 16 to 128 of them. */
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WHITESPACE_PATTERN = /\s/;
 
-const PHONE_PATTERN = /^\+?[0-9][0-9 ]{4,18}[0-9]$/;
+const EMAIL_SEPARATOR = '@';
 
-const POSTAL_CODE_PATTERN = /^[0-9]{4}-[0-9]{3}$/;
+const EMAIL_PART_COUNT = 2;
 
-const NIF_PATTERN = /^[0-9]{9}$/;
+const DOMAIN_SEPARATOR = '.';
+
+const PHONE_PATTERN = /^\+?\d[\d ]{4,18}\d$/;
+
+const POSTAL_CODE_PATTERN = /^\d{4}-\d{3}$/;
+
+const NIF_PATTERN = /^\d{9}$/;
 
 const NIF_CHECK_MODULUS = 11;
 
@@ -32,8 +38,25 @@ const NIF_PAYLOAD_LENGTH = 8;
 
 const NIF_HIGHEST_CHECK_DIGIT = 9;
 
+/**
+ * Accepts a local part and a domain separated by one @, without whitespace, where the domain has a
+ * dot between other characters. String checks keep the time linear in the length of the value.
+ */
 export function isEmailAddress(value: string): boolean {
-  return value.length <= EMAIL_MAXIMUM_LENGTH && EMAIL_PATTERN.test(value);
+  if (value.length > EMAIL_MAXIMUM_LENGTH || WHITESPACE_PATTERN.test(value)) {
+    return false;
+  }
+
+  const parts = value.split(EMAIL_SEPARATOR);
+
+  if (parts.length !== EMAIL_PART_COUNT) return false;
+
+  const [local = '', domain = ''] = parts;
+
+  return (
+    local.length > 0 &&
+    domain.slice(1, domain.length - 1).includes(DOMAIN_SEPARATOR)
+  );
 }
 
 export function isPhone(value: string): boolean {

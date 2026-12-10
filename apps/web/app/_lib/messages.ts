@@ -41,3 +41,18 @@ export function failureMessage(failure: ApiFailure): string {
 
   return MESSAGES.errorGeneric;
 }
+
+// An area message for the failure code; with field messages, a validation failure names the first field it knows.
+export function areaFailureMessage(
+  failure: ApiFailure,
+  failureMessages: Record<string, string>,
+  fieldMessages?: Record<string, string>,
+): string {
+  if (fieldMessages && failure.code === ErrorCodeEnum.VALIDATION_FAILED) {
+    const field = failure.fields.find((name) => name in fieldMessages);
+
+    return field ? fieldMessages[field] : MESSAGES.portfolioFieldsInvalid;
+  }
+
+  return failureMessages[failure.code] ?? failureMessage(failure);
+}

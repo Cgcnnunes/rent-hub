@@ -3,7 +3,7 @@
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ErrorCodeEnum,
@@ -22,48 +22,29 @@ import {
   parseNothing,
   rememberInvitation,
   useLinkToken,
+  useTokenAttempt,
 } from '../_lib';
-import type { ApiResult } from '../_lib';
-
-const NOT_STARTED = -1;
-
-interface Attempt {
-  number: number;
-  outcome: ApiResult<string>;
-}
 
 export function AcceptInvitation(): ReactNode {
   const { ready, token } = useLinkToken();
 
   const router = useRouter();
 
-  const [attempt, setAttempt] = useState(0);
-
-  const [finished, setFinished] = useState<Attempt | null>(null);
-
   const [leaving, setLeaving] = useState(false);
 
-  // An invitation is accepted once, so a repeated effect run must not send it again.
-  const started = useRef(NOT_STARTED);
+  // A token works once: an accepted invitation opens its account, and one that needs a sign-in is kept for afterwards.
+  const { outcome, retry } = useTokenAttempt(token, async (sent) => {
+    const result = await acceptInvitation(sent);
 
-  useEffect(() => {
-    if (token === null || started.current === attempt) return;
+    if (result.ok) {
+      window.localStorage.setItem(ACCOUNT_STORAGE_KEY, result.data);
+    } else if (result.status === HttpStatusEnum.UNAUTHORIZED) {
+      // Kept for this tab only, so signing in can return to the invitation.
+      rememberInvitation(sent);
+    }
 
-    started.current = attempt;
-
-    void acceptInvitation(token).then((outcome) => {
-      if (outcome.ok) {
-        window.localStorage.setItem(ACCOUNT_STORAGE_KEY, outcome.data);
-      } else if (outcome.status === HttpStatusEnum.UNAUTHORIZED) {
-        // Kept for this tab only, so signing in can return to the invitation.
-        rememberInvitation(token);
-      }
-
-      setFinished({ number: attempt, outcome });
-    });
-  }, [attempt, token]);
-
-  const outcome = finished?.number === attempt ? finished.outcome : null;
+    return result;
+  });
 
   if (!ready || (token !== null && outcome === null)) {
     return <p role="status">{MESSAGES.acceptChecking}</p>;
@@ -154,11 +135,7 @@ export function AcceptInvitation(): ReactNode {
         {outcome ? failureMessage(outcome) : MESSAGES.errorGeneric}
       </p>
       <div className="form__actions">
-        <button
-          className="button"
-          onClick={() => setAttempt((previous) => previous + 1)}
-          type="button"
-        >
+        <button className="button" onClick={retry} type="button">
           {MESSAGES.retry}
         </button>
       </div>

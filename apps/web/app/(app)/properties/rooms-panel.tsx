@@ -6,7 +6,12 @@ import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { ConfirmDialog, FormError, Panel } from '../../_components';
+import {
+  ConfirmDialog,
+  FormError,
+  Panel,
+  SaveActions,
+} from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   createRoom,
@@ -176,23 +181,7 @@ export function RoomsPanel({
                     onChange={(name) => setRenaming({ name, roomId: room.id })}
                     value={renaming.name}
                   />
-                  <div className="form__actions">
-                    <button
-                      className="button button--primary"
-                      disabled={busy}
-                      type="submit"
-                    >
-                      {MESSAGES.save}
-                    </button>
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={stop}
-                      type="button"
-                    >
-                      {MESSAGES.cancel}
-                    </button>
-                  </div>
+                  <SaveActions busy={busy} onCancel={stop} />
                 </form>
               ) : null}
               {canEdit && renaming?.roomId !== room.id ? (
