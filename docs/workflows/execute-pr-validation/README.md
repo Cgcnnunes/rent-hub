@@ -25,7 +25,7 @@ older run; runs for different PRs do not share that concurrency group.
   [Dependency updates](../../DEVELOPMENT.md#dependency-updates).
 - Reads repository contents and pull requests with read-only permissions. No
   secrets or deployment credentials are required by this workflow.
-- Discovery outputs JSON lists of affected apps, of those with browser
+- Discovery outputs JSON lists of affected apps, of the projects with browser
   tests, and of non-app projects to later jobs. The final **PR validation** job reports the required status check;
   no build artifacts are uploaded.
 - Jobs set up Node 24.22.3 and dependencies through the shared
@@ -74,8 +74,9 @@ flowchart TD
    cached. The current API build type-checks only; it is not a deployable
    artifact.
 4. **Run browser tests** runs in parallel with the app jobs, once for each
-   affected app that has a `test-e2e` target. It restores or installs
-   Chromium, builds the app, and runs that target.
+   affected project that has a `test-e2e` target: the website, and the
+   full-stack journeys whenever the API or the website changes. It restores or
+   installs Chromium, builds the website, and runs that target.
 5. **Validate affected shared projects** runs available lint, type-check,
    unit-test, and build targets for affected non-app projects. Empty app or
    shared-project lists skip their corresponding jobs.
