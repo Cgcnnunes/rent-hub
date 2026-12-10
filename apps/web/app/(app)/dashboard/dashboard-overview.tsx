@@ -1,60 +1,135 @@
 'use client';
 
-import { AREAS, MillisecondsPerEnum } from '@rent-hub/contracts';
-import { MESSAGES, formatDate } from '@rent-hub/localization';
-import { useSyncExternalStore } from 'react';
+import { AREAS, TimeZoneEnum } from '@rent-hub/contracts';
+import type { ActivityEntry, Dashboard } from '@rent-hub/contracts';
+import { LOCALE, MESSAGES } from '@rent-hub/localization';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { Card, PageHeader, Panel, useSession } from '../../_components';
+import { PageHeader, Panel, useSession } from '../../_components';
 import {
   AREA_LABELS,
   LEVEL_LABELS,
-  ROLE_LABELS,
+  MIDDAY_SUFFIX,
+  PagePathEnum,
   accountName,
+  getDashboard,
 } from '../../_lib';
+import { activitySentence } from '../activity';
+import { useDay } from '../contracts';
+import { LoadPending, useLoad } from '../properties';
+import { ReportLoadFailure } from '../reports';
 
-function subscribeToMinutes(notify: () => void): () => void {
-  const timer = window.setInterval(notify, MillisecondsPerEnum.MINUTE);
+import {
+  Attention,
+  Dates,
+  Forecast,
+  Properties,
+  Work,
+} from './dashboard-sections';
 
-  return () => window.clearInterval(timer);
+const LONG_DAY = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'long',
+  timeZone: TimeZoneEnum.UTC,
+  weekday: 'long',
+  year: 'numeric',
+});
+
+function greeting(today: string): string {
+  const date = LONG_DAY.format(new Date(today + MIDDAY_SUFFIX));
+
+  return `${MESSAGES.dashboardGreetingStart} ${date}. ${MESSAGES.dashboardGreetingEnd}`;
 }
 
-function currentMinute(): number {
-  return Math.floor(Date.now() / MillisecondsPerEnum.MINUTE);
+function RecentActivity({
+  entries,
+}: {
+  entries: readonly ActivityEntry[];
+}): ReactNode {
+  const { preferences, user } = useSession();
+
+  const moment = new Intl.DateTimeFormat(LOCALE, {
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    month: '2-digit',
+    timeZone: preferences.timeZone,
+  });
+
+  return (
+    <Panel title={MESSAGES.dashboardActivityTitle}>
+      {entries.length === 0 ? (
+        <p>{MESSAGES.activityEmpty}</p>
+      ) : (
+        <ul className="records">
+          {entries.map((entry) => (
+            <li className="records__item" key={entry.id}>
+              <p className="records__title">
+                {activitySentence(entry, user.id)}
+              </p>
+              <p className="records__text">
+                {moment.format(new Date(entry.occurredAt))}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <Link className="link" href={PagePathEnum.ACTIVITY}>
+          {MESSAGES.dashboardActivityAll}
+        </Link>
+      </p>
+    </Panel>
+  );
+}
+
+// The sections in order of urgency; each appears only when the member may read it.
+function Sections({ dashboard }: { dashboard: Dashboard }): ReactNode {
+  const day = useDay();
+
+  const { activity, dates, forecast, maintenance, overdue, properties } =
+    dashboard;
+
+  return (
+    <>
+      {overdue || properties ? (
+        <Attention overdue={overdue ?? []} properties={properties ?? []} />
+      ) : null}
+      {forecast ? <Forecast day={day} forecast={forecast} /> : null}
+      {properties ? <Properties properties={properties} /> : null}
+      {dates ? <Dates dates={dates} day={day} /> : null}
+      {maintenance ? <Work day={day} work={maintenance} /> : null}
+      {activity ? <RecentActivity entries={activity} /> : null}
+    </>
+  );
 }
 
 export function DashboardOverview(): ReactNode {
-  const { account, preferences } = useSession();
+  const { account } = useSession();
 
-  const minute = useSyncExternalStore(
-    subscribeToMinutes,
-    currentMinute,
-    () => 0,
-  );
+  const { retry, state } = useLoad(account.id, () => getDashboard(account.id));
+
+  const dashboard = state.status === 'ready' ? state.data : null;
 
   return (
     <>
       <PageHeader
-        description={MESSAGES.dashboardDescription}
+        description={dashboard ? greeting(dashboard.today) : ''}
         title={MESSAGES.dashboardTitle}
       />
-      <div className="cards">
-        <Card
-          label={MESSAGES.dashboardAccountLabel}
-          value={accountName(account)}
+      <p>
+        {MESSAGES.dashboardAccountLabel} <strong>{accountName(account)}</strong>
+      </p>
+      {state.status === 'ready' ? (
+        <Sections dashboard={state.data} />
+      ) : (
+        <LoadPending
+          failure={ReportLoadFailure}
+          onRetry={retry}
+          state={state}
         />
-        <Card
-          label={MESSAGES.dashboardRoleLabel}
-          value={ROLE_LABELS[account.role]}
-        />
-        <Card
-          label={MESSAGES.dashboardTodayLabel}
-          value={formatDate(
-            new Date(minute * MillisecondsPerEnum.MINUTE),
-            preferences,
-          )}
-        />
-      </div>
+      )}
       <Panel
         description={MESSAGES.dashboardAccessDescription}
         title={MESSAGES.dashboardAccessTitle}
@@ -75,9 +150,6 @@ export function DashboardOverview(): ReactNode {
             ))}
           </tbody>
         </table>
-      </Panel>
-      <Panel title={MESSAGES.dashboardModulesTitle}>
-        <p>{MESSAGES.dashboardModulesBody}</p>
       </Panel>
     </>
   );

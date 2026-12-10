@@ -1,6 +1,7 @@
 export * from './api';
 export * from './auth-api';
 export * from './contracts-api';
+export * from './dashboard-api';
 export * from './documents-api';
 export * from './expenses-api';
 export * from './location-hash';

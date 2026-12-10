@@ -73,7 +73,7 @@ function rentGapOf(value: unknown): RentGap | null {
     : null;
 }
 
-function overdueOf(value: unknown): OverdueRentEntry | null {
+export function overdueEntryOf(value: unknown): OverdueRentEntry | null {
   if (!isObject(value)) return null;
 
   const property = partyOf(value.property);
@@ -99,7 +99,7 @@ export function paymentReportOf(value: unknown): PaymentReport | null {
 
   const months = allOf(value.months, rentMonthOf);
 
-  const overdue = allOf(value.overdue, overdueOf);
+  const overdue = allOf(value.overdue, overdueEntryOf);
 
   const totals = rentFiguresOf(value.totals);
 

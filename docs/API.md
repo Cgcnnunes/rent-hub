@@ -261,7 +261,7 @@ The dashboard response must be permission-aware: omit data from areas the member
 
 #### Implemented dashboard endpoint
 
-`GET /accounts/{accountId}/dashboard` is implemented and tested in SQLite. It takes no parameters; any other parameter returns `400 MALFORMED_REQUEST`. Every member can open it and a non-member gets `404`. It is worked out from the records each time it is read; nothing about it is stored, and no rent entry is created. There is no website page for it yet.
+`GET /accounts/{accountId}/dashboard` is implemented and tested in SQLite. It takes no parameters; any other parameter returns `400 MALFORMED_REQUEST`. Every member can open it and a non-member gets `404`. It is worked out from the records each time it is read; nothing about it is stored, and no rent entry is created. The website page is described in [UI Design](UI-DESIGN.md#implemented-dashboard-page).
 
 - **Sections and access.** Each section is `null` for a member who cannot read the areas it comes from, so nothing hints at hidden records: `properties` needs Properties and Contracts, `overdue`, `overdueTotal`, and `forecast` need Payments, `dates` needs Contracts, Payments, or Maintenance, `maintenance` needs Maintenance, and `activity` needs Activity. Property and room names are `null` without access to Properties.
 - **Windows.** `today` is the calendar day in `Europe/Lisbon`. The forecast covers 90 days and the dates 30 days, today included; `activity` has the latest 5 entries the member may see. Overdue rent and open maintenance are listed whole.
