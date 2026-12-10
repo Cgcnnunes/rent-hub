@@ -11,9 +11,11 @@ import type {
   SignerRecord,
 } from '../../application/contracts/index.ts';
 import {
+  formatReminderDays,
   isPetAnswer,
   isRentFrequency,
   isStoredStatus,
+  parseReminderDays,
 } from '../../domain/index.ts';
 import type { Blocks } from '../../domain/index.ts';
 
@@ -45,7 +47,8 @@ const CONTRACT_COLUMNS = `
   SELECT c.id, c.account_id, c.property_id, c.room_id, c.status, c.start_date, c.end_date,
     c.current_end_date, c.early_end_date, c.reserved_end_date, c.other_adults, c.children,
     c.pets, c.rent_amount, c.rent_frequency, c.deposit_amount, c.renewal_months,
-    c.notice_deadline, c.non_renewal_notice_date, c.non_renewal_end_date, c.signed_at,
+    c.notice_deadline, c.notice_reminder_days, c.non_renewal_notice_date,
+    c.non_renewal_end_date, c.signed_at,
     c.cancelled_at, c.version, c.created_at, c.updated_at,
     p.name AS property_name, r.name AS room_name
   FROM contracts c
@@ -80,10 +83,10 @@ const INSERT_CONTRACT_SQL = `
   INSERT INTO contracts
     (id, account_id, property_id, room_id, status, start_date, end_date, current_end_date,
      early_end_date, reserved_end_date, other_adults, children, pets, rent_amount,
-     rent_frequency, deposit_amount, renewal_months, notice_deadline,
+     rent_frequency, deposit_amount, renewal_months, notice_deadline, notice_reminder_days,
      non_renewal_notice_date, non_renewal_end_date, signed_at, cancelled_at, version,
      created_at, updated_at)
-  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
   WHERE
 `;
 
@@ -92,7 +95,7 @@ const UPDATE_CONTRACT_SQL = `
   SET property_id = ?, room_id = ?, status = ?, start_date = ?, end_date = ?,
     current_end_date = ?, early_end_date = ?, reserved_end_date = ?, other_adults = ?,
     children = ?, pets = ?, rent_amount = ?, rent_frequency = ?, deposit_amount = ?,
-    renewal_months = ?, notice_deadline = ?, non_renewal_notice_date = ?,
+    renewal_months = ?, notice_deadline = ?, notice_reminder_days = ?, non_renewal_notice_date = ?,
     non_renewal_end_date = ?, signed_at = ?, cancelled_at = ?, version = ?, updated_at = ?
   WHERE account_id = ? AND id = ? AND
 `;
@@ -287,6 +290,7 @@ function contractValues(record: ContractRecord): SqlValue[] {
     record.depositAmount,
     record.renewalMonths,
     record.noticeDeadline,
+    formatReminderDays(record.noticeReminderDays),
     record.nonRenewalNoticeDate,
     record.nonRenewalEndDate,
     record.signedAt,
@@ -345,6 +349,9 @@ function toRecord(
     nonRenewalEndDate: optionalTextColumn(row, 'non_renewal_end_date'),
     nonRenewalNoticeDate: optionalTextColumn(row, 'non_renewal_notice_date'),
     noticeDeadline: optionalTextColumn(row, 'notice_deadline'),
+    noticeReminderDays: parseReminderDays(
+      textColumn(row, 'notice_reminder_days'),
+    ),
     otherAdults: optionalNumberColumn(row, 'other_adults'),
     periods,
     pets: isPetAnswer(pets) ? pets : PetAnswerEnum.UNKNOWN,

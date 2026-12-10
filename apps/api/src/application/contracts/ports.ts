@@ -24,6 +24,7 @@ export interface ContractRecord extends ContractTerms {
   id: string;
   nonRenewalEndDate: string | null;
   noticeDeadline: string | null;
+  noticeReminderDays: number[];
   otherAdults: number | null;
   periods: ContractPeriod[];
   pets: PetAnswer;

@@ -208,6 +208,21 @@ Rules that the schema or the adapter enforces:
 
 Not implemented: a history table of status changes; the activity log records each change.
 
+## Implemented notifications slice
+
+Migration `0014_notifications.sql` adds two columns, one more column to preferences, and one table:
+
+- `contracts.notice_reminder_days`: the days before the notice deadline on which members are reminded, as whole numbers separated by commas, largest first, such as `60,30,7`, which is the default for existing and new contracts. An empty text turns the reminders off. A `CHECK` allows only digits and commas; the application checks the numbers (one to five different days from 1 to 365) and reads anything else as no reminders.
+- `user_preferences.notify_overdue_rent` and `user_preferences.notify_renewal_reminders`: `1` or `0`, both `1` by default, so a user with no row is told about both.
+- `notification_reads`: one row for each alert a member has read, with the account, the user, the alert identifier (at most 64 characters), and when it was first read. The primary key is the three of them, and a second read changes nothing.
+
+Rules that the schema or the adapter enforces:
+
+- **Nothing else is stored.** Alerts and calendar events are worked out from contracts, rent, and maintenance each time they are read, so there is no table to keep in step, no scheduled job, and no duplicate. A row of `notification_reads` whose alert no longer applies is simply not used; it is used again if the same alert applies again.
+- **Read state goes with the membership.** The rows refer to `account_memberships` and the statement batch that removes a member deletes them first. The foreign key does not cascade: in local D1, deleting one row whose two children cascade reported three changes, where Node SQLite reports one. The member removal checks that its last statement changed exactly one row, so a cascade would make it fail on D1 only.
+
+Not implemented: storing alerts for delivery by email or another channel, and removing old read rows.
+
 ## Initial entities
 
 The initial business model includes:

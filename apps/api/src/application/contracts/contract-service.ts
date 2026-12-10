@@ -24,6 +24,7 @@ import {
   effectiveEnd,
   hasStarted,
   isRenewalPending,
+  noticeReminders,
   proposedPeriod,
   renewalState,
   reservedEnd,
@@ -63,6 +64,7 @@ const SORT_SENSITIVITY = 'base';
 const OPEN_WHEN_SIGNED: readonly (keyof ContractFields)[] = [
   'children',
   'noticeDeadline',
+  'noticeReminderDays',
   'otherAdults',
   'pets',
   'renewalMonths',
@@ -289,6 +291,12 @@ function toContract(
     effectiveEndDate: effectiveEnd(record),
     endDate: record.endDate,
     noticeDeadline: record.noticeDeadline,
+    noticeReminderDays: record.noticeReminderDays,
+    noticeReminders: noticeReminders(
+      record.noticeDeadline,
+      record.noticeReminderDays,
+      today,
+    ),
     otherAdults: record.otherAdults,
     periods: record.periods,
     pets: record.pets,

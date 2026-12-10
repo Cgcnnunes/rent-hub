@@ -204,13 +204,27 @@ export function parsePreferences(value: unknown): Preferences | null {
 
   const theme = oneOf(THEMES, data.theme);
 
-  const { timeZone } = data;
+  const { notifyOverdueRent, notifyRenewalReminders, timeZone } = data;
 
-  if (!dateFormat || !locale || !theme || typeof timeZone !== 'string') {
+  if (
+    !dateFormat ||
+    !locale ||
+    !theme ||
+    typeof notifyOverdueRent !== 'boolean' ||
+    typeof notifyRenewalReminders !== 'boolean' ||
+    typeof timeZone !== 'string'
+  ) {
     return null;
   }
 
-  return { dateFormat, locale, theme, timeZone };
+  return {
+    dateFormat,
+    locale,
+    notifyOverdueRent,
+    notifyRenewalReminders,
+    theme,
+    timeZone,
+  };
 }
 
 export function parseSettings(value: unknown): AccountSettings | null {

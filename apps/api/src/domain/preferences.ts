@@ -48,6 +48,8 @@ export function isTimeZone(value: unknown): value is string {
 export function storedPreferences(stored: {
   dateFormat: string;
   locale: string;
+  notifyOverdueRent: boolean;
+  notifyRenewalReminders: boolean;
   theme: string;
   timeZone: string;
 }): Preferences {
@@ -58,6 +60,8 @@ export function storedPreferences(stored: {
     locale: isLocale(stored.locale)
       ? stored.locale
       : DEFAULT_PREFERENCES.locale,
+    notifyOverdueRent: stored.notifyOverdueRent,
+    notifyRenewalReminders: stored.notifyRenewalReminders,
     theme: isTheme(stored.theme) ? stored.theme : DEFAULT_PREFERENCES.theme,
     timeZone: isTimeZone(stored.timeZone)
       ? stored.timeZone

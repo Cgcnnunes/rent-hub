@@ -40,6 +40,18 @@ function applyChange(
       changes.locale = value;
 
       return null;
+    case 'notifyOverdueRent':
+      if (typeof value !== 'boolean') return FieldErrorCodeEnum.INVALID;
+
+      changes.notifyOverdueRent = value;
+
+      return null;
+    case 'notifyRenewalReminders':
+      if (typeof value !== 'boolean') return FieldErrorCodeEnum.INVALID;
+
+      changes.notifyRenewalReminders = value;
+
+      return null;
     case 'theme':
       if (!isTheme(value)) return FieldErrorCodeEnum.INVALID;
 

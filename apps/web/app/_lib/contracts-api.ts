@@ -16,6 +16,7 @@ import type {
   ContractRequest,
   DatePeriod,
   NonRenewal,
+  NoticeReminder,
   RenewalConfirmationRequest,
   RentFrequency,
 } from '@rent-hub/contracts';
@@ -65,6 +66,22 @@ function confirmedPeriodOf(value: unknown): ContractPeriod | null {
   return typeof confirmedAt === 'string' && typeof sequence === 'number'
     ? { ...period, confirmedAt, sequence }
     : null;
+}
+
+function reminderOf(value: unknown): NoticeReminder | null {
+  if (!isObject(value)) return null;
+
+  const { date, daysBefore, passed } = value;
+
+  return typeof date === 'string' &&
+    typeof daysBefore === 'number' &&
+    typeof passed === 'boolean'
+    ? { date, daysBefore, passed }
+    : null;
+}
+
+function dayCountOf(value: unknown): number | null {
+  return typeof value === 'number' ? value : null;
 }
 
 function nonRenewalOf(value: unknown): NonRenewal | null {
@@ -175,6 +192,10 @@ function contractOf(value: unknown): Contract | null {
 
   const periods = allOf(value.periods, confirmedPeriodOf);
 
+  const noticeReminderDays = allOf(value.noticeReminderDays, dayCountOf);
+
+  const noticeReminders = allOf(value.noticeReminders, reminderOf);
+
   const pets = oneOf(PET_ANSWERS, value.pets);
 
   const renewal = renewalOf(value.renewal);
@@ -192,6 +213,8 @@ function contractOf(value: unknown): Contract | null {
     typeof endDate !== 'string' ||
     typeof id !== 'string' ||
     !isOptionalText(noticeDeadline) ||
+    !noticeReminderDays ||
+    !noticeReminders ||
     !isOptionalNumber(otherAdults) ||
     !periods ||
     !parties ||
@@ -218,6 +241,8 @@ function contractOf(value: unknown): Contract | null {
     endDate,
     id,
     noticeDeadline,
+    noticeReminderDays,
+    noticeReminders,
     otherAdults,
     periods,
     ...parties,

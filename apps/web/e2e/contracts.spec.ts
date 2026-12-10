@@ -188,6 +188,7 @@ test.describe('contracts', () => {
         depositAmount: 90000,
         endDate: '2029-02-28',
         noticeDeadline: '2028-11-30',
+        noticeReminderDays: [60, 30, 7],
         otherAdults: null,
         pets: 'no',
         propertyId: PROPERTY_ID,

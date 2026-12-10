@@ -184,6 +184,7 @@ export const RequestFieldEnum = {
   FILE: 'file',
   NAME: 'name',
   PLANNED_DATE: 'plannedDate',
+  READ: 'read',
   RECORD_ID: 'recordId',
   RECORD_TYPE: 'recordType',
   REPORTED_DATE: 'reportedDate',

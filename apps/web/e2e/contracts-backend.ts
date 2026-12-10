@@ -39,6 +39,7 @@ interface StoredContract {
   id: string;
   nonRenewal: { intendedEndDate: string; noticeSentDate: string } | null;
   noticeDeadline: string | null;
+  noticeReminderDays: number[];
   otherAdults: number | null;
   periods: (Period & { confirmedAt: string; sequence: number })[];
   pets: string;
@@ -71,6 +72,7 @@ function stored(
     id,
     nonRenewal: null,
     noticeDeadline: null,
+    noticeReminderDays: [60, 30, 7],
     otherAdults: null,
     periods: [],
     pets: 'unknown',
@@ -165,6 +167,8 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
     currency: 'EUR',
     currentEndDate,
     effectiveEndDate,
+    // The mock does not work out reminder dates.
+    noticeReminders: [],
     property: { id: propertyId, name: property?.fields.name ?? null },
     renewal: {
       nonRenewal: signed ? nonRenewal : null,

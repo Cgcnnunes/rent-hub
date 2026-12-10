@@ -350,6 +350,10 @@ export const DATE_FORMATS: readonly DateFormat[] =
 export interface Preferences {
   dateFormat: DateFormat;
   locale: Locale;
+  // Whether this person is told about overdue rent.
+  notifyOverdueRent: boolean;
+  // Whether this person is reminded of renewal notice deadlines.
+  notifyRenewalReminders: boolean;
   theme: Theme;
   timeZone: string;
 }
@@ -357,6 +361,8 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   dateFormat: 'DD/MM/YYYY',
   locale: 'pt-PT',
+  notifyOverdueRent: true,
+  notifyRenewalReminders: true,
   theme: 'ledger',
   timeZone: 'Europe/Lisbon',
 };
@@ -547,12 +553,33 @@ export const RENEWAL_MONTHS_MAXIMUM = 120;
 
 export const CONTRACT_SIGNERS_MAXIMUM = 20;
 
+// The days before the notice deadline on which a new contract reminds members.
+const FIRST_REMINDER_DAYS_BEFORE = 60;
+
+const SECOND_REMINDER_DAYS_BEFORE = 30;
+
+const LAST_REMINDER_DAYS_BEFORE = 7;
+
+export const DEFAULT_NOTICE_REMINDER_DAYS: readonly number[] = [
+  FIRST_REMINDER_DAYS_BEFORE,
+  SECOND_REMINDER_DAYS_BEFORE,
+  LAST_REMINDER_DAYS_BEFORE,
+];
+
+// The most days before the notice deadline a reminder can be.
+export const NOTICE_REMINDER_DAYS_MAXIMUM = 365;
+
+// The most reminders one notice deadline can have.
+export const NOTICE_REMINDERS_MAXIMUM = 5;
+
 // Dates are calendar days as YYYY-MM-DD, and both ends of a period are inclusive. Amounts are euro cents.
 export interface ContractFields {
   children: number | null;
   depositAmount: number | null;
   endDate: string;
   noticeDeadline: string | null;
+  // Days before the notice deadline on which members are reminded, largest first; empty turns reminders off.
+  noticeReminderDays: number[];
   otherAdults: number | null;
   pets: PetAnswer;
   propertyId: string;
@@ -587,6 +614,13 @@ export interface NonRenewal {
   noticeSentDate: string;
 }
 
+// One reminder of the notice deadline. A reminder that has passed is shown as a warning at once.
+export interface NoticeReminder {
+  date: string;
+  daysBefore: number;
+  passed: boolean;
+}
+
 export interface ContractRenewal {
   nonRenewal: NonRenewal | null;
   proposed: DatePeriod | null;
@@ -606,6 +640,8 @@ export interface Contract extends Omit<
   // The day the space is occupied until: the early end when recorded, otherwise the scheduled end.
   effectiveEndDate: string;
   id: string;
+  // The reminders of the notice deadline, earliest first; empty without a deadline or reminders.
+  noticeReminders: NoticeReminder[];
   periods: ContractPeriod[];
   property: ContractParty;
   renewal: ContractRenewal;
@@ -1269,4 +1305,104 @@ export interface MaintenanceResponse {
 export interface MaintenanceListResponse {
   data: Maintenance[];
   page: Page;
+}
+
+// Keys are declared in the order the values are listed and offered.
+export const NotificationKindEnum = {
+  OVERDUE_RENT: 'overdue_rent',
+  RENEWAL_REMINDER: 'renewal_reminder',
+} as const;
+
+export type NotificationKind =
+  (typeof NotificationKindEnum)[keyof typeof NotificationKindEnum];
+
+export const NOTIFICATION_KINDS: readonly NotificationKind[] =
+  Object.values(NotificationKindEnum);
+
+/**
+ * An alert for the current member. Alerts follow from the records as they are
+ * now: one disappears when it no longer applies or when the member can no
+ * longer read its record. Names are null when the member cannot read properties.
+ */
+export interface Notification {
+  area: Area;
+  contractId: string;
+  currency: typeof CURRENCY;
+  // The day the alert applies from: the first overdue day, or the day of the reminder.
+  date: string;
+  // Days before the notice deadline; null unless the kind is renewal_reminder.
+  daysBefore: number | null;
+  // Null unless the kind is overdue_rent.
+  dueDate: string | null;
+  expectedRentId: string | null;
+  id: string;
+  kind: NotificationKind;
+  // Null unless the kind is renewal_reminder.
+  noticeDeadline: string | null;
+  property: ContractParty;
+  readAt: string | null;
+  // What is still owed, in cents; null unless the kind is overdue_rent.
+  remainingAmount: number | null;
+  room: ContractParty | null;
+}
+
+export interface NotificationListResponse {
+  data: Notification[];
+  page: Page;
+  unreadCount: number;
+}
+
+export interface NotificationResponse {
+  data: Notification;
+}
+
+export interface NotificationUpdateRequest {
+  read: boolean;
+}
+
+// Keys are declared in the order the values are listed and offered.
+export const CalendarEventKindEnum = {
+  RENT_DUE: 'rent_due',
+  NOTICE_REMINDER: 'notice_reminder',
+  NOTICE_DEADLINE: 'notice_deadline',
+  CONTRACT_START: 'contract_start',
+  CONTRACT_END: 'contract_end',
+  MAINTENANCE_PLANNED: 'maintenance_planned',
+} as const;
+
+export type CalendarEventKind =
+  (typeof CalendarEventKindEnum)[keyof typeof CalendarEventKindEnum];
+
+export const CALENDAR_EVENT_KINDS: readonly CalendarEventKind[] = Object.values(
+  CalendarEventKindEnum,
+);
+
+// The longest range one calendar request can cover, both ends included.
+export const CALENDAR_RANGE_MAXIMUM_DAYS = 366;
+
+// One dated event. Fields that do not belong to its kind are null.
+export interface CalendarEvent {
+  // What is still owed, in cents; null unless the kind is rent_due.
+  amount: number | null;
+  area: Area;
+  contractId: string | null;
+  currency: typeof CURRENCY;
+  date: string;
+  // Days before the notice deadline; null unless the kind is notice_reminder.
+  daysBefore: number | null;
+  expectedRentId: string | null;
+  id: string;
+  kind: CalendarEventKind;
+  maintenanceId: string | null;
+  property: ContractParty;
+  rentStatus: RentStatus | null;
+  room: ContractParty | null;
+  // The title of the maintenance record; null unless the kind is maintenance_planned.
+  title: string | null;
+}
+
+export interface CalendarResponse {
+  data: CalendarEvent[];
+  from: string;
+  to: string;
 }

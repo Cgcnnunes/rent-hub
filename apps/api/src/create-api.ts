@@ -21,6 +21,7 @@ import {
   createMaintenanceService,
   withMaintenanceBlocks,
 } from './application/maintenance/index.ts';
+import { createNotificationService } from './application/notifications/index.ts';
 import type { PortfolioGuards } from './application/portfolio/index.ts';
 import {
   createContractGuards,
@@ -54,6 +55,7 @@ import {
   createSqlExpenseRepository,
   createSqlLifecycleRepository,
   createSqlMaintenanceRepository,
+  createSqlNotificationRepository,
   createSqlPortfolioRepository,
   createSqlPreferencesRepository,
   createSqlRateLimiter,
@@ -66,6 +68,7 @@ import type {
 import { systemClock } from './infrastructure/index.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
 import { createMaintenanceRoutes } from './maintenance-routes.ts';
+import { createNotificationRoutes } from './notification-routes.ts';
 import { createPortfolioRoutes } from './portfolio-routes.ts';
 import { createPreferencesRoutes } from './preferences-routes.ts';
 import { createRentRoutes } from './rent-routes.ts';
@@ -163,11 +166,13 @@ export function createApplication(options: ApiOptions): Application {
     secrets,
   });
 
+  const rentRepository = createSqlRentRepository(options.database);
+
   const rent = createRentService({
     accounts,
     clock,
     contracts: contractRepository,
-    repository: createSqlRentRepository(options.database),
+    repository: rentRepository,
     secrets,
   });
 
@@ -214,6 +219,17 @@ export function createApplication(options: ApiOptions): Application {
     clock,
   );
 
+  const notifications = createNotificationService({
+    accounts,
+    clock,
+    contracts: contractRepository,
+    maintenance: maintenanceRepository,
+    preferences,
+    properties: portfolioRepository,
+    rent: rentRepository,
+    repository: createSqlNotificationRepository(options.database),
+  });
+
   const requireUser = createRequireUser(auth);
 
   return {
@@ -225,6 +241,7 @@ export function createApplication(options: ApiOptions): Application {
       createExpenseRoutes(expenses, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),
       createMaintenanceRoutes(maintenance, requireUser, options.appOrigin),
+      createNotificationRoutes(notifications, requireUser, options.appOrigin),
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),
       createRentRoutes(rent, requireUser, options.appOrigin),

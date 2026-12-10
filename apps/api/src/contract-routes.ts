@@ -3,6 +3,7 @@ import {
   CONTRACT_AMOUNT_MAXIMUM,
   CONTRACT_SIGNERS_MAXIMUM,
   DATE_LENGTH,
+  DEFAULT_NOTICE_REMINDER_DAYS,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
   HttpMethodEnum,
@@ -31,8 +32,10 @@ import type { RequireUser } from './auth-routes.ts';
 import {
   isContractStatus,
   isDate,
+  isNoticeReminderDays,
   isPetAnswer,
   isRentFrequency,
+  sortReminderDays,
 } from './domain/index.ts';
 import {
   apiNotFound,
@@ -78,6 +81,7 @@ const CONTRACT_FIELDS = [
   'depositAmount',
   'endDate',
   'noticeDeadline',
+  'noticeReminderDays',
   'otherAdults',
   'pets',
   'propertyId',
@@ -231,6 +235,23 @@ function readFrequency(
   return value;
 }
 
+// A new contract without the field gets the default reminders; an empty list turns them off.
+function readReminderDays(reader: Reader): number[] | undefined {
+  const field = 'noticeReminderDays';
+
+  const value = reader.input[field];
+
+  if (value === undefined) {
+    return reader.partial ? undefined : [...DEFAULT_NOTICE_REMINDER_DAYS];
+  }
+
+  if (isNoticeReminderDays(value)) return sortReminderDays(value);
+
+  reader.problems.push({ code: FieldErrorCodeEnum.INVALID, field });
+
+  return undefined;
+}
+
 function readTenantIds(reader: Reader): string[] | undefined {
   const field = 'tenantIds';
 
@@ -277,6 +298,7 @@ function parseContract(
     depositAmount: optionalNumber(reader, 'depositAmount', isAmount),
     endDate: requiredDate(reader, 'endDate'),
     noticeDeadline: optionalDate(reader, 'noticeDeadline'),
+    noticeReminderDays: readReminderDays(reader),
     otherAdults: optionalNumber(reader, 'otherAdults', isCount),
     pets: readPets(reader),
     propertyId: requiredText(

@@ -8,6 +8,7 @@ export * from './sql-document-repository.ts';
 export * from './sql-expense-repository.ts';
 export * from './sql-lifecycle-repository.ts';
 export * from './sql-maintenance-repository.ts';
+export * from './sql-notification-repository.ts';
 export * from './sql-portfolio-repository.ts';
 export * from './sql-preferences-repository.ts';
 export * from './sql-rate-limiter.ts';

@@ -115,6 +115,10 @@ const UPDATE_ACCOUNT_NAME_SQL = 'UPDATE accounts SET name = ? WHERE id = ?';
 const DELETE_MEMBER_ACCESS_SQL =
   'DELETE FROM membership_area_access WHERE account_id = ? AND user_id = ?';
 
+// What a member has read goes with the membership.
+const DELETE_MEMBER_READS_SQL =
+  'DELETE FROM notification_reads WHERE account_id = ? AND user_id = ?';
+
 const DELETE_MEMBERSHIP_SQL =
   'DELETE FROM account_memberships WHERE account_id = ? AND user_id = ?';
 
@@ -394,6 +398,7 @@ export function createSqlAccountRepository(
           values: [accountId, userId],
         }),
         { sql: DELETE_MEMBER_ACCESS_SQL, values: [accountId, userId] },
+        { sql: DELETE_MEMBER_READS_SQL, values: [accountId, userId] },
         { sql: DELETE_MEMBERSHIP_SQL, values: [accountId, userId] },
       ]);
 

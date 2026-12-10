@@ -122,6 +122,8 @@ describe('contracts', () => {
         endDate: '2026-12-31',
         id: contract.id,
         noticeDeadline: null,
+        noticeReminderDays: [60, 30, 7],
+        noticeReminders: [],
         otherAdults: null,
         periods: [],
         pets: 'unknown',
