@@ -86,10 +86,11 @@ function addLedger(
   }
 }
 
-function overdueOf(
+// The rent of a contract that is overdue today, with what is still owed.
+export function overdueOf(
   record: ContractRecord,
   ledger: LedgerRecord,
-  input: PaymentReportInput,
+  input: Pick<PaymentReportInput, 'access' | 'today'>,
 ): OverdueRentEntry[] {
   const place = placeOf(record, input.access, input.today);
 
@@ -142,7 +143,10 @@ function gapsOf(
   }));
 }
 
-function byDueDate(first: OverdueRentEntry, second: OverdueRentEntry): number {
+export function byDueDate(
+  first: OverdueRentEntry,
+  second: OverdueRentEntry,
+): number {
   return first.dueDate.localeCompare(second.dueDate);
 }
 

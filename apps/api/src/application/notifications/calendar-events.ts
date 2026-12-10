@@ -32,7 +32,7 @@ import type { RecordPlace } from './ports.ts';
 const ID_SEPARATOR = '-';
 
 // Planned work that is still to be done.
-const PENDING_MAINTENANCE: readonly string[] = [
+export const PENDING_MAINTENANCE: readonly string[] = [
   MaintenanceStatusEnum.OPEN,
   MaintenanceStatusEnum.IN_PROGRESS,
 ];

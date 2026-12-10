@@ -32,6 +32,7 @@
 | Contract credit         | Received rent money that is not allocated. It lowers no balance until the landlord allocates it.                                                                                             |
 | Rent ledger             | All rent records of one contract with their derived balances and totals.                                                                                                                     |
 | Rent schedule           | The frequency, amount, and due day a landlord chose to generate expected rent for a contract. It is remembered with the contract.                                                            |
+| Rent forecast           | The dashboard's prediction of the next 90 days' rent: recorded rent still owed plus estimates from a signed contract's rent schedule. It is labelled as a prediction and creates no entries. |
 | Rent gap                | Days of a signed contract, in a report's year and up to today, that no recorded, deleted, or suppressed rent entry covers. Reports list them as a warning and never fill them in.            |
 | Calendar period         | The week (Monday to Sunday), month, quarter, half-year, or year that a generated expected rent follows. The first and last may be partial.                                                   |
 | Deposit movement        | Deposit money recorded as received, returned, or deducted for a contract. It is tracked apart from rent.                                                                                     |
