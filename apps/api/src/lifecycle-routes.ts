@@ -3,7 +3,6 @@ import type {
   DeletedItemListResponse,
 } from '@rent-hub/contracts';
 import {
-  API_BASE_PATH,
   ErrorCodeEnum,
   HttpMethodEnum,
   IDENTIFIER_PATTERN,
@@ -23,9 +22,8 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
+import { ACCOUNT_PATH } from './route-path.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
-
-const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 
 const DELETED_ITEMS_PATH = `${ACCOUNT_PATH}/deleted-items`;
 

@@ -1,5 +1,4 @@
 import {
-  API_BASE_PATH,
   AREA_MAXIMUM_SQUARE_METERS,
   BEDROOMS_MAXIMUM,
   BUILDING_NUMBER_MAXIMUM_LENGTH,
@@ -53,6 +52,7 @@ import {
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
+import { ACCOUNT_PATH } from './route-path.ts';
 import {
   createReader,
   defined,
@@ -65,8 +65,6 @@ import type { Input, Reader } from './field-reader.ts';
 import { readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
-
-const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 
 const PROPERTIES_PATH = `${ACCOUNT_PATH}/properties`;
 

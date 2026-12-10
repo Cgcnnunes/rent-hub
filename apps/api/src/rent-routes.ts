@@ -1,5 +1,4 @@
 import {
-  API_BASE_PATH,
   CONTRACT_AMOUNT_MAXIMUM,
   DATE_LENGTH,
   DEPOSIT_MOVEMENT_KINDS,
@@ -62,11 +61,10 @@ import {
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
+import { ACCOUNT_PATH } from './route-path.ts';
 import { readJsonObject, requestKey } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition, RouteInput } from './user-routes.ts';
-
-const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 
 const OVERVIEW_PATH = `${ACCOUNT_PATH}/rent`;
 
