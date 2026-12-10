@@ -5,6 +5,7 @@ import { THEME_STORAGE_KEY } from '../app/_lib';
 
 import { createBackend, mockApi } from './backend';
 import type { Backend } from './backend';
+import { saveSettings } from './page-helpers';
 
 const THEMES = ['ledger', 'atlantic', 'bento', 'casa', 'dark'];
 const TEXT_CONTRAST = 4.5;
@@ -127,9 +128,7 @@ test.describe('themes', () => {
   }) => {
     await page.goto('/settings');
     await page.getByRole('radio', { name: /Casa/ }).check();
-    await page.getByRole('button', { name: 'Guardar' }).click();
-
-    await expect(page.getByRole('status')).toHaveText('Alterações guardadas.');
+    await saveSettings(page);
     expect(backend.requests.at(-1)?.body).toMatchObject({ theme: 'casa' });
     await expect(page.locator('label', { hasText: 'Guardado' })).toContainText(
       'Casa',
@@ -354,6 +353,8 @@ test.describe('themes', () => {
         'Despesas',
         'Manutenção',
         'Documentos',
+        'Notificações',
+        'Calendário',
         'Definições',
       ]);
 

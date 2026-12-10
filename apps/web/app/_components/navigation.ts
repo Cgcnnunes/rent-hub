@@ -1,3 +1,4 @@
+import { AccessLevelEnum, AreaEnum } from '@rent-hub/contracts';
 import type { Area, AreaAccess } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 
@@ -5,6 +6,7 @@ import { AREA_LABELS, PagePathEnum } from '../_lib';
 
 export type IconName =
   | 'activity'
+  | 'calendar'
   | 'contracts'
   | 'dashboard'
   | 'deleted'
@@ -26,6 +28,8 @@ export interface NavigationItem {
   key: string;
   label: string;
   primary: boolean;
+  // Shown only when the member can read at least one of these areas.
+  readsAnyOf?: readonly Area[];
 }
 
 function areaItem(
@@ -43,6 +47,13 @@ function areaItem(
   };
 }
 
+// The areas whose dates the calendar shows.
+const CALENDAR_AREAS: readonly Area[] = [
+  AreaEnum.CONTRACTS,
+  AreaEnum.PAYMENTS,
+  AreaEnum.MAINTENANCE,
+];
+
 const ITEMS: NavigationItem[] = [
   {
     area: null,
@@ -59,7 +70,16 @@ const ITEMS: NavigationItem[] = [
   areaItem('expenses', false, PagePathEnum.EXPENSES),
   areaItem('maintenance', false, PagePathEnum.MAINTENANCE),
   areaItem('documents', false, PagePathEnum.DOCUMENTS),
-  areaItem('notifications', false),
+  areaItem('notifications', false, PagePathEnum.NOTIFICATIONS),
+  {
+    area: null,
+    href: PagePathEnum.CALENDAR,
+    icon: 'calendar',
+    key: 'calendar',
+    label: MESSAGES.calendarTitle,
+    primary: false,
+    readsAnyOf: CALENDAR_AREAS,
+  },
   {
     area: null,
     href: null,
@@ -87,9 +107,15 @@ const ITEMS: NavigationItem[] = [
   },
 ];
 
+function reads(access: AreaAccess, area: Area): boolean {
+  return access[area] !== AccessLevelEnum.NO_ACCESS;
+}
+
 export function visibleItems(access: AreaAccess): NavigationItem[] {
   return ITEMS.filter(
-    (item) => item.area === null || access[item.area] !== 'no_access',
+    (item) =>
+      (item.area === null || reads(access, item.area)) &&
+      (item.readsAnyOf?.some((area) => reads(access, area)) ?? true),
   );
 }
 

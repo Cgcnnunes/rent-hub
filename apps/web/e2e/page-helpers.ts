@@ -39,6 +39,13 @@ export async function press(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { exact: true, name }).click();
 }
 
+/** Saves the settings form and expects the saved notice. */
+export async function saveSettings(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Guardar' }).click();
+
+  await expect(page.getByRole('status')).toHaveText('Alterações guardadas.');
+}
+
 /** Whether the page fits the screen without scrolling sideways. */
 export function fitsTheScreen(page: Page): Promise<boolean> {
   return page.evaluate(

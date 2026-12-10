@@ -7,6 +7,7 @@ export * from './location-hash';
 export * from './maintenance-api';
 export * from './members-api';
 export * from './messages';
+export * from './notifications-api';
 export * from './paths';
 export * from './portfolio-api';
 export * from './rent-api';
