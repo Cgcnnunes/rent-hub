@@ -1,5 +1,4 @@
 import {
-  API_BASE_PATH,
   DATE_LENGTH,
   EXPENSE_DESCRIPTION_MAXIMUM_LENGTH,
   ErrorCodeEnum,
@@ -46,15 +45,17 @@ import {
 } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
+import { ACCOUNT_PATH } from './route-path.ts';
 import {
+  dateParameter,
   identifierParameter,
   readJsonObject,
   requestKey,
+  requireKnownParameters,
 } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
-const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 const PROPERTY_EXPENSES_PATH = `${ACCOUNT_PATH}/properties/:propertyId/expenses`;
 const EXPENSES_PATH = `${ACCOUNT_PATH}/expenses`;
 const EXPENSE_PATH = `${EXPENSES_PATH}/:expenseId`;
@@ -192,22 +193,6 @@ function parseNew(input: Input): ExpenseFields {
   }
 
   return { amount, category, description: description ?? null, expenseDate };
-}
-
-function requireKnownParameters(url: URL, known: string[]): void {
-  for (const name of url.searchParams.keys()) {
-    if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
-      throw malformedRequest();
-    }
-  }
-}
-
-function dateParameter(url: URL, name: string): string | null {
-  const value = url.searchParams.get(name);
-
-  if (value !== null && !isDate(value)) throw malformedRequest();
-
-  return value;
 }
 
 function readPeriod(url: URL, known: string[]): ExpensePeriod {

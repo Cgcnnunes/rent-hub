@@ -4,6 +4,7 @@ import type { IconName } from './navigation';
 
 const PATHS: Record<IconName, string> = {
   activity: 'M3 12h4l3-8 4 16 3-8h4',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   contracts: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   dashboard: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
   deleted: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',

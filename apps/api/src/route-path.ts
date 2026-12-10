@@ -1,6 +1,9 @@
-import { IDENTIFIER_PATTERN } from '@rent-hub/contracts';
+import { API_BASE_PATH, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
 import { malformedRequest } from './errors.ts';
+
+// The path every route of one account starts with.
+export const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 
 const SEGMENT_SEPARATOR = '/';
 

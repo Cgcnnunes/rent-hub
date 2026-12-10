@@ -132,6 +132,8 @@ export function createBackend(): Backend {
     preferences: {
       dateFormat: 'DD/MM/YYYY',
       locale: 'pt-PT',
+      notifyOverdueRent: true,
+      notifyRenewalReminders: true,
       theme: 'ledger',
       timeZone: 'Europe/Lisbon',
     },

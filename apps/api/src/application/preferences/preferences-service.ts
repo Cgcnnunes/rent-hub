@@ -7,6 +7,8 @@ import type { AuthenticatedUser, Clock } from '../auth/index.ts';
 export interface StoredPreferences {
   dateFormat: string;
   locale: string;
+  notifyOverdueRent: boolean;
+  notifyRenewalReminders: boolean;
   theme: string;
   timeZone: string;
 }

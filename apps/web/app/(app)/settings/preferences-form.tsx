@@ -61,6 +61,8 @@ export function PreferencesForm(): ReactNode {
     void savePreferences({
       dateFormat: draft.dateFormat,
       locale: draft.locale,
+      notifyOverdueRent: draft.notifyOverdueRent,
+      notifyRenewalReminders: draft.notifyRenewalReminders,
       theme: draft.theme,
       timeZone: draft.timeZone,
     }).then((result) => {
@@ -150,6 +152,31 @@ export function PreferencesForm(): ReactNode {
             ))}
           </select>
         </div>
+        <fieldset className="choice">
+          <legend className="field__label">
+            {MESSAGES.preferencesNotifyLabel}
+          </legend>
+          <label className="choice__option">
+            <input
+              checked={draft.notifyOverdueRent}
+              onChange={(event) =>
+                change({ notifyOverdueRent: event.target.checked })
+              }
+              type="checkbox"
+            />
+            {MESSAGES.preferencesNotifyOverdueRent}
+          </label>
+          <label className="choice__option">
+            <input
+              checked={draft.notifyRenewalReminders}
+              onChange={(event) =>
+                change({ notifyRenewalReminders: event.target.checked })
+              }
+              type="checkbox"
+            />
+            {MESSAGES.preferencesNotifyRenewalReminders}
+          </label>
+        </fieldset>
         <dl className="preview">
           <div>
             <dt>{MESSAGES.preferencesPreviewDate}</dt>

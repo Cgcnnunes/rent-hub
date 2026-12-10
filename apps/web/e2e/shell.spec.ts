@@ -84,6 +84,8 @@ test.describe('application shell', () => {
       'Despesas',
       'Manutenção',
       'Documentos',
+      'Notificações',
+      'Calendário',
       'Definições',
     ]);
     await expect(navigation.getByText('Em breve').first()).toBeVisible();
@@ -208,6 +210,8 @@ test.describe('application shell', () => {
       body: {
         dateFormat: 'YYYY-MM-DD',
         locale: 'pt-PT',
+        notifyOverdueRent: true,
+        notifyRenewalReminders: true,
         theme: 'ledger',
         timeZone: 'Pacific/Kiritimati',
       },

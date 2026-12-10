@@ -4,6 +4,7 @@ export * from './deposits.ts';
 export * from './documents.ts';
 export * from './expenses.ts';
 export * from './maintenance.ts';
+export * from './notifications.ts';
 export * from './portfolio.ts';
 export * from './preferences.ts';
 export * from './rent-changes.ts';

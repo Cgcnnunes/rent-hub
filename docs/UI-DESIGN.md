@@ -166,6 +166,18 @@ Manutenção lists the work that still needs attention first, and each piece of 
 
 Recovering deleted work has no page yet. The list is not paged, the steps always record open work (work that is already done is recorded and then completed), and maintenance does not appear in the dashboard or the reports yet.
 
+## Implemented notification and calendar pages
+
+Notificações shows the alerts of the current member with the most urgent one first, and Calendário shows the dates of one month at a time. Four variants were drawn (step by step with sentences, a table with a month grid, one agenda for alerts and dates, and summary cards with a bell); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites. The pages call an alert "aviso".
+
+- **Notificações** (`/notifications`): a sentence says how many alerts are unread. A box "O que fazer a seguir" holds the most urgent unread alert in a whole sentence, its dates and amount, a button to where it is dealt with ("Ver os pagamentos" or "Abrir o contrato"), and "Já tratei, marcar como visto". Overdue rent comes first, oldest due date first, then renewal reminders, nearest deadline first.
+- **The lists:** "Por ver" holds the other unread alerts and "Já vistos" the read ones, each with its link and a button that marks it as seen or as not seen again. A renewal reminder counts the days left to the deadline the landlord entered ("Faltam 6 dias para o prazo de renovação do contrato de …", "Hoje é o último dia …"). An alert that no longer applies when it is marked is explained, and the list loads again. "Ver o calendário" opens the calendar.
+- **Calendário** (`/calendar`): the month's name, "Mês anterior" and "Mês seguinte", and one panel per day that has events, with today marked "Hoje". Each event is a sentence (rent due with what is still owed or that it is paid, a reminder, the notice deadline, a contract start or end, planned maintenance) with the place and an "Abrir" button to its contract, rent, or maintenance page. A month without events says so.
+- **Preferences:** Definições → Preferências has two boxes under "Avisos", one for overdue rent and one for renewal deadlines, saved with the other preferences.
+- **Access:** Notificações appears in the navigation only with access to that area, and Calendário only with access to Contratos, Pagamentos, or Manutenção. A member without access to Imóveis sees "Nome reservado" instead of property names.
+
+The reminder days of a contract (60, 30, and 7 by default) cannot be changed on the website yet, the unread count is not shown in the navigation or the dashboard, and the calendar has no grid view.
+
 ## Implemented themes
 
 All five themes have token values in `apps/web/app/globals.css`. A theme changes colors, radii, and shadows only; the browser tests confirm that the navigation and the position and size of the page regions are identical in every theme.

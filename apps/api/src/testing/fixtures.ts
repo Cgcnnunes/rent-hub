@@ -19,6 +19,28 @@ export const RENT = 50_000;
 /** Rent after a change, in cents. */
 export const NEW_RENT = 55_000;
 
+/** Monthly expected rent of early 2026; the harness clock starts on 2026-03-01, when March is due. */
+export const RENT_PERIODS = {
+  JANUARY: {
+    amount: RENT,
+    dueDate: '2026-01-08',
+    periodEnd: '2026-01-31',
+    periodStart: '2026-01-01',
+  },
+  FEBRUARY: {
+    amount: RENT,
+    dueDate: '2026-02-08',
+    periodEnd: '2026-02-28',
+    periodStart: '2026-02-01',
+  },
+  MARCH: {
+    amount: RENT,
+    dueDate: '2026-03-01',
+    periodEnd: '2026-03-31',
+    periodStart: '2026-03-01',
+  },
+};
+
 /** Security deposit, in cents. */
 export const DEPOSIT = 100_000;
 

@@ -13,3 +13,10 @@ export type SqlFragment =
 
 /** SQLite stores booleans as integers; this is the value of true. */
 export const SQL_TRUE = 1;
+
+/** SQLite stores booleans as integers; this is the value of false. */
+export const SQL_FALSE = 0;
+
+export function sqlBoolean(value: boolean): number {
+  return value ? SQL_TRUE : SQL_FALSE;
+}

@@ -7,6 +7,7 @@ import {
   MediaTypeEnum,
 } from '@rent-hub/contracts';
 
+import { isDate } from './domain/index.ts';
 import {
   malformedRequest,
   payloadTooLarge,
@@ -170,6 +171,27 @@ export function identifierParameter(url: URL, name: string): string | null {
   if (value !== null && !IDENTIFIER_PATTERN.test(value)) {
     throw malformedRequest();
   }
+
+  return value;
+}
+
+// Every query parameter must be one of the known names, given once; anything else is a malformed request.
+export function requireKnownParameters(
+  url: URL,
+  known: readonly string[],
+): void {
+  for (const name of url.searchParams.keys()) {
+    if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
+      throw malformedRequest();
+    }
+  }
+}
+
+// A calendar date given in the query, as YYYY-MM-DD; any other value is a malformed request.
+export function dateParameter(url: URL, name: string): string | null {
+  const value = url.searchParams.get(name);
+
+  if (value !== null && !isDate(value)) throw malformedRequest();
 
   return value;
 }

@@ -13,6 +13,8 @@ import type { Harness, TestUser } from './testing/index.ts';
 const DEFAULTS = {
   dateFormat: 'DD/MM/YYYY',
   locale: 'pt-PT',
+  notifyOverdueRent: true,
+  notifyRenewalReminders: true,
   theme: 'ledger',
   timeZone: 'Europe/Lisbon',
 };
@@ -72,7 +74,7 @@ describe('user preferences and account settings', () => {
   it('saves a partial change and returns it in a later session', async () => {
     const changed = await patch(
       '/me/preferences',
-      { dateFormat: 'YYYY-MM-DD', theme: 'dark' },
+      { dateFormat: 'YYYY-MM-DD', notifyOverdueRent: false, theme: 'dark' },
       owner,
     );
 
@@ -80,6 +82,7 @@ describe('user preferences and account settings', () => {
     expect((await changed.json()).data).toEqual({
       ...DEFAULTS,
       dateFormat: 'YYYY-MM-DD',
+      notifyOverdueRent: false,
       theme: 'dark',
     });
 
@@ -91,8 +94,9 @@ describe('user preferences and account settings', () => {
     );
 
     expect((await later.json()).data).toEqual({
+      ...DEFAULTS,
       dateFormat: 'YYYY-MM-DD',
-      locale: 'pt-PT',
+      notifyOverdueRent: false,
       theme: 'dark',
       timeZone: 'Atlantic/Azores',
     });
@@ -108,6 +112,8 @@ describe('user preferences and account settings', () => {
       [{ dateFormat: 'MM/DD/YYYY' }, 'dateFormat', 'INVALID'],
       [{ timeZone: 'Mars/Olympus' }, 'timeZone', 'INVALID'],
       [{ timeZone: 5 }, 'timeZone', 'INVALID'],
+      [{ notifyOverdueRent: 'no' }, 'notifyOverdueRent', 'INVALID'],
+      [{ notifyRenewalReminders: null }, 'notifyRenewalReminders', 'INVALID'],
       [{ currency: 'USD' }, 'currency', 'UNKNOWN_FIELD'],
       [{}, 'body', 'REQUIRED'],
     ] as const);

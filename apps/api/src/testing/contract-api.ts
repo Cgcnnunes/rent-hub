@@ -32,6 +32,11 @@ export interface ContractApi extends Omit<
   ): Promise<string>;
   created(suffix: string, body: unknown): Promise<string>;
   data<Data>(response: Response | Promise<Response>): Promise<Data>;
+  // Adds an expected-rent entry to the contract and returns its id.
+  expectedRent(
+    contractId: string,
+    body: { periodStart: string } & Record<string, unknown>,
+  ): Promise<string>;
   get(suffix: string, user?: TestUser): Promise<Response>;
   join(access: Record<string, string>): Promise<void>;
   status(response: Promise<Response>): Promise<number>;
@@ -84,6 +89,28 @@ export function createContractApi(context: ContractApiContext): ContractApi {
       const json: ContractJson<Data> = await (await response).json();
 
       return json.data;
+    },
+
+    async expectedRent(contractId, body) {
+      const response = await api.send(
+        HttpMethodEnum.POST,
+        `/contracts/${contractId}/expected-rents`,
+        body,
+      );
+
+      expectStatus(response, HttpStatusEnum.CREATED);
+
+      const ledger = await api.data<{
+        expectedRents: { id: string; periodStart: string }[];
+      }>(response);
+
+      const entry = ledger.expectedRents.find(
+        (candidate) => candidate.periodStart === body.periodStart,
+      );
+
+      if (!entry) throw new Error('Expected the new entry');
+
+      return entry.id;
     },
 
     get(suffix, user = owner()) {

@@ -1,5 +1,4 @@
 import {
-  API_BASE_PATH,
   DATE_LENGTH,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
@@ -51,11 +50,11 @@ import {
 } from './field-reader.ts';
 import type { Input } from './field-reader.ts';
 import type { Route } from './handler.ts';
+import { ACCOUNT_PATH } from './route-path.ts';
 import { identifierParameter, readJsonObject } from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
-const ACCOUNT_PATH = `${API_BASE_PATH}/accounts/:accountId`;
 const PROPERTY_MAINTENANCE_PATH = `${ACCOUNT_PATH}/properties/:propertyId/maintenance`;
 const MAINTENANCE_LIST_PATH = `${ACCOUNT_PATH}/maintenance`;
 const MAINTENANCE_PATH = `${MAINTENANCE_LIST_PATH}/:maintenanceId`;

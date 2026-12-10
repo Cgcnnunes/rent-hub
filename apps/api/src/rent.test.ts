@@ -3,28 +3,12 @@ import { SecondsPerEnum } from '@rent-hub/contracts';
 
 import type { SqlDatabase } from './infrastructure/sql/index.ts';
 import { createSqlRentRepository } from './infrastructure/sql/index.ts';
-import { RENT, useRentTest } from './testing/index.ts';
+import { RENT, RENT_PERIODS, useRentTest } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
 // The harness clock starts on 2026-03-01.
-const JANUARY = {
-  amount: RENT,
-  dueDate: '2026-01-08',
-  periodEnd: '2026-01-31',
-  periodStart: '2026-01-01',
-};
-const FEBRUARY = {
-  amount: RENT,
-  dueDate: '2026-02-08',
-  periodEnd: '2026-02-28',
-  periodStart: '2026-02-01',
-};
-const MARCH = {
-  amount: RENT,
-  dueDate: '2026-03-01',
-  periodEnd: '2026-03-31',
-  periodStart: '2026-03-01',
-};
+const { FEBRUARY, JANUARY, MARCH } = RENT_PERIODS;
+
 const MARCH_2027 = {
   ...MARCH,
   periodEnd: '2027-03-31',
@@ -83,6 +67,7 @@ describe('rent payments', () => {
     code,
     contract,
     data,
+    expectedRent,
     get,
     join,
     later,
@@ -113,21 +98,8 @@ describe('rent payments', () => {
   }
 
   // Returns the id of the entry the request added.
-  async function expected(
-    body: typeof MARCH,
-    id = contractId,
-  ): Promise<string> {
-    const response = await addExpected(body, id);
-
-    expect(response.status).toBe(201);
-
-    const entry = (await data<Ledger>(response)).expectedRents.find(
-      (candidate) => candidate.periodStart === body.periodStart,
-    );
-
-    if (!entry) throw new Error('Expected the new entry');
-
-    return entry.id;
+  function expected(body: typeof MARCH, id = contractId): Promise<string> {
+    return expectedRent(id, body);
   }
 
   function addReceipt(

@@ -268,7 +268,8 @@ function reducedOn(ledger: LedgerRecord, expectedRentId: string): number {
   );
 }
 
-function toBalance(
+// The balance of one expected-rent entry, from the allocations and reductions in its ledger.
+export function toBalance(
   ledger: LedgerRecord,
   entry: ExpectedRentRecord,
 ): RentBalance {

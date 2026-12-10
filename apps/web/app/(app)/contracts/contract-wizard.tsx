@@ -4,6 +4,7 @@ import {
   AccessLevelEnum,
   CONTRACT_SIGNERS_MAXIMUM,
   ContractStatusEnum,
+  DEFAULT_NOTICE_REMINDER_DAYS,
   OCCUPANTS_MAXIMUM,
   PET_ANSWERS,
   PetAnswerEnum,
@@ -149,6 +150,8 @@ interface Draft {
   depositAmount: string;
   endDate: string;
   noticeDeadline: string;
+  // Kept as the contract has them; the wizard does not change them.
+  noticeReminderDays: number[];
   otherAdults: string;
   pets: PetAnswer;
   propertyId: string;
@@ -182,6 +185,7 @@ const EMPTY: Draft = {
   depositAmount: '',
   endDate: '',
   noticeDeadline: '',
+  noticeReminderDays: [...DEFAULT_NOTICE_REMINDER_DAYS],
   otherAdults: '',
   pets: DEFAULT_PETS,
   propertyId: '',
@@ -211,6 +215,7 @@ function toDraft(contract: Contract): Draft {
     depositAmount: fromCents(contract.depositAmount),
     endDate: contract.endDate,
     noticeDeadline: contract.noticeDeadline ?? '',
+    noticeReminderDays: contract.noticeReminderDays,
     otherAdults: text(contract.otherAdults),
     pets: contract.pets,
     propertyId: contract.property.id,
@@ -273,6 +278,7 @@ function toFields(draft: Draft): ContractFields {
     endDate: draft.endDate,
     noticeDeadline:
       renews && draft.noticeDeadline ? draft.noticeDeadline : null,
+    noticeReminderDays: draft.noticeReminderDays,
     otherAdults: count(draft.otherAdults),
     pets: draft.pets,
     propertyId: draft.propertyId,

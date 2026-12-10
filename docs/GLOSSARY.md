@@ -39,6 +39,9 @@
 | Expense                 | A cost of one property, with a category, an amount, and an expense date.                                                                                                                     |
 | Expense date            | The date the landlord gives an expense. It is not a payment date and not the day the expense was entered.                                                                                    |
 | Expense category        | One of six built-in kinds of expense: maintenance and repairs, utilities, insurance, condominium, taxes and fees, and other.                                                                 |
+| Alert                   | A notification for one member, such as overdue rent or a renewal reminder. It is worked out from the records when read and shows only while it applies and the member can read its record.   |
+| Notice reminder         | A day, a chosen number of days before a contract's notice deadline, from which members are reminded of it. A reminder whose day has passed is shown as a warning at once.                    |
+| Calendar event          | A dated item in the calendar: a rent due date, a notice reminder or deadline, a contract start or end, or planned maintenance.                                                               |
 | Maintenance record      | A request or a piece of work on one property, with a title, a status, a reported date, and optionally a planned date, an estimate, and linked expenses.                                      |
 | Maintenance status      | Open, In progress, Completed, or Cancelled. A completed or cancelled record can only be reopened.                                                                                            |
 | Reported date           | The date the landlord gives a maintenance record. It is not the day the record was entered.                                                                                                  |
