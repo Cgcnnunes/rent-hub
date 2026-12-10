@@ -159,6 +159,7 @@ export const QueryParameterEnum = {
   RECORD_TYPE: 'recordType',
   STATUS: 'status',
   TO: 'to',
+  YEAR: 'year',
 } as const;
 
 export type QueryParameter =

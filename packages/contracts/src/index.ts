@@ -1406,3 +1406,96 @@ export interface CalendarResponse {
   from: string;
   to: string;
 }
+
+// Reports cover one calendar year; these are the years a request may name.
+export const REPORT_YEAR_MINIMUM = 2000;
+
+export const REPORT_YEAR_MAXIMUM = 2100;
+
+// Rent of one month or of the year, in cents. Net rent due is the original rent less its agreed reductions, not what is still unpaid.
+export interface RentFigures {
+  netRentDue: number;
+  originalRent: number;
+  // Every receipt received in the month, allocated or not, counted once.
+  received: number;
+  reductions: number;
+}
+
+export interface RentMonthFigures extends RentFigures {
+  // The month as YYYY-MM.
+  month: string;
+}
+
+// Days of a signed contract that no recorded, deleted, or suppressed rent entry covers.
+export interface RentGap extends DatePeriod {
+  contractId: string;
+  property: ContractParty;
+  room: ContractParty | null;
+}
+
+// Rent that is overdue today, whatever the year of the report.
+export interface OverdueRentEntry {
+  contractId: string;
+  dueDate: string;
+  expectedRentId: string;
+  property: ContractParty;
+  remainingAmount: number;
+  room: ContractParty | null;
+}
+
+export interface PaymentReport {
+  currency: typeof CURRENCY;
+  gaps: RentGap[];
+  months: RentMonthFigures[];
+  overdue: OverdueRentEntry[];
+  overdueTotal: number;
+  totals: RentFigures;
+  year: number;
+}
+
+export interface ExpenseMonthTotal {
+  month: string;
+  total: number;
+}
+
+export interface ExpenseCategoryTotal {
+  category: ExpenseCategory;
+  total: number;
+}
+
+export interface ExpenseReport {
+  categories: ExpenseCategoryTotal[];
+  currency: typeof CURRENCY;
+  months: ExpenseMonthTotal[];
+  total: number;
+  year: number;
+}
+
+// One property in the portfolio report; contracts count only signed ones.
+export interface PortfolioReportProperty {
+  // Contracts running today.
+  activeContracts: number;
+  archived: boolean;
+  contractsEnding: number;
+  contractsStarting: number;
+  id: string;
+  name: string;
+  roomCount: number;
+}
+
+export interface PortfolioReport {
+  properties: PortfolioReportProperty[];
+  year: number;
+}
+
+export interface PaymentReportResponse {
+  data: PaymentReport;
+}
+
+export interface ExpenseReportResponse {
+  data: ExpenseReport;
+}
+
+export interface PortfolioReportResponse {
+  data: PortfolioReport;
+}

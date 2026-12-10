@@ -545,7 +545,7 @@ Notifications are scoped to the current user even when their source record is ac
 
 #### Implemented notification and calendar endpoints
 
-Implemented under `/accounts/{accountId}`, with the paths in the table above. They run in the local Node API, are tested in SQLite, and their database statements are tested in local D1. There are no website pages yet.
+Implemented under `/accounts/{accountId}`, with the paths in the table above. They run in the local Node API, are tested in SQLite, and their database statements are tested in local D1. The website pages are described in [UI Design](UI-DESIGN.md#implemented-notification-and-calendar-pages).
 
 - **Alerts are worked out when they are read.** No notification is stored or scheduled. Each `GET /notifications` reads the contracts and rent of the account as they are now and lists the alerts that apply today, for the areas the member can read now and the kinds the member wants. An alert disappears as soon as it no longer applies, or its record is deleted, or the member loses access, and comes back if both hold again. Only the read state is stored.
 - **Today** is the calendar day in `Europe/Lisbon`, as for contracts and rent.
@@ -563,7 +563,7 @@ Implemented under `/accounts/{accountId}`, with the paths in the table above. Th
   - `contract_start` and `contract_end` (Contracts): the start date and the effective end of each signed contract, including ended ones. Drafts and cancelled contracts are left out.
   - `maintenance_planned` (Maintenance): the planned date of each open or in-progress maintenance record, with its `title`.
 - **Calendar access.** Each kind is listed only for a member with Viewer access to its area; a member who can read none of Contracts, Payments, and Maintenance gets `403`. Access to Notifications is not needed. Names follow access to Properties as above.
-- **Not implemented.** Website pages, email or other delivery, an unread count in the dashboard, alerts of other kinds, paging, and Portuguese-law guidance on notice deadlines, which needs verified and professionally reviewed legislation first.
+- **Not implemented.** Email or other delivery, an unread count in the dashboard, alerts of other kinds, paging, and Portuguese-law guidance on notice deadlines, which needs verified and professionally reviewed legislation first.
 
 ### Reports
 
@@ -576,6 +576,19 @@ Implemented under `/accounts/{accountId}`, with the paths in the table above. Th
 Report filters must validate date ranges, account-scoped identifiers, and supported groupings. Results must respect the same per-area authorization as source records. Export formats and additional report types are not specified in this release contract.
 
 The UI defaults reports to the current calendar year and allows a different period. Show original rent due, its agreed reductions, and net rent due by due date from recorded entries only; warn of identifiable gaps without silently estimating or generating entries. Show actual rent received by receipt date separately, counting each receipt once regardless of allocations and excluding deposits; use the current corrected receipt value and date while retaining correction history. Group expenses by their entered expense date, not the app entry date or an assumed payment date. Show overdue rent separately as the current outstanding balance rather than implicitly restricting it to the selected report period. Follow the remaining calculation decisions in [Product Requirements](PRODUCT.md#reports).
+
+#### Implemented report endpoints
+
+Implemented under `/accounts/{accountId}`, with the paths in the table above, and tested in SQLite. Reports are worked out from the records each time they are read; nothing about them is stored. There are no website pages yet.
+
+- **Scope.** Each report covers one calendar year: `year` is required, four digits from 2000 to 2100. `propertyId` narrows any report to one property, and the expense report also accepts `category`. A missing or unsupported year, an unreadable identifier, an unknown category, a repeated parameter, or another parameter returns `400 MALFORMED_REQUEST`. An unknown property gives a report with nothing in it.
+- **Payments** (`GET /reports/payments`, Viewer access to Payments). `months` has the twelve months of the year, each with `originalRent` (the expected rent whose due date is in the month), `reductions` (the reductions agreed on that rent), `netRentDue` (the first less the second, which is not what is still unpaid), and `received` (every receipt received in the month, allocated or not, counted once at its current corrected amount and date). `totals` adds the months up. Deposits are not counted.
+- **Overdue rent** in the payment report is what is overdue today, whatever the year: `overdue` lists each overdue entry with `remainingAmount`, oldest due date first, and `overdueTotal` adds them up. The rules are those of the [overdue-rent alerts](#implemented-notification-and-calendar-endpoints).
+- **Gaps.** `gaps` lists, for each signed contract with a rent frequency, the spans of days in the year, from its start up to its effective end or today, whichever comes first, that no expected-rent entry, deleted entry, or suppressed period covers. Nothing is estimated or created to fill them. Days after today are not gaps, so rent recorded as it falls due raises no warning.
+- **Expenses** (`GET /reports/expenses`, Viewer access to Expenses). `months` and `categories` total the expenses by the date the landlord gave them; every category is listed, with `0` when it has none, and `total` adds the year up. An expense linked to maintenance counts once, and maintenance estimates are not counted.
+- **Portfolio** (`GET /reports/portfolio`, Viewer access to Properties and Contracts). `properties` lists each property, active ones first and then by name, with `archived`, `roomCount`, and its signed contracts: `activeContracts` running today, `contractsStarting` and `contractsEnding` with a start or effective end in the year.
+- **Access.** A member without Viewer access to every area a report reads gets `403`, and a non-member `404`. Property and room names are `null` for a member with No access to Properties.
+- **Not implemented.** Website pages, other periods than whole years, exports, paging, and maintenance figures.
 
 ### Settings and activity
 
@@ -611,7 +624,7 @@ These run in the local Node API and are tested in SQLite and local D1. Every one
 - Reading activity needs Viewer access to the Activity area. A member then sees only entries for areas in which they hold Viewer access. Account administration entries have `area` `null` and are returned to the owner only.
 - `limit` is 1 to 100 and defaults to 25. `cursor` is the `page.nextCursor` of the previous page. An invalid `limit`, a cursor the API did not issue, a repeated parameter, or an unknown parameter returns `400 MALFORMED_REQUEST`. Filters are not implemented.
 - Entries created in the same millisecond are ordered by identifier, so their relative order is stable but not chronological.
-- Activity entries are removed 365 days after they occur. This period is a proposal awaiting the owner's confirmation; see [Decisions](DECISIONS.md#pending-validation-or-implementation-choice).
+- Activity entries are removed 365 days after they occur, a period the owner confirmed on 2026-12-10.
 
 #### Implemented preferences and account settings endpoints
 

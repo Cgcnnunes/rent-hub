@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, MillisecondsPerEnum } from '@rent-hub/contracts';
+import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
-import { RENT, RENT_PERIODS, useRentTest } from './testing/index.ts';
+import {
+  RENT,
+  RENT_PERIODS,
+  useRentTest,
+  viewerOnly,
+} from './testing/index.ts';
 import type { TestUser } from './testing/index.ts';
 
 // The harness clock starts on 2026-03-01 at 10:00 UTC, which is the same day in Lisbon.
@@ -16,13 +21,6 @@ const APRIL = {
 
 // Reminders 60, 30, and 7 days before fall on 2026-02-14, 2026-03-16, and 2026-04-08.
 const DEADLINE = '2026-04-15';
-
-// Viewer access to the areas given and no access to any other; an invitation grants viewer to unnamed areas.
-function only(...areas: string[]): Record<string, string> {
-  return Object.fromEntries(
-    AREAS.map((area) => [area, areas.includes(area) ? 'viewer' : 'no_access']),
-  );
-}
 
 interface Alert {
   date: string;
@@ -308,7 +306,7 @@ describe('notifications and calendar', () => {
   describe('read state', () => {
     it('marks an alert read and unread for the current member only', async () => {
       await expected(FEBRUARY);
-      await join(only('contracts', 'notifications', 'payments'));
+      await join(viewerOnly('contracts', 'notifications', 'payments'));
 
       const { guest, harness } = rentTest.setup();
 
@@ -352,7 +350,7 @@ describe('notifications and calendar', () => {
 
     it('forgets what a member read when the member leaves', async () => {
       await expected(FEBRUARY);
-      await join(only('contracts', 'notifications', 'payments'));
+      await join(viewerOnly('contracts', 'notifications', 'payments'));
 
       const { guest } = rentTest.setup();
 
@@ -396,7 +394,7 @@ describe('notifications and calendar', () => {
 
     it('shows only alerts of areas the member can read, and hides them as soon as access ends', async () => {
       await expected(FEBRUARY);
-      await join(only('notifications', 'payments'));
+      await join(viewerOnly('notifications', 'payments'));
 
       const { guest } = rentTest.setup();
 
@@ -426,7 +424,7 @@ describe('notifications and calendar', () => {
 
     it('needs access to notifications and keeps accounts apart', async () => {
       await expected(FEBRUARY);
-      await join(only('payments'));
+      await join(viewerOnly('payments'));
 
       const { guest, harness, outsider, owner } = rentTest.setup();
 
@@ -535,7 +533,7 @@ describe('notifications and calendar', () => {
         reportedDate: '2026-03-01',
         title: 'Fix the boiler',
       });
-      await join(only('maintenance'));
+      await join(viewerOnly('maintenance'));
 
       const { guest } = rentTest.setup();
 
