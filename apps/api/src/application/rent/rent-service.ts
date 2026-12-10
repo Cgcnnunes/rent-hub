@@ -386,7 +386,8 @@ function toLedger(context: Context, today: string): RentLedger {
   };
 }
 
-function heldBy(ledger: LedgerRecord): PeriodsHeld {
+// The periods a ledger already holds, kept, deleted, or suppressed.
+export function heldBy(ledger: LedgerRecord): PeriodsHeld {
   return {
     deleted: ledger.deletedPeriods,
     kept: ledger.expected.map((entry) => ({

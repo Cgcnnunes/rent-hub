@@ -1505,3 +1505,82 @@ export interface ExpenseReportResponse {
 export interface PortfolioReportResponse {
   data: PortfolioReport;
 }
+
+// How many days of rent the dashboard forecasts, today included.
+export const DASHBOARD_FORECAST_DAYS = 90;
+
+// How many days of contract and maintenance dates the dashboard shows, today included.
+export const DASHBOARD_DATE_DAYS = 30;
+
+// How many of the latest activity entries the dashboard shows.
+export const DASHBOARD_RECENT_ACTIVITY = 5;
+
+// A rented space: the whole property, or one room of it.
+export interface DashboardPlace {
+  contractId: string;
+  property: ContractParty;
+  room: ContractParty | null;
+}
+
+// Rent expected in the forecast window: recorded rent still owed, or an estimate from a signed schedule.
+export interface ForecastEntry extends DashboardPlace {
+  amount: number;
+  dueDate: string;
+  estimated: boolean;
+}
+
+// The next days' rent, labelled as a prediction. Nothing in it is stored.
+export interface RentForecast {
+  entries: ForecastEntry[];
+  estimatedTotal: number;
+  // The first day of the window: today.
+  from: string;
+  // Deleted or suppressed rent lies in the window and is left out.
+  incomplete: boolean;
+  recordedTotal: number;
+  // The last day of the window.
+  to: string;
+  total: number;
+  // Signed contracts in the window with neither a rent schedule nor recorded rent.
+  unscheduled: DashboardPlace[];
+}
+
+// What is rented today in one active property.
+export interface DashboardProperty {
+  activeContracts: number;
+  id: string;
+  name: string;
+  // Running contracts whose renewal is still undecided.
+  renewalsPending: number;
+  roomCount: number;
+  roomsRented: number;
+  wholeRented: boolean;
+}
+
+export interface DashboardMaintenance {
+  id: string;
+  plannedDate: string | null;
+  property: ContractParty;
+  reportedDate: string;
+  status: MaintenanceStatus;
+  title: string;
+}
+
+// Each section is null when the member cannot read the areas it comes from.
+export interface Dashboard {
+  activity: ActivityEntry[] | null;
+  currency: typeof CURRENCY;
+  // Contract and maintenance dates of the next days; rent is in the forecast.
+  dates: CalendarEvent[] | null;
+  forecast: RentForecast | null;
+  // Open and in-progress work, planned work first.
+  maintenance: DashboardMaintenance[] | null;
+  overdue: OverdueRentEntry[] | null;
+  overdueTotal: number | null;
+  properties: DashboardProperty[] | null;
+  today: string;
+}
+
+export interface DashboardResponse {
+  data: Dashboard;
+}

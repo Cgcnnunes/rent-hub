@@ -178,6 +178,20 @@ Notificações shows the alerts of the current member with the most urgent one f
 
 The reminder days of a contract (60, 30, and 7 by default) cannot be changed on the website yet, the unread count is not shown in the navigation or the dashboard, and the calendar has no grid view.
 
+## Implemented dashboard page
+
+Painel (`/dashboard`) is the first page after sign-in. Four variants were drawn (step by step with sentences, summary cards, one agenda ordered by date, and compact tables); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
+
+- **Top:** the selected account's name and a sentence with today's date in words ("Hoje é terça-feira, 8 de dezembro de 2026. Isto é o que precisa de saber.").
+- **O que fazer primeiro:** a box with each overdue rent ("A renda de … está em atraso. Ainda faltam …") with "Ver os pagamentos", and each property with an undecided renewal ending within 90 days with "Ver os contratos". With nothing urgent, a sentence says so.
+- **Rendas dos próximos 90 dias:** first a note that it is a prediction that creates nothing, then one sentence with the total, the part already recorded and the part estimated, and a table by month that says whether each month is recorded, estimated, or both. A warning follows when deleted rent leaves the forecast incomplete, and a line per contract without a rent schedule, with "Criar o calendário".
+- **Os seus imóveis hoje:** one line per property: "arrendado por inteiro", "2 de 3 quartos arrendados", or "livre", with a "Renovação por decidir" label.
+- **Próximas datas** (30 days, without rent due), **Trabalhos por fazer** (open work with its status and planned date, and an "Abrir" button), and **O que foi feito por último** (the latest five activity sentences and "Ver toda a atividade").
+- **As suas permissões:** the member's access per area stays at the bottom.
+- **Access:** a section the member cannot read is left out without a notice. A failed load offers "Tentar novamente".
+
+The dashboard cannot yet be filtered by property, and it does not show the unread alert count.
+
 ## Implemented report and activity pages
 
 Relatórios shows the figures of one calendar year, and Atividade lists what was done in the account. Four variants were drawn (step by step with sentences, tabs with full tables and filters, bar charts, and summary cards with detail tables); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.

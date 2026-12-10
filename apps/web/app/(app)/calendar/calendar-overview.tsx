@@ -83,6 +83,11 @@ const SENTENCES: Record<CalendarEventKind, (event: CalendarEvent) => string> = {
   rent_due: rentSentence,
 };
 
+// The event in one sentence, without its place.
+export function calendarSentence(event: CalendarEvent): string {
+  return SENTENCES[event.kind](event);
+}
+
 // The page that shows the record behind the event.
 function eventPath(event: CalendarEvent): string | null {
   if (event.kind === CalendarEventKindEnum.MAINTENANCE_PLANNED) {
@@ -127,7 +132,7 @@ function EventRows({
           <li className="records__item" key={event.id}>
             <div className="records__row records__row--wrap">
               <div>
-                <p className="records__title">{SENTENCES[event.kind](event)}</p>
+                <p className="records__title">{calendarSentence(event)}</p>
                 <p className="records__text">{place}</p>
               </div>
               {href ? (

@@ -259,6 +259,18 @@ Ownership and closure:
 
 The dashboard response must be permission-aware: omit data from areas the member cannot access and do not infer or reveal their records through aggregate counts. Upcoming rent uses the 90-day signed-commitment prediction described in [Product Requirements](PRODUCT.md#dashboard-prediction), clearly distinguishing estimates from recorded payments without creating entries. Exclude recoverably deleted and suppressed rent periods and warn that the forecast may be incomplete without revealing inaccessible records. Define other aggregation windows and behavior when the user has access to only some areas with the dashboard feature.
 
+#### Implemented dashboard endpoint
+
+`GET /accounts/{accountId}/dashboard` is implemented and tested in SQLite. It takes no parameters; any other parameter returns `400 MALFORMED_REQUEST`. Every member can open it and a non-member gets `404`. It is worked out from the records each time it is read; nothing about it is stored, and no rent entry is created. The website page is described in [UI Design](UI-DESIGN.md#implemented-dashboard-page).
+
+- **Sections and access.** Each section is `null` for a member who cannot read the areas it comes from, so nothing hints at hidden records: `properties` needs Properties and Contracts, `overdue`, `overdueTotal`, and `forecast` need Payments, `dates` needs Contracts, Payments, or Maintenance, `maintenance` needs Maintenance, and `activity` needs Activity. Property and room names are `null` without access to Properties.
+- **Windows.** `today` is the calendar day in `Europe/Lisbon`. The forecast covers 90 days and the dates 30 days, today included; `activity` has the latest 5 entries the member may see. Overdue rent and open maintenance are listed whole.
+- **Properties.** Each active property with `activeContracts` (signed contracts running today, an early end applied), `wholeRented` when one of them is for the whole property, `roomsRented` (rooms with a running contract) out of `roomCount`, and `renewalsPending` (running contracts whose renewal is undecided and whose scheduled end is within 90 days). A rented room does not make the other rooms rented.
+- **Overdue rent.** The same entries as the [payment report](#implemented-report-endpoints), oldest due date first, with `overdueTotal`.
+- **Forecast.** `forecast` is labelled a prediction. For signed contracts in their confirmed periods, `entries` lists the recorded rent due in the window that is still owed (`estimated: false`, the remaining amount) and the periods the stored rent schedule would set where no recorded, deleted, or suppressed entry holds the days (`estimated: true`, the scheduled amount with applied rent changes), soonest first, with `recordedTotal`, `estimatedTotal`, and `total`. Drafts, cancelled contracts, and unconfirmed renewals are left out. `incomplete` is `true` when a deleted or suppressed rent period lies in the window, because it is neither counted nor estimated. `unscheduled` names each signed contract in the window that has neither a rent schedule nor recorded rent due in the window.
+- **Dates.** The [calendar events](#implemented-notification-and-calendar-endpoints) of the next 30 days except rent due, which is in the forecast.
+- **Maintenance.** Open and in-progress work with its title, status, property, reported date, and planned date; planned work first by date, then the rest by reported date.
+
 ### Properties and tenants
 
 | Method and path                                              | Purpose                                                | Access     |
@@ -664,5 +676,5 @@ These run in the local Node API and are tested in SQLite; the preferences endpoi
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the [implemented rent endpoints](#implemented-rent-endpoints).
 5. The malware scanner and the deployed file storage, without which no deployed environment accepts uploads, and the operator warning for storage use. Content verification, delivery safeguards, and cleanup are decided; see the [implemented document endpoints](#implemented-document-endpoints).
 6. User-profile deletion and changing a user's email address.
-7. Dashboard/report aggregation windows, behavior with partial area access, and any future export requirements.
+7. Export requirements for reports and the dashboard. Aggregation windows and partial access are decided; see the [dashboard endpoint](#implemented-dashboard-endpoint).
 8. Whether signed-in business endpoints need a rate limit.

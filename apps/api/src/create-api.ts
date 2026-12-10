@@ -15,6 +15,7 @@ import type {
   MalwareScanner,
 } from './application/index.ts';
 import { getHealth } from './application/index.ts';
+import { createDashboardService } from './application/dashboard/index.ts';
 import { createLifecycleService } from './application/lifecycle/index.ts';
 import type { PurgeSummary } from './application/lifecycle/index.ts';
 import {
@@ -34,6 +35,7 @@ import { createRentService } from './application/rent/index.ts';
 import { createAccountRoutes } from './account-routes.ts';
 import { createAuthRoutes, createRequireUser } from './auth-routes.ts';
 import { createContractRoutes } from './contract-routes.ts';
+import { createDashboardRoutes } from './dashboard-routes.ts';
 import { createDocumentRoutes } from './document-routes.ts';
 import { createExpenseRoutes } from './expense-routes.ts';
 import { createHandler } from './handler.ts';
@@ -241,6 +243,16 @@ export function createApplication(options: ApiOptions): Application {
     rent: rentRepository,
   });
 
+  const dashboard = createDashboardService({
+    accounts,
+    activity: lifecycle,
+    clock,
+    contracts: contractRepository,
+    maintenance: maintenanceRepository,
+    properties: portfolioRepository,
+    rent: rentRepository,
+  });
+
   const requireUser = createRequireUser(auth);
 
   return {
@@ -248,6 +260,7 @@ export function createApplication(options: ApiOptions): Application {
       createAuthRoutes(auth, options.appOrigin),
       createAccountRoutes(accounts, requireUser, options.appOrigin),
       createContractRoutes(contracts, requireUser, options.appOrigin),
+      createDashboardRoutes(dashboard, requireUser, options.appOrigin),
       createDocumentRoutes(documents, requireUser, options.appOrigin),
       createExpenseRoutes(expenses, requireUser, options.appOrigin),
       createLifecycleRoutes(lifecycle, requireUser, options.appOrigin),

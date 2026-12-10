@@ -352,7 +352,11 @@ test.describe('a member who is not the owner', () => {
     ).toBeVisible();
     await expect(page.locator('.people__item')).toHaveCount(0);
     expect(
-      backend.requests.filter((request) => request.path.includes('/shared/')),
+      backend.requests.filter(
+        (request) =>
+          request.path.includes('/shared/') &&
+          !request.path.endsWith('/dashboard'),
+      ),
     ).toHaveLength(0);
   });
 

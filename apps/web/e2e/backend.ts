@@ -26,6 +26,31 @@ const DOCUMENT_LIST_PATH = /^\/accounts\/[^/]+\/documents$/;
 const DOCUMENT_STATUS_PATH = /^\/accounts\/[^/]+\/documents\/status$/;
 const EXPENSE_LIST_PATH = /^\/accounts\/[^/]+\/expenses$/;
 const MAINTENANCE_LIST_PATH = /^\/accounts\/[^/]+\/maintenance$/;
+const DASHBOARD_PATH = /^\/accounts\/[^/]+\/dashboard$/;
+
+// A dashboard with every section readable and nothing in it.
+export function emptyDashboard(): Record<string, unknown> {
+  return {
+    activity: [],
+    currency: 'EUR',
+    dates: [],
+    forecast: {
+      entries: [],
+      estimatedTotal: 0,
+      from: '2026-12-08',
+      incomplete: false,
+      recordedTotal: 0,
+      to: '2027-03-07',
+      total: 0,
+      unscheduled: [],
+    },
+    maintenance: [],
+    overdue: [],
+    overdueTotal: 0,
+    properties: [],
+    today: '2026-12-08',
+  };
+}
 
 const ACCEPTED_PATHS = [
   '/auth/register',
@@ -61,6 +86,8 @@ export function memberAccount(memberAccess: Record<string, string>) {
 }
 
 export interface Backend {
+  // The answer to the dashboard request.
+  dashboard: Record<string, unknown>;
   accounts: {
     access: Record<string, string>;
     id: string;
@@ -92,6 +119,7 @@ export interface Backend {
 
 export function createBackend(): Backend {
   return {
+    dashboard: emptyDashboard(),
     accounts: [
       { access: access(EDITOR), id: 'own', name: null, role: 'owner' },
       {
@@ -421,6 +449,11 @@ const emptyRecords: Handler = (_, { method, path, route }) => {
     : null;
 };
 
+const dashboard: Handler = (backend, { method, path, route }) =>
+  method === 'GET' && DASHBOARD_PATH.test(path)
+    ? data(route, backend.dashboard)
+    : null;
+
 const API_HANDLERS: readonly Handler[] = [
   forcedFailure,
   acceptedRequest,
@@ -436,6 +469,7 @@ const API_HANDLERS: readonly Handler[] = [
   membersAndInvitations,
   accountSettings,
   emptyRecords,
+  dashboard,
 ];
 
 export async function mockApi(page: Page, backend: Backend): Promise<void> {
