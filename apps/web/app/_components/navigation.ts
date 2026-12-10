@@ -54,6 +54,13 @@ const CALENDAR_AREAS: readonly Area[] = [
   AreaEnum.MAINTENANCE,
 ];
 
+// The areas whose figures the reports show.
+const REPORT_AREAS: readonly Area[] = [
+  AreaEnum.PAYMENTS,
+  AreaEnum.EXPENSES,
+  AreaEnum.PROPERTIES,
+];
+
 const ITEMS: NavigationItem[] = [
   {
     area: null,
@@ -82,13 +89,14 @@ const ITEMS: NavigationItem[] = [
   },
   {
     area: null,
-    href: null,
+    href: PagePathEnum.REPORTS,
     icon: 'reports',
     key: 'reports',
     label: MESSAGES.navReports,
     primary: false,
+    readsAnyOf: REPORT_AREAS,
   },
-  areaItem('activity', false),
+  areaItem('activity', false, PagePathEnum.ACTIVITY),
   {
     area: null,
     href: null,

@@ -178,6 +178,20 @@ Notificações shows the alerts of the current member with the most urgent one f
 
 The reminder days of a contract (60, 30, and 7 by default) cannot be changed on the website yet, the unread count is not shown in the navigation or the dashboard, and the calendar has no grid view.
 
+## Implemented report and activity pages
+
+Relatórios shows the figures of one calendar year, and Atividade lists what was done in the account. Four variants were drawn (step by step with sentences, tabs with full tables and filters, bar charts, and summary cards with detail tables); the step-by-step one was built under the owner's standing preference for the layout that is easiest for older people and people with little experience of websites.
+
+- **Relatórios** (`/reports`): "De que ano quer ver?" offers this year and the two before it as large buttons, this year chosen first. The page then shows, in this order, each report the member may read.
+- **Precisa de atenção:** a box with the rent overdue today, whatever the year chosen ("Hoje há … de renda em atraso."), one line per overdue rent, and one line per missing period ("Falta registar a renda de … de 01/03/2026 a 31/03/2026. Os valores abaixo não a incluem."), each with "Ver os pagamentos". With nothing to show, a sentence says everything is up to date.
+- **Rendas de …:** a sentence with the rent due after the agreed discounts and the money received, then a table of the twelve months with "A receber" and "Recebido" and a total row, and a note that "A receber" is the agreed rent less discounts and that the deposit is not counted.
+- **Despesas de …:** a sentence with the total and the type with the most spending, then a table of the types with spending, largest first. A year without expenses says so.
+- **Imóveis:** one line per property in words: its rooms, the contracts running today, and the contracts that start or end in the year; an archived property says so.
+- **Atividade** (`/activity`): one panel per day, "Hoje" and "Ontem" by name, each entry a sentence with its time and area ("10:42 Você registou um recebimento de renda." · Pagamentos). The person is "Você", another member "Outro membro", and the scheduled purge "A limpeza automática"; an action the website does not know reads "fez uma alteração". "Mostrar mais antigos" loads the next page. The description says that entries are kept for one year.
+- **Access:** Relatórios appears in the navigation with access to Pagamentos, Despesas, or Imóveis, and shows only the reports whose areas the member can read; the property report also needs Contratos. Atividade appears only with access to that area. A failed report offers "Tentar novamente".
+
+The reports cannot yet be narrowed to one property or type, printed, or exported, and the activity does not name other members or link to the records.
+
 ## Implemented themes
 
 All five themes have token values in `apps/web/app/globals.css`. A theme changes colors, radii, and shadows only; the browser tests confirm that the navigation and the position and size of the page regions are identical in every theme.

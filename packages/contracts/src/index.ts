@@ -242,6 +242,9 @@ export const ActivityActionEnum = {
 export type ActivityAction =
   (typeof ActivityActionEnum)[keyof typeof ActivityActionEnum];
 
+export const ACTIVITY_ACTIONS: readonly ActivityAction[] =
+  Object.values(ActivityActionEnum);
+
 // The kind of resource an activity entry or a deleted item is about.
 export const ActivityResourceEnum = {
   ACCOUNT: 'account',
@@ -262,6 +265,9 @@ export const ActivityResourceEnum = {
 
 export type ActivityResource =
   (typeof ActivityResourceEnum)[keyof typeof ActivityResourceEnum];
+
+export const ACTIVITY_RESOURCES: readonly ActivityResource[] =
+  Object.values(ActivityResourceEnum);
 
 export interface ResourceReference {
   resourceId: string;

@@ -441,6 +441,13 @@ a.nav__item:hover,
   font-weight: 400;
 }
 
+.table tfoot th,
+.table tfoot td {
+  border-top: var(--focus-width) solid var(--color-line);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
 .tabs__list {
   display: flex;
   flex-wrap: wrap;

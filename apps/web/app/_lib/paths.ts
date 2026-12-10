@@ -4,6 +4,7 @@ import { EmailLinkPathEnum } from '@rent-hub/contracts';
 export const PagePathEnum = {
   ACCEPT_INVITATION: EmailLinkPathEnum.ACCEPT_INVITATION,
   ACCOUNT_SETTINGS: '/settings/account',
+  ACTIVITY: '/activity',
   ARCHIVED_PROPERTIES: '/properties/archived',
   CALENDAR: '/calendar',
   CONTRACTS: '/contracts',
@@ -29,6 +30,7 @@ export const PagePathEnum = {
   PAYMENTS: '/payments',
   PROPERTIES: '/properties',
   REGISTER: '/register',
+  REPORTS: '/reports',
   RESET_PASSWORD: EmailLinkPathEnum.RESET_PASSWORD,
   SECURITY_SETTINGS: '/settings/security',
   SETTINGS: '/settings',

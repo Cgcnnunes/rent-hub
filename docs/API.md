@@ -579,7 +579,7 @@ The UI defaults reports to the current calendar year and allows a different peri
 
 #### Implemented report endpoints
 
-Implemented under `/accounts/{accountId}`, with the paths in the table above, and tested in SQLite. Reports are worked out from the records each time they are read; nothing about them is stored. There are no website pages yet.
+Implemented under `/accounts/{accountId}`, with the paths in the table above, and tested in SQLite. Reports are worked out from the records each time they are read; nothing about them is stored. The website page is described in [UI Design](UI-DESIGN.md#implemented-report-and-activity-pages).
 
 - **Scope.** Each report covers one calendar year: `year` is required, four digits from 2000 to 2100. `propertyId` narrows any report to one property, and the expense report also accepts `category`. A missing or unsupported year, an unreadable identifier, an unknown category, a repeated parameter, or another parameter returns `400 MALFORMED_REQUEST`. An unknown property gives a report with nothing in it.
 - **Payments** (`GET /reports/payments`, Viewer access to Payments). `months` has the twelve months of the year, each with `originalRent` (the expected rent whose due date is in the month), `reductions` (the reductions agreed on that rent), `netRentDue` (the first less the second, which is not what is still unpaid), and `received` (every receipt received in the month, allocated or not, counted once at its current corrected amount and date). `totals` adds the months up. Deposits are not counted.
@@ -588,7 +588,7 @@ Implemented under `/accounts/{accountId}`, with the paths in the table above, an
 - **Expenses** (`GET /reports/expenses`, Viewer access to Expenses). `months` and `categories` total the expenses by the date the landlord gave them; every category is listed, with `0` when it has none, and `total` adds the year up. An expense linked to maintenance counts once, and maintenance estimates are not counted.
 - **Portfolio** (`GET /reports/portfolio`, Viewer access to Properties and Contracts). `properties` lists each property, active ones first and then by name, with `archived`, `roomCount`, and its signed contracts: `activeContracts` running today, `contractsStarting` and `contractsEnding` with a start or effective end in the year.
 - **Access.** A member without Viewer access to every area a report reads gets `403`, and a non-member `404`. Property and room names are `null` for a member with No access to Properties.
-- **Not implemented.** Website pages, other periods than whole years, exports, paging, and maintenance figures.
+- **Not implemented.** Other periods than whole years, exports, paging, and maintenance figures.
 
 ### Settings and activity
 
