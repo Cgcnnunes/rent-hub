@@ -86,6 +86,8 @@ test.describe('application shell', () => {
       'Documentos',
       'Notificações',
       'Calendário',
+      'Relatórios',
+      'Atividade',
       'Definições',
     ]);
     await expect(navigation.getByText('Em breve').first()).toBeVisible();

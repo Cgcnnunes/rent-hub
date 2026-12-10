@@ -1,4 +1,4 @@
-import { SecondsPerEnum } from '@rent-hub/contracts';
+import { AREAS, SecondsPerEnum } from '@rent-hub/contracts';
 
 import { RECOVERY_DAYS } from '../domain/index.ts';
 
@@ -76,3 +76,10 @@ export const TEST_HOUSE = {
 
 /** The tenant most tests create first. */
 export const TEST_TENANT = { name: 'Ana Silva' };
+
+/** Viewer access to the areas given and no access to any other; an invitation grants viewer to unnamed areas. */
+export function viewerOnly(...areas: string[]): Record<string, string> {
+  return Object.fromEntries(
+    AREAS.map((area) => [area, areas.includes(area) ? 'viewer' : 'no_access']),
+  );
+}

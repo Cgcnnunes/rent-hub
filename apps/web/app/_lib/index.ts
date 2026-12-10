@@ -11,5 +11,6 @@ export * from './notifications-api';
 export * from './paths';
 export * from './portfolio-api';
 export * from './rent-api';
+export * from './reports-api';
 export * from './storage';
 export * from './text';

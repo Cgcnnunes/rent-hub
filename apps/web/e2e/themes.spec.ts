@@ -355,6 +355,8 @@ test.describe('themes', () => {
         'Documentos',
         'Notificações',
         'Calendário',
+        'Relatórios',
+        'Atividade',
         'Definições',
       ]);
 

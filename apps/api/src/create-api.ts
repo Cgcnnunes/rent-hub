@@ -22,6 +22,7 @@ import {
   withMaintenanceBlocks,
 } from './application/maintenance/index.ts';
 import { createNotificationService } from './application/notifications/index.ts';
+import { createReportService } from './application/reports/index.ts';
 import type { PortfolioGuards } from './application/portfolio/index.ts';
 import {
   createContractGuards,
@@ -69,6 +70,7 @@ import { systemClock } from './infrastructure/index.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
 import { createMaintenanceRoutes } from './maintenance-routes.ts';
 import { createNotificationRoutes } from './notification-routes.ts';
+import { createReportRoutes } from './report-routes.ts';
 import { createPortfolioRoutes } from './portfolio-routes.ts';
 import { createPreferencesRoutes } from './preferences-routes.ts';
 import { createRentRoutes } from './rent-routes.ts';
@@ -230,6 +232,15 @@ export function createApplication(options: ApiOptions): Application {
     repository: createSqlNotificationRepository(options.database),
   });
 
+  const reports = createReportService({
+    accounts,
+    clock,
+    contracts: contractRepository,
+    expenses: expenseRepository,
+    properties: portfolioRepository,
+    rent: rentRepository,
+  });
+
   const requireUser = createRequireUser(auth);
 
   return {
@@ -245,6 +256,7 @@ export function createApplication(options: ApiOptions): Application {
       createPortfolioRoutes(portfolio, requireUser, options.appOrigin),
       createPreferencesRoutes(preferences, requireUser, options.appOrigin),
       createRentRoutes(rent, requireUser, options.appOrigin),
+      createReportRoutes(reports, requireUser, options.appOrigin),
     ]),
 
     purgeExpired: () => lifecycle.purgeExpired(),

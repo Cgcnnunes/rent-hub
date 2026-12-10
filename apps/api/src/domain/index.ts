@@ -8,6 +8,7 @@ export * from './notifications.ts';
 export * from './portfolio.ts';
 export * from './preferences.ts';
 export * from './rent-changes.ts';
+export * from './reports.ts';
 export * from './rent-schedule.ts';
 export * from './rent.ts';
 export * from './retention.ts';

@@ -32,7 +32,8 @@ export interface CalendarRange {
   to: string;
 }
 
-function roomOf(value: unknown) {
+// A room, or null when the record is about the whole property.
+export function roomOf(value: unknown) {
   return value === null ? null : partyOf(value);
 }
 
