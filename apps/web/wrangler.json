@@ -14,12 +14,16 @@
       "vars": {
         "RENT_HUB_ENV": "test"
       },
+      "routes": [{ "pattern": "rent.test.cgcn.app", "custom_domain": true }],
+      "workers_dev": false,
       "services": [{ "binding": "API", "service": "rent-hub-api-test" }]
     },
     "prod": {
       "vars": {
         "RENT_HUB_ENV": "prod"
       },
+      "routes": [{ "pattern": "rent.cgcn.app", "custom_domain": true }],
+      "workers_dev": false,
       "services": [{ "binding": "API", "service": "rent-hub-api-prod" }]
     }
   }

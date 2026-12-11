@@ -238,6 +238,8 @@ A strict cookie is only sent when the website and API are the same site, and two
 - On the Cloudflare-provided address, the website's Worker forwards `/api/*` to the API Worker through a service binding and serves every other path from static assets. This adds a small script to a Worker that so far has none, and each API call counts toward the daily request allowance once.
 - On the owner's domain, a route can send `/api/*` straight to the API Worker.
 
+On 2026-12-11 the owner chose `rent.cgcn.app` for PROD and `rent.test.cgcn.app` for TEST. Each is a Workers Custom Domain of the website Worker, which takes the whole host, so the website keeps forwarding `/api/*` through the service binding.
+
 The two apps stay separately deployable. The Cloudflare-provided arrangement is built: [`apps/web/worker.ts`](../apps/web/worker.ts), the `API` service binding of each environment, and a rule in the environment check that a service binding names a Worker of its own environment. The browser journeys run through the same two Workers in local workerd. A route on the owner's domain is not built.
 
 ### Consequences

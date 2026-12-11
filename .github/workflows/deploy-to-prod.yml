@@ -27,7 +27,7 @@ env:
   ENVIRONMENT: prod
   OPERATION: ${{ inputs.operation }}
   API_URL: https://rent-hub-api-prod.cgcnnunes.workers.dev
-  WEB_URL: https://rent-hub-web-prod.cgcnnunes.workers.dev
+  WEB_URL: https://rent.cgcn.app
 
 jobs:
   check:
