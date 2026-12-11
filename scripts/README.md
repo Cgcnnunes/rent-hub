@@ -462,15 +462,12 @@ For each app in `--deployed`, the live Worker version must serve all traffic
 and carry the commit as its message. Then these requests must match: the API
 health endpoint, the website's start page, an unknown website page, and the
 API health endpoint through the website, which checks the forwarding. The
-API's other answers depend on whether the environment's API Worker is
-configured, which the script states per environment: on TEST an unknown API
-route must answer `404` and `/api/v1/me` without a session `401`
-UNAUTHENTICATED; on PROD, which is not configured yet, `/api/v1/me` must
-answer `503` SERVICE_UNAVAILABLE. Add PROD to `CONFIGURED_API_ENVIRONMENTS`
-when it is configured. A new deployment takes a few seconds to answer everywhere and for Wrangler
+API must also answer an unknown route with `404` and `/api/v1/me` without a
+session with `401` UNAUTHENTICATED, which shows that its configuration is
+complete. A new deployment takes a few seconds to answer everywhere and for Wrangler
 to report it, so the live-version check and each failing request are repeated
-every 5 seconds, up to 18 times. In an environment with a configured API it
-then runs the [signed-in check](#signed-in-checkts), with the account in
+every 5 seconds, up to 18 times. In an environment listed in
+`SIGN_IN_ENVIRONMENTS`, only TEST, it then runs the [signed-in check](#signed-in-checkts), with the account in
 `DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`, up to 3 times:
 five failed sign-ins would block the account for 15 minutes.
 
