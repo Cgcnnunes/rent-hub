@@ -67,21 +67,21 @@ Done for TEST on 2026-12-11: the key was generated on a developer machine and pi
 
 Every TEST deployment signs in with the synthetic account `deployment-check@example.test`; see the [workflow guide](workflows/deploy-to-test/README.md#flow). It holds no records. Its password exists only in the `DEPLOYMENT_CHECK_PASSWORD` secret of the `test` GitHub environment, beside `DEPLOYMENT_CHECK_EMAIL`. Created on 2026-12-11: the password was generated, stored as the secret, and used to register without being shown, and the confirmation link was read from the email outbox.
 
-If the check fails with a refused sign-in, set a new password: request a password reset for the address on the TEST website, read the link as described below, choose a new random password, and store it with `gh secret set DEPLOYMENT_CHECK_PASSWORD --env test`. Do not use the account for anything else: five failed sign-ins block it for 15 minutes, which would fail a deployment.
+If the check fails with a refused sign-in, set a new password. The address cannot receive email, so from `apps/api` deploy TEST by hand with `npx wrangler deploy --env test --var EMAIL_DELIVERY:outbox`, request a password reset for the address on the TEST website, read the link as described below, redeploy TEST from `main` with the [Deploy to TEST workflow](workflows/deploy-to-test/README.md), then choose a new random password, and store it with `gh secret set DEPLOYMENT_CHECK_PASSWORD --env test`. Do not use the account for anything else: five failed sign-ins block it for 15 minutes, which would fail a deployment.
 
 ### Switch on email sending
 
-The API can send through Cloudflare Email Service, chosen on 2026-12-11. It needs the owner's own domain, which does not exist yet. The service is in beta: recheck its [documentation](https://developers.cloudflare.com/email-service/) first.
+The API sends through Cloudflare Email Service, chosen on 2026-12-11. TEST sends from `noreply@cgcn.app`, the owner's domain, onboarded on 2026-12-11; PROD is not configured. Repeat these steps for PROD, skipping those already done for the domain. The service is in beta: recheck its [documentation](https://developers.cloudflare.com/email-service/) first.
 
 1. **Get the domain** through Cloudflare, or move its DNS to Cloudflare, in the same account as the Workers.
-2. **Onboard it for sending** under Email Service in the dashboard, and check that its DNS records are in place.
-3. **Verify each recipient.** On Workers Free, Email Service sends only to addresses verified in the account: add each family member's address as a destination address and have them open the link Cloudflare sends. Any other address is refused with `E_RECIPIENT_PLAN_RESTRICTED`, logged as `api.email.failed`, and the request that tried to send answers `500`.
+2. **Onboard it for sending** under Compute → Email Service → Email Sending → Onboard Domain. Cloudflare adds MX, SPF, and DKIM records on the `cf-bounce` subdomain and, if the domain has none, a DMARC record with `p=reject`; the domain's own MX records are unchanged. If other services send email as the domain, check that their emails still arrive.
+3. **Verify each recipient.** On Workers Free, Email Service sends only to addresses verified in the account: add each family member's address under Compute → Email Service → Email Routing → Destination Addresses and have them open the link Cloudflare sends. Addresses stay in the Cloudflare account and are never committed. Any other address is refused with `E_RECIPIENT_PLAN_RESTRICTED`, logged as `api.email.failed`, and the request that tried to send answers `500`.
 4. **Configure the Worker.** In the environment's section of the API `wrangler.json`, add `"send_email": [{ "name": "EMAIL" }]`, set `EMAIL_DELIVERY` to `cloudflare`, and set `EMAIL_FROM` to an address on the domain. The next deployment applies it.
 5. **Check** by requesting a password reset for a verified address and opening the email.
 
 ### Read an email on TEST
 
-TEST records emails in its database instead of sending them. To open a confirmation, password reset, or invitation link, from `apps/api`:
+TEST sends its emails; on Workers Free they reach only verified addresses, so test with the owner's own addresses. The `email_outbox` table holds only emails TEST recorded before sending was switched on, or during a deployment with `EMAIL_DELIVERY` `outbox`, and keeps them for seven days. To open a confirmation, password reset, or invitation link, from `apps/api`:
 
 `npx wrangler d1 execute DB --env test --remote --command "SELECT created_at, subject, body FROM email_outbox WHERE recipient = '<address>' ORDER BY created_at DESC LIMIT 1"`
 

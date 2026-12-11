@@ -44,7 +44,7 @@ Email verification, password reset, invitations, and ownership transfer use sing
 - The email link carries the secret after `#`, which browsers do not send to servers, so it does not reach request logs. The page reads it and posts it to the API.
 - Using a challenge, replacing it, or passing its expiry makes it permanently invalid. All failures give the same response.
 - Endpoints that take an email address answer identically whether or not it is registered.
-- These emails go through Cloudflare Email Service once the owner's domain is onboarded; see the [runbook](RUNBOOKS.md#switch-on-email-sending). A failed send is logged with Cloudflare's error code only, never the address or the text, and fails only the request that sent it. Until then the TEST Worker records them in its database, where the links work for anyone who can read it, and the PROD API serves nothing but its health check until email sending is configured; see the [email outbox](DATABASE.md#implemented-email-outbox).
+- These emails go through Cloudflare Email Service, from `noreply@cgcn.app` on TEST; see the [runbook](RUNBOOKS.md#switch-on-email-sending). A failed send is logged with Cloudflare's error code only, never the address or the text, and fails only the request that sent it. With `EMAIL_DELIVERY` `outbox` a TEST Worker records them in its database instead, where the links work for anyone who can read it. The PROD API serves nothing but its health check until email sending is configured; see the [email outbox](DATABASE.md#implemented-email-outbox).
 
 ### Abuse controls
 
