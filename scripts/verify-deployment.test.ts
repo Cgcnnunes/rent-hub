@@ -3,9 +3,11 @@ import { test } from 'node:test';
 
 import {
   deployedCommit,
+  retry,
   runCheck,
   smokeChecks,
   verify,
+  versionProblems,
 } from './verify-deployment.ts';
 
 const API = 'https://api.example';
@@ -184,4 +186,58 @@ test('reads the commit of the live Worker version', () => {
   assert.equal(deployedCommit({ ...status, annotations: {} }), null);
 
   assert.equal(deployedCommit('unexpected'), null);
+});
+
+test('retries a task until it reports no problems', async () => {
+  const answers = [['not yet'], ['still not'], []];
+
+  const waits: number[] = [];
+
+  const problems = await retry(() => answers.shift() ?? ['unexpected'], {
+    intervalMs: 1,
+    sleep: async (milliseconds) => waits.push(milliseconds),
+  });
+
+  assert.deepEqual(problems, []);
+
+  assert.deepEqual(waits, [1, 1]);
+});
+
+test('reports the last problems once the attempts run out', async () => {
+  let calls = 0;
+
+  const problems = await retry(
+    () => {
+      calls += 1;
+
+      return [`attempt ${calls}`];
+    },
+    { attempts: 3, sleep: async () => undefined },
+  );
+
+  assert.deepEqual(problems, ['attempt 3']);
+
+  assert.equal(calls, 3);
+});
+
+test('names each app whose live version is another commit', () => {
+  const live = (message: string) => ({
+    annotations: { 'workers/message': message },
+    versions: [{ percentage: 100 }],
+  });
+
+  const statuses: Record<string, unknown> = {
+    api: live('new'),
+    web: live('old'),
+  };
+
+  assert.deepEqual(
+    versionProblems(['api', 'web'], 'new', (app) => statuses[app]),
+    ['web: the live version is old, not new.'],
+  );
+
+  assert.deepEqual(
+    versionProblems(['api'], 'new', () => 'unexpected'),
+    ['api: the live version is unknown, not new.'],
+  );
 });

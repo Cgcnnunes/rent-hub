@@ -467,11 +467,12 @@ configured, which the script states per environment: on TEST an unknown API
 route must answer `404` and `/api/v1/me` without a session `401`
 UNAUTHENTICATED; on PROD, which is not configured yet, `/api/v1/me` must
 answer `503` SERVICE_UNAVAILABLE. Add PROD to `CONFIGURED_API_ENVIRONMENTS`
-when it is configured. A failing request is repeated every 5 seconds, up to
-18 times, because a new deployment takes a short time to answer everywhere.
-In an environment with a configured API it then runs the
-[signed-in check](#signed-in-checkts) once, with the account in
-`DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`.
+when it is configured. A new deployment takes a few seconds to answer everywhere and for Wrangler
+to report it, so the live-version check and each failing request are repeated
+every 5 seconds, up to 18 times. In an environment with a configured API it
+then runs the [signed-in check](#signed-in-checkts), with the account in
+`DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`, up to 3 times:
+five failed sign-ins would block the account for 15 minutes.
 
 ### Failure and verification
 
@@ -505,7 +506,9 @@ responses. Node's test runner reports results.
 
 Checks that a healthy environment passes, that a slow new deployment is
 retried, that lasting failures are all reported, the message for each kind of
-mismatch, and how the live commit is read from Wrangler's status data.
+mismatch, how the live commit is read from Wrangler's status data, that a
+retried task stops once it succeeds or runs out of attempts, and that each app
+with another live version is named.
 
 ### Failure and verification
 
