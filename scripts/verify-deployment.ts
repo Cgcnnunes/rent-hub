@@ -122,6 +122,13 @@ export function smokeChecks(
       contentType: HTML_TYPE,
       bodyIncludes: HTML_MARKER,
     },
+    {
+      name: 'Website forwards the API',
+      url: `${webUrl}${HEALTH_PATH}`,
+      status: HttpStatusEnum.OK,
+      contentType: JSON_TYPE,
+      json: HEALTHY_BODY,
+    },
     ...apiChecks(apiUrl, environment),
   ];
 }

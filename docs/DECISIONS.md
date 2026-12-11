@@ -203,7 +203,7 @@ The installed Next.js static-export guide also lists request-dependent Route Han
 
 ### Build and deployment flow
 
-`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web` serves an existing export in local workerd. A deployment would upload that directory as the static assets of a Worker that has no script. The [TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; the [PROD deployment workflow](workflows/deploy-to-prod/README.md) does the same for PROD, first on 2026-12-08. Production use of the product stays blocked on the items below.
+`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web` serves an existing export in local workerd. A deployment uploads that directory as the static assets of the website Worker, whose only script forwards `/api/*` to the API. The [TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; the [PROD deployment workflow](workflows/deploy-to-prod/README.md) does the same for PROD, first on 2026-12-08. Production use of the product stays blocked on the items below.
 
 ### Not yet verified
 
@@ -239,7 +239,7 @@ A strict cookie is only sent when the website and API are the same site, and two
 - On the Cloudflare-provided address, the website's Worker forwards `/api/*` to the API Worker through a service binding and serves every other path from static assets. This adds a small script to a Worker that so far has none, and each API call counts toward the daily request allowance once.
 - On the owner's domain, a route can send `/api/*` straight to the API Worker.
 
-The two apps stay separately deployable. This arrangement is not built or tested; the forwarding script, the service binding, and a matching rule in the environment check belong to the deployment work.
+The two apps stay separately deployable. The Cloudflare-provided arrangement is built: [`apps/web/worker.ts`](../apps/web/worker.ts), the `API` service binding of each environment, and a rule in the environment check that a service binding names a Worker of its own environment. The browser journeys run through the same two Workers in local workerd. A route on the owner's domain is not built.
 
 ### Consequences
 

@@ -61,6 +61,8 @@ Do this once for each environment before its API is used, and again to rotate th
 
 Changing the key ends no session and loses no data; current rate-limit counts start again.
 
+Done for TEST on 2026-12-11: the key was generated on a developer machine and piped into `wrangler secret put` without being shown or stored, and `/api/v1/me` then answered `401`. Not done for PROD.
+
 ### Read an email on TEST
 
 TEST records emails in its database instead of sending them. To open a confirmation, password reset, or invitation link, from `apps/api`:

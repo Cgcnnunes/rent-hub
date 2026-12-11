@@ -295,6 +295,8 @@ problems. In each file:
 - `EMAIL_DELIVERY` is allowed only in `test`, because it makes the Worker
   record emails instead of sending them.
 - An environment may declare Cron Triggers under `triggers`.
+- A service binding must name a Worker ending in `-test` or `-prod` to match
+  its section, and no Worker may be bound from both environments.
 - Any setting the check does not know is reported, so a new kind of binding
   needs a rule here before it can be committed.
 
@@ -457,7 +459,8 @@ to both addresses, and prints the result. It changes nothing.
 
 For each app in `--deployed`, the live Worker version must serve all traffic
 and carry the commit as its message. Then these requests must match: the API
-health endpoint, the website's start page, and an unknown website page. The
+health endpoint, the website's start page, an unknown website page, and the
+API health endpoint through the website, which checks the forwarding. The
 API's other answers depend on whether the environment's API Worker is
 configured, which the script states per environment: on TEST an unknown API
 route must answer `404` and `/api/v1/me` without a session `401`

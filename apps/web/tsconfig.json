@@ -14,7 +14,8 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "next.config.ts",
-    "workerd-preview.ts"
+    "workerd-preview.ts",
+    "worker.ts"
   ],
   "exclude": ["node_modules"]
 }

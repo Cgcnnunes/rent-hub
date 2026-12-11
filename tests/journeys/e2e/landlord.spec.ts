@@ -65,7 +65,7 @@ async function register(page: Page, email: string): Promise<void> {
   await expect(page.getByRole('status')).toBeVisible();
 
   const outbox = await page.request.get(
-    `/test-outbox?to=${encodeURIComponent(email)}`,
+    `/api/test-outbox?to=${encodeURIComponent(email)}`,
   );
 
   expect(outbox.ok()).toBe(true);
