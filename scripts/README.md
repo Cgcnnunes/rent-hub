@@ -292,9 +292,10 @@ problems. In each file:
 - A database name, database identifier, bucket name, or route may not appear
   in both environments.
 - `IDENTIFIER_KEY` may not be a plain variable: it is a Worker secret.
-- `EMAIL_DELIVERY` is allowed only in `test`, because it makes the Worker
-  record emails instead of sending them.
-- An environment may declare Cron Triggers under `triggers`.
+- `EMAIL_DELIVERY` may be `outbox` only in `test`, because that value makes
+  the Worker record emails instead of sending them.
+- An environment may declare Cron Triggers under `triggers` and a Cloudflare
+  Email Service binding under `send_email`.
 - A service binding must name a Worker ending in `-test` or `-prod` to match
   its section, and no Worker may be bound from both environments.
 - Any setting the check does not know is reported, so a new kind of binding

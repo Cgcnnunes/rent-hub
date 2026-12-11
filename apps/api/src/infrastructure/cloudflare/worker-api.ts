@@ -1,10 +1,17 @@
+import type { EmailSender } from '../../application/auth/index.ts';
 import type { FileStorage } from '../../application/index.ts';
 import { createApplication } from '../../index.ts';
 import type { Application, RequestContext } from '../../index.ts';
 import { consoleLogger, systemClock } from '../index.ts';
 import { createD1Database, createSqlEmailOutbox } from '../sql/index.ts';
+import type { SqlDatabase } from '../sql/index.ts';
 
-import type { WorkerConfiguration } from './worker-configuration.ts';
+import { createCloudflareEmailSender } from './cloudflare-email-sender.ts';
+import { EmailDeliveryEnum } from './worker-configuration.ts';
+import type {
+  WorkerConfiguration,
+  WorkerEmail,
+} from './worker-configuration.ts';
 
 const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip';
 
@@ -22,7 +29,20 @@ export function workerRequestContext(request: Request): RequestContext {
   return { clientAddress: request.headers.get(CLIENT_ADDRESS_HEADER) };
 }
 
-/** The whole API on D1, as the deployed Worker runs it. Emails are recorded in the outbox, the only delivery that exists. */
+function emailSenderFor(
+  email: WorkerEmail,
+  database: SqlDatabase,
+): EmailSender {
+  return email.delivery === EmailDeliveryEnum.CLOUDFLARE
+    ? createCloudflareEmailSender(
+        email.binding,
+        email.senderAddress,
+        consoleLogger,
+      )
+    : createSqlEmailOutbox(database, systemClock);
+}
+
+/** The whole API on D1, as the deployed Worker runs it, with the email delivery its configuration names. */
 export function createWorkerApplication(
   configuration: WorkerConfiguration,
 ): Application {
@@ -31,7 +51,7 @@ export function createWorkerApplication(
   return createApplication({
     appOrigin: configuration.appOrigin,
     database,
-    emailSender: createSqlEmailOutbox(database, systemClock),
+    emailSender: emailSenderFor(configuration.email, database),
     fileStorage: NO_FILE_STORAGE,
     identifierKey: configuration.identifierKey,
     logger: consoleLogger,

@@ -4,6 +4,14 @@ import { readWorkerConfiguration } from './worker-configuration.ts';
 
 const DATABASE = { batch: () => Promise.resolve([]), prepare: () => null };
 
+const EMAIL_BINDING = { send: () => Promise.resolve({}) };
+
+const CLOUDFLARE_EMAIL = {
+  EMAIL: EMAIL_BINDING,
+  EMAIL_DELIVERY: 'cloudflare',
+  EMAIL_FROM: 'noreply@rent-hub.example',
+};
+
 const VALID = {
   APP_ORIGIN: 'https://rent-hub-web-test.example',
   DB: DATABASE,
@@ -25,7 +33,7 @@ describe('the Worker configuration', () => {
       configuration: {
         appOrigin: VALID.APP_ORIGIN,
         database: DATABASE,
-        emailDelivery: 'outbox',
+        email: { delivery: 'outbox' },
         environment: 'test',
         identifierKey: VALID.IDENTIFIER_KEY,
         passwordIterations: 100_000,
@@ -69,6 +77,31 @@ describe('the Worker configuration', () => {
       'RENT_HUB_ENV',
       'EMAIL_DELIVERY',
     ]);
+  });
+
+  it('sends through Cloudflare in any environment', () => {
+    const result = readWorkerConfiguration({
+      ...VALID,
+      ...CLOUDFLARE_EMAIL,
+      RENT_HUB_ENV: 'prod',
+    });
+
+    expect(result.ok && result.configuration.email).toEqual({
+      binding: EMAIL_BINDING,
+      delivery: 'cloudflare',
+      senderAddress: CLOUDFLARE_EMAIL.EMAIL_FROM,
+    });
+  });
+
+  it.each([
+    ['EMAIL', undefined],
+    ['EMAIL', 'not a binding'],
+    ['EMAIL_FROM', undefined],
+    ['EMAIL_FROM', 'Rent Hub <noreply@rent-hub.example>'],
+  ])('needs a valid %s to send through Cloudflare (%j)', (name, value) => {
+    expect(
+      invalidNames({ ...VALID, ...CLOUDFLARE_EMAIL, [name]: value }),
+    ).toEqual([name]);
   });
 
   it('never records emails in PROD', () => {

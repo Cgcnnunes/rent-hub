@@ -33,10 +33,17 @@ export interface WorkerRuntime {
   scheduled(): Promise<number>;
 }
 
-/** Starts the deployed Worker entry in local workerd with the settings given and, with `database`, a migrated D1. */
+export interface WorkerRuntimeOptions {
+  // A migrated D1 bound as DB; on unless turned off.
+  database?: boolean;
+  // Cloudflare's send_email binding as EMAIL, which local workerd simulates without sending.
+  sendEmail?: boolean;
+}
+
+/** Starts the deployed Worker entry in local workerd with the settings and bindings given. */
 export async function startWorker(
   settings: Readonly<Record<string, string>>,
-  database = true,
+  { database = true, sendEmail = false }: WorkerRuntimeOptions = {},
 ): Promise<WorkerRuntime> {
   const result = await build({
     bundle: true,
@@ -50,6 +57,9 @@ export async function startWorker(
     bindings: settings,
     compatibilityDate: COMPATIBILITY_DATE,
     d1Databases: database ? [WorkerSettingEnum.DB] : [],
+    email: {
+      send_email: sendEmail ? [{ name: WorkerSettingEnum.EMAIL }] : [],
+    },
     modules: true,
     script: result.outputFiles[0].text,
     unsafeTriggerHandlers: true,

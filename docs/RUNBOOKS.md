@@ -69,6 +69,16 @@ Every TEST deployment signs in with the synthetic account `deployment-check@exam
 
 If the check fails with a refused sign-in, set a new password: request a password reset for the address on the TEST website, read the link as described below, choose a new random password, and store it with `gh secret set DEPLOYMENT_CHECK_PASSWORD --env test`. Do not use the account for anything else: five failed sign-ins block it for 15 minutes, which would fail a deployment.
 
+### Switch on email sending
+
+The API can send through Cloudflare Email Service, chosen on 2026-12-11. It needs the owner's own domain, which does not exist yet. The service is in beta: recheck its [documentation](https://developers.cloudflare.com/email-service/) first.
+
+1. **Get the domain** through Cloudflare, or move its DNS to Cloudflare, in the same account as the Workers.
+2. **Onboard it for sending** under Email Service in the dashboard, and check that its DNS records are in place.
+3. **Verify each recipient.** On Workers Free, Email Service sends only to addresses verified in the account: add each family member's address as a destination address and have them open the link Cloudflare sends. Any other address is refused with `E_RECIPIENT_PLAN_RESTRICTED`, logged as `api.email.failed`, and the request that tried to send answers `500`.
+4. **Configure the Worker.** In the environment's section of the API `wrangler.json`, add `"send_email": [{ "name": "EMAIL" }]`, set `EMAIL_DELIVERY` to `cloudflare`, and set `EMAIL_FROM` to an address on the domain. The next deployment applies it.
+5. **Check** by requesting a password reset for a verified address and opening the email.
+
 ### Read an email on TEST
 
 TEST records emails in its database instead of sending them. To open a confirmation, password reset, or invitation link, from `apps/api`:

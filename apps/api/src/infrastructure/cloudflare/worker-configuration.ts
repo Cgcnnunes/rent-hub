@@ -1,10 +1,16 @@
+import { isEmailAddress } from '@rent-hub/contracts';
+
 import type { D1DatabaseLike } from '../sql/index.ts';
+
+import type { SendEmailBinding } from './cloudflare-email-sender.ts';
 
 /** The names of the Worker's bindings, variables and secrets, as `wrangler.json` and the secret store give them. */
 export const WorkerSettingEnum = {
   APP_ORIGIN: 'APP_ORIGIN',
   DB: 'DB',
+  EMAIL: 'EMAIL',
   EMAIL_DELIVERY: 'EMAIL_DELIVERY',
+  EMAIL_FROM: 'EMAIL_FROM',
   IDENTIFIER_KEY: 'IDENTIFIER_KEY',
   PASSWORD_ITERATIONS: 'PASSWORD_ITERATIONS',
   RENT_HUB_ENV: 'RENT_HUB_ENV',
@@ -22,8 +28,9 @@ export const WorkerEnvironmentEnum = {
 export type WorkerEnvironmentName =
   (typeof WorkerEnvironmentEnum)[keyof typeof WorkerEnvironmentEnum];
 
-/** How the Worker delivers emails. Only `outbox`, which records them in D1 without sending, exists until a provider is chosen. */
+/** How the Worker delivers emails: through Cloudflare Email Service, or recorded in D1 without sending (TEST only). */
 export const EmailDeliveryEnum = {
+  CLOUDFLARE: 'cloudflare',
   OUTBOX: 'outbox',
 } as const;
 
@@ -48,10 +55,19 @@ const EMAIL_DELIVERIES: readonly string[] = Object.values(EmailDeliveryEnum);
 // Emails may be recorded instead of delivered only here.
 const OUTBOX_ENVIRONMENTS: readonly string[] = [WorkerEnvironmentEnum.TEST];
 
+/** Where the Worker's emails go, with what that delivery needs. */
+export type WorkerEmail =
+  | { delivery: typeof EmailDeliveryEnum.OUTBOX }
+  | {
+      binding: SendEmailBinding;
+      delivery: typeof EmailDeliveryEnum.CLOUDFLARE;
+      senderAddress: string;
+    };
+
 export interface WorkerConfiguration {
   appOrigin: string;
   database: D1DatabaseLike;
-  emailDelivery: EmailDelivery;
+  email: WorkerEmail;
   environment: WorkerEnvironmentName;
   identifierKey: string;
   passwordIterations: number;
@@ -63,6 +79,8 @@ export type WorkerConfigurationResult =
   | { invalid: WorkerSetting[]; ok: false };
 
 type Settings = Readonly<Record<string, unknown>>;
+
+type Required = <T>(name: WorkerSetting, value: T | null) => T | null;
 
 function text(settings: Settings, name: WorkerSetting): string | null {
   const value = settings[name];
@@ -117,9 +135,59 @@ function emailDeliveryOf(
 
   if (value === null || !isEmailDelivery(value)) return null;
 
+  if (value !== EmailDeliveryEnum.OUTBOX) return value;
+
   return environment !== null && OUTBOX_ENVIRONMENTS.includes(environment)
     ? value
     : null;
+}
+
+function isSendEmailBinding(value: unknown): value is SendEmailBinding {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'send' in value &&
+    typeof value.send === 'function'
+  );
+}
+
+function emailBindingOf(settings: Settings): SendEmailBinding | null {
+  const value = settings[WorkerSettingEnum.EMAIL];
+
+  return isSendEmailBinding(value) ? value : null;
+}
+
+function senderAddressOf(settings: Settings): string | null {
+  const value = text(settings, WorkerSettingEnum.EMAIL_FROM);
+
+  return value !== null && isEmailAddress(value) ? value : null;
+}
+
+// Cloudflare delivery also needs its binding and the sender address of an onboarded domain.
+function emailOf(
+  settings: Settings,
+  environment: WorkerEnvironmentName | null,
+  required: Required,
+): WorkerEmail | null {
+  const delivery = required(
+    WorkerSettingEnum.EMAIL_DELIVERY,
+    emailDeliveryOf(settings, environment),
+  );
+
+  if (delivery !== EmailDeliveryEnum.CLOUDFLARE) {
+    return delivery === null ? null : { delivery };
+  }
+
+  const binding = required(WorkerSettingEnum.EMAIL, emailBindingOf(settings));
+
+  const senderAddress = required(
+    WorkerSettingEnum.EMAIL_FROM,
+    senderAddressOf(settings),
+  );
+
+  return binding === null || senderAddress === null
+    ? null
+    : { binding, delivery, senderAddress };
 }
 
 function identifierKeyOf(settings: Settings): string | null {
@@ -146,11 +214,11 @@ export function readWorkerConfiguration(
 ): WorkerConfigurationResult {
   const invalid: WorkerSetting[] = [];
 
-  function required<T>(name: WorkerSetting, value: T | null): T | null {
+  const required: Required = (name, value) => {
     if (value === null) invalid.push(name);
 
     return value;
-  }
+  };
 
   const environment = required(
     WorkerSettingEnum.RENT_HUB_ENV,
@@ -161,10 +229,7 @@ export function readWorkerConfiguration(
 
   const database = required(WorkerSettingEnum.DB, databaseOf(settings));
 
-  const emailDelivery = required(
-    WorkerSettingEnum.EMAIL_DELIVERY,
-    emailDeliveryOf(settings, environment),
-  );
+  const email = emailOf(settings, environment, required);
 
   const identifierKey = required(
     WorkerSettingEnum.IDENTIFIER_KEY,
@@ -180,7 +245,7 @@ export function readWorkerConfiguration(
     environment === null ||
     appOrigin === null ||
     database === null ||
-    emailDelivery === null ||
+    email === null ||
     identifierKey === null ||
     passwordIterations === null
   ) {
@@ -191,7 +256,7 @@ export function readWorkerConfiguration(
     configuration: {
       appOrigin,
       database,
-      emailDelivery,
+      email,
       environment,
       identifierKey,
       passwordIterations,

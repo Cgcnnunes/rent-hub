@@ -194,10 +194,12 @@ test('passes for the configuration files in this repository', () => {
   assert.match(output, /^Checked \d+ Cloudflare configuration file\(s\)\./u);
 });
 
-test('accepts a cron trigger in an environment', () => {
+test('accepts a cron trigger and an email binding in an environment', () => {
   const config = valid();
 
   config.env.test.triggers = { crons: ['0 3 * * *'] };
+
+  config.env.test.send_email = [{ name: 'EMAIL' }];
 
   assert.deepEqual(findProblems(config), []);
 });
@@ -220,8 +222,16 @@ test('rejects recording emails in PROD', () => {
   config.env.prod.vars = { EMAIL_DELIVERY: 'outbox', RENT_HUB_ENV: 'prod' };
 
   assert.deepEqual(findProblems(config), [
-    'env.prod.vars.EMAIL_DELIVERY is only allowed in TEST.',
+    'env.prod.vars.EMAIL_DELIVERY "outbox" is only allowed in TEST.',
   ]);
+});
+
+test('accepts sending emails through Cloudflare in PROD', () => {
+  const config = valid();
+
+  config.env.prod.vars = { EMAIL_DELIVERY: 'cloudflare', RENT_HUB_ENV: 'prod' };
+
+  assert.deepEqual(findProblems(config), []);
 });
 
 test("rejects a service binding to another environment's Worker", () => {
