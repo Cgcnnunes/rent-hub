@@ -2,7 +2,7 @@
 
 ## Status
 
-TEST and PROD run the API health endpoint and the website's static pages. The first PROD release, `v0.2.3`, was deployed on 2026-12-08. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
+TEST runs the whole API and the website's static pages; PROD runs the API's health check and the website. The first PROD release, `v0.2.3`, was deployed on 2026-12-08. The [Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments) runbooks describe what exists and say what is not yet verified; the other runbooks must be completed and tested before production use.
 
 ## Required runbooks
 
@@ -50,7 +50,24 @@ A rollback runs the workflow and checks of the older version, because GitHub tak
 
 ### Database migration
 
-Document migration review, TEST application and verification, production backup/recovery considerations, execution, post-migration checks, and recovery limitations before applying schema changes to PROD.
+The deployment workflows apply pending migrations before deploying the API; see [Deployment](DEPLOYMENT.md#database-migrations). A failed migration stops the run, and the next run tries again. Not yet observed: the first migration of the TEST and PROD databases. Still to document before PROD holds real data: migration review, backup and point-in-time recovery, and post-migration checks.
+
+### Set the API Worker's secret
+
+Do this once for each environment before its API is used, and again to rotate the key. From `apps/api`, after `npx wrangler login`:
+
+1. Run `npx wrangler secret put IDENTIFIER_KEY --env test` (or `--env prod`) and paste a new random value of at least 32 characters, such as the output of `openssl rand -base64 32`. Never reuse a value between environments, and never store it anywhere else.
+2. Check that `https://rent-hub-api-test.cgcnnunes.workers.dev/api/v1/me` answers `401`, not `503`. A `503` means a setting is still missing; the Worker's logs name it in the `api.worker.configuration.invalid` event.
+
+Changing the key ends no session and loses no data; current rate-limit counts start again.
+
+### Read an email on TEST
+
+TEST records emails in its database instead of sending them. To open a confirmation, password reset, or invitation link, from `apps/api`:
+
+`npx wrangler d1 execute DB --env test --remote --command "SELECT created_at, subject, body FROM email_outbox WHERE recipient = '<address>' ORDER BY created_at DESC LIMIT 1"`
+
+Use only synthetic addresses on TEST: anyone who can read the TEST database can use these links.
 
 ### Restore a deleted record
 

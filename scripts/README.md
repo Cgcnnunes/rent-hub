@@ -291,6 +291,10 @@ problems. In each file:
   `-prod` to match its section.
 - A database name, database identifier, bucket name, or route may not appear
   in both environments.
+- `IDENTIFIER_KEY` may not be a plain variable: it is a Worker secret.
+- `EMAIL_DELIVERY` is allowed only in `test`, because it makes the Worker
+  record emails instead of sending them.
+- An environment may declare Cron Triggers under `triggers`.
 - Any setting the check does not know is reported, so a new kind of binding
   needs a rule here before it can be committed.
 

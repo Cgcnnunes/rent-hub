@@ -178,12 +178,16 @@ jobs:
           APPS: ${{ needs.plan.outputs.apps }}
         run: echo "names=$(printf '%s' "$APPS" | jq -r 'map(.name) | sort | join(",")')" >> "$GITHUB_OUTPUT"
 
-      - name: Build and deploy each changed app
+      - name: Build each changed app, migrate the API database and deploy
         env:
           DEPLOYED: ${{ steps.deployed.outputs.names }}
         run: |
           for app in $(printf '%s' "$DEPLOYED" | tr ',' ' '); do
             npx nx run "$app:build" --output-style=static
+            if [ "$app" = api ]; then
+              # Apply pending D1 migrations before the code that needs them; a failure stops the run.
+              (cd apps/api && npx wrangler d1 migrations apply DB --env "$ENVIRONMENT" --remote)
+            fi
             (cd "apps/$app" && npx wrangler deploy --env "$ENVIRONMENT" --message "$GITHUB_SHA")
           done
 

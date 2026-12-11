@@ -5,7 +5,10 @@
   "env": {
     "test": {
       "vars": {
-        "RENT_HUB_ENV": "test"
+        "RENT_HUB_ENV": "test",
+        "APP_ORIGIN": "https://rent-hub-web-test.cgcnnunes.workers.dev",
+        "EMAIL_DELIVERY": "outbox",
+        "PASSWORD_ITERATIONS": "600000"
       },
       "d1_databases": [
         {
@@ -13,7 +16,10 @@
           "database_name": "rent-hub-test",
           "database_id": "fee6341b-2c64-47e1-bd43-6e52bd487248"
         }
-      ]
+      ],
+      "triggers": {
+        "crons": ["0 3 * * *"]
+      }
     },
     "prod": {
       "vars": {

@@ -84,6 +84,8 @@ Run smoke tests after each deployment. Check application availability and critic
 - Verify authentication through its normal flow in TEST and PROD.
 - Use controlled synthetic users/data for production smoke tests; never bypass authentication or modify customer records.
 
+The deployed Worker entry, [`worker.ts`](../apps/api/src/worker.ts), is tested in local workerd on D1 with the TEST settings: registration, verification through the email outbox, sign-in, a property, a tenant, a signed contract and its monthly rent, the scheduled purge, and the origin check. A second test starts it with only `RENT_HUB_ENV=prod` and checks the health check, the `503` on every other route, and the failed scheduled run. The browser journeys run the same entry. None of this has run in a deployed Worker yet, and the password cost is lower in these tests than on TEST.
+
 ## Local test environment
 
 The local setup runs the web app, API, SQLite database, migrations, deterministic synthetic seed data, and a private file-storage directory without using provider or PROD resources; see [Development](DEVELOPMENT.md#local-environment) for the commands, including read-only database queries. The API does not use the database or file storage yet, and the seeded users cannot sign in. Local authentication, test logins, and test file uploads remain planned. Never use PROD data for local development or testing.

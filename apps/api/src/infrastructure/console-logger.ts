@@ -4,7 +4,7 @@ export const consoleLogger: Logger = {
   info(event) {
     console.info({ event });
   },
-  error(event) {
-    console.error({ event });
+  error(event, fields = {}) {
+    console.error({ ...fields, event });
   },
 };

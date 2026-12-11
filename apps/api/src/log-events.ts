@@ -9,3 +9,6 @@ export const NODE_SERVER_STARTED_EVENT = 'api.node.server.started';
 export const PURGE_FAILED_EVENT = 'api.lifecycle.purge.failed';
 
 export const REQUEST_FAILED_EVENT = 'api.request.failed';
+
+export const WORKER_CONFIGURATION_INVALID_EVENT =
+  'api.worker.configuration.invalid';

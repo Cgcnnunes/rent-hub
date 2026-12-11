@@ -32,7 +32,7 @@ No separate anti-forgery token is used. A script-injection flaw in the web app w
 - Store only a salted hash with its algorithm and parameters, so parameters can be raised and hashes upgraded at the next login. Use a 16-byte random salt per password.
 - The intended algorithm is PBKDF2-HMAC-SHA-256 through the Web Crypto API, the one password function available without a dependency in both Node.js and Workers, at the iteration count OWASP currently recommends.
 - The local server uses 600,000 iterations. The cost is a setting, and each stored hash records its own cost so it can be raised later.
-- Not settled: Workers Free allows 10 ms of CPU per request. Local workerd accepted 600,000 iterations but needed about 150 ms on a development machine, and about 26 ms at 100,000, so the recommended cost is unlikely to fit the Free plan. Measure on the TEST Worker before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
+- Not settled: Workers Free allows 10 ms of CPU per request. Local workerd accepted 600,000 iterations but needed about 150 ms on a development machine, and about 26 ms at 100,000, so the recommended cost is unlikely to fit the Free plan. TEST runs 600,000 iterations so that the measurement is of the recommended cost; measure there before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
 - Checking new passwords against known-breached lists is not in the first release.
 - Compare unknown addresses against a dummy hash so that response time does not reveal whether an address is registered.
 
@@ -44,7 +44,7 @@ Email verification, password reset, invitations, and ownership transfer use sing
 - The email link carries the secret after `#`, which browsers do not send to servers, so it does not reach request logs. The page reads it and posts it to the API.
 - Using a challenge, replacing it, or passing its expiry makes it permanently invalid. All failures give the same response.
 - Endpoints that take an email address answer identically whether or not it is registered.
-- Sending these emails needs an email provider, which is not selected yet.
+- Sending these emails needs an email provider, which is not selected yet. Until then the TEST Worker records them in its database, where the links work for anyone who can read it, and the PROD API serves nothing but its health check until a provider is configured; see the [email outbox](DATABASE.md#implemented-email-outbox).
 
 ### Abuse controls
 

@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
 
+import {
+  EmailDeliveryEnum,
+  WorkerEnvironmentEnum,
+  WorkerSettingEnum,
+} from '../infrastructure/cloudflare/index.ts';
 import { assertLocalEnvironment } from '../infrastructure/local/index.ts';
 
 import { applyMigrationsToD1 } from './d1-migrations.ts';
@@ -20,17 +25,12 @@ const ASSETS_BINDING = 'ASSETS';
 
 const COMPATIBILITY_DATE = '2026-07-30';
 
-const D1_BINDING = 'DB';
-
 const HOST = '127.0.0.1';
 
 // Lower than in production only to keep the journeys quick; the cost is measured for #98.
 const JOURNEY_PASSWORD_ITERATIONS = '100000';
 
-const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key';
-
-const OUTBOX_TABLE_SQL =
-  'CREATE TABLE test_outbox (recipient TEXT, subject TEXT, body TEXT)';
+const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key-of-32-characters';
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 
@@ -81,12 +81,14 @@ const worker = new Miniflare({
     },
   },
   bindings: {
-    APP_ORIGIN: origin,
-    IDENTIFIER_KEY: JOURNEY_IDENTIFIER_KEY,
-    PASSWORD_ITERATIONS: JOURNEY_PASSWORD_ITERATIONS,
+    [WorkerSettingEnum.APP_ORIGIN]: origin,
+    [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,
+    [WorkerSettingEnum.IDENTIFIER_KEY]: JOURNEY_IDENTIFIER_KEY,
+    [WorkerSettingEnum.PASSWORD_ITERATIONS]: JOURNEY_PASSWORD_ITERATIONS,
+    [WorkerSettingEnum.RENT_HUB_ENV]: WorkerEnvironmentEnum.TEST,
   },
   compatibilityDate: COMPATIBILITY_DATE,
-  d1Databases: [D1_BINDING],
+  d1Databases: [WorkerSettingEnum.DB],
   host: HOST,
   modules: true,
   port,
@@ -95,10 +97,9 @@ const worker = new Miniflare({
 
 await worker.ready;
 
-const database = await worker.getD1Database(D1_BINDING);
+const database = await worker.getD1Database(WorkerSettingEnum.DB);
 
 await applyMigrationsToD1(database);
-await database.exec(OUTBOX_TABLE_SQL);
 
 console.info(`Website and API served by workerd at ${origin}`);
 
