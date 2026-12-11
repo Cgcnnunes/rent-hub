@@ -2,7 +2,7 @@
 
 ## Status
 
-Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). The TEST API Worker serves the whole API on the TEST database, records emails in the database instead of sending them, and runs the daily purge; the deployment applies pending D1 migrations first. Signing in on the TEST website does not work yet, because the website does not forward `/api` to the API (#98), and the password hashing cost has not been measured there. The PROD API answers only its health check until PROD is configured; see [Configuration](CONFIGURATION.md#test-and-prod-inventory). PROD has its database, its Worker configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), and has run the same two apps since its first release, `v0.2.3`, on 2026-12-08.
+Merges to `main` are deployed to TEST by the [TEST deployment workflow](workflows/deploy-to-test/README.md). The TEST API Worker serves the whole API on the TEST database, records emails in the database instead of sending them, and runs the daily purge; the deployment applies pending D1 migrations first. The website Worker forwards `/api/*` to the API Worker of its environment, so the website and the API share one origin. Whether signing in fits the Free plan's CPU limit has not been measured yet (#98). The PROD API answers only its health check until PROD is configured; see [Configuration](CONFIGURATION.md#test-and-prod-inventory). PROD has its database, its Worker configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), and has run the same two apps since its first release, `v0.2.3`, on 2026-12-08.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass. The `execute-pr-validation.yml` workflow checks release selection, PR commit subjects and title, patch whitespace, formatting and root tooling; it runs lint, type checks, tests and builds for affected apps and shared projects against the PR base and head. The required check aggregates all applicable jobs.
 
@@ -40,7 +40,7 @@ The TEST and PROD databases and the two Workers of each environment exist (creat
 | GitHub environment | `test`                                            | `prod`                                                           |
 | Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | `https://rent-hub-web-prod.cgcnnunes.workers.dev`, once deployed |
 
-Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website does not forward `/api` to the API yet. The PROD addresses follow the same pattern and are the Cloudflare-provided ones for now; a custom domain is not chosen.
+Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website forwards `/api/*` to the API through a service binding, so browsers use only the website's address. The PROD addresses follow the same pattern and are the Cloudflare-provided ones for now; a custom domain is not chosen.
 
 ### Cross-environment safeguards
 
@@ -64,7 +64,7 @@ Done for TEST on 2026-12-08 except step 4: R2 is not enabled. Step 7 is configur
 8. Set the API Worker's secret `IDENTIFIER_KEY` as the [runbook](RUNBOOKS.md#set-the-api-workers-secret) describes, and its variables as the [configuration inventory](CONFIGURATION.md#test-and-prod-inventory) lists.
 9. Record what the account actually showed for jurisdiction, limits, and billing in the plan verification.
 
-The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior. Sign-in requires the API to be reachable under `/api` on the website's host; how that is arranged on a Cloudflare-provided address and on the owner's domain is in the [authentication decision](DECISIONS.md#one-origin-for-website-and-api) and is not built.
+The website is a Next.js static export intended to be served as Workers static assets without an adapter; it has only been verified in local workerd. See the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers). The API uses separate Node.js and Cloudflare Worker entry points around shared application behavior. Sign-in requires the API to be reachable under `/api` on the website's host: the website Worker's script, [`worker.ts`](../apps/web/worker.ts), forwards `/api/*` through its `API` service binding, as the [authentication decision](DECISIONS.md#one-origin-for-website-and-api) describes. Cloudflare runs the script only for `/api/*` (`assets.run_worker_first`), so page loads stay static and free.
 
 ## Affected-app deployment
 

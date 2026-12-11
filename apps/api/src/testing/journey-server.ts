@@ -14,14 +14,25 @@ import { assertLocalEnvironment } from '../infrastructure/local/index.ts';
 import { applyMigrationsToD1 } from './d1-migrations.ts';
 
 /*
- * Serves the website's static export and the real API on D1 from one local workerd, so that the
- * browser journeys run the whole stack with synthetic users. Every start begins with an empty
- * database. Run it with the port to listen on, after building the website.
+ * Runs the website's Worker and the API's Worker in one local workerd, linked by the same service
+ * binding as when deployed, so that the browser journeys run the whole stack with synthetic users.
+ * The website Worker serves the static export and forwards /api/* to the API Worker, which runs
+ * the deployed entry on D1. Every start begins with an empty database. Run it with the port to
+ * listen on, after building the website.
  */
 
 const ARGUMENT_OFFSET = 2;
 
 const ASSETS_BINDING = 'ASSETS';
+
+const API_BINDING = 'API';
+
+const API_WORKER = 'api';
+
+const WEBSITE_WORKER = 'web';
+
+// The paths the website Worker runs for, as `assets.run_worker_first` in apps/web/wrangler.json.
+const WEBSITE_WORKER_PATHS = ['/api/*'];
 
 const COMPATIBILITY_DATE = '2026-07-30';
 
@@ -38,8 +49,12 @@ const WEBSITE_DIRECTORY = fileURLToPath(
   new URL('../../../web/out/', import.meta.url),
 );
 
-const WORKER_ENTRY = fileURLToPath(
+const API_ENTRY = fileURLToPath(
   new URL('./journey-worker.ts', import.meta.url),
+);
+
+const WEBSITE_ENTRY = fileURLToPath(
+  new URL('../../../web/worker.ts', import.meta.url),
 );
 
 assertLocalEnvironment(process.env);
@@ -56,48 +71,67 @@ if (!existsSync(WEBSITE_DIRECTORY)) {
   throw new Error('Static export not found; build the web app first');
 }
 
-const bundle = await build({
-  bundle: true,
-  entryPoints: [WORKER_ENTRY],
-  format: 'esm',
-  platform: 'browser',
-  write: false,
-});
+async function bundle(entry: string): Promise<string> {
+  const result = await build({
+    bundle: true,
+    entryPoints: [entry],
+    format: 'esm',
+    platform: 'browser',
+    write: false,
+  });
+
+  return result.outputFiles[0].text;
+}
 
 const origin = `http://${HOST}:${port}`;
 
 const worker = new Miniflare({
-  assets: {
-    // The same handling as the website's own Worker in apps/web/wrangler.json.
-    assetConfig: {
-      html_handling: 'auto-trailing-slash',
-      not_found_handling: '404-page',
-    },
-    binding: ASSETS_BINDING,
-    directory: WEBSITE_DIRECTORY,
-    routerConfig: {
-      has_user_worker: true,
-      invoke_user_worker_ahead_of_assets: true,
-    },
-  },
-  bindings: {
-    [WorkerSettingEnum.APP_ORIGIN]: origin,
-    [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,
-    [WorkerSettingEnum.IDENTIFIER_KEY]: JOURNEY_IDENTIFIER_KEY,
-    [WorkerSettingEnum.PASSWORD_ITERATIONS]: JOURNEY_PASSWORD_ITERATIONS,
-    [WorkerSettingEnum.RENT_HUB_ENV]: WorkerEnvironmentEnum.TEST,
-  },
-  compatibilityDate: COMPATIBILITY_DATE,
-  d1Databases: [WorkerSettingEnum.DB],
   host: HOST,
-  modules: true,
   port,
-  script: bundle.outputFiles[0].text,
+  workers: [
+    // The first Worker receives the requests, as the website's address does when deployed.
+    {
+      assets: {
+        // The same handling as the website's own Worker in apps/web/wrangler.json.
+        assetConfig: {
+          has_static_routing: true,
+          html_handling: 'auto-trailing-slash',
+          not_found_handling: '404-page',
+        },
+        binding: ASSETS_BINDING,
+        directory: WEBSITE_DIRECTORY,
+        routerConfig: {
+          has_user_worker: true,
+          invoke_user_worker_ahead_of_assets: false,
+          static_routing: { user_worker: WEBSITE_WORKER_PATHS },
+        },
+      },
+      compatibilityDate: COMPATIBILITY_DATE,
+      modules: true,
+      name: WEBSITE_WORKER,
+      script: await bundle(WEBSITE_ENTRY),
+      serviceBindings: { [API_BINDING]: API_WORKER },
+    },
+    {
+      bindings: {
+        [WorkerSettingEnum.APP_ORIGIN]: origin,
+        [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,
+        [WorkerSettingEnum.IDENTIFIER_KEY]: JOURNEY_IDENTIFIER_KEY,
+        [WorkerSettingEnum.PASSWORD_ITERATIONS]: JOURNEY_PASSWORD_ITERATIONS,
+        [WorkerSettingEnum.RENT_HUB_ENV]: WorkerEnvironmentEnum.TEST,
+      },
+      compatibilityDate: COMPATIBILITY_DATE,
+      d1Databases: [WorkerSettingEnum.DB],
+      modules: true,
+      name: API_WORKER,
+      script: await bundle(API_ENTRY),
+    },
+  ],
 });
 
 await worker.ready;
 
-const database = await worker.getD1Database(WorkerSettingEnum.DB);
+const database = await worker.getD1Database(WorkerSettingEnum.DB, API_WORKER);
 
 await applyMigrationsToD1(database);
 

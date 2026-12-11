@@ -32,6 +32,8 @@ const R2_KEY = 'r2_buckets';
 
 const ROUTES_KEY = 'routes';
 
+const SERVICES_KEY = 'services';
+
 const ROUTE_PATTERN_KEY = 'pattern';
 
 const TRIGGERS_KEY = 'triggers';
@@ -59,6 +61,7 @@ const ENVIRONMENT_KEYS = [
   D1_KEY,
   R2_KEY,
   ROUTES_KEY,
+  SERVICES_KEY,
   TRIGGERS_KEY,
   VARIABLES_KEY,
   'workers_dev',
@@ -75,6 +78,13 @@ const R2_NAME_KEY = 'bucket_name';
 const R2_ENTRY_KEYS = ['binding', R2_NAME_KEY, 'jurisdiction'];
 
 const R2_UNIQUE_KEYS = [R2_NAME_KEY];
+
+// A service binding names the Worker it calls, which must belong to the same environment.
+const SERVICE_NAME_KEY = 'service';
+
+const SERVICE_ENTRY_KEYS = ['binding', SERVICE_NAME_KEY];
+
+const SERVICE_UNIQUE_KEYS = [SERVICE_NAME_KEY];
 
 function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -155,6 +165,8 @@ function identifiers(settings: JsonObject): Map<string, string> {
 
   add(R2_KEY, R2_UNIQUE_KEYS);
 
+  add(SERVICES_KEY, SERVICE_UNIQUE_KEYS);
+
   for (const pattern of routePatterns(settings[ROUTES_KEY])) {
     found.set(`${ROUTES_KEY} "${pattern}"`, pattern);
   }
@@ -229,6 +241,13 @@ function environmentProblems(
       R2_KEY,
       R2_NAME_KEY,
       R2_ENTRY_KEYS,
+    ),
+    ...checkResources(
+      environment,
+      settings,
+      SERVICES_KEY,
+      SERVICE_NAME_KEY,
+      SERVICE_ENTRY_KEYS,
     ),
   ];
 }

@@ -94,8 +94,9 @@ is still verified and still gets a version, because every pull request
 selects a release type.
 
 The workflow does not set Worker secrets or sign in as a synthetic user. The
-secret is set once by the owner, and a signed-in check needs the website to
-forward `/api` and a measured password cost first (#98).
+secret is set once by the owner, and a signed-in check needs a measured password
+cost first (#98). The smoke checks include the website forwarding
+`/api/v1/health` to the API.
 
 ## Failure and troubleshooting
 

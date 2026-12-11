@@ -17,6 +17,7 @@ function environment(name: string, id: string): Record<string, unknown> {
       },
     ],
     routes: [{ custom_domain: true, pattern: `api.${name}.example.com` }],
+    services: [{ binding: 'API', service: `rent-hub-api-${name}` }],
     vars: { RENT_HUB_ENV: name },
   };
 }
@@ -220,5 +221,16 @@ test('rejects recording emails in PROD', () => {
 
   assert.deepEqual(findProblems(config), [
     'env.prod.vars.EMAIL_DELIVERY is only allowed in TEST.',
+  ]);
+});
+
+test("rejects a service binding to another environment's Worker", () => {
+  const config = valid();
+
+  config.env.test.services = [{ binding: 'API', service: 'rent-hub-api-prod' }];
+
+  assert.deepEqual(findProblems(config), [
+    'env.test.services needs a service ending in "-test".',
+    'services service "rent-hub-api-prod" is used by both prod and test.',
   ]);
 });

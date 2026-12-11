@@ -1,4 +1,4 @@
-import { API_BASE_PATH, HttpStatusEnum } from '@rent-hub/contracts';
+import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { workerEntry } from '../infrastructure/cloudflare/index.ts';
 import {
@@ -7,14 +7,14 @@ import {
 } from '../infrastructure/sql/index.ts';
 import type { D1DatabaseLike } from '../infrastructure/sql/index.ts';
 
-// Where the browser journeys read the latest email sent to an address; a Worker module exports only handlers.
-const JOURNEY_OUTBOX_PATH = '/test-outbox';
+// Where the browser journeys read the latest email sent to an address, on the website's origin.
+// It is under /api/ so that the website Worker forwards it here; only this test Worker has it.
+const JOURNEY_OUTBOX_PATH = '/api/test-outbox';
 
 // The query parameter that names the recipient.
 const JOURNEY_OUTBOX_RECIPIENT = 'to';
 
 interface JourneyEnvironment extends Record<string, unknown> {
-  ASSETS: { fetch(request: Request): Promise<Response> };
   DB: D1DatabaseLike;
 }
 
@@ -32,7 +32,7 @@ async function latestEmail(
     : new Response(body);
 }
 
-// The website and the deployed API's Worker entry on one origin, as the browser sees them when deployed.
+// The deployed API entry, plus the outbox route the journeys read emails from.
 export default {
   fetch(request: Request, environment: JourneyEnvironment): Promise<Response> {
     const url = new URL(request.url);
@@ -44,10 +44,6 @@ export default {
       );
     }
 
-    if (url.pathname.startsWith(`${API_BASE_PATH}/`)) {
-      return workerEntry.fetch(request, environment);
-    }
-
-    return environment.ASSETS.fetch(request);
+    return workerEntry.fetch(request, environment);
   },
 };

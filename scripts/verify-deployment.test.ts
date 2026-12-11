@@ -31,7 +31,7 @@ function respond(
 }
 
 function healthyEnvironment(url: string): Promise<Response> {
-  if (url === `${API}/api/v1/health`) {
+  if (url === `${API}/api/v1/health` || url === `${WEB}/api/v1/health`) {
     return respond(200, 'application/json', HEALTHY);
   }
 
