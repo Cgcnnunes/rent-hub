@@ -39,6 +39,7 @@ export type HttpStatus = (typeof HttpStatusEnum)[keyof typeof HttpStatusEnum];
 
 // Header names; HTTP compares them without regard to case.
 export const HttpHeaderEnum = {
+  AUTHORIZATION: 'authorization',
   CACHE_CONTROL: 'cache-control',
   CONTENT_DISPOSITION: 'content-disposition',
   CONTENT_LENGTH: 'content-length',

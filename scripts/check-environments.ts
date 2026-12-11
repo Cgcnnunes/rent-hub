@@ -44,7 +44,7 @@ const SEND_EMAIL_KEY = 'send_email';
 const PROD_ENVIRONMENT = 'prod';
 
 // Secrets belong in the Worker's secret store; a value in vars is committed and readable.
-const SECRET_NAMES = ['IDENTIFIER_KEY'];
+const SECRET_NAMES = ['IDENTIFIER_KEY', 'USAGE_ALERT_TO', 'USAGE_API_TOKEN'];
 
 // Values only TEST may have: PROD must deliver emails, never record them.
 const TEST_ONLY_VALUES: Readonly<Record<string, string>> = {

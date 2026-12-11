@@ -4,7 +4,7 @@ export type LogFields = Readonly<
 >;
 
 export interface Logger {
-  info(event: string): void;
+  info(event: string, fields?: LogFields): void;
 
   error(event: string, fields?: LogFields): void;
 }

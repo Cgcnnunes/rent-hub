@@ -209,7 +209,16 @@ test('rejects a secret declared as a plain variable', () => {
 
   config.env.test.vars = { IDENTIFIER_KEY: 'value', RENT_HUB_ENV: 'test' };
 
+  config.env.prod.vars = {
+    RENT_HUB_ENV: 'prod',
+    USAGE_ACCOUNT_ID: 'account',
+    USAGE_ALERT_TO: 'owner@example.test',
+    USAGE_API_TOKEN: 'token',
+  };
+
   assert.deepEqual(findProblems(config), [
+    'env.prod.vars.USAGE_ALERT_TO is a secret; set it with wrangler secret put.',
+    'env.prod.vars.USAGE_API_TOKEN is a secret; set it with wrangler secret put.',
     'env.test.vars.IDENTIFIER_KEY is a secret; set it with wrangler secret put.',
   ]);
 });

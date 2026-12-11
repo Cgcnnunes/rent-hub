@@ -29,7 +29,8 @@
         "APP_ORIGIN": "https://rent.cgcn.app",
         "EMAIL_DELIVERY": "cloudflare",
         "EMAIL_FROM": "noreply@cgcn.app",
-        "PASSWORD_ITERATIONS": "100000"
+        "PASSWORD_ITERATIONS": "100000",
+        "USAGE_ACCOUNT_ID": "0e3f297520ebce38bd262431ff86390d"
       },
       "d1_databases": [
         {
