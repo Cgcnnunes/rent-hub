@@ -34,6 +34,16 @@ const ROUTES_KEY = 'routes';
 
 const ROUTE_PATTERN_KEY = 'pattern';
 
+const TRIGGERS_KEY = 'triggers';
+
+const PROD_ENVIRONMENT = 'prod';
+
+// Secrets belong in the Worker's secret store; a value in vars is committed and readable.
+const SECRET_NAMES = ['IDENTIFIER_KEY'];
+
+// Settings that only TEST may have: PROD must deliver emails, never record them.
+const TEST_ONLY_VARIABLES = ['EMAIL_DELIVERY'];
+
 const TOP_LEVEL_KEYS = [
   '$schema',
   'assets',
@@ -49,6 +59,7 @@ const ENVIRONMENT_KEYS = [
   D1_KEY,
   R2_KEY,
   ROUTES_KEY,
+  TRIGGERS_KEY,
   VARIABLES_KEY,
   'workers_dev',
 ];
@@ -160,6 +171,25 @@ function topLevelProblems(config: Record<string, unknown>): string[] {
     );
 }
 
+// Secrets declared as plain variables, and TEST-only settings in PROD.
+function variableProblems(
+  environment: string,
+  variables: JsonObject,
+): string[] {
+  const forbidden = [
+    ...SECRET_NAMES,
+    ...(environment === PROD_ENVIRONMENT ? TEST_ONLY_VARIABLES : []),
+  ];
+
+  return forbidden
+    .filter((name) => name in variables)
+    .map((name) =>
+      SECRET_NAMES.includes(name)
+        ? `env.${environment}.${VARIABLES_KEY}.${name} is a secret; set it with wrangler secret put.`
+        : `env.${environment}.${VARIABLES_KEY}.${name} is only allowed in TEST.`,
+    );
+}
+
 // The problems of one environment's own settings.
 function environmentProblems(
   environment: string,
@@ -178,6 +208,10 @@ function environmentProblems(
     problems.push(
       `env.${environment}.${VARIABLES_KEY}.${ENVIRONMENT_VARIABLE} must be "${environment}".`,
     );
+  }
+
+  if (isObject(variables)) {
+    problems.push(...variableProblems(environment, variables));
   }
 
   return [

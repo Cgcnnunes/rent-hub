@@ -19,7 +19,7 @@ const DECIMAL_PATTERN = /^[1-9]\d*$/;
 
 export const RECOMMENDED_PBKDF2_ITERATIONS = 600_000;
 
-const MAXIMUM_ITERATIONS = 2_000_000;
+export const MAXIMUM_PBKDF2_ITERATIONS = 2_000_000;
 
 interface ParsedHash {
   hash: Uint8Array<ArrayBuffer>;
@@ -42,7 +42,7 @@ function parse(stored: string): ParsedHash | null {
 
   const hash = fromBase64Url(hashText);
 
-  if (iterations > MAXIMUM_ITERATIONS || !salt || !hash) return null;
+  if (iterations > MAXIMUM_PBKDF2_ITERATIONS || !salt || !hash) return null;
 
   return { hash, iterations, salt };
 }
@@ -85,7 +85,7 @@ export function createPbkdf2PasswordHasher(iterations: number): PasswordHasher {
   if (
     !Number.isInteger(iterations) ||
     iterations < 1 ||
-    iterations > MAXIMUM_ITERATIONS
+    iterations > MAXIMUM_PBKDF2_ITERATIONS
   ) {
     throw new Error('Invalid PBKDF2 iteration count');
   }

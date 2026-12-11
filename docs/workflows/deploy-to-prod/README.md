@@ -84,8 +84,9 @@ flowchart TD
      differ, or the running version is unknown, the run stops. A rollback to
      the version PROD already runs also stops.
 
-   The job then builds and deploys each selected app with
-   `wrangler deploy --env prod` and runs
+   The job then builds each selected app, applies the API's pending D1
+   migrations when the API is among them, deploys each app with
+   `wrangler deploy --env prod`, and runs
    [`verify-deployment.ts`](../../../scripts/verify-deployment.ts) against
    PROD.
 
@@ -100,20 +101,21 @@ Deployments, with the version and the result. Whether a version counts as
 "deployed successfully to PROD" is decided by its release state, which only
 step 3 changes.
 
-The workflow does not run the test suites again, apply database migrations,
-set Worker secrets, or sign in as a synthetic user. Migrations and sign-in do
-not exist for a deployed Worker yet, so the smoke checks are the same four
-requests as in TEST.
+The workflow does not run the test suites again, set Worker secrets, or sign
+in as a synthetic user. The PROD API answers only its health check until PROD
+is configured, so the smoke checks are the same four requests as in TEST. A
+rollback finds no migration to apply, because its migrations must be
+identical to those of the version PROD runs.
 
 ## Failure and troubleshooting
 
-| Failed job or step                          | Meaning                                                     | What to do                                                                 |
-| ------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Require an eligible version tag             | The reference or operation is not allowed; the log says why | Start again from the right tag or with the other operation                 |
-| Compare with what PROD runs                 | A rollback was stopped, or Cloudflare or Nx failed          | Read the message; a stopped rollback needs a separate database decision    |
-| Build and deploy each selected app          | Wrangler was refused, or the build failed                   | Check the `prod` token and variable, then re-run                           |
-| Verify the deployed versions and run checks | PROD does not answer as expected                            | PROD may already run the new code: re-run, or roll back                    |
-| Promote the pre-release                     | GitHub refused the change                                   | Re-run the failed job; until then the version still counts as not released |
+| Failed job or step                          | Meaning                                                       | What to do                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Require an eligible version tag             | The reference or operation is not allowed; the log says why   | Start again from the right tag or with the other operation                 |
+| Compare with what PROD runs                 | A rollback was stopped, or Cloudflare or Nx failed            | Read the message; a stopped rollback needs a separate database decision    |
+| Build, migrate and deploy                   | Wrangler was refused, a migration failed, or the build failed | Check the `prod` token, which needs D1 edit rights, and the migration      |
+| Verify the deployed versions and run checks | PROD does not answer as expected                              | PROD may already run the new code: re-run, or roll back                    |
+| Promote the pre-release                     | GitHub refused the change                                     | Re-run the failed job; until then the version still counts as not released |
 
 A failed run changes no release, so a `release` stays retryable: start it
 again or re-run it. A version that succeeded cannot be released again; only

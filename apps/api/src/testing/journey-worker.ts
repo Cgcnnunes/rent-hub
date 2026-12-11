@@ -1,9 +1,11 @@
 import { API_BASE_PATH, HttpStatusEnum } from '@rent-hub/contracts';
 
-import { workerRequestContext } from '../infrastructure/cloudflare/index.ts';
-
-import { fixtureApplication } from './worker-fixture-application.ts';
-import type { FixtureEnvironment } from './worker-fixture-application.ts';
+import { workerEntry } from '../infrastructure/cloudflare/index.ts';
+import {
+  createD1Database,
+  latestOutboxEmail,
+} from '../infrastructure/sql/index.ts';
+import type { D1DatabaseLike } from '../infrastructure/sql/index.ts';
 
 // Where the browser journeys read the latest email sent to an address; a Worker module exports only handlers.
 const JOURNEY_OUTBOX_PATH = '/test-outbox';
@@ -11,37 +13,26 @@ const JOURNEY_OUTBOX_PATH = '/test-outbox';
 // The query parameter that names the recipient.
 const JOURNEY_OUTBOX_RECIPIENT = 'to';
 
-const LATEST_EMAIL_SQL =
-  'SELECT body FROM test_outbox WHERE recipient = ? ORDER BY rowid DESC LIMIT 1';
-
-interface JourneyEnvironment extends FixtureEnvironment {
+interface JourneyEnvironment extends Record<string, unknown> {
   ASSETS: { fetch(request: Request): Promise<Response> };
-}
-
-function isEmail(row: unknown): row is { body: string } {
-  return (
-    typeof row === 'object' &&
-    row !== null &&
-    'body' in row &&
-    typeof row.body === 'string'
-  );
+  DB: D1DatabaseLike;
 }
 
 async function latestEmail(
   environment: JourneyEnvironment,
   recipient: string | null,
 ): Promise<Response> {
-  const { results } = await environment.DB.prepare(LATEST_EMAIL_SQL)
-    .bind(recipient)
-    .all();
-  const [email] = results;
+  const body =
+    recipient === null
+      ? null
+      : await latestOutboxEmail(createD1Database(environment.DB), recipient);
 
-  return isEmail(email)
-    ? new Response(email.body)
-    : new Response(null, { status: HttpStatusEnum.NOT_FOUND });
+  return body === null
+    ? new Response(null, { status: HttpStatusEnum.NOT_FOUND })
+    : new Response(body);
 }
 
-// The website and the API on one origin, as the browser sees them when deployed.
+// The website and the deployed API's Worker entry on one origin, as the browser sees them when deployed.
 export default {
   fetch(request: Request, environment: JourneyEnvironment): Promise<Response> {
     const url = new URL(request.url);
@@ -54,10 +45,7 @@ export default {
     }
 
     if (url.pathname.startsWith(`${API_BASE_PATH}/`)) {
-      return fixtureApplication(environment).handler(
-        request,
-        workerRequestContext(request),
-      );
+      return workerEntry.fetch(request, environment);
     }
 
     return environment.ASSETS.fetch(request);

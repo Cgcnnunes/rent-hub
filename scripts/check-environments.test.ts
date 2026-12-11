@@ -192,3 +192,33 @@ test('passes for the configuration files in this repository', () => {
 
   assert.match(output, /^Checked \d+ Cloudflare configuration file\(s\)\./u);
 });
+
+test('accepts a cron trigger in an environment', () => {
+  const config = valid();
+
+  config.env.test.triggers = { crons: ['0 3 * * *'] };
+
+  assert.deepEqual(findProblems(config), []);
+});
+
+test('rejects a secret declared as a plain variable', () => {
+  const config = valid();
+
+  config.env.test.vars = { IDENTIFIER_KEY: 'value', RENT_HUB_ENV: 'test' };
+
+  assert.deepEqual(findProblems(config), [
+    'env.test.vars.IDENTIFIER_KEY is a secret; set it with wrangler secret put.',
+  ]);
+});
+
+test('rejects recording emails in PROD', () => {
+  const config = valid();
+
+  config.env.test.vars = { EMAIL_DELIVERY: 'outbox', RENT_HUB_ENV: 'test' };
+
+  config.env.prod.vars = { EMAIL_DELIVERY: 'outbox', RENT_HUB_ENV: 'prod' };
+
+  assert.deepEqual(findProblems(config), [
+    'env.prod.vars.EMAIL_DELIVERY is only allowed in TEST.',
+  ]);
+});

@@ -4,6 +4,7 @@ export * from './sql-activity.ts';
 export * from './sql-auth-repository.ts';
 export * from './sql-contract-repository.ts';
 export * from './sql-database.ts';
+export * from './sql-email-outbox.ts';
 export * from './sql-document-repository.ts';
 export * from './sql-expense-repository.ts';
 export * from './sql-lifecycle-repository.ts';

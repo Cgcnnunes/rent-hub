@@ -76,12 +76,16 @@ jobs:
         id: plan
         run: node scripts/prod-deployment.ts plan
 
-      - name: Build and deploy each selected app
+      - name: Build each selected app, migrate the API database and deploy
         env:
           DEPLOYED: ${{ steps.plan.outputs.apps }}
         run: |
           for app in $(printf '%s' "$DEPLOYED" | tr ',' ' '); do
             npx nx run "$app:build" --output-style=static
+            if [ "$app" = api ]; then
+              # Apply pending D1 migrations before the code that needs them; a failure stops the run.
+              (cd apps/api && npx wrangler d1 migrations apply DB --env "$ENVIRONMENT" --remote)
+            fi
             (cd "apps/$app" && npx wrangler deploy --env "$ENVIRONMENT" --message "$GITHUB_SHA")
           done
 

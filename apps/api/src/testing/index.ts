@@ -9,3 +9,4 @@ export * from './test-notes.ts';
 export * from './rent-setup.ts';
 export * from './memory-file-storage.ts';
 export * from './property-records.ts';
+export * from './worker-runtime.ts';

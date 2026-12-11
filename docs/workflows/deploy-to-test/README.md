@@ -77,7 +77,9 @@ flowchart TD
    number has changed; this protects a re-run that reuses an old plan. It
    then runs the
    [environment check](../../../scripts/README.md#check-environmentsts),
-   builds and deploys each changed app with `wrangler deploy --env test`,
+   builds each changed app, applies the API's pending D1 migrations with
+   `wrangler d1 migrations apply` when the API is among them, deploys each app
+   with `wrangler deploy --env test`,
    recording the commit as the version message, and runs
    [`verify-deployment.ts`](../../../scripts/verify-deployment.ts). That
    script confirms that each deployed Worker's live version is this commit
@@ -91,23 +93,23 @@ A change that touches no project, such as documentation, deploys nothing but
 is still verified and still gets a version, because every pull request
 selects a release type.
 
-The API deployed today is the health endpoint only. The workflow does not
-apply database migrations, set Worker secrets, or run signed-in journeys;
-those do not exist for a deployed Worker yet.
+The workflow does not set Worker secrets or sign in as a synthetic user. The
+secret is set once by the owner, and a signed-in check needs the website to
+forward `/api` and a measured password cost first (#98).
 
 ## Failure and troubleshooting
 
 Open the failed job and its first failing step.
 
-| Failed job or step                              | Likely cause                                                                | What to do                                                       |
-| ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Plan the TEST release                           | GitHub's API did not answer, or a tag is malformed                          | Re-run; inspect the tags if it repeats                           |
-| Validate app, browser tests, or shared projects | A test or build fails on the merged commit                                  | Fix it in a new pull request; its run deploys both changes       |
-| Stop if the plan is out of date                 | Another run created a version after this run was planned                    | Nothing if a later version contains the commit; else re-run all  |
-| Build and deploy                                | Wrangler was refused (token or account), or the Worker configuration is bad | Check the `test` environment's token and variable, then re-run   |
-| Verify the deployed versions                    | TEST does not answer as expected, or the live version is not this commit    | Read the listed problems; re-run if TEST was only slow to update |
-| Create the TEST pre-release                     | The tag already exists, or the token may not write                          | Check the tags and releases; re-run                              |
-| The run was cancelled in waiting                | More than 100 runs were waiting                                             | Re-run it                                                        |
+| Failed job or step                              | Likely cause                                                                                    | What to do                                                                                          |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Plan the TEST release                           | GitHub's API did not answer, or a tag is malformed                                              | Re-run; inspect the tags if it repeats                                                              |
+| Validate app, browser tests, or shared projects | A test or build fails on the merged commit                                                      | Fix it in a new pull request; its run deploys both changes                                          |
+| Stop if the plan is out of date                 | Another run created a version after this run was planned                                        | Nothing if a later version contains the commit; else re-run all                                     |
+| Build, migrate and deploy                       | Wrangler was refused (token or account), a migration failed, or the Worker configuration is bad | Check the `test` token, which needs D1 edit rights, and the migration; fix it in a new pull request |
+| Verify the deployed versions                    | TEST does not answer as expected, or the live version is not this commit                        | Read the listed problems; re-run if TEST was only slow to update                                    |
+| Create the TEST pre-release                     | The tag already exists, or the token may not write                                              | Check the tags and releases; re-run                                                                 |
+| The run was cancelled in waiting                | More than 100 runs were waiting                                                                 | Re-run it                                                                                           |
 
 Rules for retrying:
 

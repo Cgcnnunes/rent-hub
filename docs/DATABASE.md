@@ -223,6 +223,10 @@ Rules that the schema or the adapter enforces:
 
 Not implemented: storing alerts for delivery by email or another channel, and removing old read rows.
 
+## Implemented email outbox
+
+Migration `0015_email_outbox.sql` adds `email_outbox`: one row for each email the TEST Worker records instead of sending, with the recipient, subject, text, and creation time, indexed by recipient and by age. It exists in every database so that all environments run the same migrations; the Worker refuses to record emails in PROD. A row holds a working verification, password reset, or invitation link, so recording an email first deletes rows older than seven days, the lifetime of an invitation. The table is not tied to users, so deleting a user does not remove their emails; they leave after seven days.
+
 ## Initial entities
 
 The initial business model includes:
