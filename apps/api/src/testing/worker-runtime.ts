@@ -17,7 +17,7 @@ const COMPATIBILITY_DATE = '2026-07-30';
 // Where Miniflare lets a test trigger the scheduled handler.
 const SCHEDULED_PATH = 'http://localhost/cdn-cgi/handler/scheduled';
 
-/** Settings of a TEST Worker; the hashing cost is lower than deployed only to keep the tests quick. */
+/** Settings of a TEST Worker, with the same hashing cost as deployed. */
 export const TEST_WORKER_SETTINGS: Readonly<Record<string, string>> = {
   [WorkerSettingEnum.APP_ORIGIN]: TEST_APP_ORIGIN,
   [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,

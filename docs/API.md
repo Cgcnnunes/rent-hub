@@ -670,7 +670,7 @@ These run in the local Node API and are tested in SQLite; the preferences endpoi
 
 ## Open decisions before implementation
 
-1. The password hashing cost on Workers, which depends on a measurement in a deployed Worker; see [Security](SECURITY.md#passwords).
+1. The password hashing cost on Workers is decided: 100,000 iterations on the Free plan; see [Security](SECURITY.md#passwords).
 2. Exact schemas and validation rules for every request and response, including addresses, contact fields, and account settings.
 3. Payment transition rules and date-boundary behavior not settled in the product requirements. Contract and maintenance transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the [implemented rent endpoints](#implemented-rent-endpoints).

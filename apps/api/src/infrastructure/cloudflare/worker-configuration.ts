@@ -1,4 +1,3 @@
-import { MAXIMUM_PBKDF2_ITERATIONS } from '../crypto/index.ts';
 import type { D1DatabaseLike } from '../sql/index.ts';
 
 /** The names of the Worker's bindings, variables and secrets, as `wrangler.json` and the secret store give them. */
@@ -35,6 +34,10 @@ export type EmailDelivery =
 export const MINIMUM_IDENTIFIER_KEY_LENGTH = 32;
 
 const DECIMAL_PATTERN = /^[1-9]\d*$/;
+
+// Deployed Workers refuse PBKDF2 above this many iterations (local workerd does not), so a higher
+// setting would fail every sign-up and sign-in. Measured on TEST on 2026-12-11.
+export const WORKER_MAXIMUM_PBKDF2_ITERATIONS = 100_000;
 
 const ENVIRONMENT_NAMES: readonly string[] = Object.values(
   WorkerEnvironmentEnum,
@@ -134,7 +137,7 @@ function passwordIterationsOf(settings: Settings): number | null {
 
   const iterations = Number(value);
 
-  return iterations <= MAXIMUM_PBKDF2_ITERATIONS ? iterations : null;
+  return iterations <= WORKER_MAXIMUM_PBKDF2_ITERATIONS ? iterations : null;
 }
 
 /** Reads and checks the Worker's settings. A missing or invalid one is reported by name, and no default replaces it. */

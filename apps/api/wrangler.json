@@ -8,7 +8,7 @@
         "RENT_HUB_ENV": "test",
         "APP_ORIGIN": "https://rent-hub-web-test.cgcnnunes.workers.dev",
         "EMAIL_DELIVERY": "outbox",
-        "PASSWORD_ITERATIONS": "600000"
+        "PASSWORD_ITERATIONS": "100000"
       },
       "d1_databases": [
         {

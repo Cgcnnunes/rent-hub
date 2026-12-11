@@ -40,6 +40,8 @@ describe('API boundary', () => {
         requestId: response.headers.get('x-request-id'),
       },
     });
-    expect(logger.error).toHaveBeenCalledExactlyOnceWith('api.request.failed');
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith('api.request.failed', {
+      error: 'Error',
+    });
   });
 });

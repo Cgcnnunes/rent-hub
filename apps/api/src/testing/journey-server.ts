@@ -38,7 +38,7 @@ const COMPATIBILITY_DATE = '2026-07-30';
 
 const HOST = '127.0.0.1';
 
-// Lower than in production only to keep the journeys quick; the cost is measured for #98.
+// The same cost as the deployed TEST Worker.
 const JOURNEY_PASSWORD_ITERATIONS = '100000';
 
 const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key-of-32-characters';
