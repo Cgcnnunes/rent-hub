@@ -102,9 +102,9 @@ Deployments, with the version and the result. Whether a version counts as
 step 3 changes.
 
 The workflow does not run the test suites again, set Worker secrets, or sign
-in as a synthetic user. The PROD API answers only its health check until PROD
-is configured, so the smoke checks expect `503 SERVICE_UNAVAILABLE` on its
-other routes, where TEST expects the configured API's `404` and `401`. A
+in as a synthetic user: PROD's accounts belong to the family, Cloudflare
+emails only verified addresses, and the same code signs in on TEST first. The
+smoke checks expect the configured API's `404` and `401`, as on TEST. A
 rollback finds no migration to apply, because its migrations must be
 identical to those of the version PROD runs.
 

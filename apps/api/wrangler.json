@@ -25,7 +25,11 @@
     },
     "prod": {
       "vars": {
-        "RENT_HUB_ENV": "prod"
+        "RENT_HUB_ENV": "prod",
+        "APP_ORIGIN": "https://rent.cgcn.app",
+        "EMAIL_DELIVERY": "cloudflare",
+        "EMAIL_FROM": "noreply@cgcn.app",
+        "PASSWORD_ITERATIONS": "100000"
       },
       "d1_databases": [
         {
@@ -33,7 +37,11 @@
           "database_name": "rent-hub-prod",
           "database_id": "5f01c549-5913-4f82-b82d-acefbbc1ed08"
         }
-      ]
+      ],
+      "send_email": [{ "name": "EMAIL" }],
+      "triggers": {
+        "crons": ["0 3 * * *"]
+      }
     }
   }
 }

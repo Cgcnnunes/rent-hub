@@ -52,7 +52,7 @@ const noSleep = async (): Promise<void> => undefined;
 
 test('accepts an environment that answers as expected', async () => {
   assert.deepEqual(
-    await verify(smokeChecks(API, WEB, 'test'), {
+    await verify(smokeChecks(API, WEB), {
       fetcher: healthyEnvironment,
       sleep: noSleep,
     }),
@@ -65,7 +65,7 @@ test('retries until a new deployment starts answering', async () => {
 
   let sleeps = 0;
 
-  const problems = await verify([smokeChecks(API, WEB, 'test')[1]], {
+  const problems = await verify([smokeChecks(API, WEB)[1]], {
     fetcher: (url) => {
       calls += 1;
 
@@ -84,7 +84,7 @@ test('retries until a new deployment starts answering', async () => {
 });
 
 test('reports every check that keeps failing', async () => {
-  const problems = await verify(smokeChecks(API, WEB, 'test'), {
+  const problems = await verify(smokeChecks(API, WEB), {
     fetcher: (url) =>
       url.startsWith(API)
         ? respond(500, 'application/json', '{}')
@@ -100,31 +100,8 @@ test('reports every check that keeps failing', async () => {
   ]);
 });
 
-test('expects an unconfigured API outside TEST', async () => {
-  const checks = smokeChecks(API, WEB, 'prod');
-
-  const unconfigured = (url: string): Promise<Response> =>
-    url.startsWith(API) && !url.endsWith('/health')
-      ? respond(503, 'application/json', UNAVAILABLE)
-      : healthyEnvironment(url);
-
-  assert.deepEqual(
-    await verify(checks, { fetcher: unconfigured, sleep: noSleep }),
-    [],
-  );
-
-  assert.deepEqual(
-    await verify(checks, {
-      fetcher: healthyEnvironment,
-      sleep: noSleep,
-      attempts: 1,
-    }),
-    ['API unconfigured: expected status 503, got 401.'],
-  );
-});
-
-test('rejects a TEST API that is not configured', async () => {
-  const problems = await verify(smokeChecks(API, WEB, 'test'), {
+test('rejects an API that is not configured', async () => {
+  const problems = await verify(smokeChecks(API, WEB), {
     fetcher: (url) =>
       url.startsWith(API) && !url.endsWith('/health')
         ? respond(503, 'application/json', UNAVAILABLE)
@@ -140,7 +117,7 @@ test('rejects a TEST API that is not configured', async () => {
 });
 
 test('explains each kind of mismatch', async () => {
-  const [health, page] = smokeChecks(API, WEB, 'test');
+  const [health, page] = smokeChecks(API, WEB);
 
   assert.equal(
     await runCheck(health, () => respond(200, 'text/html', HEALTHY)),

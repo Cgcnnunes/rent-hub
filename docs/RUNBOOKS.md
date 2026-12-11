@@ -61,7 +61,7 @@ Do this once for each environment before its API is used, and again to rotate th
 
 Changing the key ends no session and loses no data; current rate-limit counts start again.
 
-Done for TEST on 2026-12-11: the key was generated on a developer machine and piped into `wrangler secret put` without being shown or stored, and `/api/v1/me` then answered `401`. Not done for PROD.
+Done for TEST and for PROD on 2026-12-11: each key was generated on a developer machine and piped into `wrangler secret put` without being shown or stored. TEST's `/api/v1/me` then answered `401`. On PROD the command stored the key in a new Worker version without deploying it, because PROD still ran its first release; the next PROD release deploys it, and its smoke checks fail with `503` if it is missing.
 
 ### The deployment check account
 
@@ -71,7 +71,7 @@ If the check fails with a refused sign-in, set a new password. The address canno
 
 ### Switch on email sending
 
-The API sends through Cloudflare Email Service, chosen on 2026-12-11. TEST sends from `noreply@cgcn.app`, the owner's domain, onboarded on 2026-12-11; PROD is not configured. Repeat these steps for PROD, skipping those already done for the domain. The service is in beta: recheck its [documentation](https://developers.cloudflare.com/email-service/) first.
+The API sends through Cloudflare Email Service, chosen on 2026-12-11. TEST and PROD send from `noreply@cgcn.app`, the owner's domain, onboarded on 2026-12-11. Verified destination addresses belong to the account, so both environments reach the same addresses. The service is in beta: recheck its [documentation](https://developers.cloudflare.com/email-service/) first.
 
 1. **Get the domain** through Cloudflare, or move its DNS to Cloudflare, in the same account as the Workers.
 2. **Onboard it for sending** under Compute → Email Service → Email Sending → Onboard Domain. Cloudflare adds MX, SPF, and DKIM records on the `cf-bounce` subdomain and, if the domain has none, a DMARC record with `p=reject`; the domain's own MX records are unchanged. If other services send email as the domain, check that their emails still arrive.
