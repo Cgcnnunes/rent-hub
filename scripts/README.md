@@ -456,9 +456,14 @@ to both addresses, and prints the result. It changes nothing.
 ### Behavior
 
 For each app in `--deployed`, the live Worker version must serve all traffic
-and carry the commit as its message. Then four requests must match: the API
-health endpoint, an unknown API route, the website's start page, and an
-unknown website page. A failing request is repeated every 5 seconds, up to
+and carry the commit as its message. Then these requests must match: the API
+health endpoint, the website's start page, and an unknown website page. The
+API's other answers depend on whether the environment's API Worker is
+configured, which the script states per environment: on TEST an unknown API
+route must answer `404` and `/api/v1/me` without a session `401`
+UNAUTHENTICATED; on PROD, which is not configured yet, `/api/v1/me` must
+answer `503` SERVICE_UNAVAILABLE. Add PROD to `CONFIGURED_API_ENVIRONMENTS`
+when it is configured. A failing request is repeated every 5 seconds, up to
 18 times, because a new deployment takes a short time to answer everywhere.
 
 ### Failure and verification
