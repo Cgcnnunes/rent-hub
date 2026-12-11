@@ -31,8 +31,8 @@ No separate anti-forgery token is used. A script-injection flaw in the web app w
 - 12 to 128 characters, with no composition rules. The upper bound limits hashing cost.
 - Store only a salted hash with its algorithm and parameters, so parameters can be raised and hashes upgraded at the next login. Use a 16-byte random salt per password.
 - The intended algorithm is PBKDF2-HMAC-SHA-256 through the Web Crypto API, the one password function available without a dependency in both Node.js and Workers, at the iteration count OWASP currently recommends.
-- The local server uses 600,000 iterations. The cost is a setting, and each stored hash records its own cost so it can be raised later.
-- Not settled: Workers Free allows 10 ms of CPU per request. Local workerd accepted 600,000 iterations but needed about 150 ms on a development machine, and about 26 ms at 100,000, so the recommended cost is unlikely to fit the Free plan. TEST runs 600,000 iterations so that the measurement is of the recommended cost; measure there before authentication is released. If the recommended cost does not fit, the owner chooses between the paid Workers plan and another approach; do not lower the cost silently.
+- The local server uses 600,000 iterations. The cost is a setting, and each stored hash records its own cost; a password hashed at another cost is re-hashed at the next sign-in.
+- Deployed Workers use 100,000 iterations, about six times below the OWASP recommendation, and accept no more. The owner accepted this on 2026-12-11 for the Free plan while the users are the owner's family; raise it, or move to the paid plan, when that changes. The [measurement](DECISIONS.md#password-hashing-on-the-deployed-worker) found that deployed Workers refuse more than 100,000 iterations and that a sign-in then uses about 21–24 ms of CPU, above the 10 ms the Free plan states, which Cloudflare has so far tolerated.
 - Checking new passwords against known-breached lists is not in the first release.
 - Compare unknown addresses against a dummy hash so that response time does not reveal whether an address is registered.
 

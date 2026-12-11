@@ -84,7 +84,7 @@ Run smoke tests after each deployment. Check application availability and critic
 - Verify authentication through its normal flow in TEST and PROD.
 - Use controlled synthetic users/data for production smoke tests; never bypass authentication or modify customer records.
 
-The deployed Worker entry, [`worker.ts`](../apps/api/src/worker.ts), is tested in local workerd on D1 with the TEST settings: registration, verification through the email outbox, sign-in, a property, a tenant, a signed contract and its monthly rent, the scheduled purge, and the origin check. A second test starts it with only `RENT_HUB_ENV=prod` and checks the health check, the `503` on every other route, and the failed scheduled run. The browser journeys run the same entry behind the website's Worker. None of this has run in a deployed Worker yet, and the password cost is lower in these tests than on TEST.
+The deployed Worker entry, [`worker.ts`](../apps/api/src/worker.ts), is tested in local workerd on D1 with the TEST settings: registration, verification through the email outbox, sign-in, a property, a tenant, a signed contract and its monthly rent, the scheduled purge, and the origin check. A second test starts it with only `RENT_HUB_ENV=prod` and checks the health check, the `503` on every other route, and the failed scheduled run. The browser journeys run the same entry behind the website's Worker. These tests use the same password cost as TEST. Local workerd accepts any PBKDF2 cost while deployed Workers refuse more than 100,000 iterations, so the Worker configuration refuses higher values itself.
 
 ## Local test environment
 

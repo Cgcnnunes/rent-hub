@@ -9,7 +9,7 @@ const VALID = {
   DB: DATABASE,
   EMAIL_DELIVERY: 'outbox',
   IDENTIFIER_KEY: 'a-test-identifier-key-of-32-chars',
-  PASSWORD_ITERATIONS: '600000',
+  PASSWORD_ITERATIONS: '100000',
   RENT_HUB_ENV: 'test',
 };
 
@@ -28,7 +28,7 @@ describe('the Worker configuration', () => {
         emailDelivery: 'outbox',
         environment: 'test',
         identifierKey: VALID.IDENTIFIER_KEY,
-        passwordIterations: 600_000,
+        passwordIterations: 100_000,
       },
       ok: true,
     });
@@ -57,8 +57,9 @@ describe('the Worker configuration', () => {
     ['EMAIL_DELIVERY', 'smtp'],
     ['IDENTIFIER_KEY', 'too-short'],
     ['PASSWORD_ITERATIONS', '0'],
-    ['PASSWORD_ITERATIONS', '600,000'],
-    ['PASSWORD_ITERATIONS', '2000001'],
+    ['PASSWORD_ITERATIONS', '100,000'],
+    ['PASSWORD_ITERATIONS', '100001'],
+    ['PASSWORD_ITERATIONS', '600000'],
   ])('refuses %s set to %j', (name, value) => {
     expect(invalidNames({ ...VALID, [name]: value })).toEqual([name]);
   });

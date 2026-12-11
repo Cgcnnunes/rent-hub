@@ -16,6 +16,11 @@ const HEALTH_PATH = `${API_BASE_PATH}/health`;
 
 const UNKNOWN_CLIENT: RequestContext = { clientAddress: null };
 
+// The log field that names the kind of error. Only the name is logged: a message can hold data.
+const ERROR_NAME_FIELD = 'error';
+
+const UNKNOWN_ERROR_NAME = 'unknown';
+
 export type Route = (
   request: Request,
   url: URL,
@@ -59,7 +64,10 @@ export function createHandler(
     } catch (error) {
       if (error instanceof ApiError) return errorResponse(error, requestId);
 
-      logger.error(REQUEST_FAILED_EVENT);
+      logger.error(REQUEST_FAILED_EVENT, {
+        [ERROR_NAME_FIELD]:
+          error instanceof Error ? error.name : UNKNOWN_ERROR_NAME,
+      });
 
       return internalError(requestId);
     }

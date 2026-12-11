@@ -19,7 +19,7 @@ const DECIMAL_PATTERN = /^[1-9]\d*$/;
 
 export const RECOMMENDED_PBKDF2_ITERATIONS = 600_000;
 
-export const MAXIMUM_PBKDF2_ITERATIONS = 2_000_000;
+const MAXIMUM_PBKDF2_ITERATIONS = 2_000_000;
 
 interface ParsedHash {
   hash: Uint8Array<ArrayBuffer>;
