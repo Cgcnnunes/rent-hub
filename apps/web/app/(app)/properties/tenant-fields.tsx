@@ -84,13 +84,9 @@ export function toTenantFields(draft: TenantDraft): TenantFields {
   };
 }
 
-export function serverTenantProblems(
-  fields: readonly string[],
-): TenantProblems {
+export function serverTenantProblems(fields: readonly string[]): TenantProblems {
   return Object.fromEntries(
-    fields
-      .filter(isTenantField)
-      .map((field) => [field, MESSAGES.portfolioInvalidValue]),
+    fields.filter(isTenantField).map((field) => [field, MESSAGES.portfolioInvalidValue]),
   );
 }
 

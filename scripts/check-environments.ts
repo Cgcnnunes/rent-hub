@@ -143,9 +143,7 @@ function checkResources(
     const name = entry[nameKey];
 
     if (typeof name !== 'string' || !name.endsWith(suffix)) {
-      problems.push(
-        `env.${environment}.${key} needs a ${nameKey} ending in "${suffix}".`,
-      );
+      problems.push(`env.${environment}.${key} needs a ${nameKey} ending in "${suffix}".`);
     }
   }
 
@@ -190,10 +188,7 @@ function topLevelProblems(config: Record<string, unknown>): string[] {
 }
 
 // Secrets declared as plain variables, and TEST-only values in PROD.
-function variableProblems(
-  environment: string,
-  variables: JsonObject,
-): string[] {
+function variableProblems(environment: string, variables: JsonObject): string[] {
   const secrets = SECRET_NAMES.filter((name) => name in variables).map(
     (name) =>
       `env.${environment}.${VARIABLES_KEY}.${name} is a secret; set it with wrangler secret put.`,
@@ -213,16 +208,10 @@ function variableProblems(
 }
 
 // The problems of one environment's own settings.
-function environmentProblems(
-  environment: string,
-  settings: Record<string, unknown>,
-): string[] {
+function environmentProblems(environment: string, settings: Record<string, unknown>): string[] {
   const problems = Object.keys(settings)
     .filter((key) => !ENVIRONMENT_KEYS.includes(key))
-    .map(
-      (key) =>
-        `env.${environment} uses "${key}", which this check does not cover.`,
-    );
+    .map((key) => `env.${environment} uses "${key}", which this check does not cover.`);
 
   const variables = settings[VARIABLES_KEY];
 
@@ -238,27 +227,9 @@ function environmentProblems(
 
   return [
     ...problems,
-    ...checkResources(
-      environment,
-      settings,
-      D1_KEY,
-      D1_NAME_KEY,
-      D1_ENTRY_KEYS,
-    ),
-    ...checkResources(
-      environment,
-      settings,
-      R2_KEY,
-      R2_NAME_KEY,
-      R2_ENTRY_KEYS,
-    ),
-    ...checkResources(
-      environment,
-      settings,
-      SERVICES_KEY,
-      SERVICE_NAME_KEY,
-      SERVICE_ENTRY_KEYS,
-    ),
+    ...checkResources(environment, settings, D1_KEY, D1_NAME_KEY, D1_ENTRY_KEYS),
+    ...checkResources(environment, settings, R2_KEY, R2_NAME_KEY, R2_ENTRY_KEYS),
+    ...checkResources(environment, settings, SERVICES_KEY, SERVICE_NAME_KEY, SERVICE_ENTRY_KEYS),
   ];
 }
 
@@ -276,9 +247,7 @@ function sharedResourceProblems(
     owners.set(identifier, owner);
 
     if (owner !== environment) {
-      problems.push(
-        `${identifier} is used by both ${owner} and ${environment}.`,
-      );
+      problems.push(`${identifier} is used by both ${owner} and ${environment}.`);
     }
   }
 
@@ -302,9 +271,7 @@ export function findProblems(config: unknown): string[] {
 
   for (const [environment, settings] of Object.entries(environments)) {
     if (!ENVIRONMENTS.includes(environment)) {
-      problems.push(
-        `Unknown environment "${environment}"; use ${ENVIRONMENTS.join(' or ')}.`,
-      );
+      problems.push(`Unknown environment "${environment}"; use ${ENVIRONMENTS.join(' or ')}.`);
     } else if (isObject(settings)) {
       problems.push(
         ...environmentProblems(environment, settings),
@@ -318,10 +285,7 @@ export function findProblems(config: unknown): string[] {
   return problems;
 }
 
-export function checkFile(
-  file: string,
-  read: (file: string) => string,
-): string[] {
+export function checkFile(file: string, read: (file: string) => string): string[] {
   if (path.basename(file) !== CONFIG_FILE) {
     return [`${file}: use ${CONFIG_FILE} so this check can read it.`];
   }
@@ -337,21 +301,10 @@ export function checkFile(
   return findProblems(config).map((problem) => `${file}: ${problem}`);
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const files = execFileSync(
     'git',
-    [
-      'ls-files',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '-z',
-      '--',
-      ...CONFIG_FILE_PATTERNS,
-    ],
+    ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...CONFIG_FILE_PATTERNS],
     { cwd: ROOT, encoding: 'utf8' },
   )
     .split('\0')

@@ -37,9 +37,7 @@ function isoDate(date: Date): string {
 function monthStart(offsetMonths: number): Date {
   const today = new Date();
 
-  return new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offsetMonths, 1),
-  );
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offsetMonths, 1));
 }
 
 function panel(page: Page, title: string): Locator {
@@ -64,9 +62,7 @@ async function register(page: Page, email: string): Promise<void> {
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await expect(page.getByRole('status')).toBeVisible();
 
-  const outbox = await page.request.get(
-    `/api/test-outbox?to=${encodeURIComponent(email)}`,
-  );
+  const outbox = await page.request.get(`/api/test-outbox?to=${encodeURIComponent(email)}`);
 
   expect(outbox.ok()).toBe(true);
 
@@ -88,9 +84,7 @@ async function signIn(page: Page, email: string): Promise<void> {
 
 test.describe.configure({ mode: 'serial' });
 
-test('a landlord goes from registration to the first rent and expense', async ({
-  page,
-}) => {
+test('a landlord goes from registration to the first rent and expense', async ({ page }) => {
   await test.step('registers, confirms the email, and signs in', async () => {
     await register(page, OWNER_EMAIL);
     await signIn(page, OWNER_EMAIL);
@@ -105,9 +99,7 @@ test('a landlord goes from registration to the first rent and expense', async ({
     await page.getByRole('button', { name: 'Guardar' }).click();
     await page.waitForURL(PROPERTY_URL);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      PROPERTY_NAME,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(PROPERTY_NAME);
 
     const url = new URL(page.url());
 
@@ -146,9 +138,7 @@ test('a landlord goes from registration to the first rent and expense', async ({
 
     await page.getByRole('button', { name: 'Assinar contrato' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'Contrato assinado.',
-    );
+    await expect(page.getByRole('status').first()).toContainText('Contrato assinado.');
   });
 
   await test.step('creates the rents and records the first payment', async () => {
@@ -160,13 +150,9 @@ test('a landlord goes from registration to the first rent and expense', async ({
     await proceed(page, 'Em que dia vence a renda?');
     await page.getByLabel('Dia do mês em que a renda vence').fill('8');
     await proceed(page, 'Confira as rendas antes de as criar');
-    await page
-      .getByRole('button', { exact: true, name: 'Criar as rendas' })
-      .click();
+    await page.getByRole('button', { exact: true, name: 'Criar as rendas' }).click();
 
-    await expect(page.getByRole('status').first()).toHaveText(
-      'Rendas criadas: 12.',
-    );
+    await expect(page.getByRole('status').first()).toHaveText('Rendas criadas: 12.');
 
     await page.getByRole('button', { name: 'Registar um recebimento' }).click();
     await page.getByLabel('Valor recebido').fill(RENT_AMOUNT);
@@ -174,9 +160,7 @@ test('a landlord goes from registration to the first rent and expense', async ({
     await proceed(page, 'Está tudo certo?');
     await page.getByRole('button', { name: 'Guardar recebimento' }).click();
 
-    await expect(page.getByRole('status').first()).toHaveText(
-      'Recebimento guardado.',
-    );
+    await expect(page.getByRole('status').first()).toHaveText('Recebimento guardado.');
   });
 
   await test.step('records an expense', async () => {
@@ -187,9 +171,7 @@ test('a landlord goes from registration to the first rent and expense', async ({
     await page.getByLabel('Valor da despesa').fill(EXPENSE_AMOUNT);
     await page.getByRole('button', { name: 'Registar uma despesa' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'A despesa foi registada.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A despesa foi registada.' })).toBeVisible();
   });
 
   await test.step('sees the contract and rent on the dashboard', async () => {
@@ -199,9 +181,7 @@ test('a landlord goes from registration to the first rent and expense', async ({
   });
 });
 
-test('another landlord cannot see the first landlord’s records', async ({
-  page,
-}) => {
+test('another landlord cannot see the first landlord’s records', async ({ page }) => {
   await register(page, STRANGER_EMAIL);
   await signIn(page, STRANGER_EMAIL);
 

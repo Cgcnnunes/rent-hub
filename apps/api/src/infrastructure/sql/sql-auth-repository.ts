@@ -1,7 +1,4 @@
-import type {
-  AuthRepository,
-  Credentials,
-} from '../../application/auth/index.ts';
+import type { AuthRepository, Credentials } from '../../application/auth/index.ts';
 
 import { optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow } from './sql-database.ts';
@@ -10,8 +7,7 @@ const EMAIL_VERIFICATION_PURPOSE = 'email_verification';
 
 const PASSWORD_RESET_PURPOSE = 'password_reset';
 
-const CREDENTIAL_COLUMNS =
-  'user_id, email, password_hash, email_verified_at FROM user_credentials';
+const CREDENTIAL_COLUMNS = 'user_id, email, password_hash, email_verified_at FROM user_credentials';
 
 const SELECT_CREDENTIALS_BY_EMAIL_SQL = `SELECT ${CREDENTIAL_COLUMNS} WHERE email = ?`;
 
@@ -19,8 +15,7 @@ const SELECT_CREDENTIALS_BY_USER_SQL = `SELECT ${CREDENTIAL_COLUMNS} WHERE user_
 
 const INSERT_USER_SQL = 'INSERT INTO users (id, created_at) VALUES (?, ?)';
 
-const INSERT_ACCOUNT_SQL =
-  'INSERT INTO accounts (id, owner_user_id, created_at) VALUES (?, ?, ?)';
+const INSERT_ACCOUNT_SQL = 'INSERT INTO accounts (id, owner_user_id, created_at) VALUES (?, ?, ?)';
 
 const INSERT_MEMBERSHIP_SQL =
   'INSERT INTO account_memberships (account_id, user_id, created_at) VALUES (?, ?, ?)';
@@ -30,8 +25,7 @@ const INSERT_CREDENTIALS_SQL = `
   VALUES (?, ?, ?, ?, ?)
 `;
 
-const DELETE_CHALLENGES_SQL =
-  'DELETE FROM auth_challenges WHERE user_id = ? AND purpose = ?';
+const DELETE_CHALLENGES_SQL = 'DELETE FROM auth_challenges WHERE user_id = ? AND purpose = ?';
 
 const INSERT_CHALLENGE_SQL = `
   INSERT INTO auth_challenges (id, token_hash, user_id, purpose, created_at, expires_at)
@@ -57,16 +51,14 @@ const RESET_PASSWORD_SQL = `
 
 const DELETE_SESSIONS_FOR_CHALLENGE_SQL = `DELETE FROM sessions WHERE user_id = ${VALID_CHALLENGE_USER_SQL}`;
 
-const DELETE_CHALLENGE_SQL =
-  'DELETE FROM auth_challenges WHERE token_hash = ? AND purpose = ?';
+const DELETE_CHALLENGE_SQL = 'DELETE FROM auth_challenges WHERE token_hash = ? AND purpose = ?';
 
 const UPDATE_PASSWORD_SQL =
   'UPDATE user_credentials SET password_hash = ?, updated_at = ? WHERE user_id = ?';
 
 const DELETE_USER_SESSIONS_SQL = 'DELETE FROM sessions WHERE user_id = ?';
 
-const DELETE_EXPIRED_SESSIONS_SQL =
-  'DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?';
+const DELETE_EXPIRED_SESSIONS_SQL = 'DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?';
 
 const INSERT_SESSION_SQL = `
   INSERT INTO sessions (id, token_hash, user_id, created_at, last_used_at, expires_at)
@@ -100,10 +92,7 @@ function toCredentials(row: SqlRow): Credentials {
 }
 
 export function createSqlAuthRepository(database: SqlDatabase): AuthRepository {
-  async function findCredentials(
-    sql: string,
-    value: string,
-  ): Promise<Credentials | null> {
+  async function findCredentials(sql: string, value: string): Promise<Credentials | null> {
     const rows = await database.query({ sql, values: [value] });
 
     return rows.length > 0 ? toCredentials(rows[0]) : null;
@@ -155,21 +144,13 @@ export function createSqlAuthRepository(database: SqlDatabase): AuthRepository {
           },
           {
             sql: INSERT_CREDENTIALS_SQL,
-            values: [
-              user.userId,
-              user.email,
-              user.passwordHash,
-              user.createdAt,
-              user.createdAt,
-            ],
+            values: [user.userId, user.email, user.passwordHash, user.createdAt, user.createdAt],
           },
         ]);
 
         return true;
       } catch (error) {
-        if (
-          await findCredentials(SELECT_CREDENTIALS_BY_EMAIL_SQL, user.email)
-        ) {
+        if (await findCredentials(SELECT_CREDENTIALS_BY_EMAIL_SQL, user.email)) {
           return false;
         }
 
@@ -182,9 +163,7 @@ export function createSqlAuthRepository(database: SqlDatabase): AuthRepository {
     },
 
     async deleteSessionsForUser(userId) {
-      await database.batch([
-        { sql: DELETE_USER_SESSIONS_SQL, values: [userId] },
-      ]);
+      await database.batch([{ sql: DELETE_USER_SESSIONS_SQL, values: [userId] }]);
     },
 
     findCredentialsByEmail(email) {
@@ -270,9 +249,7 @@ export function createSqlAuthRepository(database: SqlDatabase): AuthRepository {
     },
 
     async updatePasswordHash(userId, passwordHash, now) {
-      await database.batch([
-        { sql: UPDATE_PASSWORD_SQL, values: [passwordHash, now, userId] },
-      ]);
+      await database.batch([{ sql: UPDATE_PASSWORD_SQL, values: [passwordHash, now, userId] }]);
     },
 
     async verifyEmail(tokenHash, now) {

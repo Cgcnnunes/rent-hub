@@ -12,10 +12,7 @@ interface Project {
 
 const require = createRequire(import.meta.url);
 
-const WORKSPACE_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-);
+const WORKSPACE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const NX_BIN = path.resolve(
   path.dirname(require.resolve('nx/package.json')),
@@ -66,20 +63,12 @@ function selectProjects(args: string[]): ReturnType<typeof splitProjects> {
       env: { ...process.env, NX_DAEMON: 'false' },
     });
 
-  const names: string[] = JSON.parse(
-    runNx(['show', 'projects', '--json', ...args]),
-  );
+  const names: string[] = JSON.parse(runNx(['show', 'projects', '--json', ...args]));
 
   const projects: Project[] = names.map((name) => {
-    const project: Project = JSON.parse(
-      runNx(['show', 'project', name, '--json']),
-    );
+    const project: Project = JSON.parse(runNx(['show', 'project', name, '--json']));
 
-    if (
-      project.name !== name ||
-      typeof project.root !== 'string' ||
-      !project.targets
-    ) {
+    if (project.name !== name || typeof project.root !== 'string' || !project.targets) {
       throw new Error(`Invalid Nx project metadata for ${name}.`);
     }
 
@@ -89,9 +78,7 @@ function selectProjects(args: string[]): ReturnType<typeof splitProjects> {
   return splitProjects(projects);
 }
 
-export function affectedProjects(
-  args: string[] = [],
-): ReturnType<typeof splitProjects> {
+export function affectedProjects(args: string[] = []): ReturnType<typeof splitProjects> {
   return selectProjects([AFFECTED_OPTION, ...args]);
 }
 
@@ -99,10 +86,7 @@ export function allProjects(): ReturnType<typeof splitProjects> {
   return selectProjects([]);
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = process.env.GITHUB_OUTPUT;
 
   const all = process.argv.includes(ALL_PROJECTS_OPTION);

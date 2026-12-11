@@ -170,12 +170,7 @@ export function SaveActions({
         {MESSAGES.save}
       </button>
       {onCancel ? (
-        <button
-          className="button"
-          disabled={busy}
-          onClick={onCancel}
-          type="button"
-        >
+        <button className="button" disabled={busy} onClick={onCancel} type="button">
           {MESSAGES.cancel}
         </button>
       ) : null}

@@ -17,11 +17,7 @@ export function next(page: Page): Locator {
 }
 
 /** Follows the link and expects the page it opens to have the same title. */
-export async function openLink(
-  page: Page,
-  name: string,
-  url: RegExp,
-): Promise<void> {
+export async function openLink(page: Page, name: string, url: RegExp): Promise<void> {
   await page.getByRole('link', { name }).click();
   await page.waitForURL(url);
 
@@ -49,17 +45,12 @@ export async function saveSettings(page: Page): Promise<void> {
 /** Whether the page fits the screen without scrolling sideways. */
 export function fitsTheScreen(page: Page): Promise<boolean> {
   return page.evaluate(
-    () =>
-      document.documentElement.scrollWidth <=
-      document.documentElement.clientWidth,
+    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
 }
 
 /** Opens each page on a phone and tells whether every one fits without scrolling sideways. */
-export async function fitsAPhone(
-  page: Page,
-  paths: string[],
-): Promise<boolean> {
+export async function fitsAPhone(page: Page, paths: string[]): Promise<boolean> {
   await page.setViewportSize(PHONE);
 
   const fitting: boolean[] = [];

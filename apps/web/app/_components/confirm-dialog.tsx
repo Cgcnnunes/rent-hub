@@ -62,20 +62,10 @@ export function ConfirmDialog({
         </p>
       ) : null}
       <div className="form__actions">
-        <button
-          className="button button--danger"
-          disabled={busy}
-          onClick={onConfirm}
-          type="button"
-        >
+        <button className="button button--danger" disabled={busy} onClick={onConfirm} type="button">
           {confirmLabel}
         </button>
-        <button
-          className="button"
-          disabled={busy}
-          onClick={onCancel}
-          type="button"
-        >
+        <button className="button" disabled={busy} onClick={onCancel} type="button">
           {MESSAGES.cancel}
         </button>
       </div>

@@ -3,16 +3,8 @@ import { SCHEDULE_ENTRIES_MAXIMUM } from '@rent-hub/contracts';
 
 import { RENT } from '../testing/index.ts';
 
-import {
-  invalidScheduleField,
-  planSchedule,
-  scheduledPeriods,
-} from './rent-schedule.ts';
-import type {
-  PartialAmounts,
-  ScheduleTerms,
-  ScheduledPeriod,
-} from './rent-schedule.ts';
+import { invalidScheduleField, planSchedule, scheduledPeriods } from './rent-schedule.ts';
+import type { PartialAmounts, ScheduleTerms, ScheduledPeriod } from './rent-schedule.ts';
 
 const NO_PARTIAL: PartialAmounts = { first: null, last: null };
 
@@ -38,12 +30,7 @@ function periods(
   endDate: string,
   partial = NO_PARTIAL,
 ): ScheduledPeriod[] {
-  const result = scheduledPeriods(
-    terms,
-    { endDate, startDate },
-    partial,
-    SCHEDULE_ENTRIES_MAXIMUM,
-  );
+  const result = scheduledPeriods(terms, { endDate, startDate }, partial, SCHEDULE_ENTRIES_MAXIMUM);
 
   if (result === null) throw new Error('Expected periods');
 
@@ -63,20 +50,14 @@ describe('schedule terms', () => {
   it('names the field that does not fit the frequency', () => {
     expect(invalidScheduleField({ ...MONTHLY, dueDay: null })).toBe('dueDay');
     expect(invalidScheduleField({ ...MONTHLY, dueDay: 32 })).toBe('dueDay');
-    expect(invalidScheduleField({ ...MONTHLY, dueWeekday: 1 })).toBe(
-      'dueWeekday',
-    );
+    expect(invalidScheduleField({ ...MONTHLY, dueWeekday: 1 })).toBe('dueWeekday');
     expect(invalidScheduleField({ ...MONTHLY, dueMonth: 2 })).toBe('dueMonth');
-    expect(invalidScheduleField({ ...WEEKLY, dueWeekday: 8 })).toBe(
-      'dueWeekday',
-    );
+    expect(invalidScheduleField({ ...WEEKLY, dueWeekday: 8 })).toBe('dueWeekday');
     expect(invalidScheduleField({ ...WEEKLY, dueDay: 1 })).toBe('dueDay');
-    expect(
-      invalidScheduleField({ ...MONTHLY, dueMonth: 3, frequency: 'quarterly' }),
-    ).toBeNull();
-    expect(
-      invalidScheduleField({ ...MONTHLY, dueMonth: 4, frequency: 'quarterly' }),
-    ).toBe('dueMonth');
+    expect(invalidScheduleField({ ...MONTHLY, dueMonth: 3, frequency: 'quarterly' })).toBeNull();
+    expect(invalidScheduleField({ ...MONTHLY, dueMonth: 4, frequency: 'quarterly' })).toBe(
+      'dueMonth',
+    );
   });
 });
 
@@ -90,26 +71,15 @@ describe('monthly periods', () => {
   });
 
   it('use the last day of a month that lacks the chosen day and return to it afterwards', () => {
-    const due = periods(
-      { ...MONTHLY, dueDay: 31 },
-      '2026-01-01',
-      '2026-04-30',
-    ).map((period) => period.dueDate);
+    const due = periods({ ...MONTHLY, dueDay: 31 }, '2026-01-01', '2026-04-30').map(
+      (period) => period.dueDate,
+    );
 
-    expect(due).toEqual([
-      '2026-01-31',
-      '2026-02-28',
-      '2026-03-31',
-      '2026-04-30',
-    ]);
+    expect(due).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
   });
 
   it('use 29 February in a leap year', () => {
-    const [february] = periods(
-      { ...MONTHLY, dueDay: 30 },
-      '2028-02-01',
-      '2028-02-29',
-    );
+    const [february] = periods({ ...MONTHLY, dueDay: 30 }, '2028-02-01', '2028-02-29');
 
     expect(brief(february)).toBe('2028-02-01..2028-02-29 due 2028-02-29');
   });
@@ -122,19 +92,15 @@ describe('monthly periods', () => {
       '2026-02-01..2026-02-28 due 2026-02-08',
       '2026-03-01..2026-03-10 due 2026-03-08',
     ]);
-    expect(result.map((period) => period.isPartial)).toEqual([
-      true,
-      false,
-      true,
-    ]);
+    expect(result.map((period) => period.isPartial)).toEqual([true, false, true]);
   });
 
   it('suggest the full amount for partial periods unless another was agreed', () => {
-    expect(
-      periods(MONTHLY, '2026-01-15', '2026-03-10').map(
-        (period) => period.amount,
-      ),
-    ).toEqual([RENT, RENT, RENT]);
+    expect(periods(MONTHLY, '2026-01-15', '2026-03-10').map((period) => period.amount)).toEqual([
+      RENT,
+      RENT,
+      RENT,
+    ]);
     expect(
       periods(MONTHLY, '2026-01-15', '2026-03-10', {
         first: 27_000,
@@ -180,11 +146,7 @@ describe('weekly periods', () => {
 
   it('keep a due weekday that falls before the contract starts in a partial first week', () => {
     // The contract starts on a Thursday and the rent is due on Mondays.
-    const result = periods(
-      { ...WEEKLY, dueWeekday: 1 },
-      '2026-03-05',
-      '2026-03-10',
-    );
+    const result = periods({ ...WEEKLY, dueWeekday: 1 }, '2026-03-05', '2026-03-10');
 
     expect(result.map(brief)).toEqual([
       '2026-03-05..2026-03-08 due 2026-03-02',
@@ -194,11 +156,9 @@ describe('weekly periods', () => {
   });
 
   it('treat Sunday as the last day of the week', () => {
-    expect(
-      periods({ ...WEEKLY, dueWeekday: 7 }, '2026-03-08', '2026-03-08').map(
-        brief,
-      ),
-    ).toEqual(['2026-03-08..2026-03-08 due 2026-03-08']);
+    expect(periods({ ...WEEKLY, dueWeekday: 7 }, '2026-03-08', '2026-03-08').map(brief)).toEqual([
+      '2026-03-08..2026-03-08 due 2026-03-08',
+    ]);
   });
 
   it('cross a year boundary inside one week', () => {
@@ -282,10 +242,7 @@ describe('planning', () => {
       ],
     });
 
-    expect(plan.entries.map((period) => period.startDate)).toEqual([
-      '2026-01-01',
-      '2026-03-01',
-    ]);
+    expect(plan.entries.map((period) => period.startDate)).toEqual(['2026-01-01', '2026-03-01']);
     expect(plan.skipped).toEqual([
       {
         endDate: '2026-02-28',
@@ -308,13 +265,8 @@ describe('planning', () => {
       ],
     });
 
-    expect(plan.entries.map((period) => period.startDate)).toEqual([
-      '2026-03-01',
-    ]);
-    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual([
-      'overlapping',
-      'overlapping',
-    ]);
+    expect(plan.entries.map((period) => period.startDate)).toEqual(['2026-03-01']);
+    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual(['overlapping', 'overlapping']);
   });
 
   it('skips periods touched by a deleted entry or a suppressed period', () => {
@@ -336,9 +288,7 @@ describe('planning', () => {
       ],
     });
 
-    expect(plan.entries.map((period) => period.startDate)).toEqual([
-      '2026-02-01',
-    ]);
+    expect(plan.entries.map((period) => period.startDate)).toEqual(['2026-02-01']);
     expect(plan.skipped).toEqual([
       {
         endDate: '2026-01-31',

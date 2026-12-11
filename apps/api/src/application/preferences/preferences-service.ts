@@ -22,10 +22,7 @@ export interface PreferencesRepository {
 export interface PreferencesService {
   get(user: AuthenticatedUser): Promise<Preferences>;
 
-  update(
-    user: AuthenticatedUser,
-    changes: Partial<Preferences>,
-  ): Promise<Preferences>;
+  update(user: AuthenticatedUser, changes: Partial<Preferences>): Promise<Preferences>;
 }
 
 export function createPreferencesService(
@@ -44,11 +41,7 @@ export function createPreferencesService(
     async update(user, changes) {
       const preferences = { ...(await get(user)), ...changes };
 
-      await repository.save(
-        user.userId,
-        preferences,
-        clock.now().toISOString(),
-      );
+      await repository.save(user.userId, preferences, clock.now().toISOString());
 
       return preferences;
     },

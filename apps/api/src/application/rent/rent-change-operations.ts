@@ -70,11 +70,7 @@ export function appliedAmounts(
   exceptId: string | null = null,
 ): AmountChange[] {
   return ledger.rentChanges
-    .filter(
-      (change) =>
-        change.status === RentChangeStatusEnum.APPLIED &&
-        change.id !== exceptId,
-    )
+    .filter((change) => change.status === RentChangeStatusEnum.APPLIED && change.id !== exceptId)
     .map((change) => ({
       amount: change.newAmount,
       effectiveDate: change.effectiveDate,
@@ -82,9 +78,7 @@ export function appliedAmounts(
 }
 
 function changeIn(context: Context, id: string): RentChange {
-  const found = context.ledger.rentChanges.find(
-    (candidate) => candidate.id === id,
-  );
+  const found = context.ledger.rentChanges.find((candidate) => candidate.id === id);
 
   if (!found) throw new RentError('not_found');
 
@@ -92,8 +86,7 @@ function changeIn(context: Context, id: string): RentChange {
 }
 
 function requireProposed(change: RentChange): void {
-  if (change.status !== RentChangeStatusEnum.PROPOSED)
-    throw new RentError('rent_change_state');
+  if (change.status !== RentChangeStatusEnum.PROPOSED) throw new RentError('rent_change_state');
 }
 
 // A contract has one change per effective date; a cancelled one does not count.
@@ -130,12 +123,8 @@ function planFor(context: Context, change: RentChange): RentChangePlan {
     amount: entry.amount,
     endDate: entry.endDate,
     hasActivity:
-      ledger.allocations.some(
-        (allocation) => allocation.expectedRentId === entry.id,
-      ) ||
-      ledger.reductions.some(
-        (reduction) => reduction.expectedRentId === entry.id,
-      ),
+      ledger.allocations.some((allocation) => allocation.expectedRentId === entry.id) ||
+      ledger.reductions.some((reduction) => reduction.expectedRentId === entry.id),
     id: entry.id,
     startDate: entry.startDate,
   }));
@@ -158,9 +147,7 @@ function isSameSet(first: string[], second: string[]): boolean {
   );
 }
 
-export function createRentChangeOperations(
-  kit: LedgerKit,
-): RentChangeOperations {
+export function createRentChangeOperations(kit: LedgerKit): RentChangeOperations {
   function save(
     user: AuthenticatedUser,
     context: Context,
@@ -179,12 +166,7 @@ export function createRentChangeOperations(
 
   return {
     async applyRentChange(user, accountId, rentChangeId, expectedRentIds) {
-      const context = await kit.openBy(
-        user,
-        accountId,
-        'rent_change',
-        rentChangeId,
-      );
+      const context = await kit.openBy(user, accountId, 'rent_change', rentChangeId);
 
       const change = changeIn(context, rentChangeId);
 
@@ -239,12 +221,7 @@ export function createRentChangeOperations(
     },
 
     async cancelRentChange(user, accountId, rentChangeId) {
-      const context = await kit.openBy(
-        user,
-        accountId,
-        'rent_change',
-        rentChangeId,
-      );
+      const context = await kit.openBy(user, accountId, 'rent_change', rentChangeId);
 
       const change = changeIn(context, rentChangeId);
 
@@ -267,12 +244,7 @@ export function createRentChangeOperations(
     },
 
     async previewRentChange(user, accountId, rentChangeId) {
-      const context = await kit.openBy(
-        user,
-        accountId,
-        'rent_change',
-        rentChangeId,
-      );
+      const context = await kit.openBy(user, accountId, 'rent_change', rentChangeId);
 
       const change = changeIn(context, rentChangeId);
 
@@ -327,12 +299,7 @@ export function createRentChangeOperations(
     },
 
     async updateRentChange(user, accountId, rentChangeId, changes) {
-      const context = await kit.openBy(
-        user,
-        accountId,
-        'rent_change',
-        rentChangeId,
-      );
+      const context = await kit.openBy(user, accountId, 'rent_change', rentChangeId);
 
       const current = changeIn(context, rentChangeId);
 
@@ -346,9 +313,7 @@ export function createRentChangeOperations(
         newAmount: changes.newAmount ?? current.newAmount,
         note: changes.note === undefined ? current.note : changes.note,
         noticeSentDate:
-          changes.noticeSentDate === undefined
-            ? current.noticeSentDate
-            : changes.noticeSentDate,
+          changes.noticeSentDate === undefined ? current.noticeSentDate : changes.noticeSentDate,
         updatedAt: now,
       };
 

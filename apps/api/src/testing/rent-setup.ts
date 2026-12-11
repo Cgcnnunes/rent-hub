@@ -28,9 +28,7 @@ export interface RentTest {
 }
 
 // Creates a fresh setup before each test, with the contract overrides given.
-export function useRentTest(
-  contractOverrides: Record<string, unknown> = {},
-): RentTest {
+export function useRentTest(contractOverrides: Record<string, unknown> = {}): RentTest {
   let started: Omit<RentSetup, 'contractId'> | undefined;
 
   let contractId = '';

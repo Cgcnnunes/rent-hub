@@ -34,8 +34,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/u;
 
-const RELEASE_TYPE_PATTERN =
-  /^[ \t]*-[ \t]+\[x\][ \t]+(Major|Minor|Patch)[ \t\r]*$/gimu;
+const RELEASE_TYPE_PATTERN = /^[ \t]*-[ \t]+\[x\][ \t]+(Major|Minor|Patch)[ \t\r]*$/gimu;
 
 const RELEASE_TYPES: ReleaseType[] = ['Major', 'Minor', 'Patch'];
 
@@ -70,11 +69,7 @@ export function formatTag({ major, minor, patch }: Version): string {
 }
 
 export function compareVersions(left: Version, right: Version): number {
-  return (
-    left.major - right.major ||
-    left.minor - right.minor ||
-    left.patch - right.patch
-  );
+  return left.major - right.major || left.minor - right.minor || left.patch - right.patch;
 }
 
 export function latestTag(tags: string[]): string | null {
@@ -92,27 +87,20 @@ export function latestTag(tags: string[]): string | null {
 }
 
 export function selectedReleaseType(body: string | null): ReleaseType | null {
-  const selected = [...(body ?? '').matchAll(RELEASE_TYPE_PATTERN)].map(
-    ([, name]) => name.toLowerCase(),
+  const selected = [...(body ?? '').matchAll(RELEASE_TYPE_PATTERN)].map(([, name]) =>
+    name.toLowerCase(),
   );
 
   if (selected.length !== 1) return null;
 
-  return (
-    RELEASE_TYPES.find((type) => type.toLowerCase() === selected[0]) ?? null
-  );
+  return RELEASE_TYPES.find((type) => type.toLowerCase() === selected[0]) ?? null;
 }
 
 export function highestReleaseType(types: ReleaseType[]): ReleaseType {
-  return (
-    RELEASE_TYPES.find((type) => types.includes(type)) ?? DEFAULT_RELEASE_TYPE
-  );
+  return RELEASE_TYPES.find((type) => types.includes(type)) ?? DEFAULT_RELEASE_TYPE;
 }
 
-export function nextVersion(
-  current: Version | null,
-  type: ReleaseType,
-): Version {
+export function nextVersion(current: Version | null, type: ReleaseType): Version {
   const { major, minor, patch } = current ?? INITIAL_VERSION;
 
   if (type === 'Major') return { major: major + 1, minor: 0, patch: 0 };
@@ -158,11 +146,7 @@ export function renderNotes({
 }
 
 export function isIncluded(commit: string, tag: string, cwd = ROOT): boolean {
-  const { status } = spawnSync(
-    'git',
-    ['merge-base', '--is-ancestor', commit, tag],
-    { cwd },
-  );
+  const { status } = spawnSync('git', ['merge-base', '--is-ancestor', commit, tag], { cwd });
 
   if (status === 0) return true;
 
@@ -181,10 +165,7 @@ function option(name: string): string | null {
   return index < 0 ? null : (process.argv[index + 1] ?? null);
 }
 
-async function describeChange(
-  commit: string,
-  subject: string,
-): Promise<Change> {
+async function describeChange(commit: string, subject: string): Promise<Change> {
   const pulls = await githubJson(`/commits/${commit}/pulls`);
 
   const merged = (Array.isArray(pulls) ? pulls : []).find(
@@ -205,9 +186,7 @@ async function describeChange(
     };
   }
 
-  const type = selectedReleaseType(
-    typeof merged.body === 'string' ? merged.body : null,
-  );
+  const type = selectedReleaseType(typeof merged.body === 'string' ? merged.body : null);
 
   return {
     commit,
@@ -218,10 +197,7 @@ async function describeChange(
   };
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const commit = requiredEnvironment('GITHUB_SHA');
 
   const output = requiredEnvironment('GITHUB_OUTPUT');
@@ -251,13 +227,9 @@ if (
       changes.push(await describeChange(hash, subject.join(FIELD_SEPARATOR)));
     }
 
-    const releaseType = highestReleaseType(
-      changes.map((change) => change.releaseType),
-    );
+    const releaseType = highestReleaseType(changes.map((change) => change.releaseType));
 
-    const tag = formatTag(
-      nextVersion(previousTag ? parseVersion(previousTag) : null, releaseType),
-    );
+    const tag = formatTag(nextVersion(previousTag ? parseVersion(previousTag) : null, releaseType));
 
     const base = previousTag ? git(['rev-list', '-n', '1', previousTag]) : '';
 
@@ -276,9 +248,7 @@ if (
           commit,
           releaseType,
           changes,
-          deployed: (option(DEPLOYED_OPTION) ?? '')
-            .split(LIST_SEPARATOR)
-            .filter(Boolean),
+          deployed: (option(DEPLOYED_OPTION) ?? '').split(LIST_SEPARATOR).filter(Boolean),
         }),
       );
     }

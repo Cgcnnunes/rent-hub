@@ -25,12 +25,7 @@ import {
   optionalTextColumn,
   textColumn,
 } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { noActiveExpenses } from './sql-expense-repository.ts';
 import { noActiveMaintenance } from './sql-maintenance-repository.ts';
@@ -228,9 +223,7 @@ function propertyValues(record: PropertyRecord): SqlValue[] {
   ];
 }
 
-function restoreStatement(
-  table: PortfolioTable,
-): SqlResourceLifecycle['restore'] {
+function restoreStatement(table: PortfolioTable): SqlResourceLifecycle['restore'] {
   return (item, condition) => [
     {
       sql: `UPDATE ${TABLES[table]} SET deleted_at = NULL WHERE account_id = ? AND id = ? AND ${condition.sql}`,
@@ -264,16 +257,14 @@ const PURGE_TENANT = purgeStatement('tenants', 'id');
 export const PORTFOLIO_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) =>
-      [PURGE_PROPERTY_LINKS, PURGE_PROPERTY_ROOMS, PURGE_PROPERTY].map(
-        (statement) => statement(item.accountId, item.resourceId, condition),
+      [PURGE_PROPERTY_LINKS, PURGE_PROPERTY_ROOMS, PURGE_PROPERTY].map((statement) =>
+        statement(item.accountId, item.resourceId, condition),
       ),
     resourceType: ActivityResourceEnum.PROPERTY,
     restore: restoreStatement('property'),
   },
   {
-    purge: (item, condition) => [
-      PURGE_ROOM(item.accountId, item.resourceId, condition),
-    ],
+    purge: (item, condition) => [PURGE_ROOM(item.accountId, item.resourceId, condition)],
     resourceType: ActivityResourceEnum.ROOM,
     restore: restoreStatement('room'),
   },
@@ -287,9 +278,7 @@ export const PORTFOLIO_LIFECYCLES: SqlResourceLifecycle[] = [
   },
 ];
 
-export function createSqlPortfolioRepository(
-  database: SqlDatabase,
-): PortfolioRepository {
+export function createSqlPortfolioRepository(database: SqlDatabase): PortfolioRepository {
   const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
     lastStatementChanged(database, statements);
 
@@ -317,24 +306,15 @@ export function createSqlPortfolioRepository(
 
   return {
     findProperty(accountId, id) {
-      return first(
-        { sql: SELECT_PROPERTY_SQL, values: [accountId, id] },
-        toProperty,
-      );
+      return first({ sql: SELECT_PROPERTY_SQL, values: [accountId, id] }, toProperty);
     },
 
     findRoom(accountId, propertyId, id) {
-      return first(
-        { sql: SELECT_ROOM_SQL, values: [accountId, propertyId, id] },
-        toRoom,
-      );
+      return first({ sql: SELECT_ROOM_SQL, values: [accountId, propertyId, id] }, toRoom);
     },
 
     findTenant(accountId, id) {
-      return first(
-        { sql: SELECT_TENANT_SQL, values: [accountId, id] },
-        toTenant,
-      );
+      return first({ sql: SELECT_TENANT_SQL, values: [accountId, id] }, toTenant);
     },
 
     async insertProperty(record, activity) {
@@ -354,12 +334,7 @@ export function createSqlPortfolioRepository(
     },
 
     insertRoom(record, activity) {
-      const condition = rowExists(
-        'property',
-        record.accountId,
-        record.propertyId,
-        ACTIVE_SQL,
-      );
+      const condition = rowExists('property', record.accountId, record.propertyId, ACTIVE_SQL);
 
       return changedLast([
         activityInsert(activity, condition),
@@ -431,11 +406,7 @@ export function createSqlPortfolioRepository(
 
       return changedLast([
         activityInsert(activity, condition),
-        conditionalStatement(
-          INSERT_LINK_SQL,
-          [...linkValues(link), link.createdAt],
-          condition,
-        ),
+        conditionalStatement(INSERT_LINK_SQL, [...linkValues(link), link.createdAt], condition),
       ]);
     },
 
@@ -450,17 +421,11 @@ export function createSqlPortfolioRepository(
     },
 
     listPropertyTenants(accountId, propertyId) {
-      return list(
-        { sql: SELECT_PROPERTY_TENANTS_SQL, values: [accountId, propertyId] },
-        toTenant,
-      );
+      return list({ sql: SELECT_PROPERTY_TENANTS_SQL, values: [accountId, propertyId] }, toTenant);
     },
 
     listRooms(accountId, propertyId) {
-      return list(
-        { sql: SELECT_ROOMS_SQL, values: [accountId, propertyId] },
-        toRoom,
-      );
+      return list({ sql: SELECT_ROOMS_SQL, values: [accountId, propertyId] }, toRoom);
     },
 
     listTenants(accountId, archived) {
@@ -477,18 +442,10 @@ export function createSqlPortfolioRepository(
       const from = change.archivedAt === null ? ARCHIVED_SQL : ACTIVE_SQL;
 
       return changedLast([
-        activityInsert(
-          activity,
-          rowExists(change.table, change.accountId, change.id, from),
-        ),
+        activityInsert(activity, rowExists(change.table, change.accountId, change.id, from)),
         {
           sql: `UPDATE ${TABLES[change.table]} SET archived_at = ?, updated_at = ? WHERE account_id = ? AND id = ? AND ${from}`,
-          values: [
-            change.archivedAt,
-            change.updatedAt,
-            change.accountId,
-            change.id,
-          ],
+          values: [change.archivedAt, change.updatedAt, change.accountId, change.id],
         },
       ]);
     },
@@ -498,9 +455,7 @@ export function createSqlPortfolioRepository(
 
       // Rooms hold no documents, and only properties have expenses and maintenance.
       const attached = [
-        ...(table === 'room'
-          ? []
-          : [noAttachedDocuments(item.accountId, table, item.resourceId)]),
+        ...(table === 'room' ? [] : [noAttachedDocuments(item.accountId, table, item.resourceId)]),
         ...(table === 'property'
           ? [
               noActiveExpenses(item.accountId, item.resourceId),
@@ -509,9 +464,7 @@ export function createSqlPortfolioRepository(
           : []),
       ];
 
-      const attachedSql = attached
-        .map((condition) => ` AND ${condition.sql}`)
-        .join('');
+      const attachedSql = attached.map((condition) => ` AND ${condition.sql}`).join('');
 
       return changedLast([
         ...softDeleteStatements(
@@ -543,28 +496,17 @@ export function createSqlPortfolioRepository(
 
     updateProperty(record, activity) {
       return changedLast([
-        activityInsert(
-          activity,
-          rowExists('property', record.accountId, record.id, ACTIVE_SQL),
-        ),
+        activityInsert(activity, rowExists('property', record.accountId, record.id, ACTIVE_SQL)),
         {
           sql: UPDATE_PROPERTY_SQL,
-          values: [
-            ...propertyValues(record),
-            record.updatedAt,
-            record.accountId,
-            record.id,
-          ],
+          values: [...propertyValues(record), record.updatedAt, record.accountId, record.id],
         },
       ]);
     },
 
     updateRoom(record, activity) {
       return changedLast([
-        activityInsert(
-          activity,
-          rowExists('room', record.accountId, record.id, ACTIVE_SQL),
-        ),
+        activityInsert(activity, rowExists('room', record.accountId, record.id, ACTIVE_SQL)),
         {
           sql: UPDATE_ROOM_SQL,
           values: [record.name, record.updatedAt, record.accountId, record.id],
@@ -574,10 +516,7 @@ export function createSqlPortfolioRepository(
 
     updateTenant(record, activity) {
       return changedLast([
-        activityInsert(
-          activity,
-          rowExists('tenant', record.accountId, record.id, ACTIVE_SQL),
-        ),
+        activityInsert(activity, rowExists('tenant', record.accountId, record.id, ACTIVE_SQL)),
         {
           sql: UPDATE_TENANT_SQL,
           values: [

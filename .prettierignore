@@ -10,3 +10,4 @@ apps/web/next-env.d.ts
 playwright-report
 test-results
 docs/ui-concept.html
+.claude/settings.local.json

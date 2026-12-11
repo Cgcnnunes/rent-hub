@@ -1,12 +1,5 @@
-import {
-  CalendarEventKindEnum,
-  DASHBOARD_FORECAST_DAYS,
-} from '@rent-hub/contracts';
-import type {
-  CalendarEvent,
-  DashboardMaintenance,
-  DashboardProperty,
-} from '@rent-hub/contracts';
+import { CalendarEventKindEnum, DASHBOARD_FORECAST_DAYS } from '@rent-hub/contracts';
+import type { CalendarEvent, DashboardMaintenance, DashboardProperty } from '@rent-hub/contracts';
 
 import { addDays, effectiveEnd, isRenewalPending } from '../../domain/index.ts';
 import type { ContractRecord } from '../contracts/index.ts';
@@ -21,18 +14,13 @@ const SOONER = -1;
 
 // Signed contracts that hold their space today; an early end counts.
 function runsToday(record: ContractRecord, today: string): boolean {
-  return (
-    isSigned(record) &&
-    record.startDate <= today &&
-    today <= effectiveEnd(record)
-  );
+  return isSigned(record) && record.startDate <= today && today <= effectiveEnd(record);
 }
 
 // An undecided renewal of a contract whose scheduled end is near.
 function awaitsRenewal(record: ContractRecord, today: string): boolean {
   return (
-    isRenewalPending(record) &&
-    record.currentEndDate <= addDays(today, DASHBOARD_FORECAST_DAYS)
+    isRenewalPending(record) && record.currentEndDate <= addDays(today, DASHBOARD_FORECAST_DAYS)
   );
 }
 
@@ -43,16 +31,13 @@ function propertyToday(
 ): DashboardProperty {
   const own = running.filter((record) => record.propertyId === property.id);
 
-  const rooms = new Set(
-    own.flatMap((record) => (record.roomId === null ? [] : [record.roomId])),
-  );
+  const rooms = new Set(own.flatMap((record) => (record.roomId === null ? [] : [record.roomId])));
 
   return {
     activeContracts: own.length,
     id: property.id,
     name: property.name,
-    renewalsPending: own.filter((record) => awaitsRenewal(record, today))
-      .length,
+    renewalsPending: own.filter((record) => awaitsRenewal(record, today)).length,
     roomCount: property.roomCount,
     roomsRented: rooms.size,
     wholeRented: own.some((record) => record.roomId === null),
@@ -74,10 +59,7 @@ export function occupancy(
   return properties.map((property) => propertyToday(property, running, today));
 }
 
-function byPlannedDate(
-  first: DashboardMaintenance,
-  second: DashboardMaintenance,
-): number {
+function byPlannedDate(first: DashboardMaintenance, second: DashboardMaintenance): number {
   if (first.plannedDate !== second.plannedDate) {
     if (first.plannedDate === null) return LATER;
 
@@ -111,10 +93,6 @@ export function openMaintenance(
 }
 
 // Contract and maintenance dates; rent due is shown in the forecast instead.
-export function importantDates(
-  events: readonly CalendarEvent[],
-): CalendarEvent[] {
-  return events.filter(
-    (event) => event.kind !== CalendarEventKindEnum.RENT_DUE,
-  );
+export function importantDates(events: readonly CalendarEvent[]): CalendarEvent[] {
+  return events.filter((event) => event.kind !== CalendarEventKindEnum.RENT_DUE);
 }

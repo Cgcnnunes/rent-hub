@@ -1,8 +1,4 @@
-import {
-  CURRENCY,
-  EXPENSE_AMOUNT_MAXIMUM,
-  EXPENSE_CATEGORIES,
-} from '@rent-hub/contracts';
+import { CURRENCY, EXPENSE_AMOUNT_MAXIMUM, EXPENSE_CATEGORIES } from '@rent-hub/contracts';
 import type { ExpenseCategory, ExpenseTotals } from '@rent-hub/contracts';
 
 export interface ExpenseAmount {

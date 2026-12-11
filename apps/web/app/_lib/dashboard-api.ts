@@ -1,8 +1,4 @@
-import {
-  CURRENCY,
-  HttpMethodEnum,
-  MAINTENANCE_STATUSES,
-} from '@rent-hub/contracts';
+import { CURRENCY, HttpMethodEnum, MAINTENANCE_STATUSES } from '@rent-hub/contracts';
 import type {
   Dashboard,
   DashboardMaintenance,
@@ -12,13 +8,7 @@ import type {
   RentForecast,
 } from '@rent-hub/contracts';
 
-import {
-  apiRequest,
-  dataOf,
-  isObject,
-  isOptionalNumber,
-  isOptionalText,
-} from './api';
+import { apiRequest, dataOf, isObject, isOptionalNumber, isOptionalText } from './api';
 import type { ApiResult } from './api';
 import { allOf, oneOf, partyOf } from './contracts-api';
 import { calendarEventOf, roomOf } from './notifications-api';
@@ -51,9 +41,7 @@ function forecastEntryOf(value: unknown): ForecastEntry | null {
 
   const { amount, dueDate, estimated } = value;
 
-  return typeof amount === 'number' &&
-    typeof dueDate === 'string' &&
-    typeof estimated === 'boolean'
+  return typeof amount === 'number' && typeof dueDate === 'string' && typeof estimated === 'boolean'
     ? { ...place, amount, dueDate, estimated }
     : null;
 }
@@ -171,9 +159,7 @@ export function dashboardOf(value: unknown): Dashboard | null {
 
 // The dashboard of the account, with only the sections the member may read.
 export function getDashboard(accountId: string): Promise<ApiResult<Dashboard>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `/accounts/${accountId}/dashboard`,
-    (value) => dashboardOf(dataOf(value)),
+  return apiRequest(HttpMethodEnum.GET, `/accounts/${accountId}/dashboard`, (value) =>
+    dashboardOf(dataOf(value)),
   );
 }

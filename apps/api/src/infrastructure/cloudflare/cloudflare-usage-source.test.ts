@@ -42,18 +42,14 @@ describe('the Cloudflare usage source', () => {
   it('asks the analytics API for one UTC day of the account with the token', async () => {
     const fetcher = answering(ANSWER);
 
-    await createCloudflareUsageSource(ACCOUNT, TOKEN, fetcher).readDay(
-      '2026-12-31',
-    );
+    await createCloudflareUsageSource(ACCOUNT, TOKEN, fetcher).readDay('2026-12-31');
 
     const [url, init] = fetcher.mock.calls[0] ?? [];
     const body: unknown = JSON.parse(String(init?.body));
 
     expect(url).toBe('https://api.cloudflare.com/client/v4/graphql');
     expect(init?.method).toBe('POST');
-    expect(new Headers(init?.headers).get('authorization')).toBe(
-      `Bearer ${TOKEN}`,
-    );
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${TOKEN}`);
     expect(body).toMatchObject({
       variables: {
         account: ACCOUNT,
@@ -65,11 +61,7 @@ describe('the Cloudflare usage source', () => {
   });
 
   it('turns the answer into readings, one size per database', async () => {
-    const source = createCloudflareUsageSource(
-      ACCOUNT,
-      TOKEN,
-      answering(ANSWER),
-    );
+    const source = createCloudflareUsageSource(ACCOUNT, TOKEN, answering(ANSWER));
 
     await expect(source.readDay('2026-12-11')).resolves.toEqual([
       { measure: UsageMeasureEnum.WORKER_REQUESTS, subject: null, used: 271 },
@@ -93,11 +85,9 @@ describe('the Cloudflare usage source', () => {
       data: { viewer: { accounts: [{ rows: [], sizes: [], workers: [] }] } },
     };
 
-    const readings = await createCloudflareUsageSource(
-      ACCOUNT,
-      TOKEN,
-      answering(quiet),
-    ).readDay('2026-12-10');
+    const readings = await createCloudflareUsageSource(ACCOUNT, TOKEN, answering(quiet)).readDay(
+      '2026-12-10',
+    );
 
     expect(readings.map((reading) => reading.used)).toEqual([0, 0, 0]);
   });
@@ -105,21 +95,11 @@ describe('the Cloudflare usage source', () => {
   it.each([
     ['a refused token', { success: false }, 400],
     ['a GraphQL error', { data: null, errors: [{ message: 'budget' }] }, 200],
-    [
-      'an account the token cannot see',
-      { data: { viewer: { accounts: [] } } },
-      200,
-    ],
+    ['an account the token cannot see', { data: { viewer: { accounts: [] } } }, 200],
   ])('fails safely on %s', async (_case, body, status) => {
-    const source = createCloudflareUsageSource(
-      ACCOUNT,
-      TOKEN,
-      answering(body, status),
-    );
+    const source = createCloudflareUsageSource(ACCOUNT, TOKEN, answering(body, status));
 
-    const failure: unknown = await source
-      .readDay('2026-12-10')
-      .catch((error: unknown) => error);
+    const failure: unknown = await source.readDay('2026-12-10').catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(Error);
     expect(failure).toMatchObject({

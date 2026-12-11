@@ -6,12 +6,7 @@ import {
   MaintenanceStatusEnum,
   RenewalStateEnum,
 } from '@rent-hub/contracts';
-import type {
-  Area,
-  AreaAccess,
-  CalendarEvent,
-  CalendarEventKind,
-} from '@rent-hub/contracts';
+import type { Area, AreaAccess, CalendarEvent, CalendarEventKind } from '@rent-hub/contracts';
 
 import {
   allows,
@@ -90,13 +85,7 @@ function rentDue(
     const balance = toBalance(ledger, entry);
 
     return {
-      ...event(
-        CalendarEventKindEnum.RENT_DUE,
-        AreaEnum.PAYMENTS,
-        entry.dueDate,
-        place,
-        entry.id,
-      ),
+      ...event(CalendarEventKindEnum.RENT_DUE, AreaEnum.PAYMENTS, entry.dueDate, place, entry.id),
       amount: remaining(balance),
       contractId: record.id,
       expectedRentId: entry.id,
@@ -105,10 +94,7 @@ function rentDue(
   });
 }
 
-function contractDates(
-  record: ContractRecord,
-  place: RecordPlace,
-): CalendarEvent[] {
+function contractDates(record: ContractRecord, place: RecordPlace): CalendarEvent[] {
   const dated = (kind: CalendarEventKind, date: string): CalendarEvent => ({
     ...event(kind, AreaEnum.CONTRACTS, date, place, record.id),
     contractId: record.id,
@@ -122,27 +108,18 @@ function contractDates(
   const { noticeDeadline } = record;
 
   // The deadline and its reminders matter only while the renewal is unresolved.
-  if (
-    noticeDeadline === null ||
-    renewalState(record) !== RenewalStateEnum.UPCOMING
-  ) {
+  if (noticeDeadline === null || renewalState(record) !== RenewalStateEnum.UPCOMING) {
     return events;
   }
 
-  const reminders = noticeReminders(
-    noticeDeadline,
-    record.noticeReminderDays,
-    noticeDeadline,
-  ).map((reminder) => ({
-    ...dated(CalendarEventKindEnum.NOTICE_REMINDER, reminder.date),
-    daysBefore: reminder.daysBefore,
-  }));
+  const reminders = noticeReminders(noticeDeadline, record.noticeReminderDays, noticeDeadline).map(
+    (reminder) => ({
+      ...dated(CalendarEventKindEnum.NOTICE_REMINDER, reminder.date),
+      daysBefore: reminder.daysBefore,
+    }),
+  );
 
-  return [
-    ...events,
-    ...reminders,
-    dated(CalendarEventKindEnum.NOTICE_DEADLINE, noticeDeadline),
-  ];
+  return [...events, ...reminders, dated(CalendarEventKindEnum.NOTICE_DEADLINE, noticeDeadline)];
 }
 
 function contractEvents(inputs: CalendarInputs): CalendarEvent[] {
@@ -171,15 +148,10 @@ function maintenanceEvents(inputs: CalendarInputs): CalendarEvent[] {
 
   const showsProperty = allows(access[AreaEnum.PROPERTIES], 'read');
 
-  const names = new Map(
-    properties.map((property) => [property.id, property.name]),
-  );
+  const names = new Map(properties.map((property) => [property.id, property.name]));
 
   return maintenance.flatMap((record) => {
-    if (
-      record.plannedDate === null ||
-      !PENDING_MAINTENANCE.includes(record.status)
-    ) {
+    if (record.plannedDate === null || !PENDING_MAINTENANCE.includes(record.status)) {
       return [];
     }
 
@@ -210,8 +182,7 @@ function maintenanceEvents(inputs: CalendarInputs): CalendarEvent[] {
 function byDateAndKind(first: CalendarEvent, second: CalendarEvent): number {
   return (
     first.date.localeCompare(second.date) ||
-    CALENDAR_EVENT_KINDS.indexOf(first.kind) -
-      CALENDAR_EVENT_KINDS.indexOf(second.kind) ||
+    CALENDAR_EVENT_KINDS.indexOf(first.kind) - CALENDAR_EVENT_KINDS.indexOf(second.kind) ||
     first.id.localeCompare(second.id)
   );
 }
@@ -227,7 +198,7 @@ export function calendarEvents(inputs: CalendarInputs): CalendarEvent[] {
 
 // A member sees the calendar when they can read at least one area it shows.
 export function readsCalendar(access: AreaAccess): boolean {
-  return [AreaEnum.CONTRACTS, AreaEnum.PAYMENTS, AreaEnum.MAINTENANCE].some(
-    (area) => allows(access[area], 'read'),
+  return [AreaEnum.CONTRACTS, AreaEnum.PAYMENTS, AreaEnum.MAINTENANCE].some((area) =>
+    allows(access[area], 'read'),
   );
 }

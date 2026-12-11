@@ -6,9 +6,7 @@ import { checkFile, findProblems } from './check-environments.ts';
 
 function environment(name: string, id: string): Record<string, unknown> {
   return {
-    d1_databases: [
-      { binding: 'DB', database_id: id, database_name: `rent-hub-${name}` },
-    ],
+    d1_databases: [{ binding: 'DB', database_id: id, database_name: `rent-hub-${name}` }],
     r2_buckets: [
       {
         binding: 'FILES',
@@ -71,9 +69,7 @@ test('rejects an environment other than test or prod', () => {
 
   config.env.staging = environment('staging', 'id-c');
 
-  assert.deepEqual(findProblems(config), [
-    'Unknown environment "staging"; use test or prod.',
-  ]);
+  assert.deepEqual(findProblems(config), ['Unknown environment "staging"; use test or prod.']);
 });
 
 test('rejects a missing or mismatched environment variable', () => {
@@ -92,16 +88,11 @@ test('rejects a missing or mismatched environment variable', () => {
 test('rejects a resource named for another environment', () => {
   const config = valid();
 
-  config.env.test.r2_buckets = [
-    { binding: 'FILES', bucket_name: 'rent-hub-files-prod' },
-  ];
+  config.env.test.r2_buckets = [{ binding: 'FILES', bucket_name: 'rent-hub-files-prod' }];
 
   const problems = findProblems(config);
 
-  assert.match(
-    problems[0],
-    /env\.test\.r2_buckets needs a bucket_name ending in "-test"/u,
-  );
+  assert.match(problems[0], /env\.test\.r2_buckets needs a bucket_name ending in "-test"/u);
 
   assert.match(problems[1], /is used by both prod and test/u);
 });
@@ -147,15 +138,11 @@ test('rejects settings the check does not cover', () => {
 });
 
 test('rejects malformed configuration', () => {
-  assert.deepEqual(findProblems([]), [
-    'The configuration must be a JSON object.',
-  ]);
+  assert.deepEqual(findProblems([]), ['The configuration must be a JSON object.']);
 
   assert.deepEqual(findProblems({ env: [] }), ['"env" must be an object.']);
 
-  assert.deepEqual(findProblems({ env: { test: 'x' } }), [
-    'env.test must be an object.',
-  ]);
+  assert.deepEqual(findProblems({ env: { test: 'x' } }), ['env.test must be an object.']);
 
   assert.deepEqual(
     findProblems({
@@ -185,11 +172,9 @@ test('rejects unreadable configuration files', () => {
 });
 
 test('passes for the configuration files in this repository', () => {
-  const output = execFileSync(
-    process.execPath,
-    ['scripts/check-environments.ts'],
-    { encoding: 'utf8' },
-  );
+  const output = execFileSync(process.execPath, ['scripts/check-environments.ts'], {
+    encoding: 'utf8',
+  });
 
   assert.match(output, /^Checked \d+ Cloudflare configuration file\(s\)\./u);
 });

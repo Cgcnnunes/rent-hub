@@ -82,11 +82,7 @@ function equal(left: Uint8Array, right: Uint8Array): boolean {
 }
 
 export function createPbkdf2PasswordHasher(iterations: number): PasswordHasher {
-  if (
-    !Number.isInteger(iterations) ||
-    iterations < 1 ||
-    iterations > MAXIMUM_PBKDF2_ITERATIONS
-  ) {
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > MAXIMUM_PBKDF2_ITERATIONS) {
     throw new Error('Invalid PBKDF2 iteration count');
   }
 
@@ -96,12 +92,9 @@ export function createPbkdf2PasswordHasher(iterations: number): PasswordHasher {
 
       const hash = await derive(password, salt, iterations);
 
-      return [
-        FORMAT_NAME,
-        String(iterations),
-        toBase64Url(salt),
-        toBase64Url(hash),
-      ].join(FIELD_SEPARATOR);
+      return [FORMAT_NAME, String(iterations), toBase64Url(salt), toBase64Url(hash)].join(
+        FIELD_SEPARATOR,
+      );
     },
 
     needsRehash(stored) {
@@ -113,10 +106,7 @@ export function createPbkdf2PasswordHasher(iterations: number): PasswordHasher {
 
       if (!parsed) return false;
 
-      return equal(
-        await derive(password, parsed.salt, parsed.iterations),
-        parsed.hash,
-      );
+      return equal(await derive(password, parsed.salt, parsed.iterations), parsed.hash);
     },
   };
 }

@@ -13,23 +13,16 @@ function totalOf(expenses: readonly ExpenseRecord[]): number {
  * category. Each expense counts once, also when it is the actual cost of a
  * piece of maintenance; maintenance estimates are not expenses.
  */
-export function expenseReport(
-  year: number,
-  expenses: readonly ExpenseRecord[],
-): ExpenseReport {
+export function expenseReport(year: number, expenses: readonly ExpenseRecord[]): ExpenseReport {
   return {
     categories: EXPENSE_CATEGORIES.map((category) => ({
       category,
-      total: totalOf(
-        expenses.filter((expense) => expense.category === category),
-      ),
+      total: totalOf(expenses.filter((expense) => expense.category === category)),
     })),
     currency: CURRENCY,
     months: monthsOf(year).map((month) => ({
       month,
-      total: totalOf(
-        expenses.filter((expense) => monthOf(expense.expenseDate) === month),
-      ),
+      total: totalOf(expenses.filter((expense) => monthOf(expense.expenseDate) === month)),
     })),
     total: totalOf(expenses),
     year,

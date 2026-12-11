@@ -29,9 +29,7 @@ describe('deposit totals', () => {
   });
 
   it('show a negative balance instead of hiding it', () => {
-    expect(depositTotals([{ amount: 500, kind: 'returned' }]).balance).toBe(
-      -500,
-    );
+    expect(depositTotals([{ amount: 500, kind: 'returned' }]).balance).toBe(-500);
   });
 });
 

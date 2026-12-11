@@ -33,11 +33,9 @@ export function accountName(account: AccountSummary): string {
 }
 
 export function failureMessage(failure: ApiFailure): string {
-  if (failure.code === ClientErrorCodeEnum.NETWORK_ERROR)
-    return MESSAGES.errorNetwork;
+  if (failure.code === ClientErrorCodeEnum.NETWORK_ERROR) return MESSAGES.errorNetwork;
 
-  if (failure.code === ErrorCodeEnum.RATE_LIMITED)
-    return MESSAGES.errorRateLimited;
+  if (failure.code === ErrorCodeEnum.RATE_LIMITED) return MESSAGES.errorRateLimited;
 
   return MESSAGES.errorGeneric;
 }

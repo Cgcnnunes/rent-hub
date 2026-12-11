@@ -54,11 +54,7 @@ describe('local synthetic seed', () => {
       other.close();
     }
 
-    expect(
-      database
-        .prepare('SELECT id, owner_user_id FROM accounts ORDER BY id')
-        .all(),
-    ).toEqual([
+    expect(database.prepare('SELECT id, owner_user_id FROM accounts ORDER BY id').all()).toEqual([
       { id: 'synthetic-account-first', owner_user_id: 'synthetic-user-owner' },
       {
         id: 'synthetic-account-second',
@@ -88,9 +84,7 @@ describe('local synthetic seed', () => {
     ]) {
       expect(
         database
-          .prepare(
-            `SELECT count(*) AS total FROM ${table} WHERE ${column} NOT LIKE 'synthetic-%'`,
-          )
+          .prepare(`SELECT count(*) AS total FROM ${table} WHERE ${column} NOT LIKE 'synthetic-%'`)
           .get(),
       ).toEqual({ total: 0 });
     }
@@ -110,9 +104,7 @@ describe('local synthetic seed', () => {
   });
 
   it('rolls back every record when the seed fails', () => {
-    expect(() =>
-      applySeed(database, `${loadSeed()}\nINSERT INTO missing VALUES (1);`),
-    ).toThrow();
+    expect(() => applySeed(database, `${loadSeed()}\nINSERT INTO missing VALUES (1);`)).toThrow();
     expect(database.prepare('SELECT id FROM users').all()).toEqual([]);
   });
 });

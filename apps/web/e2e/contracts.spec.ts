@@ -22,14 +22,7 @@ import {
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import { ALERT } from './fixtures';
-import {
-  PHONE,
-  fitsTheScreen,
-  next,
-  openLink,
-  panel,
-  proceed,
-} from './page-helpers';
+import { PHONE, fitsTheScreen, next, openLink, panel, proceed } from './page-helpers';
 
 const CONTRACTS_URL = /\/contracts\/?$/;
 const VIEW_URL = /\/contracts\/view\/?\?id=/;
@@ -37,9 +30,7 @@ const SIGNED_PATH = `/accounts/own/contracts/${SIGNED_CONTRACT_ID}`;
 const DRAFT_PATH = `/accounts/own/contracts/${DRAFT_CONTRACT_ID}`;
 
 function sent(contracts: Contracts, method: string, path: string) {
-  return contracts.requests.filter(
-    (request) => request.method === method && request.path === path,
-  );
+  return contracts.requests.filter((request) => request.method === method && request.path === path);
 }
 
 async function openContract(page: Page, id: string): Promise<void> {
@@ -63,9 +54,7 @@ test.describe('contracts', () => {
     await mockContracts(page, contracts, portfolio);
   });
 
-  test('reaches the list from the navigation and opens a contract', async ({
-    page,
-  }) => {
+  test('reaches the list from the navigation and opens a contract', async ({ page }) => {
     await page.goto('/dashboard');
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
@@ -79,9 +68,7 @@ test.describe('contracts', () => {
     await expect(signed).toContainText('01/01/2026 a 31/12/2026');
     await expect(signed).toContainText('Assinado');
     await expect(signed).toContainText('Renovação por decidir');
-    await expect(page.getByRole('row', { name: 'Bruno Costa' })).toContainText(
-      'Rascunho',
-    );
+    await expect(page.getByRole('row', { name: 'Bruno Costa' })).toContainText('Rascunho');
     await expect(page.getByText('Terminado', { exact: true })).toHaveCount(0);
 
     await openLink(page, SPACE_NAME, VIEW_URL);
@@ -105,19 +92,13 @@ test.describe('contracts', () => {
     await expect(page.getByText('Rascunho')).toHaveCount(0);
   });
 
-  test('keeps the list and the questions readable on a phone', async ({
-    page,
-  }) => {
+  test('keeps the list and the questions readable on a phone', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/contracts');
 
     await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
-    await expect(
-      page.getByRole('columnheader', { name: 'Estado' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('columnheader', { name: 'Inquilinos' }),
-    ).toBeHidden();
+    await expect(page.getByRole('columnheader', { name: 'Estado' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Inquilinos' })).toBeHidden();
     expect(await fitsTheScreen(page)).toBe(true);
 
     await page.goto('/contracts/new');
@@ -135,9 +116,7 @@ test.describe('contracts', () => {
     await page.getByRole('link', { name: 'Novo contrato' }).click();
 
     await expect(page.getByText('Passo 1 de 6')).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Que espaço vai arrendar?' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Que espaço vai arrendar?' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Continuar' }).click();
 
@@ -147,26 +126,20 @@ test.describe('contracts', () => {
     await page.getByLabel('Imóvel', { exact: true }).selectOption(PROPERTY_ID);
     await page.getByLabel('Apenas um quarto').check();
 
-    await expect(page.getByLabel('Quarto', { exact: true })).toHaveValue(
-      ROOM_ID,
-    );
+    await expect(page.getByLabel('Quarto', { exact: true })).toHaveValue(ROOM_ID);
 
     await proceed(page, 'De quando a quando?');
     await page.getByLabel('Data de início').fill('2028-03-01');
     await page.getByLabel('Data de fim').fill('2028-02-01');
     await page.getByRole('button', { name: 'Continuar' }).click();
 
-    await expect(
-      page.getByText('A data de fim tem de ser igual ou posterior'),
-    ).toBeVisible();
+    await expect(page.getByText('A data de fim tem de ser igual ou posterior')).toBeVisible();
 
     await page.getByLabel('Data de fim').fill('2029-02-28');
     await proceed(page, 'Quem assina o contrato?');
     await page.getByRole('button', { name: 'Continuar' }).click();
 
-    await expect(
-      page.getByText('Escolha pelo menos um inquilino.'),
-    ).toBeVisible();
+    await expect(page.getByText('Escolha pelo menos um inquilino.')).toBeVisible();
 
     await page.getByLabel('Bruno Costa').check();
     await proceed(page, 'Quanto é a renda?');
@@ -182,33 +155,29 @@ test.describe('contracts', () => {
     await page.getByRole('button', { name: 'Guardar rascunho' }).click();
     await page.waitForURL(VIEW_URL);
 
-    expect(sent(contracts, 'POST', '/accounts/own/contracts')[0]?.body).toEqual(
-      {
-        children: 2,
-        depositAmount: 90000,
-        endDate: '2029-02-28',
-        noticeDeadline: '2028-11-30',
-        noticeReminderDays: [60, 30, 7],
-        otherAdults: null,
-        pets: 'no',
-        propertyId: PROPERTY_ID,
-        renewalMonths: 12,
-        rentAmount: 45050,
-        rentFrequency: 'monthly',
-        roomId: ROOM_ID,
-        startDate: '2028-03-01',
-        tenantIds: [OTHER_TENANT_ID],
-      },
-    );
+    expect(sent(contracts, 'POST', '/accounts/own/contracts')[0]?.body).toEqual({
+      children: 2,
+      depositAmount: 90000,
+      endDate: '2029-02-28',
+      noticeDeadline: '2028-11-30',
+      noticeReminderDays: [60, 30, 7],
+      otherAdults: null,
+      pets: 'no',
+      propertyId: PROPERTY_ID,
+      renewalMonths: 12,
+      rentAmount: 45050,
+      rentFrequency: 'monthly',
+      roomId: ROOM_ID,
+      startDate: '2028-03-01',
+      tenantIds: [OTHER_TENANT_ID],
+    });
     await expect(
       next(page).getByRole('heading', { name: 'A seguir: rever e assinar' }),
     ).toBeVisible();
     await expect(panel(page, 'Dados do contrato')).toContainText('Rascunho');
   });
 
-  test('warns about occupied dates and goes back without losing answers', async ({
-    page,
-  }) => {
+  test('warns about occupied dates and goes back without losing answers', async ({ page }) => {
     await page.goto('/contracts/new');
     await page.getByLabel('Imóvel', { exact: true }).selectOption(PROPERTY_ID);
     await proceed(page, 'De quando a quando?');
@@ -229,9 +198,7 @@ test.describe('contracts', () => {
 
     await page.getByRole('button', { name: 'Voltar atrás' }).click();
 
-    await expect(page.getByLabel('Imóvel', { exact: true })).toHaveValue(
-      PROPERTY_ID,
-    );
+    await expect(page.getByLabel('Imóvel', { exact: true })).toHaveValue(PROPERTY_ID);
 
     await page.getByRole('button', { name: 'Continuar' }).click();
 
@@ -245,60 +212,38 @@ test.describe('contracts', () => {
     await page.getByLabel('Data de início').fill('2028-06-01');
     await page.getByLabel('Data de fim').fill('2028-08-31');
     await proceed(page, 'Quem assina o contrato?');
-    await page
-      .getByRole('button', { name: 'Adicionar um inquilino novo' })
-      .click();
+    await page.getByRole('button', { name: 'Adicionar um inquilino novo' }).click();
     await page.getByLabel('Nome').fill('Carla Dias');
     await page.getByRole('button', { name: 'Adicionar inquilino' }).click();
 
     await expect(page.getByLabel('Carla Dias')).toBeChecked();
-    expect(
-      portfolio.tenants.some((tenant) => tenant.fields.name === 'Carla Dias'),
-    ).toBe(true);
+    expect(portfolio.tenants.some((tenant) => tenant.fields.name === 'Carla Dias')).toBe(true);
   });
 
-  test('signs a draft, cancels it before it starts and deletes it', async ({
-    page,
-  }) => {
-    contracts.signConflicts = [
-      { endDate: '2027-12-31', startDate: '2027-01-01' },
-    ];
+  test('signs a draft, cancels it before it starts and deletes it', async ({ page }) => {
+    contracts.signConflicts = [{ endDate: '2027-12-31', startDate: '2027-01-01' }];
 
     await openContract(page, DRAFT_CONTRACT_ID);
     await page.getByRole('button', { name: 'Assinar contrato' }).click();
 
-    await expect(page.locator(ALERT)).toContainText(
-      'Datas ocupadas: 01/01/2027 a 31/12/2027.',
-    );
+    await expect(page.locator(ALERT)).toContainText('Datas ocupadas: 01/01/2027 a 31/12/2027.');
 
     contracts.signConflicts = [];
 
     await page.getByRole('button', { name: 'Assinar contrato' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'Contrato assinado.',
-    );
+    await expect(page.getByRole('status').first()).toContainText('Contrato assinado.');
     await expect(next(page)).toContainText('O contrato começa a 01/02/2027.');
-    await expect(
-      page.getByRole('button', { name: 'Assinar contrato' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Assinar contrato' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Cancelar contrato' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Cancelar contrato' })
-      .click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar contrato' }).click();
 
-    await expect(
-      next(page).getByRole('heading', { name: 'Contrato cancelado' }),
-    ).toBeVisible();
+    await expect(next(page).getByRole('heading', { name: 'Contrato cancelado' })).toBeVisible();
     expect(sent(contracts, 'POST', `${DRAFT_PATH}/cancel`)).toHaveLength(1);
 
     await page.getByRole('button', { name: 'Apagar contrato' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Apagar contrato' })
-      .click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar contrato' }).click();
     await page.waitForURL(CONTRACTS_URL);
 
     await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
@@ -309,9 +254,7 @@ test.describe('contracts', () => {
     await openContract(page, DRAFT_CONTRACT_ID);
     await page.getByRole('link', { name: 'Alterar dados' }).click();
 
-    await expect(page.getByLabel('Imóvel', { exact: true })).toHaveValue(
-      PROPERTY_ID,
-    );
+    await expect(page.getByLabel('Imóvel', { exact: true })).toHaveValue(PROPERTY_ID);
 
     await proceed(page, 'De quando a quando?');
 
@@ -361,24 +304,16 @@ test.describe('contracts', () => {
 
     await form.getByRole('button', { name: 'Confirmar renovação' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'Renovação confirmada.',
-    );
-    expect(sent(contracts, 'POST', `${SIGNED_PATH}/renewals`)[0]?.body).toEqual(
-      { noticeDeadline: null },
-    );
-    await expect(panel(page, 'Renovações confirmadas')).toContainText(
-      '01/01/2027 a 31/12/2027',
-    );
+    await expect(page.getByRole('status').first()).toContainText('Renovação confirmada.');
+    expect(sent(contracts, 'POST', `${SIGNED_PATH}/renewals`)[0]?.body).toEqual({
+      noticeDeadline: null,
+    });
+    await expect(panel(page, 'Renovações confirmadas')).toContainText('01/01/2027 a 31/12/2027');
     await expect(next(page)).toContainText('01/01/2028 a 31/12/2028');
 
-    await page
-      .getByRole('button', { name: 'Anular a última renovação' })
-      .click();
+    await page.getByRole('button', { name: 'Anular a última renovação' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'Última renovação anulada.',
-    );
+    await expect(page.getByRole('status').first()).toContainText('Última renovação anulada.');
     await expect(next(page)).toContainText('01/01/2027 a 31/12/2027');
   });
 
@@ -387,9 +322,7 @@ test.describe('contracts', () => {
     await page.getByRole('button', { name: 'Confirmar renovação' }).click();
     await page.getByLabel('Não renovar mais').check();
 
-    await expect(page.getByLabel('Prazo de aviso no novo período')).toHaveCount(
-      0,
-    );
+    await expect(page.getByLabel('Prazo de aviso no novo período')).toHaveCount(0);
 
     await panel(page, 'Confirmar renovação')
       .getByRole('button', { name: 'Confirmar renovação' })
@@ -398,12 +331,11 @@ test.describe('contracts', () => {
     await expect(
       next(page).getByRole('heading', { name: 'Nada a decidir por agora' }),
     ).toBeVisible();
-    await expect(next(page)).toContainText(
-      'O contrato está em curso até 31/12/2027.',
-    );
-    expect(sent(contracts, 'POST', `${SIGNED_PATH}/renewals`)[0]?.body).toEqual(
-      { noticeDeadline: null, renewalMonths: null },
-    );
+    await expect(next(page)).toContainText('O contrato está em curso até 31/12/2027.');
+    expect(sent(contracts, 'POST', `${SIGNED_PATH}/renewals`)[0]?.body).toEqual({
+      noticeDeadline: null,
+      renewalMonths: null,
+    });
   });
 
   test('records a non-renewal and removes it', async ({ page }) => {
@@ -412,12 +344,8 @@ test.describe('contracts', () => {
 
     const form = panel(page, 'Registar não renovação');
 
-    await expect(
-      form.getByLabel('Data em que o aviso foi enviado'),
-    ).toHaveValue('2026-12-08');
-    await expect(form.getByLabel('Último dia do contrato')).toHaveValue(
-      '2026-12-31',
-    );
+    await expect(form.getByLabel('Data em que o aviso foi enviado')).toHaveValue('2026-12-08');
+    await expect(form.getByLabel('Último dia do contrato')).toHaveValue('2026-12-31');
 
     await form.getByRole('button', { name: 'Registar não renovação' }).click();
 
@@ -427,12 +355,13 @@ test.describe('contracts', () => {
     await expect(next(page)).toContainText(
       'Aviso enviado a 08/12/2026. O contrato termina a 31/12/2026.',
     );
-    expect(
-      sent(contracts, 'PUT', `${SIGNED_PATH}/non-renewal`)[0]?.body,
-    ).toEqual({ intendedEndDate: '2026-12-31', noticeSentDate: '2026-12-08' });
-    await expect(
-      page.getByRole('button', { name: 'Voltar a rascunho para corrigir' }),
-    ).toHaveCount(0);
+    expect(sent(contracts, 'PUT', `${SIGNED_PATH}/non-renewal`)[0]?.body).toEqual({
+      intendedEndDate: '2026-12-31',
+      noticeSentDate: '2026-12-08',
+    });
+    await expect(page.getByRole('button', { name: 'Voltar a rascunho para corrigir' })).toHaveCount(
+      0,
+    );
 
     await page.getByRole('button', { name: 'Anular não renovação' }).click();
 
@@ -449,9 +378,7 @@ test.describe('contracts', () => {
 
     const form = panel(page, 'Registar fim antecipado');
 
-    await expect(form).toContainText(
-      'Tem de ser antes do fim previsto, que é 31/12/2026.',
-    );
+    await expect(form).toContainText('Tem de ser antes do fim previsto, que é 31/12/2026.');
 
     await form.getByRole('button', { name: 'Registar fim antecipado' }).click();
 
@@ -464,49 +391,31 @@ test.describe('contracts', () => {
       next(page).getByRole('heading', { name: 'Fim antecipado registado' }),
     ).toBeVisible();
     await expect(next(page)).toContainText('O contrato termina a 20/12/2026.');
-    expect(sent(contracts, 'PUT', `${SIGNED_PATH}/early-end`)[0]?.body).toEqual(
-      { date: '2026-12-20' },
-    );
+    expect(sent(contracts, 'PUT', `${SIGNED_PATH}/early-end`)[0]?.body).toEqual({
+      date: '2026-12-20',
+    });
 
     await page.getByRole('button', { name: 'Anular fim antecipado' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'Fim antecipado anulado.',
-    );
-    await expect(
-      page.getByRole('button', { name: 'Registar fim antecipado' }),
-    ).toBeVisible();
+    await expect(page.getByRole('status').first()).toContainText('Fim antecipado anulado.');
+    await expect(page.getByRole('button', { name: 'Registar fim antecipado' })).toBeVisible();
   });
 
   test('returns a signed contract to draft to correct it', async ({ page }) => {
     await openContract(page, SIGNED_CONTRACT_ID);
 
-    await expect(
-      page.getByRole('button', { name: 'Cancelar contrato' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cancelar contrato' })).toHaveCount(0);
 
-    await page
-      .getByRole('button', { name: 'Voltar a rascunho para corrigir' })
-      .click();
+    await page.getByRole('button', { name: 'Voltar a rascunho para corrigir' }).click();
 
-    await expect(page.getByRole('status').first()).toContainText(
-      'O contrato voltou a rascunho.',
-    );
-    await expect(
-      page.getByRole('button', { name: 'Assinar contrato' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Apagar rascunho' }),
-    ).toBeVisible();
+    await expect(page.getByRole('status').first()).toContainText('O contrato voltou a rascunho.');
+    await expect(page.getByRole('button', { name: 'Assinar contrato' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apagar rascunho' })).toBeVisible();
   });
 
-  test('changes only the occupants and the renewal of a signed contract', async ({
-    page,
-  }) => {
+  test('changes only the occupants and the renewal of a signed contract', async ({ page }) => {
     await openContract(page, SIGNED_CONTRACT_ID);
-    await page
-      .getByRole('link', { name: 'Alterar ocupantes e renovação' })
-      .click();
+    await page.getByRole('link', { name: 'Alterar ocupantes e renovação' }).click();
 
     await expect(page.getByText('Passo 1 de 2')).toBeVisible();
     await expect(page.getByText('Este contrato está assinado.')).toBeVisible();
@@ -528,9 +437,7 @@ test.describe('contracts', () => {
       pets: 'yes',
       renewalMonths: 6,
     });
-    await expect(panel(page, 'Dados do contrato')).toContainText(
-      'A cada 6 meses',
-    );
+    await expect(panel(page, 'Dados do contrato')).toContainText('A cada 6 meses');
   });
 
   test('lets a viewer read without offering changes', async ({ page }) => {
@@ -539,35 +446,23 @@ test.describe('contracts', () => {
     await page.goto('/contracts');
 
     await expect(page.getByRole('link', { name: SPACE_NAME })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Novo contrato' })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole('link', { name: 'Novo contrato' })).toHaveCount(0);
 
     await openContract(page, SIGNED_CONTRACT_ID);
 
     await expect(next(page)).toContainText('Próximo período proposto');
-    await expect(
-      page.getByRole('button', { name: 'Confirmar renovação' }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: 'Alterar ocupantes e renovação' }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('heading', { name: 'Outras ações' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Confirmar renovação' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Alterar ocupantes e renovação' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Outras ações' })).toHaveCount(0);
 
     await page.goto('/contracts/new');
 
-    await expect(
-      page.getByText('precisa de ser editor em Contratos'),
-    ).toBeVisible();
+    await expect(page.getByText('precisa de ser editor em Contratos')).toBeVisible();
   });
 
   test('explains a contract that does not exist', async ({ page }) => {
     await page.goto('/contracts/view?id=missing');
 
-    await expect(page.locator(ALERT)).toContainText(
-      'Este registo não existe ou foi eliminado.',
-    );
+    await expect(page.locator(ALERT)).toContainText('Este registo não existe ou foi eliminado.');
   });
 });

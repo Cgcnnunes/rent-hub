@@ -19,10 +19,7 @@ export function retryAfterSeconds(limit: RateLimit, now: Date): number {
   return limit.windowSeconds - (nowSeconds % limit.windowSeconds);
 }
 
-export function createLimitChecker(
-  rateLimiter: RateLimiter,
-  secrets: Secrets,
-): LimitChecker {
+export function createLimitChecker(rateLimiter: RateLimiter, secrets: Secrets): LimitChecker {
   async function key(limit: RateLimit, subject: string): Promise<string> {
     return `${limit.scope}${KEY_SEPARATOR}${await secrets.hashIdentifier(subject)}`;
   }

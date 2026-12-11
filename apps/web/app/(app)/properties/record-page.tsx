@@ -18,10 +18,7 @@ export interface RecordContentProps<Data> {
   setData: (data: Data) => void;
 }
 
-type RecordLoader<Data> = (
-  recordId: string,
-  account: AccountSummary,
-) => Promise<ApiResult<Data>>;
+type RecordLoader<Data> = (recordId: string, account: AccountSummary) => Promise<ApiResult<Data>>;
 
 interface RecordSettings<Data> {
   content: (props: RecordContentProps<Data>) => ReactNode;
@@ -40,9 +37,7 @@ function Loaded<Data>({
 }: RecordSettings<Data> & { recordId: string }): ReactNode {
   const { account } = useSession();
 
-  const { retry, setData, state } = useLoad(recordId, () =>
-    load(recordId, account),
-  );
+  const { retry, setData, state } = useLoad(recordId, () => load(recordId, account));
 
   if (state.status !== 'ready') {
     return <LoadPending failure={failure} onRetry={retry} state={state} />;

@@ -14,9 +14,7 @@ import {
 } from './testing/index.ts';
 import type { Harness, TestUser } from './testing/index.ts';
 
-const VIEWER_EVERYWHERE = Object.fromEntries(
-  AREAS.map((area) => [area, 'viewer']),
-);
+const VIEWER_EVERYWHERE = Object.fromEntries(AREAS.map((area) => [area, 'viewer']));
 
 describe('accounts, invitations, and access', () => {
   let database: SqlDatabase;
@@ -25,10 +23,7 @@ describe('accounts, invitations, and access', () => {
   let guest: TestUser;
   let outsider: TestUser;
 
-  async function invite(
-    email: string,
-    access?: Record<string, string>,
-  ): Promise<Response> {
+  async function invite(email: string, access?: Record<string, string>): Promise<Response> {
     return harness.post(
       `/accounts/${owner.accountId}/invitations`,
       access ? { access, email } : { email },
@@ -36,10 +31,7 @@ describe('accounts, invitations, and access', () => {
     );
   }
 
-  async function join(
-    user: TestUser,
-    access?: Record<string, string>,
-  ): Promise<void> {
+  async function join(user: TestUser, access?: Record<string, string>): Promise<void> {
     await invite(user.email, access);
 
     const accepted = await acceptInvitation(harness, user);
@@ -50,10 +42,7 @@ describe('accounts, invitations, and access', () => {
   beforeEach(async () => {
     database = createMemoryDatabase();
     harness = createHarness(database);
-    ({ guest, outsider, owner } = await createTestUsers(
-      harness,
-      EXAMPLE_TEST_USERS,
-    ));
+    ({ guest, outsider, owner } = await createTestUsers(harness, EXAMPLE_TEST_USERS));
   });
 
   it('invites with Viewer in every area by default and lets the invited user accept', async () => {
@@ -69,10 +58,7 @@ describe('accounts, invitations, and access', () => {
     expect(harness.emails.at(-1)?.to).toBe(guest.email);
     expect(harness.emails.at(-1)?.text).toContain('/accept-invitation#token=');
 
-    const pending = await harness.get(
-      `/accounts/${owner.accountId}/invitations`,
-      owner.cookie,
-    );
+    const pending = await harness.get(`/accounts/${owner.accountId}/invitations`, owner.cookie);
 
     expect((await pending.json()).data).toEqual([invitation]);
 
@@ -111,10 +97,7 @@ describe('accounts, invitations, and access', () => {
       page: { nextCursor: null },
     });
 
-    const members = await harness.get(
-      `/accounts/${owner.accountId}/members`,
-      owner.cookie,
-    );
+    const members = await harness.get(`/accounts/${owner.accountId}/members`, owner.cookie);
     const list = (await members.json()).data;
 
     expect(list.map((member: { email: string }) => member.email)).toEqual([
@@ -128,24 +111,15 @@ describe('accounts, invitations, and access', () => {
       userId: guest.userId,
     });
     expect(
-      (
-        await (
-          await harness.get(
-            `/accounts/${owner.accountId}/invitations`,
-            owner.cookie,
-          )
-        ).json()
-      ).data,
+      (await (await harness.get(`/accounts/${owner.accountId}/invitations`, owner.cookie)).json())
+        .data,
     ).toEqual([]);
   });
 
   it('applies the access the owner chose for each area', async () => {
     await join(guest, { documents: 'no_access', payments: 'editor' });
 
-    const access = await harness.get(
-      `/accounts/${owner.accountId}/access`,
-      guest.cookie,
-    );
+    const access = await harness.get(`/accounts/${owner.accountId}/access`, guest.cookie);
 
     expect(await access.json()).toEqual({
       data: {
@@ -209,9 +183,7 @@ describe('accounts, invitations, and access', () => {
 
     expect(anonymous.status).toBe(401);
     expect(wrongUser.status).toBe(403);
-    expect((await wrongUser.json()).error.code).toBe(
-      'INVITATION_EMAIL_MISMATCH',
-    );
+    expect((await wrongUser.json()).error.code).toBe('INVITATION_EMAIL_MISMATCH');
     expect(JSON.stringify(await anonymous.json())).not.toContain(guest.email);
 
     harness.advance(7 * SecondsPerEnum.DAY + 1);
@@ -228,19 +200,12 @@ describe('accounts, invitations, and access', () => {
     guest.cookie = guestAgain.headers.getSetCookie()[0].split(';')[0];
     owner.cookie = ownerAgain.headers.getSetCookie()[0].split(';')[0];
 
-    const expired = await harness.post(
-      '/invitations/accept',
-      { token },
-      { cookie: guest.cookie },
-    );
+    const expired = await harness.post('/invitations/accept', { token }, { cookie: guest.cookie });
 
     expect(expired.status).toBe(400);
     expect((await expired.json()).error.code).toBe('CHALLENGE_INVALID');
 
-    const listed = await harness.get(
-      `/accounts/${owner.accountId}/invitations`,
-      owner.cookie,
-    );
+    const listed = await harness.get(`/accounts/${owner.accountId}/invitations`, owner.cookie);
 
     expect((await listed.json()).data[0].expired).toBe(true);
     expect((await invite(guest.email)).status).toBe(201);
@@ -248,22 +213,12 @@ describe('accounts, invitations, and access', () => {
     const fresh = harness.lastToken();
 
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token: fresh },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token: fresh }, { cookie: guest.cookie }))
+        .status,
     ).toBe(200);
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token: fresh },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token: fresh }, { cookie: guest.cookie }))
+        .status,
     ).toBe(400);
   });
 
@@ -281,17 +236,11 @@ describe('accounts, invitations, and access', () => {
 
     owner.cookie = ownerAgain.headers.getSetCookie()[0].split(';')[0];
 
-    const resent = await harness.post(
-      `${path}/resend`,
-      {},
-      { cookie: owner.cookie },
-    );
+    const resent = await harness.post(`${path}/resend`, {}, { cookie: owner.cookie });
     const second = harness.lastToken();
 
     expect(resent.status).toBe(200);
-    expect((await resent.json()).data.expiresAt > invitation.expiresAt).toBe(
-      true,
-    );
+    expect((await resent.json()).data.expiresAt > invitation.expiresAt).toBe(true);
     expect(second).not.toBe(first);
 
     const guestAgain = await harness.post('/auth/login', {
@@ -302,23 +251,14 @@ describe('accounts, invitations, and access', () => {
     guest.cookie = guestAgain.headers.getSetCookie()[0].split(';')[0];
 
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token: first },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token: first }, { cookie: guest.cookie }))
+        .status,
     ).toBe(400);
 
     await harness.post(`${path}/resend`, {}, { cookie: owner.cookie });
     await harness.post(`${path}/resend`, {}, { cookie: owner.cookie });
 
-    const limited = await harness.post(
-      `${path}/resend`,
-      {},
-      { cookie: owner.cookie },
-    );
+    const limited = await harness.post(`${path}/resend`, {}, { cookie: owner.cookie });
 
     expect(limited.status).toBe(429);
 
@@ -329,25 +269,15 @@ describe('accounts, invitations, and access', () => {
 
     expect(revoked.status).toBe(204);
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token }, { cookie: guest.cookie })).status,
     ).toBe(400);
-    expect(
-      (await harness.send('DELETE', path, undefined, { cookie: owner.cookie }))
-        .status,
-    ).toBe(404);
+    expect((await harness.send('DELETE', path, undefined, { cookie: owner.cookie })).status).toBe(
+      404,
+    );
   });
 
   it('keeps member administration to the owner', async () => {
-    await join(
-      guest,
-      Object.fromEntries(AREAS.map((area) => [area, 'editor'])),
-    );
+    await join(guest, Object.fromEntries(AREAS.map((area) => [area, 'editor'])));
 
     const base = `/accounts/${owner.accountId}`;
     const members = await harness.get(`${base}/members`, guest.cookie);
@@ -391,13 +321,8 @@ describe('accounts, invitations, and access', () => {
         )
       ).status,
     ).toBe(404);
-    expect(
-      (await harness.get('/accounts/does-not-exist/access', owner.cookie))
-        .status,
-    ).toBe(404);
-    expect(
-      (await harness.get('/accounts/bad%20id/access', owner.cookie)).status,
-    ).toBe(400);
+    expect((await harness.get('/accounts/does-not-exist/access', owner.cookie)).status).toBe(404);
+    expect((await harness.get('/accounts/bad%20id/access', owner.cookie)).status).toBe(400);
     expect((await harness.get(`${base}/access`)).status).toBe(401);
     expect(
       (
@@ -481,10 +406,9 @@ describe('accounts, invitations, and access', () => {
     expect((await remove(owner, guest)).status).toBe(403);
     expect((await remove(owner, owner)).status).toBe(409);
     expect((await remove(guest, guest)).status).toBe(204);
-    expect(
-      (await harness.get(`/accounts/${owner.accountId}/access`, guest.cookie))
-        .status,
-    ).toBe(404);
+    expect((await harness.get(`/accounts/${owner.accountId}/access`, guest.cookie)).status).toBe(
+      404,
+    );
     expect((await remove(outsider, owner)).status).toBe(204);
     expect((await remove(outsider, owner)).status).toBe(404);
 

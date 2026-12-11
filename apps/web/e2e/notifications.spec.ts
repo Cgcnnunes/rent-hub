@@ -4,12 +4,7 @@ import type { Page } from '@playwright/test';
 import { access, memberAccount } from './backend';
 import type { Backend } from './backend';
 import { ALERT } from './fixtures';
-import {
-  LATER_ID,
-  OVERDUE_ID,
-  createAlerts,
-  mockAlerts,
-} from './notifications-backend';
+import { LATER_ID, OVERDUE_ID, createAlerts, mockAlerts } from './notifications-backend';
 import type { Alerts } from './notifications-backend';
 import { fitsAPhone, next, panel, saveSettings } from './page-helpers';
 import { mockPropertyRecords } from './property-records';
@@ -19,8 +14,7 @@ const CALENDAR_URL = /\/calendar\/?$/;
 const OVERDUE = 'A renda de Apartamento da Baixa está em atraso.';
 const SOON =
   'Faltam 6 dias para o prazo de renovação do contrato de Apartamento da Baixa · Quarto verde.';
-const LATER =
-  'Faltam 28 dias para o prazo de renovação do contrato de Nome reservado.';
+const LATER = 'Faltam 28 dias para o prazo de renovação do contrato de Nome reservado.';
 const SEEN = LATER;
 const MARK_READ = 'Já tratei, marcar como visto';
 
@@ -43,9 +37,7 @@ test.describe('notifications and calendar', () => {
     await mockAlerts(page, alerts);
   });
 
-  test('puts the most urgent alert first, in plain sentences', async ({
-    page,
-  }) => {
+  test('puts the most urgent alert first, in plain sentences', async ({ page }) => {
     await page.goto('/dashboard');
     await navigation(page).getByRole('link', { name: 'Notificações' }).click();
     await page.waitForURL(LIST_URL);
@@ -56,14 +48,12 @@ test.describe('notifications and calendar', () => {
     await expect(next(page)).toContainText(
       /Devia ter sido paga a 01\/12\/2026\. Ainda faltam 650,00\s€\./,
     );
-    await expect(
-      next(page).getByRole('link', { name: 'Ver os pagamentos' }),
-    ).toHaveAttribute('href', /\/payments\/view\/?\?id=contract-1$/);
+    await expect(next(page).getByRole('link', { name: 'Ver os pagamentos' })).toHaveAttribute(
+      'href',
+      /\/payments\/view\/?\?id=contract-1$/,
+    );
 
-    await expect(panel(page, 'Por ver').locator('.records__title')).toHaveText([
-      SOON,
-      LATER,
-    ]);
+    await expect(panel(page, 'Por ver').locator('.records__title')).toHaveText([SOON, LATER]);
     await expect(panel(page, 'Por ver')).toContainText(
       'O prazo que registou para avisar é 14/12/2026.',
     );
@@ -73,9 +63,7 @@ test.describe('notifications and calendar', () => {
       }),
     ).toHaveAttribute('href', /\/contracts\/view\/?\?id=contract-1$/);
 
-    await expect(
-      panel(page, 'Já vistos').locator('.records__title'),
-    ).toHaveText([SEEN]);
+    await expect(panel(page, 'Já vistos').locator('.records__title')).toHaveText([SEEN]);
   });
 
   test('marks alerts as seen and as unseen again', async ({ page }) => {
@@ -83,26 +71,20 @@ test.describe('notifications and calendar', () => {
 
     await next(page).getByRole('button', { name: MARK_READ }).click();
 
-    await expect(page.locator('.form__status')).toHaveText(
-      'O aviso foi marcado como visto.',
-    );
+    await expect(page.locator('.form__status')).toHaveText('O aviso foi marcado como visto.');
     expect(patches(alerts).at(-1)).toMatchObject({
       body: { read: true },
       path: `/accounts/own/notifications/${OVERDUE_ID}`,
     });
     await expect(page.getByText('Tem 2 avisos por ver.')).toBeVisible();
     await expect(next(page)).toContainText(SOON);
-    await expect(
-      panel(page, 'Já vistos').locator('.records__title'),
-    ).toHaveText([OVERDUE, SEEN]);
+    await expect(panel(page, 'Já vistos').locator('.records__title')).toHaveText([OVERDUE, SEEN]);
 
     await panel(page, 'Já vistos')
       .getByRole('button', { name: `Marcar como não visto: ${OVERDUE}` })
       .click();
 
-    await expect(page.locator('.form__status')).toHaveText(
-      'O aviso voltou a ficar por ver.',
-    );
+    await expect(page.locator('.form__status')).toHaveText('O aviso voltou a ficar por ver.');
     expect(patches(alerts).at(-1)).toMatchObject({
       body: { read: false },
       path: `/accounts/own/notifications/${OVERDUE_ID}`,
@@ -122,9 +104,7 @@ test.describe('notifications and calendar', () => {
     await expect(next(page)).toContainText(OVERDUE);
 
     alerts.failNext = { code: 'NOT_FOUND', status: 404 };
-    alerts.notifications = alerts.notifications.filter(
-      (entry) => entry.id !== OVERDUE_ID,
-    );
+    alerts.notifications = alerts.notifications.filter((entry) => entry.id !== OVERDUE_ID);
 
     await next(page).getByRole('button', { name: MARK_READ }).click();
 
@@ -150,16 +130,12 @@ test.describe('notifications and calendar', () => {
     await navigation(page).getByRole('link', { name: 'Calendário' }).click();
     await page.waitForURL(CALENDAR_URL);
 
-    await expect(
-      page.getByRole('heading', { name: 'dezembro de 2026' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'dezembro de 2026' })).toBeVisible();
 
     const days = page.locator('.calendar-day__title');
 
     await expect(days).toHaveText(['01/12/2026', '07/12/2026', '14/12/2026']);
-    expect(alerts.requests.at(-1)?.query).toBe(
-      '?from=2026-12-01&to=2026-12-31',
-    );
+    expect(alerts.requests.at(-1)?.query).toBe('?from=2026-12-01&to=2026-12-31');
 
     const deadlineDay = page.locator('.panel', {
       has: page.getByRole('heading', { name: '14/12/2026' }),
@@ -173,10 +149,7 @@ test.describe('notifications and calendar', () => {
       name: 'Abrir: Apartamento da Baixa',
     });
 
-    await expect(openLinks.first()).toHaveAttribute(
-      'href',
-      /\/contracts\/view\/?\?id=contract-1$/,
-    );
+    await expect(openLinks.first()).toHaveAttribute('href', /\/contracts\/view\/?\?id=contract-1$/);
     await expect(openLinks.nth(1)).toHaveAttribute(
       'href',
       /\/maintenance\/view\/?\?id=maintenance-2$/,
@@ -190,9 +163,7 @@ test.describe('notifications and calendar', () => {
 
     await page.getByRole('button', { name: 'Mês seguinte' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'janeiro de 2027' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'janeiro de 2027' })).toBeVisible();
     await expect(days).toHaveText(['01/01/2027', '31/01/2027']);
     await expect(page.locator('.records__title')).toHaveText([
       'Vence a renda. Já está paga.',
@@ -205,12 +176,8 @@ test.describe('notifications and calendar', () => {
     await page.getByRole('button', { name: 'Mês anterior' }).click();
     await page.getByRole('button', { name: 'Mês anterior' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'novembro de 2026' }),
-    ).toBeVisible();
-    await expect(
-      page.getByText('Não há datas marcadas neste mês.'),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'novembro de 2026' })).toBeVisible();
+    await expect(page.getByText('Não há datas marcadas neste mês.')).toBeVisible();
   });
 
   test('marks today in the calendar', async ({ page }) => {
@@ -222,17 +189,13 @@ test.describe('notifications and calendar', () => {
 
     await page.goto('/calendar');
 
-    await expect(
-      page.getByRole('heading', { name: '08/12/2026 · Hoje' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: '08/12/2026 · Hoje' })).toBeVisible();
   });
 
   test('saves the choice of alerts in the preferences', async ({ page }) => {
     await page.goto('/settings');
 
-    await page
-      .getByLabel('Avisar-me dos prazos de renovação dos contratos')
-      .uncheck();
+    await page.getByLabel('Avisar-me dos prazos de renovação dos contratos').uncheck();
     await saveSettings(page);
     expect(backend.requests.at(-1)?.body).toMatchObject({
       notifyOverdueRent: true,
@@ -240,9 +203,7 @@ test.describe('notifications and calendar', () => {
     });
   });
 
-  test('hides the links from a member who cannot read the areas', async ({
-    page,
-  }) => {
+  test('hides the links from a member who cannot read the areas', async ({ page }) => {
     backend.accounts = [
       memberAccount(
         access('no_access', {
@@ -254,15 +215,9 @@ test.describe('notifications and calendar', () => {
 
     await page.goto('/dashboard');
 
-    await expect(
-      navigation(page).getByRole('link', { name: 'Imóveis' }),
-    ).toBeVisible();
-    await expect(
-      navigation(page).getByRole('link', { name: 'Notificações' }),
-    ).toHaveCount(0);
-    await expect(
-      navigation(page).getByRole('link', { name: 'Calendário' }),
-    ).toHaveCount(0);
+    await expect(navigation(page).getByRole('link', { name: 'Imóveis' })).toBeVisible();
+    await expect(navigation(page).getByRole('link', { name: 'Notificações' })).toHaveCount(0);
+    await expect(navigation(page).getByRole('link', { name: 'Calendário' })).toHaveCount(0);
   });
 
   test('fits a phone', async ({ page }) => {

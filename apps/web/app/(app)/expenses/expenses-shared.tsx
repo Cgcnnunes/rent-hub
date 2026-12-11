@@ -78,9 +78,7 @@ export function expenseTitle(expense: Expense): string {
 
 // Says in one sentence how many expenses there are and what they add up to.
 export function totalsSentence(totals: ExpenseTotals): string {
-  const noun = isSingular(totals.count)
-    ? MESSAGES.expenseCountOne
-    : MESSAGES.expenseCountMany;
+  const noun = isSingular(totals.count) ? MESSAGES.expenseCountOne : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.expenseTotalStart} ${totals.count} ${noun}, ${MESSAGES.expenseTotalAmount} ${money(totals.amount)}.`;
 }
@@ -94,8 +92,7 @@ export async function loadProperties(
   accountId: string,
   access: AreaAccess,
 ): Promise<ApiResult<Property[]>> {
-  if (access.properties === AccessLevelEnum.NO_ACCESS)
-    return { data: [], ok: true };
+  if (access.properties === AccessLevelEnum.NO_ACCESS) return { data: [], ok: true };
 
   const [active, archived] = await Promise.all([
     listProperties(accountId, false),
@@ -119,25 +116,18 @@ export interface PropertyChoice {
 export function usePropertyChoice(account: AccountSummary): PropertyChoice {
   const [choice, choose] = useState(EVERYTHING);
 
-  const { state } = useLoad(account.id, () =>
-    loadProperties(account.id, account.access),
-  );
+  const { state } = useLoad(account.id, () => loadProperties(account.id, account.access));
 
   const properties = state.status === 'ready' ? state.data : [];
 
   // A property chosen in another account is not a choice in this one.
-  const propertyId =
-    properties.find((property) => property.id === choice)?.id ?? null;
+  const propertyId = properties.find((property) => property.id === choice)?.id ?? null;
 
   return { choose, properties, propertyId };
 }
 
 // The property filter; hidden when there is no property to choose.
-export function PropertyFilter({
-  choice,
-}: {
-  choice: PropertyChoice;
-}): ReactNode {
+export function PropertyFilter({ choice }: { choice: PropertyChoice }): ReactNode {
   if (choice.properties.length === 0) return null;
 
   return (
@@ -184,9 +174,7 @@ export function NewRecordLoader({
   const asked = usePropertyId();
 
   // An archived property accepts no new record, so only the active ones are offered.
-  const { retry, state } = useLoad(accountId, () =>
-    listProperties(accountId, false),
-  );
+  const { retry, state } = useLoad(accountId, () => listProperties(accountId, false));
 
   if (state.status !== 'ready') {
     return <LoadPending failure={failure} onRetry={retry} state={state} />;
@@ -211,11 +199,7 @@ export function NewRecordLoader({
   const preset = state.data.find((property) => property.id === asked);
 
   return (
-    <Steps
-      accountId={accountId}
-      firstPropertyId={(preset ?? first).id}
-      properties={state.data}
-    />
+    <Steps accountId={accountId} firstPropertyId={(preset ?? first).id} properties={state.data} />
   );
 }
 
@@ -230,11 +214,7 @@ export function PropertySelect({
   value: string;
 }): ReactNode {
   return (
-    <SelectField
-      label={MESSAGES.expensePropertyLabel}
-      onChange={onChange}
-      value={value}
-    >
+    <SelectField label={MESSAGES.expensePropertyLabel} onChange={onChange} value={value}>
       {properties.map((property) => (
         <option key={property.id} value={property.id}>
           {property.name}
@@ -244,13 +224,9 @@ export function PropertySelect({
   );
 }
 
-export function propertyName(
-  properties: readonly Property[],
-  propertyId: string,
-): string {
+export function propertyName(properties: readonly Property[], propertyId: string): string {
   return (
-    properties.find((property) => property.id === propertyId)?.name ??
-    MESSAGES.contractHiddenName
+    properties.find((property) => property.id === propertyId)?.name ?? MESSAGES.contractHiddenName
   );
 }
 
@@ -349,11 +325,8 @@ export function ExpenseRows({
             <div>
               <p className="records__title">{expenseTitle(expense)}</p>
               <p className="records__text">
-                {properties
-                  ? `${propertyName(properties, expense.propertyId)}. `
-                  : null}
-                {day(expense.expenseDate)}.
-                {expense.description ? ` ${expense.description}` : null}
+                {properties ? `${propertyName(properties, expense.propertyId)}. ` : null}
+                {day(expense.expenseDate)}.{expense.description ? ` ${expense.description}` : null}
               </p>
             </div>
             {canChange ? (

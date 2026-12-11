@@ -2,7 +2,9 @@
 
 ## Status
 
-This is the agreed architecture baseline, not a description of implemented code. Keep the application modular, testable, and replaceable. Add packages or layers only when they have a clear responsibility.
+This is the agreed architecture baseline, not a description of implemented code. Keep the
+application modular, testable, and replaceable. Add packages or layers only when they have a clear
+responsibility.
 
 ## System shape
 
@@ -21,13 +23,20 @@ flowchart LR
     Infra --> Email[Email and notification providers]
 ```
 
-The Node.js and Cloudflare Worker entry points must call the same application behavior through isolated runtime adapters. Local Node.js success does not prove that the Worker runtime supports a dependency or API.
+The Node.js and Cloudflare Worker entry points must call the same application behavior through
+isolated runtime adapters. Local Node.js success does not prove that the Worker runtime supports a
+dependency or API.
 
-Maintain a current record of each material Node.js/Workers incompatibility, the affected capability, its workaround or adapter, and remaining limitations. Validate compatibility in the actual Worker runtime; do not silently compromise required behavior.
+Maintain a current record of each material Node.js/Workers incompatibility, the affected capability,
+its workaround or adapter, and remaining limitations. Validate compatibility in the actual Worker
+runtime; do not silently compromise required behavior.
 
 ### Current runtime compatibility
 
-The health use case contains no HTTP or runtime dependencies. Both adapters invoke the same Web `Request`/`Response` handler. API tests exercise a real Node HTTP listener and Miniflare's local Workerd runtime (compatibility date `2026-07-30`); they do not prove compatibility in a deployed Worker.
+The health use case contains no HTTP or runtime dependencies. Both adapters invoke the same Web
+`Request`/`Response` handler. API tests exercise a real Node HTTP listener and Miniflare's local
+Workerd runtime (compatibility date `2026-07-30`); they do not prove compatibility in a deployed
+Worker.
 
 | Capability   | Difference and current handling                                                                                                                                                                | Remaining limitation                                                                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,9 +48,15 @@ The health use case contains no HTTP or runtime dependencies. Both adapters invo
 | Cryptography | Password hashing, random secrets, and hashes use the Web Crypto API, which both runtimes provide.                                                                                              | Local workerd accepts the recommended PBKDF2 cost, but it takes far longer than the 10 ms of CPU that Workers Free allows; unmeasured on a deployed Worker.           |
 | Email        | An application port has a local adapter that writes each message to a file.                                                                                                                    | No provider adapter exists, so no deployed environment can send email.                                                                                                |
 
-| File storage | A small application port has a Node file-system adapter for local development and tests, storing private files under validated keys. Documents use it, behind a malware-scanner port that has only a local stand-in. | It buffers whole files. An R2 adapter, a real scanner, streaming of downloads, and the limits of a deployed Worker must be built and tested in Workerd before any environment accepts uploads. |
+| File storage | A small application port has a Node file-system adapter for local development and
+tests, storing private files under validated keys. Documents use it, behind a malware-scanner port
+that has only a local stand-in. | It buffers whole files. An R2 adapter, a real scanner, streaming
+of downloads, and the limits of a deployed Worker must be built and tested in Workerd before any
+environment accepts uploads. |
 
-The local account schema is also tested against an isolated Miniflare D1 binding. Its migration runner uses Node SQLite and is not part of the Worker bundle; a D1 migration/deployment adapter and application persistence access remain unimplemented.
+The local account schema is also tested against an isolated Miniflare D1 binding. Its migration
+runner uses Node SQLite and is not part of the Worker bundle; a D1 migration/deployment adapter and
+application persistence access remain unimplemented.
 
 ## Technology decisions
 
@@ -57,35 +72,54 @@ The local account schema is also tested against an isolated Miniflare D1 binding
 | Web deployment       | Next.js static export served as Workers static assets; no adapter or Next.js server code |
 | API deployment shape | Website and API are independent apps; only affected apps should be published             |
 
-Do not use Hono. Do not add a different server framework merely to hide Node.js/Workers incompatibilities. The web app is built as a Next.js static export and served as static files; see the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers) for the prototype evidence, the unsupported server features, and what remains unverified. Do not add Server Actions, `proxy.ts`, request-time rendering, or Route Handlers that depend on the request: the browser calls the API app instead.
+Do not use Hono. Do not add a different server framework merely to hide Node.js/Workers
+incompatibilities. The web app is built as a Next.js static export and served as static files; see
+the [decision record](DECISIONS.md#nextjs-deployment-on-cloudflare-workers) for the prototype
+evidence, the unsupported server features, and what remains unverified. Do not add Server Actions,
+`proxy.ts`, request-time rendering, or Route Handlers that depend on the request: the browser calls
+the API app instead.
 
 ## Layers and dependency direction
 
 ### Application
 
-Owns use cases, orchestration, input/output DTOs, application validation, mapping, ports for external capabilities, and transaction coordination. It must not depend directly on a database, hosting provider, logging provider, or email implementation.
+Owns use cases, orchestration, input/output DTOs, application validation, mapping, ports for
+external capabilities, and transaction coordination. It must not depend directly on a database,
+hosting provider, logging provider, or email implementation.
 
 ### Domain and entities
 
-Own business rules, invariants, domain services, events, exceptions, and business entities/value objects such as properties, tenants, contracts, money, addresses, date ranges, and identifiers. Keep database and API representations out of the domain model.
+Own business rules, invariants, domain services, events, exceptions, and business entities/value
+objects such as properties, tenants, contracts, money, addresses, date ranges, and identifiers. Keep
+database and API representations out of the domain model.
 
 ### Infrastructure
 
-Implements persistence, file storage, authentication, authorization, logging, email, notifications, external APIs, configuration/secrets access, and runtime/provider integration. Provider-specific code belongs here or in dedicated adapters.
+Implements persistence, file storage, authentication, authorization, logging, email, notifications,
+external APIs, configuration/secrets access, and runtime/provider integration. Provider-specific
+code belongs here or in dedicated adapters.
 
-Use a small provider-independent logging interface with a Cloudflare-compatible implementation initially. Log important successes and failures with enough context for troubleshooting, rather than every routine operation. Do not log passwords, tokens, file contents, or unnecessary personal data. Operational logging is distinct from the user-visible activity log.
+Use a small provider-independent logging interface with a Cloudflare-compatible implementation
+initially. Log important successes and failures with enough context for troubleshooting, rather than
+every routine operation. Do not log passwords, tokens, file contents, or unnecessary personal data.
+Operational logging is distinct from the user-visible activity log.
 
 ### Shared
 
-Contains genuinely reusable types, contracts, constants, errors, utilities, formatting, and validation primitives. Do not use it as an unowned miscellaneous package or introduce circular dependencies.
+Contains genuinely reusable types, contracts, constants, errors, utilities, formatting, and
+validation primitives. Do not use it as an unowned miscellaneous package or introduce circular
+dependencies.
 
 ### Delivery boundaries
 
-The web app and API delivery mechanisms depend on application contracts; they do not own business rules. The frontend never accesses the database or infrastructure bindings directly. Enforce account and per-area authorization in the API.
+The web app and API delivery mechanisms depend on application contracts; they do not own business
+rules. The frontend never accesses the database or infrastructure bindings directly. Enforce account
+and per-area authorization in the API.
 
 ## Monorepo organization
 
-The initial repository should grow toward this organization without creating empty packages prematurely:
+The initial repository should grow toward this organization without creating empty packages
+prematurely:
 
 ```text
 apps/
@@ -114,7 +148,8 @@ Nx should model dependencies and task inputs so that:
 - A shared-package change affects each dependent app.
 - Unaffected work can be restored from cache.
 
-Remote caching is optional and must be configured only after its provider, cost, and secret handling are selected.
+Remote caching is optional and must be configured only after its provider, cost, and secret handling
+are selected.
 
 ## Data and provider boundaries
 
@@ -127,6 +162,15 @@ Remote caching is optional and must be configured only after its provider, cost,
 
 ## Data location
 
-The current hosting preference is Cloudflare Free. Choose EU storage options where supported, but do not claim EU-only request processing. Verify current plan capabilities and the actual location guarantees of each service before provisioning production resources. This preference is not a legal-compliance certification.
+The current hosting preference is Cloudflare Free. Choose EU storage options where supported, but do
+not claim EU-only request processing. Verify current plan capabilities and the actual location
+guarantees of each service before provisioning production resources. This preference is not a
+legal-compliance certification.
 
-Cloudflare's [R2 data-location documentation](https://developers.cloudflare.com/r2/reference/data-location/) distinguishes best-effort location hints from jurisdictional restrictions. Jurisdictions are fixed when a database or bucket is created, and the documentation does not state whether the Free plan allows them; see the [plan verification](DECISIONS.md#cloudflare-free-plan-verification). The [Data Localization Suite](https://developers.cloudflare.com/data-localization/) is an Enterprise paid add-on and is not part of the current Free-plan assumption.
+Cloudflare's
+[R2 data-location documentation](https://developers.cloudflare.com/r2/reference/data-location/)
+distinguishes best-effort location hints from jurisdictional restrictions. Jurisdictions are fixed
+when a database or bucket is created, and the documentation does not state whether the Free plan
+allows them; see the [plan verification](DECISIONS.md#cloudflare-free-plan-verification). The
+[Data Localization Suite](https://developers.cloudflare.com/data-localization/) is an Enterprise
+paid add-on and is not part of the current Free-plan assumption.

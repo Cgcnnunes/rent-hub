@@ -37,19 +37,10 @@ import type {
 
 import { accountApiError } from './account-routes.ts';
 import { PortfolioError } from './application/portfolio/index.ts';
-import type {
-  NewPropertyTenant,
-  PortfolioService,
-} from './application/portfolio/index.ts';
+import type { NewPropertyTenant, PortfolioService } from './application/portfolio/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isPropertyType } from './domain/index.ts';
-import {
-  apiNotFound,
-  conflict,
-  forbidden,
-  malformedRequest,
-  validationFailed,
-} from './errors.ts';
+import { apiNotFound, conflict, forbidden, malformedRequest, validationFailed } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
@@ -148,9 +139,7 @@ function isBedrooms(value: number): boolean {
 }
 
 function isArea(value: number): boolean {
-  return (
-    Number.isFinite(value) && value > 0 && value <= AREA_MAXIMUM_SQUARE_METERS
-  );
+  return Number.isFinite(value) && value > 0 && value <= AREA_MAXIMUM_SQUARE_METERS;
 }
 
 function readType(reader: Reader): PropertyFields['type'] | undefined {
@@ -169,35 +158,19 @@ function readType(reader: Reader): PropertyFields['type'] | undefined {
   return value;
 }
 
-function parseProperty(
-  input: Input,
-  partial: boolean,
-): Partial<PropertyFields> {
+function parseProperty(input: Input, partial: boolean): Partial<PropertyFields> {
   const reader = createReader(input, PROPERTY_FIELDS, partial);
 
   const changes = defined({
     address: requiredText(reader, 'address', PROPERTY_ADDRESS_MAXIMUM_LENGTH),
     areaSquareMeters: optionalNumber(reader, 'areaSquareMeters', isArea),
     bedrooms: optionalNumber(reader, 'bedrooms', isBedrooms),
-    buildingNumber: optionalText(
-      reader,
-      'buildingNumber',
-      BUILDING_NUMBER_MAXIMUM_LENGTH,
-    ),
+    buildingNumber: optionalText(reader, 'buildingNumber', BUILDING_NUMBER_MAXIMUM_LENGTH),
     floorDoor: optionalText(reader, 'floorDoor', FLOOR_DOOR_MAXIMUM_LENGTH),
     locality: requiredText(reader, 'locality', LOCALITY_MAXIMUM_LENGTH),
-    name: requiredText(
-      reader,
-      RequestFieldEnum.NAME,
-      PROPERTY_NAME_MAXIMUM_LENGTH,
-    ),
+    name: requiredText(reader, RequestFieldEnum.NAME, PROPERTY_NAME_MAXIMUM_LENGTH),
     notes: optionalText(reader, 'notes', PROPERTY_NOTES_MAXIMUM_LENGTH),
-    postalCode: requiredText(
-      reader,
-      'postalCode',
-      POSTAL_CODE_LENGTH,
-      isPostalCode,
-    ),
+    postalCode: requiredText(reader, 'postalCode', POSTAL_CODE_LENGTH, isPostalCode),
     type: readType(reader),
   });
 
@@ -206,9 +179,7 @@ function parseProperty(
   return changes;
 }
 
-function isPropertyFields(
-  value: Partial<PropertyFields>,
-): value is PropertyFields {
+function isPropertyFields(value: Partial<PropertyFields>): value is PropertyFields {
   return PROPERTY_FIELDS.every((field) => value[field] !== undefined);
 }
 
@@ -225,11 +196,7 @@ function parseTenant(input: Input, partial: boolean): Partial<TenantFields> {
 
   const changes = defined({
     email: optionalText(reader, 'email', EMAIL_MAXIMUM_LENGTH, isEmailAddress),
-    name: requiredText(
-      reader,
-      RequestFieldEnum.NAME,
-      TENANT_NAME_MAXIMUM_LENGTH,
-    ),
+    name: requiredText(reader, RequestFieldEnum.NAME, TENANT_NAME_MAXIMUM_LENGTH),
     nif: optionalText(reader, 'nif', NIF_LENGTH, isNif),
     phone: optionalText(reader, 'phone', PHONE_MAXIMUM_LENGTH, isPhone),
   });
@@ -277,11 +244,7 @@ function parsePropertyTenant(input: Input): NewPropertyTenant {
 function parseRoomName(input: Input): string {
   const reader = createReader(input, [RequestFieldEnum.NAME], false);
 
-  const name = requiredText(
-    reader,
-    RequestFieldEnum.NAME,
-    ROOM_NAME_MAXIMUM_LENGTH,
-  );
+  const name = requiredText(reader, RequestFieldEnum.NAME, ROOM_NAME_MAXIMUM_LENGTH);
 
   finish(reader);
 
@@ -292,10 +255,7 @@ function parseRoomName(input: Input): string {
 
 function readArchived(url: URL): boolean {
   for (const name of url.searchParams.keys()) {
-    if (
-      name !== QueryParameterEnum.ARCHIVED ||
-      url.searchParams.getAll(name).length > 1
-    ) {
+    if (name !== QueryParameterEnum.ARCHIVED || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
@@ -337,11 +297,7 @@ export function createPortfolioRoutes(
     {
       async handle({ parameters, url, user }) {
         const body: PropertyListResponse = {
-          data: await portfolio.listProperties(
-            user,
-            parameters.accountId,
-            readArchived(url),
-          ),
+          data: await portfolio.listProperties(user, parameters.accountId, readArchived(url)),
           page: LAST_PAGE,
         };
 
@@ -368,11 +324,7 @@ export function createPortfolioRoutes(
     {
       async handle({ parameters, user }) {
         const body: PropertyResponse = {
-          data: await portfolio.getProperty(
-            user,
-            parameters.accountId,
-            parameters.propertyId,
-          ),
+          data: await portfolio.getProperty(user, parameters.accountId, parameters.propertyId),
         };
 
         return json(body);
@@ -398,11 +350,7 @@ export function createPortfolioRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await portfolio.deleteProperty(
-          user,
-          parameters.accountId,
-          parameters.propertyId,
-        );
+        await portfolio.deleteProperty(user, parameters.accountId, parameters.propertyId);
 
         return noContent();
       },
@@ -410,12 +358,7 @@ export function createPortfolioRoutes(
       pattern: PROPERTY_PATH,
     },
     ...archiveRoutes(PROPERTY_PATH, ({ parameters, user }, archived) =>
-      portfolio.setPropertyArchived(
-        user,
-        parameters.accountId,
-        parameters.propertyId,
-        archived,
-      ),
+      portfolio.setPropertyArchived(user, parameters.accountId, parameters.propertyId, archived),
     ),
   ];
 
@@ -531,11 +474,7 @@ export function createPortfolioRoutes(
     {
       async handle({ parameters, url, user }) {
         const body: TenantListResponse = {
-          data: await portfolio.listTenants(
-            user,
-            parameters.accountId,
-            readArchived(url),
-          ),
+          data: await portfolio.listTenants(user, parameters.accountId, readArchived(url)),
           page: LAST_PAGE,
         };
 
@@ -562,11 +501,7 @@ export function createPortfolioRoutes(
     {
       async handle({ parameters, user }) {
         const body: TenantResponse = {
-          data: await portfolio.getTenant(
-            user,
-            parameters.accountId,
-            parameters.tenantId,
-          ),
+          data: await portfolio.getTenant(user, parameters.accountId, parameters.tenantId),
         };
 
         return json(body);
@@ -592,11 +527,7 @@ export function createPortfolioRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await portfolio.deleteTenant(
-          user,
-          parameters.accountId,
-          parameters.tenantId,
-        );
+        await portfolio.deleteTenant(user, parameters.accountId, parameters.tenantId);
 
         return noContent();
       },
@@ -604,22 +535,12 @@ export function createPortfolioRoutes(
       pattern: TENANT_PATH,
     },
     ...archiveRoutes(TENANT_PATH, ({ parameters, user }, archived) =>
-      portfolio.setTenantArchived(
-        user,
-        parameters.accountId,
-        parameters.tenantId,
-        archived,
-      ),
+      portfolio.setTenantArchived(user, parameters.accountId, parameters.tenantId, archived),
     ),
   ];
 
   return createUserRoutes(
-    [
-      ...propertyRoutes,
-      ...roomRoutes,
-      ...propertyTenantRoutes,
-      ...tenantRoutes,
-    ],
+    [...propertyRoutes, ...roomRoutes, ...propertyTenantRoutes, ...tenantRoutes],
     requireUser,
     appOrigin,
     toApiError,

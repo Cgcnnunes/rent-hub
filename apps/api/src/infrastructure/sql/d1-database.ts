@@ -8,9 +8,7 @@ export interface D1StatementLike {
 }
 
 export interface D1DatabaseLike {
-  batch(
-    statements: D1StatementLike[],
-  ): Promise<{ meta: { changes?: number } }[]>;
+  batch(statements: D1StatementLike[]): Promise<{ meta: { changes?: number } }[]>;
 
   prepare(sql: string): D1StatementLike;
 }

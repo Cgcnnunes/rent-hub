@@ -56,9 +56,7 @@ describe('the Cloudflare email sender', () => {
       logger,
     );
 
-    await expect(sender.send(MESSAGE)).rejects.toThrow(
-      'The email could not be sent',
-    );
+    await expect(sender.send(MESSAGE)).rejects.toThrow('The email could not be sent');
     expect(logger.error).toHaveBeenCalledExactlyOnceWith('api.email.failed', {
       code: 'unknown',
     });

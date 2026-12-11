@@ -32,11 +32,7 @@ export interface NavigationItem {
   readsAnyOf?: readonly Area[];
 }
 
-function areaItem(
-  area: Area,
-  primary: boolean,
-  href: string | null = null,
-): NavigationItem {
+function areaItem(area: Area, primary: boolean, href: string | null = null): NavigationItem {
   return {
     area,
     href,
@@ -55,11 +51,7 @@ const CALENDAR_AREAS: readonly Area[] = [
 ];
 
 // The areas whose figures the reports show.
-const REPORT_AREAS: readonly Area[] = [
-  AreaEnum.PAYMENTS,
-  AreaEnum.EXPENSES,
-  AreaEnum.PROPERTIES,
-];
+const REPORT_AREAS: readonly Area[] = [AreaEnum.PAYMENTS, AreaEnum.EXPENSES, AreaEnum.PROPERTIES];
 
 const ITEMS: NavigationItem[] = [
   {
@@ -128,8 +120,5 @@ export function visibleItems(access: AreaAccess): NavigationItem[] {
 }
 
 export function isCurrent(item: NavigationItem, pathname: string): boolean {
-  return (
-    item.href !== null &&
-    (pathname === item.href || pathname.startsWith(`${item.href}/`))
-  );
+  return item.href !== null && (pathname === item.href || pathname.startsWith(`${item.href}/`));
 }

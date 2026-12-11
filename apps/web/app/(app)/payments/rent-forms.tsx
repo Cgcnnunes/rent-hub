@@ -31,14 +31,7 @@ import {
   proposeRentChange,
   updateExpectedRent,
 } from '../../_lib';
-import {
-  DateField,
-  fromCents,
-  isMoney,
-  toCents,
-  today,
-  useDay,
-} from '../contracts';
+import { DateField, fromCents, isMoney, toCents, today, useDay } from '../contracts';
 import { TextField, useLoad } from '../properties';
 
 import {
@@ -138,9 +131,7 @@ export function EntryForm({
 
   const [dueDate, setDueDate] = useState(rent?.dueDate ?? '');
 
-  const [amount, setAmount] = useState(
-    fromCents(rent?.amount ?? ledger.contract.rentAmount),
-  );
+  const [amount, setAmount] = useState(fromCents(rent?.amount ?? ledger.contract.rentAmount));
 
   const [note, setNote] = useState(rent?.note ?? '');
 
@@ -303,9 +294,7 @@ export function ReductionForm({
 }
 
 // The warning shown before a deposit record that leaves the tracked balance below zero.
-export function negativeDepositWarning(
-  balances: DepositBalanceDetails,
-): string {
+export function negativeDepositWarning(balances: DepositBalanceDetails): string {
   return `${MESSAGES.rentDepositNegativeNow} ${money(balances.currentBalance)}. ${MESSAGES.rentDepositNegativeAfter} ${money(balances.resultingBalance)}. ${MESSAGES.rentDepositNegativeConfirm}`;
 }
 
@@ -314,19 +303,12 @@ export function negativeDepositWarning(
  * leave the tracked balance negative is refused first: the form then shows the
  * balance it would leave and asks for it to be confirmed.
  */
-export function DepositForm({
-  accountId,
-  ledger,
-  onCancel,
-  onDone,
-}: FormProps): ReactNode {
+export function DepositForm({ accountId, ledger, onCancel, onDone }: FormProps): ReactNode {
   const form = useFormState();
 
   const requestKey = useRequestKey();
 
-  const [kind, setKind] = useState<DepositMovementKind>(
-    DepositMovementKindEnum.RECEIVED,
-  );
+  const [kind, setKind] = useState<DepositMovementKind>(DepositMovementKindEnum.RECEIVED);
 
   const [date, setDate] = useState(today());
 
@@ -352,10 +334,7 @@ export function DepositForm({
 
     if (date === '') found.date = MESSAGES.rentDateRequired;
 
-    if (
-      kind === DepositMovementKindEnum.DEDUCTED &&
-      explanation.trim() === ''
-    ) {
+    if (kind === DepositMovementKindEnum.DEDUCTED && explanation.trim() === '') {
       found.explanation = MESSAGES.rentExplanationRequired;
     }
 
@@ -396,9 +375,7 @@ export function DepositForm({
       error={warning ? null : form.error}
       onBack={onCancel}
       onSubmit={submit}
-      submitLabel={
-        warning ? MESSAGES.rentDepositSaveAnyway : MESSAGES.rentDepositSave
-      }
+      submitLabel={warning ? MESSAGES.rentDepositSaveAnyway : MESSAGES.rentDepositSave}
       title={MESSAGES.rentDepositTitle}
     >
       <p>{MESSAGES.rentDepositDisclaimer}</p>
@@ -441,12 +418,7 @@ export function DepositForm({
 }
 
 // Writes down a new rent amount and the day it starts. Nothing changes until it is applied.
-export function ChangeForm({
-  accountId,
-  ledger,
-  onCancel,
-  onDone,
-}: FormProps): ReactNode {
+export function ChangeForm({ accountId, ledger, onCancel, onDone }: FormProps): ReactNode {
   const form = useFormState();
 
   const [effectiveDate, setEffectiveDate] = useState('');
@@ -536,9 +508,7 @@ export function ChangeApply({
 
   const form = useFormState();
 
-  const { retry, state } = useLoad(change.id, () =>
-    previewRentChange(accountId, change.id),
-  );
+  const { retry, state } = useLoad(change.id, () => previewRentChange(accountId, change.id));
 
   if (state.status === 'loading') {
     return (
@@ -569,8 +539,7 @@ export function ChangeApply({
         onDone,
         MESSAGES.rentChangeApplied,
       ).then((failure) => {
-        if (failure?.code === ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED)
-          retry();
+        if (failure?.code === ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED) retry();
 
         return failure;
       }),
@@ -590,8 +559,7 @@ export function ChangeApply({
         {previousAmount === null
           ? `${MESSAGES.rentChangeBecomes} ${money(change.newAmount)}`
           : `${MESSAGES.rentChangeFrom} ${money(previousAmount)} ${MESSAGES.rentChangeTo} ${money(change.newAmount)}`}{' '}
-        {MESSAGES.rentChangeStarting} {day(change.effectiveDate)}.{' '}
-        {MESSAGES.rentChangeNoUndo}
+        {MESSAGES.rentChangeStarting} {day(change.effectiveDate)}. {MESSAGES.rentChangeNoUndo}
       </p>
       {updates.length === 0 ? (
         <p className="notice">{MESSAGES.rentChangeNoUpdates}</p>
@@ -601,10 +569,8 @@ export function ChangeApply({
           <ul>
             {updates.map((update) => (
               <li key={update.expectedRentId}>
-                <strong>
-                  {periodLabel(update.periodStart, update.periodEnd, day)}
-                </strong>
-                : {money(update.amount)} → {money(update.newAmount)}
+                <strong>{periodLabel(update.periodStart, update.periodEnd, day)}</strong>:{' '}
+                {money(update.amount)} → {money(update.newAmount)}
               </li>
             ))}
           </ul>
@@ -616,10 +582,8 @@ export function ChangeApply({
           <ul>
             {skipped.map((skip) => (
               <li key={skip.expectedRentId}>
-                <strong>
-                  {periodLabel(skip.periodStart, skip.periodEnd, day)}
-                </strong>
-                : {money(skip.amount)}. {CHANGE_SKIP_LABELS[skip.reason]}
+                <strong>{periodLabel(skip.periodStart, skip.periodEnd, day)}</strong>:{' '}
+                {money(skip.amount)}. {CHANGE_SKIP_LABELS[skip.reason]}
               </li>
             ))}
           </ul>

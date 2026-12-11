@@ -17,8 +17,7 @@ import type { Expenses } from './expenses-backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { NOW } from './fixtures';
 
-const MAINTENANCE_ROUTE =
-  /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?maintenance/;
+const MAINTENANCE_ROUTE = /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?maintenance/;
 const MAINTENANCE_PATH =
   /^\/accounts\/[^/]+\/(?:properties\/([^/]+)\/)?maintenance(?:\/([^/]+))?(?:\/expenses\/([^/]+))?$/;
 export const TAP_ID = 'maintenance-1';
@@ -83,40 +82,18 @@ export function createMaintenance(): MaintenanceRecords {
     failNext: null,
     hideCosts: false,
     records: [
-      stored(
-        TAP_ID,
-        PROPERTY_ID,
-        'Torneira da cozinha a pingar',
-        'open',
-        '2026-12-02',
-        { description: 'O inquilino avisou por telefone.' },
-      ),
-      stored(
-        PAINT_ID,
-        PROPERTY_ID,
-        'Pintar a sala',
-        'in_progress',
-        '2026-11-20',
-        {
-          estimatedAmount: 20_000,
-          plannedDate: '2026-12-15',
-        },
-      ),
-      stored(
-        HEATER_ID,
-        PROPERTY_ID,
-        'Esquentador novo',
-        'completed',
-        '2026-10-03',
-        { completedDate: '2026-10-10', expenseIds: [REPAIR_ID] },
-      ),
-      stored(
-        GATE_ID,
-        ARCHIVED_PROPERTY_ID,
-        'Trocar o portão',
-        'cancelled',
-        '2026-09-14',
-      ),
+      stored(TAP_ID, PROPERTY_ID, 'Torneira da cozinha a pingar', 'open', '2026-12-02', {
+        description: 'O inquilino avisou por telefone.',
+      }),
+      stored(PAINT_ID, PROPERTY_ID, 'Pintar a sala', 'in_progress', '2026-11-20', {
+        estimatedAmount: 20_000,
+        plannedDate: '2026-12-15',
+      }),
+      stored(HEATER_ID, PROPERTY_ID, 'Esquentador novo', 'completed', '2026-10-03', {
+        completedDate: '2026-10-10',
+        expenseIds: [REPAIR_ID],
+      }),
+      stored(GATE_ID, ARCHIVED_PROPERTY_ID, 'Trocar o portão', 'cancelled', '2026-09-14'),
     ],
     requests: [],
   };
@@ -129,15 +106,10 @@ interface MaintenanceContext {
 }
 
 // A record as the API answers it, with its linked expenses and their sum.
-function present(
-  { expenses, maintenance }: MaintenanceContext,
-  record: StoredMaintenance,
-) {
+function present({ expenses, maintenance }: MaintenanceContext, record: StoredMaintenance) {
   const { expenseIds, ...rest } = record;
 
-  const linked = expenses.expenses.filter((expense) =>
-    expenseIds.includes(expense.id),
-  );
+  const linked = expenses.expenses.filter((expense) => expenseIds.includes(expense.id));
 
   return {
     ...rest,
@@ -164,9 +136,7 @@ function maintenanceList(
           (status === null || record.status === status) &&
           (property === null || record.propertyId === property),
       )
-      .sort((first, second) =>
-        second.reportedDate.localeCompare(first.reportedDate),
-      )
+      .sort((first, second) => second.reportedDate.localeCompare(first.reportedDate))
       .map((record) => present(context, record)),
   );
 }
@@ -184,8 +154,7 @@ function reportMaintenance(
     String(body.reportedDate),
     {
       description: textOrNull(body, 'description'),
-      estimatedAmount:
-        typeof body.estimatedAmount === 'number' ? body.estimatedAmount : null,
+      estimatedAmount: typeof body.estimatedAmount === 'number' ? body.estimatedAmount : null,
       plannedDate: textOrNull(body, 'plannedDate'),
     },
   );
@@ -195,12 +164,8 @@ function reportMaintenance(
   return data(route, present(context, created), 201);
 }
 
-function answerMaintenance(
-  context: MaintenanceContext,
-  request: MockRequest,
-): Promise<void> {
-  const [, propertyId, maintenanceId, expenseId] =
-    MAINTENANCE_PATH.exec(request.path) ?? [];
+function answerMaintenance(context: MaintenanceContext, request: MockRequest): Promise<void> {
+  const [, propertyId, maintenanceId, expenseId] = MAINTENANCE_PATH.exec(request.path) ?? [];
 
   if (maintenanceId === undefined) {
     return request.method === 'GET'
@@ -209,9 +174,7 @@ function answerMaintenance(
   }
 
   const { maintenance } = context;
-  const found = maintenance.records.find(
-    (record) => record.id === maintenanceId,
-  );
+  const found = maintenance.records.find((record) => record.id === maintenanceId);
 
   if (!found) return notFound(request.route);
 
@@ -231,9 +194,7 @@ function answerMaintenance(
     },
     present: (record) => present(context, record),
     remove: () => {
-      maintenance.records = maintenance.records.filter(
-        (record) => record !== found,
-      );
+      maintenance.records = maintenance.records.filter((record) => record !== found);
     },
   });
 }
@@ -251,8 +212,6 @@ export async function mockMaintenance(
 
     maintenance.requests.push(recordOf(request));
 
-    return (
-      queuedFailure(maintenance, request) ?? answerMaintenance(context, request)
-    );
+    return queuedFailure(maintenance, request) ?? answerMaintenance(context, request);
   });
 }

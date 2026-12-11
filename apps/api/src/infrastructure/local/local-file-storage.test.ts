@@ -50,9 +50,7 @@ describe('local private file storage', () => {
       'Account/object',
       `a${'b'.repeat(200)}`,
     ]) {
-      await expect(storage.put(key, new Uint8Array([1]))).rejects.toThrow(
-        'Invalid storage key',
-      );
+      await expect(storage.put(key, new Uint8Array([1]))).rejects.toThrow('Invalid storage key');
       await expect(storage.get(key)).rejects.toThrow('Invalid storage key');
       await expect(storage.delete(key)).rejects.toThrow('Invalid storage key');
     }

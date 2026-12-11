@@ -7,14 +7,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
-const files = execFileSync(
-  'git',
-  ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
-  {
-    cwd: ROOT,
-    encoding: 'utf8',
-  },
-)
+const files = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], {
+  cwd: ROOT,
+  encoding: 'utf8',
+})
   .split('\0')
   .filter((file) => file && existsSync(path.join(ROOT, file)));
 
@@ -33,12 +29,7 @@ if (files.length) {
 
   const result = spawnSync(
     process.execPath,
-    [
-      require.resolve('prettier/bin/prettier.cjs'),
-      '--check',
-      '--ignore-unknown',
-      ...files,
-    ],
+    [require.resolve('prettier/bin/prettier.cjs'), '--check', '--ignore-unknown', ...files],
     { cwd: ROOT, stdio: 'inherit' },
   );
 

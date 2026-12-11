@@ -5,11 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import {
-  ErrorCodeEnum,
-  HttpMethodEnum,
-  HttpStatusEnum,
-} from '@rent-hub/contracts';
+import { ErrorCodeEnum, HttpMethodEnum, HttpStatusEnum } from '@rent-hub/contracts';
 
 import {
   ACCOUNT_STORAGE_KEY,
@@ -65,10 +61,7 @@ export function AcceptInvitation(): ReactNode {
           {MESSAGES.acceptDone}
         </p>
         <p className="form__links">
-          <Link
-            className="button button--primary"
-            href={PagePathEnum.DASHBOARD}
-          >
+          <Link className="button button--primary" href={PagePathEnum.DASHBOARD}>
             {MESSAGES.acceptOpenAccount}
           </Link>
         </p>
@@ -84,9 +77,7 @@ export function AcceptInvitation(): ReactNode {
           <Link className="button button--primary" href={PagePathEnum.SIGN_IN}>
             {MESSAGES.signInLink}
           </Link>
-          <Link href={PagePathEnum.REGISTER}>
-            {MESSAGES.signInRegisterLink}
-          </Link>
+          <Link href={PagePathEnum.REGISTER}>{MESSAGES.signInRegisterLink}</Link>
         </p>
       </>
     );
@@ -96,12 +87,7 @@ export function AcceptInvitation(): ReactNode {
     const switchUser = (): void => {
       setLeaving(true);
 
-      void apiRequest(
-        HttpMethodEnum.POST,
-        '/auth/logout',
-        parseNothing,
-        {},
-      ).then(() => {
+      void apiRequest(HttpMethodEnum.POST, '/auth/logout', parseNothing, {}).then(() => {
         forgetSession();
 
         rememberInvitation(token);
@@ -116,12 +102,7 @@ export function AcceptInvitation(): ReactNode {
           {MESSAGES.acceptMismatch}
         </p>
         <div className="form__actions">
-          <button
-            className="button"
-            disabled={leaving}
-            onClick={switchUser}
-            type="button"
-          >
+          <button className="button" disabled={leaving} onClick={switchUser} type="button">
             {MESSAGES.acceptSwitchUser}
           </button>
         </div>

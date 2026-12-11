@@ -37,18 +37,12 @@ export function createWebSecrets(identifierKey: string): Secrets {
       );
 
       return toBase64Url(
-        new Uint8Array(
-          await crypto.subtle.sign(HMAC, await key, encoder.encode(value)),
-        ),
+        new Uint8Array(await crypto.subtle.sign(HMAC, await key, encoder.encode(value))),
       );
     },
 
     async hashToken(token) {
-      return toBase64Url(
-        new Uint8Array(
-          await crypto.subtle.digest(DIGEST, encoder.encode(token)),
-        ),
-      );
+      return toBase64Url(new Uint8Array(await crypto.subtle.digest(DIGEST, encoder.encode(token))));
     },
   };
 }

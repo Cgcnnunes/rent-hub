@@ -1,14 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import {
-  answerWith,
-  data,
-  error,
-  listPage,
-  noContent,
-  notFound,
-  readRequest,
-} from './mock-route';
+import { answerWith, data, error, listPage, noContent, notFound, readRequest } from './mock-route';
 import type { MockHandler, MockRequest } from './mock-route';
 
 const EDITOR = 'editor';
@@ -57,10 +49,7 @@ const ACCEPTED_PATHS = [
   '/auth/email-verification/resend',
   '/auth/password-reset/request',
 ];
-const CONFIRM_PATHS = [
-  '/auth/email-verification/confirm',
-  '/auth/password-reset/confirm',
-];
+const CONFIRM_PATHS = ['/auth/email-verification/confirm', '/auth/password-reset/confirm'];
 const AREAS = [
   'properties',
   'tenants',
@@ -204,9 +193,7 @@ const acceptedRequest: Handler = (_, { path, route }) =>
 const confirmation: Handler = (_, { body, path, route }) => {
   if (!CONFIRM_PATHS.includes(path)) return null;
 
-  return body.token === GOOD_TOKEN
-    ? noContent(route)
-    : error(route, 400, 'CHALLENGE_INVALID');
+  return body.token === GOOD_TOKEN ? noContent(route) : error(route, 400, 'CHALLENGE_INVALID');
 };
 
 const signIn: Handler = (backend, { body, path, route }) => {
@@ -249,9 +236,7 @@ const passwordChange: Handler = (backend, { body, path, route }) => {
 };
 
 const profile: Handler = (_, { path, route }) =>
-  path === '/me'
-    ? data(route, { accounts: [], email: USER_EMAIL, id: USER_ID })
-    : null;
+  path === '/me' ? data(route, { accounts: [], email: USER_EMAIL, id: USER_ID }) : null;
 
 const accountList: Handler = (backend, { path, route }) =>
   path === '/accounts' ? listPage(route, backend.accounts) : null;
@@ -295,12 +280,9 @@ interface AccountCollection {
 }
 
 function accountCollection(path: string): AccountCollection | null {
-  const [, accountId, collection, itemId, action] =
-    ACCOUNT_COLLECTION_PATH.exec(path) ?? [];
+  const [, accountId, collection, itemId, action] = ACCOUNT_COLLECTION_PATH.exec(path) ?? [];
 
-  return accountId && collection
-    ? { accountId, action, collection, itemId }
-    : null;
+  return accountId && collection ? { accountId, action, collection, itemId } : null;
 }
 
 // In an account the user does not own, the user may only leave.
@@ -310,9 +292,7 @@ function sharedAccount(
   { accountId, collection, itemId }: AccountCollection,
 ): Promise<void> {
   if (collection === 'members' && itemId === USER_ID && method === 'DELETE') {
-    backend.accounts = backend.accounts.filter(
-      (account) => account.id !== accountId,
-    );
+    backend.accounts = backend.accounts.filter((account) => account.id !== accountId);
 
     return noContent(route);
   }
@@ -355,9 +335,7 @@ function invite(backend: Backend, { body, route }: MockRequest): Promise<void> {
     return error(route, 409, 'ALREADY_MEMBER');
   }
 
-  if (
-    backend.invitations.some((entry) => entry.email === email && !entry.expired)
-  ) {
+  if (backend.invitations.some((entry) => entry.email === email && !entry.expired)) {
     return error(route, 409, 'INVITATION_PENDING');
   }
 
@@ -370,10 +348,7 @@ function invite(backend: Backend, { body, route }: MockRequest): Promise<void> {
     id: `inv-${backend.requests.length}`,
   };
 
-  backend.invitations = [
-    created,
-    ...backend.invitations.filter((entry) => entry.email !== email),
-  ];
+  backend.invitations = [created, ...backend.invitations.filter((entry) => entry.email !== email)];
 
   return data(route, created, 201);
 }
@@ -400,9 +375,7 @@ function invitations(
     return data(route, invitation);
   }
 
-  backend.invitations = backend.invitations.filter(
-    (entry) => entry !== invitation,
-  );
+  backend.invitations = backend.invitations.filter((entry) => entry !== invitation);
 
   return noContent(route);
 }
@@ -412,8 +385,7 @@ const membersAndInvitations: Handler = (backend, request) => {
 
   if (target === null) return null;
 
-  if (target.accountId !== 'own')
-    return sharedAccount(backend, request, target);
+  if (target.accountId !== 'own') return sharedAccount(backend, request, target);
 
   return target.collection === 'members'
     ? members(backend, request, target.itemId)
@@ -450,9 +422,7 @@ const emptyRecords: Handler = (_, { method, path, route }) => {
 };
 
 const dashboard: Handler = (backend, { method, path, route }) =>
-  method === 'GET' && DASHBOARD_PATH.test(path)
-    ? data(route, backend.dashboard)
-    : null;
+  method === 'GET' && DASHBOARD_PATH.test(path) ? data(route, backend.dashboard) : null;
 
 const API_HANDLERS: readonly Handler[] = [
   forcedFailure,

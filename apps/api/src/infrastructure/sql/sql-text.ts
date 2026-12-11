@@ -8,8 +8,7 @@ export const SqlFragmentEnum = {
   TENANT_ORDER: 'ORDER BY t.name COLLATE NOCASE, t.id',
 } as const;
 
-export type SqlFragment =
-  (typeof SqlFragmentEnum)[keyof typeof SqlFragmentEnum];
+export type SqlFragment = (typeof SqlFragmentEnum)[keyof typeof SqlFragmentEnum];
 
 /** SQLite stores booleans as integers; this is the value of true. */
 export const SQL_TRUE = 1;

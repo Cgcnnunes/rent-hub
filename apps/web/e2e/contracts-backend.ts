@@ -2,22 +2,13 @@ import type { Page, Route } from '@playwright/test';
 import { MillisecondsPerEnum, RenewalStateEnum } from '@rent-hub/contracts';
 import type { RenewalState } from '@rent-hub/contracts';
 
-import {
-  data,
-  error,
-  idSequence,
-  listPage,
-  noContent,
-  notFound,
-  readRequest,
-} from './mock-route';
+import { data, error, idSequence, listPage, noContent, notFound, readRequest } from './mock-route';
 import type { MockRequest } from './mock-route';
 import { OTHER_TENANT_ID, PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
 import { NOW } from './fixtures';
 
-const CONTRACT_PATH =
-  /^\/accounts\/[^/]+\/contracts(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/;
+const CONTRACT_PATH = /^\/accounts\/[^/]+\/contracts(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/;
 export const SIGNED_CONTRACT_ID = 'contract-1';
 export const DRAFT_CONTRACT_ID = 'contract-2';
 export const ENDED_CONTRACT_ID = 'contract-3';
@@ -60,10 +51,7 @@ export interface Contracts {
   signConflicts: Period[];
 }
 
-function stored(
-  id: string,
-  values: Partial<StoredContract> & Period,
-): StoredContract {
+function stored(id: string, values: Partial<StoredContract> & Period): StoredContract {
   return {
     cancelledAt: null,
     children: null,
@@ -118,9 +106,7 @@ export function createContracts(): Contracts {
 }
 
 function addDays(date: string, days: number): string {
-  return new Date(
-    Date.parse(`${date}T00:00:00Z`) + days * MillisecondsPerEnum.DAY,
-  )
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * MillisecondsPerEnum.DAY)
     .toISOString()
     .slice(0, 10);
 }
@@ -137,12 +123,8 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
   const today = NOW.slice(0, 10);
   const currentEndDate = entry.periods.at(-1)?.endDate ?? entry.endDate;
   const effectiveEndDate = entry.earlyEndDate ?? currentEndDate;
-  const property = portfolio.properties.find(
-    (candidate) => candidate.id === entry.propertyId,
-  );
-  const room = property?.rooms.find(
-    (candidate) => candidate.id === entry.roomId,
-  );
+  const property = portfolio.properties.find((candidate) => candidate.id === entry.propertyId);
+  const room = property?.rooms.find((candidate) => candidate.id === entry.roomId);
   const isPending =
     entry.signed &&
     entry.cancelledAt === null &&
@@ -153,13 +135,11 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
   let status = 'draft';
 
   if (entry.cancelledAt !== null) status = 'cancelled';
-  else if (entry.signed && entry.earlyEndDate && today > entry.earlyEndDate)
-    status = 'ended_early';
+  else if (entry.signed && entry.earlyEndDate && today > entry.earlyEndDate) status = 'ended_early';
   else if (entry.signed && today > currentEndDate) status = 'ended';
   else if (entry.signed) status = 'signed';
 
-  const { nonRenewal, propertyId, roomId, signed, tenantIds, ...fields } =
-    entry;
+  const { nonRenewal, propertyId, roomId, signed, tenantIds, ...fields } = entry;
 
   return {
     ...fields,
@@ -175,10 +155,7 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
       proposed:
         isPending && entry.renewalMonths !== null
           ? {
-              endDate: addDays(
-                addMonths(proposedStart, entry.renewalMonths),
-                -1,
-              ),
+              endDate: addDays(addMonths(proposedStart, entry.renewalMonths), -1),
               startDate: proposedStart,
             }
           : null,
@@ -188,9 +165,7 @@ function contract(entry: StoredContract, portfolio: Portfolio) {
     signedAt: signed ? NOW : null,
     signers: tenantIds.map((id) => ({
       id,
-      name:
-        portfolio.tenants.find((tenant) => tenant.id === id)?.fields.name ??
-        null,
+      name: portfolio.tenants.find((tenant) => tenant.id === id)?.fields.name ?? null,
     })),
     status,
     updatedAt: NOW,
@@ -233,10 +208,7 @@ function contractList(
   );
 }
 
-function createContract(
-  context: ContractsContext,
-  { body, route }: MockRequest,
-): Promise<void> {
+function createContract(context: ContractsContext, { body, route }: MockRequest): Promise<void> {
   if (!Array.isArray(body.tenantIds) || body.tenantIds.length === 0) {
     return error(route, 422, 'VALIDATION_FAILED', ['tenantIds']);
   }
@@ -301,11 +273,7 @@ const earlyEnd: ContractAction = (context, { body, method, route }, found) => {
   return answerContract(context, route, found);
 };
 
-const nonRenewal: ContractAction = (
-  context,
-  { body, method, route },
-  found,
-) => {
+const nonRenewal: ContractAction = (context, { body, method, route }, found) => {
   found.nonRenewal =
     method === 'PUT'
       ? {
@@ -334,8 +302,7 @@ const renewals: ContractAction = (context, { body, route }, found, part) => {
     startDate,
   });
 
-  found.noticeDeadline =
-    typeof body.noticeDeadline === 'string' ? body.noticeDeadline : null;
+  found.noticeDeadline = typeof body.noticeDeadline === 'string' ? body.noticeDeadline : null;
 
   if (body.renewalMonths === null) found.renewalMonths = null;
 
@@ -364,9 +331,7 @@ function contractItem(
   if (handler) return handler(context, request, found, part);
 
   if (method === 'DELETE') {
-    context.contracts.contracts = context.contracts.contracts.filter(
-      (entry) => entry !== found,
-    );
+    context.contracts.contracts = context.contracts.contracts.filter((entry) => entry !== found);
 
     return noContent(route);
   }
@@ -376,10 +341,7 @@ function contractItem(
   return answerContract(context, route, found);
 }
 
-function answerContracts(
-  context: ContractsContext,
-  request: MockRequest,
-): Promise<void> {
+function answerContracts(context: ContractsContext, request: MockRequest): Promise<void> {
   const [, contractId, action, part] = CONTRACT_PATH.exec(request.path) ?? [];
 
   if (!contractId) {
@@ -388,13 +350,9 @@ function answerContracts(
       : createContract(context, request);
   }
 
-  const found = context.contracts.contracts.find(
-    (entry) => entry.id === contractId,
-  );
+  const found = context.contracts.contracts.find((entry) => entry.id === contractId);
 
-  return found
-    ? contractItem(context, request, found, action, part)
-    : notFound(request.route);
+  return found ? contractItem(context, request, found, action, part) : notFound(request.route);
 }
 
 // Answers the contract endpoints. Register it after mockApi so that it takes these paths.

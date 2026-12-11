@@ -10,12 +10,7 @@ import { NO_EXPENSE_FILTERS, listExpenses } from '../../_lib';
 import { useDay } from '../contracts';
 import { LoadPending, useLoad } from '../properties';
 
-import {
-  ExpenseLoadFailure,
-  ExpenseRows,
-  newExpensePath,
-  totalsSentence,
-} from './expenses-shared';
+import { ExpenseLoadFailure, ExpenseRows, newExpensePath, totalsSentence } from './expenses-shared';
 import type { PropertySectionProps } from './expenses-shared';
 
 function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
@@ -28,9 +23,7 @@ function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
   );
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending failure={ExpenseLoadFailure} onRetry={retry} state={state} />
-    );
+    return <LoadPending failure={ExpenseLoadFailure} onRetry={retry} state={state} />;
   }
 
   const { expenses, totals } = state.data;
@@ -44,12 +37,7 @@ function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
       ) : (
         <>
           <p>{totalsSentence(totals)}</p>
-          <ExpenseRows
-            canChange={isEditor}
-            day={day}
-            expenses={expenses}
-            properties={null}
-          />
+          <ExpenseRows canChange={isEditor} day={day} expenses={expenses} properties={null} />
         </>
       )}
       {isEditor && canAdd ? (

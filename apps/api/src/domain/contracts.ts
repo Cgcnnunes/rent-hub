@@ -86,11 +86,7 @@ export function addMonths(date: string, months: number): string {
   value.setUTCMonth(value.getUTCMonth() + months);
 
   const lastDay = new Date(
-    Date.UTC(
-      value.getUTCFullYear(),
-      value.getUTCMonth() + 1,
-      LAST_DAY_OF_PREVIOUS_MONTH,
-    ),
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, LAST_DAY_OF_PREVIOUS_MONTH),
   ).getUTCDate();
 
   value.setUTCDate(Math.min(day, lastDay));
@@ -138,10 +134,7 @@ export function isRenewalPending(terms: ContractTerms): boolean {
 }
 
 // The next period, were the contract renewed: it starts the day after the scheduled end.
-export function proposedPeriod(
-  currentEndDate: string,
-  renewalMonths: number,
-): DatePeriod {
+export function proposedPeriod(currentEndDate: string, renewalMonths: number): DatePeriod {
   const startDate = addDays(currentEndDate, NEXT_DAY);
 
   return {
@@ -170,10 +163,7 @@ export function reservedEnd(terms: ContractTerms): string {
 }
 
 export function renewalState(terms: ContractTerms): RenewalState {
-  if (
-    terms.status === ContractStatusEnum.SIGNED &&
-    terms.nonRenewalNoticeDate !== null
-  ) {
+  if (terms.status === ContractStatusEnum.SIGNED && terms.nonRenewalNoticeDate !== null) {
     return 'non_renewal_recorded';
   }
 
@@ -181,10 +171,7 @@ export function renewalState(terms: ContractTerms): RenewalState {
 }
 
 // "Ended" and "ended early" are not stored: they follow from the dates and the current day.
-export function contractStatus(
-  terms: ContractTerms,
-  today: string,
-): ContractStatus {
+export function contractStatus(terms: ContractTerms, today: string): ContractStatus {
   if (terms.status !== ContractStatusEnum.SIGNED) return terms.status;
 
   if (terms.earlyEndDate !== null && today > terms.earlyEndDate) {

@@ -22,12 +22,7 @@ function forecastEntry(dueDate: string, amount: number, estimated: boolean) {
   };
 }
 
-function calendarEvent(
-  id: string,
-  kind: string,
-  date: string,
-  rest: Record<string, unknown> = {},
-) {
+function calendarEvent(id: string, kind: string, date: string, rest: Record<string, unknown> = {}) {
   return {
     amount: null,
     area: 'contracts',
@@ -47,10 +42,7 @@ function calendarEvent(
   };
 }
 
-function property(
-  base: { id: string; name: string },
-  rest: Record<string, unknown>,
-) {
+function property(base: { id: string; name: string }, rest: Record<string, unknown>) {
   return {
     activeContracts: 0,
     renewalsPending: 0,
@@ -154,15 +146,11 @@ test.describe('dashboard', () => {
     backend.dashboard = fullDashboard();
   });
 
-  test('puts what to do first at the top, in plain sentences', async ({
-    page,
-  }) => {
+  test('puts what to do first at the top, in plain sentences', async ({ page }) => {
     await page.goto('/dashboard');
 
     await expect(
-      page.getByText(
-        'Hoje é terça-feira, 8 de dezembro de 2026. Isto é o que precisa de saber.',
-      ),
+      page.getByText('Hoje é terça-feira, 8 de dezembro de 2026. Isto é o que precisa de saber.'),
     ).toBeVisible();
     await expect(next(page)).toContainText('O que fazer primeiro');
     await expect(next(page).locator('.records__title')).toHaveText([
@@ -179,9 +167,7 @@ test.describe('dashboard', () => {
     ).toHaveAttribute('href', /\/contracts\/?$/);
   });
 
-  test('labels the rent of the next 90 days as a prediction', async ({
-    page,
-  }) => {
+  test('labels the rent of the next 90 days as a prediction', async ({ page }) => {
     await page.goto('/dashboard');
 
     const forecast = panel(page, 'Rendas dos próximos 90 dias');
@@ -208,9 +194,7 @@ test.describe('dashboard', () => {
     ).toHaveAttribute('href', /\/payments\/view\/?\?id=contract-4$/);
   });
 
-  test('shows the properties, dates, work, and latest activity', async ({
-    page,
-  }) => {
+  test('shows the properties, dates, work, and latest activity', async ({ page }) => {
     await page.goto('/dashboard');
 
     await expect(texts(page, 'Os seus imóveis hoje', 'text')).toHaveText([
@@ -233,15 +217,11 @@ test.describe('dashboard', () => {
       'Por fazer, planeado para 14/12/2026.',
       'Em curso, sem data marcada.',
     ]);
-    await expect(texts(page, 'O que foi feito por último', 'title')).toHaveText(
-      ['Você registou um recebimento de renda.'],
-    );
-    await expect(texts(page, 'O que foi feito por último', 'text')).toHaveText([
-      '08/12, 10:42',
+    await expect(texts(page, 'O que foi feito por último', 'title')).toHaveText([
+      'Você registou um recebimento de renda.',
     ]);
-    expect(
-      backend.requests.filter((request) => request.path === DASHBOARD_PATH),
-    ).toHaveLength(1);
+    await expect(texts(page, 'O que foi feito por último', 'text')).toHaveText(['08/12, 10:42']);
+    expect(backend.requests.filter((request) => request.path === DASHBOARD_PATH)).toHaveLength(1);
   });
 
   test('says when nothing is urgent', async ({ page }) => {
@@ -282,15 +262,11 @@ test.describe('dashboard', () => {
     await expect(page.getByText('Não há nada urgente')).toHaveCount(0);
   });
 
-  test('offers to try again when the dashboard fails to load', async ({
-    page,
-  }) => {
+  test('offers to try again when the dashboard fails to load', async ({ page }) => {
     backend.failures[DASHBOARD_PATH] = { code: 'INTERNAL_ERROR', status: 500 };
 
     await page.goto('/dashboard');
-    await expect(
-      page.getByRole('button', { name: 'Tentar novamente' }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
 
     delete backend.failures[DASHBOARD_PATH];
     await page.getByRole('button', { name: 'Tentar novamente' }).click();

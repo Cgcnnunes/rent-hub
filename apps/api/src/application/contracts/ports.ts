@@ -74,21 +74,13 @@ export interface ContractRepository {
 
   list(accountId: string, propertyId: string | null): Promise<ContractRecord[]>;
 
-  propertyBlocks(
-    accountId: string,
-    propertyId: string,
-    today: string,
-  ): Promise<Blocks>;
+  propertyBlocks(accountId: string, propertyId: string, today: string): Promise<Blocks>;
 
   roomBlocks(accountId: string, roomId: string, today: string): Promise<Blocks>;
 
   save(change: ContractChange): Promise<boolean>;
 
-  signs(
-    accountId: string,
-    propertyId: string,
-    tenantId: string,
-  ): Promise<boolean>;
+  signs(accountId: string, propertyId: string, tenantId: string): Promise<boolean>;
 
   softDelete(deletion: Deletion, expectedVersion: number): Promise<boolean>;
 

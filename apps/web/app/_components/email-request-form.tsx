@@ -100,11 +100,7 @@ export function EmailRequestForm({
       <FormError message={error} />
       <EmailField onChange={setEmail} value={email} />
       <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={busy}
-          type="submit"
-        >
+        <button className="button button--primary" disabled={busy} type="submit">
           {submitLabel}
         </button>
       </div>

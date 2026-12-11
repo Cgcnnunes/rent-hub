@@ -34,10 +34,7 @@ async function readText(request: Request): Promise<string> {
 
   if (mediaType !== MediaTypeEnum.JSON) throw unsupportedMediaType();
 
-  if (
-    Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) >
-    MAXIMUM_BODY_BYTES
-  ) {
+  if (Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) > MAXIMUM_BODY_BYTES) {
     throw payloadTooLarge();
   }
 
@@ -74,9 +71,7 @@ async function readText(request: Request): Promise<string> {
   return text;
 }
 
-export async function readJsonObject(
-  request: Request,
-): Promise<Record<string, unknown>> {
+export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   let body: unknown;
 
   try {
@@ -103,8 +98,7 @@ export async function readFields<Field extends string>(
   const names = new Set<string>(Object.keys(validators));
 
   for (const field of Object.keys(body)) {
-    if (!names.has(field))
-      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
+    if (!names.has(field)) problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
   }
 
   const values = new Map<string, string>();
@@ -176,10 +170,7 @@ export function identifierParameter(url: URL, name: string): string | null {
 }
 
 // Every query parameter must be one of the known names, given once; anything else is a malformed request.
-export function requireKnownParameters(
-  url: URL,
-  known: readonly string[],
-): void {
+export function requireKnownParameters(url: URL, known: readonly string[]): void {
   for (const name of url.searchParams.keys()) {
     if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();

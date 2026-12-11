@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MillisecondsPerEnum } from '@rent-hub/contracts';
 
-import {
-  RENT,
-  RENT_PERIODS,
-  useRentTest,
-  viewerOnly,
-} from './testing/index.ts';
+import { RENT, RENT_PERIODS, useRentTest, viewerOnly } from './testing/index.ts';
 import type { TestUser } from './testing/index.ts';
 
 // The harness clock starts on 2026-03-01 at 10:00 UTC, which is the same day in Lisbon.
@@ -51,18 +46,7 @@ describe('notifications and calendar', () => {
     rentFrequency: 'monthly',
   });
 
-  const {
-    code,
-    created,
-    data,
-    expectedRent,
-    get,
-    join,
-    later,
-    rows,
-    send,
-    status,
-  } = rentTest.api;
+  const { code, created, data, expectedRent, get, join, later, rows, send, status } = rentTest.api;
 
   async function alerts(user?: TestUser): Promise<AlertList> {
     const response = await get('/notifications', user);
@@ -73,9 +57,7 @@ describe('notifications and calendar', () => {
   }
 
   async function kinds(user?: TestUser): Promise<string[]> {
-    return (await alerts(user)).data.map(
-      (alert) => `${alert.kind} ${alert.date}`,
-    );
+    return (await alerts(user)).data.map((alert) => `${alert.kind} ${alert.date}`);
   }
 
   function expected(body: typeof MARCH): Promise<string> {
@@ -104,10 +86,7 @@ describe('notifications and calendar', () => {
   async function advanceTo(moment: string): Promise<void> {
     const { harness } = rentTest.setup();
 
-    await later(
-      (Date.parse(moment) - harness.now().getTime()) /
-        MillisecondsPerEnum.SECOND,
-    );
+    await later((Date.parse(moment) - harness.now().getTime()) / MillisecondsPerEnum.SECOND);
   }
 
   function calendar(query: string, user?: TestUser): Promise<Response> {
@@ -137,10 +116,7 @@ describe('notifications and calendar', () => {
 
       // March is due today, so it is not yet overdue.
       expect(list.unreadCount).toBe(2);
-      expect(list.data.map((alert) => alert.date)).toEqual([
-        '2026-02-09',
-        '2026-01-09',
-      ]);
+      expect(list.data.map((alert) => alert.date)).toEqual(['2026-02-09', '2026-01-09']);
       expect(list.data[1]).toEqual({
         area: 'payments',
         contractId: rentTest.setup().contractId,
@@ -179,10 +155,7 @@ describe('notifications and calendar', () => {
 
       let list = await alerts();
 
-      expect(list.data.map((alert) => alert.remainingAmount)).toEqual([
-        RENT,
-        30_000,
-      ]);
+      expect(list.data.map((alert) => alert.remainingAmount)).toEqual([RENT, 30_000]);
 
       expect((await pay(januaryId, 30_000)).status).toBe(201);
       expect(
@@ -261,32 +234,19 @@ describe('notifications and calendar', () => {
     it('follows the reminder days chosen for the contract and stops once resolved', async () => {
       const { contractId } = rentTest.setup();
 
+      expect((await changeContract({ noticeReminderDays: [45, 50] })).status).toBe(200);
       expect(
-        (await changeContract({ noticeReminderDays: [45, 50] })).status,
-      ).toBe(200);
-      expect(
-        await data<{ noticeReminderDays: number[] }>(
-          get(`/contracts/${contractId}`),
-        ),
+        await data<{ noticeReminderDays: number[] }>(get(`/contracts/${contractId}`)),
       ).toMatchObject({ noticeReminderDays: [50, 45] });
       expect(await kinds()).toEqual(['renewal_reminder 2026-03-01']);
 
-      for (const invalid of [
-        [0],
-        [366],
-        [7, 7],
-        [1, 2, 3, 4, 5, 6],
-        '7',
-        null,
-      ]) {
-        expect(
-          await code(changeContract({ noticeReminderDays: invalid })),
-        ).toBe('VALIDATION_FAILED');
+      for (const invalid of [[0], [366], [7, 7], [1, 2, 3, 4, 5, 6], '7', null]) {
+        expect(await code(changeContract({ noticeReminderDays: invalid }))).toBe(
+          'VALIDATION_FAILED',
+        );
       }
 
-      expect((await changeContract({ noticeReminderDays: [] })).status).toBe(
-        200,
-      );
+      expect((await changeContract({ noticeReminderDays: [] })).status).toBe(200);
       expect(await kinds()).toEqual([]);
 
       await changeContract({ noticeReminderDays: [60] });
@@ -341,9 +301,9 @@ describe('notifications and calendar', () => {
           }),
         ),
       ).toBe('VALIDATION_FAILED');
-      expect(
-        await code(send('PATCH', `/notifications/${overdue.id}`, {})),
-      ).toBe('VALIDATION_FAILED');
+      expect(await code(send('PATCH', `/notifications/${overdue.id}`, {}))).toBe(
+        'VALIDATION_FAILED',
+      );
       expect(await status(markRead('r-missing-20260208', true))).toBe(404);
       expect(await status(markRead('not.valid', true))).toBe(400);
     });
@@ -360,9 +320,7 @@ describe('notifications and calendar', () => {
       expect(await rows('SELECT user_id FROM notification_reads')).toEqual([
         { user_id: guest.userId },
       ]);
-      expect(await status(send('DELETE', `/members/${guest.userId}`))).toBe(
-        204,
-      );
+      expect(await status(send('DELETE', `/members/${guest.userId}`))).toBe(204);
       expect(await rows('SELECT user_id FROM notification_reads')).toEqual([]);
     });
   });
@@ -417,9 +375,7 @@ describe('notifications and calendar', () => {
 
       // Restored access shows the alert again, as it still applies, and as read.
       expect((await revoke('viewer')).status).toBe(200);
-      expect((await alerts(guest)).data).toEqual([
-        { ...overdue, readAt: expect.any(String) },
-      ]);
+      expect((await alerts(guest)).data).toEqual([{ ...overdue, readAt: expect.any(String) }]);
     });
 
     it('needs access to notifications and keeps accounts apart', async () => {
@@ -519,9 +475,7 @@ describe('notifications and calendar', () => {
         expect(await code(calendar(query))).toBe('MALFORMED_REQUEST');
       }
 
-      expect(await status(calendar('?from=2026-01-01&to=2027-01-01'))).toBe(
-        200,
-      );
+      expect(await status(calendar('?from=2026-01-01&to=2027-01-01'))).toBe(200);
     });
 
     it('shows only the event kinds of areas the member can read', async () => {
@@ -537,9 +491,7 @@ describe('notifications and calendar', () => {
 
       const { guest } = rentTest.setup();
 
-      expect(await events(RANGE, guest)).toEqual([
-        '2026-03-20 maintenance_planned Fix the boiler',
-      ]);
+      expect(await events(RANGE, guest)).toEqual(['2026-03-20 maintenance_planned Fix the boiler']);
 
       const [event] = (await (await calendar(RANGE, guest)).json()).data;
 

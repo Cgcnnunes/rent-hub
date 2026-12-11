@@ -87,14 +87,7 @@ describe('rent payments', () => {
     user: TestUser = owner,
     account: TestUser = owner,
   ): Promise<Response> {
-    return send(
-      'POST',
-      `/contracts/${id}/expected-rents`,
-      body,
-      user,
-      undefined,
-      account,
-    );
+    return send('POST', `/contracts/${id}/expected-rents`, body, user, undefined, account);
   }
 
   // Returns the id of the entry the request added.
@@ -115,10 +108,7 @@ describe('rent payments', () => {
     );
   }
 
-  async function receipt(
-    amount: number,
-    allocations: Allocation[] = [],
-  ): Promise<string> {
+  async function receipt(amount: number, allocations: Allocation[] = []): Promise<string> {
     const before = (await ledger()).receipts.map((entry) => entry.id);
 
     const response = await addReceipt(amount, allocations);
@@ -141,9 +131,7 @@ describe('rent payments', () => {
   async function entryOf(id: string): Promise<Entry> {
     const all = await ledger();
 
-    const entry = [...all.expectedRents, ...all.receipts].find(
-      (candidate) => candidate.id === id,
-    );
+    const entry = [...all.expectedRents, ...all.receipts].find((candidate) => candidate.id === id);
 
     if (!entry) throw new Error('Expected the record');
 
@@ -155,8 +143,7 @@ describe('rent payments', () => {
   }
 
   beforeEach(() => {
-    ({ anaId, contractId, database, guest, harness, houseId, outsider, owner } =
-      rentTest.setup());
+    ({ anaId, contractId, database, guest, harness, houseId, outsider, owner } = rentTest.setup());
   });
 
   describe('expected rent', () => {
@@ -212,15 +199,17 @@ describe('rent payments', () => {
 
       const json: Json<unknown> = await response.json();
 
-      expect(
-        json.error.details?.fields.map((problem) => problem.field).sort(),
-      ).toEqual(['amount', 'dueDate', 'extra', 'periodEnd', 'periodStart']);
+      expect(json.error.details?.fields.map((problem) => problem.field).sort()).toEqual([
+        'amount',
+        'dueDate',
+        'extra',
+        'periodEnd',
+        'periodStart',
+      ]);
     });
 
     it('rejects a period that ends before it starts or misses the contract', async () => {
-      expect(
-        await status(addExpected({ ...MARCH, periodEnd: '2026-02-28' })),
-      ).toBe(422);
+      expect(await status(addExpected({ ...MARCH, periodEnd: '2026-02-28' }))).toBe(422);
       expect(await status(addExpected(MARCH_2027))).toBe(422);
     });
 
@@ -242,14 +231,9 @@ describe('rent payments', () => {
     });
 
     it('lets only one of two simultaneous entries for a period through', async () => {
-      const responses = await Promise.all([
-        addExpected(MARCH),
-        addExpected(MARCH),
-      ]);
+      const responses = await Promise.all([addExpected(MARCH), addExpected(MARCH)]);
 
-      expect(responses.map((response) => response.status).sort()).toEqual([
-        201, 409,
-      ]);
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
       expect((await ledger()).expectedRents).toHaveLength(1);
     });
 
@@ -298,17 +282,13 @@ describe('rent payments', () => {
 
       expect(applied).toBe(false);
       expect((await ledger()).expectedRents).toHaveLength(1);
-      expect(
-        await rows("SELECT id FROM activity_logs WHERE id = 'stale-activity'"),
-      ).toEqual([]);
+      expect(await rows("SELECT id FROM activity_logs WHERE id = 'stale-activity'")).toEqual([]);
     });
 
     it('records rent only for a signed contract', async () => {
       const draft = await contract(YEAR_2027, false);
 
-      expect(await code(addExpected(MARCH_2027, draft))).toBe(
-        'CONTRACT_NOT_SIGNED',
-      );
+      expect(await code(addExpected(MARCH_2027, draft))).toBe('CONTRACT_NOT_SIGNED');
       expect((await ledger(owner, draft)).expectedRents).toEqual([]);
     });
 
@@ -353,11 +333,9 @@ describe('rent payments', () => {
 
       await receipt(30_000, [{ amount: 30_000, expectedRentId: january }]);
 
-      expect(
-        await code(
-          send('PATCH', `/expected-rents/${january}`, { amount: 29_999 }),
-        ),
-      ).toBe('AMOUNT_BELOW_SETTLED');
+      expect(await code(send('PATCH', `/expected-rents/${january}`, { amount: 29_999 }))).toBe(
+        'AMOUNT_BELOW_SETTLED',
+      );
       expect(
         await code(
           send('PATCH', `/expected-rents/${february}`, {
@@ -366,11 +344,9 @@ describe('rent payments', () => {
           }),
         ),
       ).toBe('RENT_PERIOD_TAKEN');
-      expect(
-        await status(
-          send('PATCH', `/expected-rents/${january}`, { amount: 30_000 }),
-        ),
-      ).toBe(200);
+      expect(await status(send('PATCH', `/expected-rents/${january}`, { amount: 30_000 }))).toBe(
+        200,
+      );
       expect((await entryOf(january)).status).toBe('settled');
     });
   });
@@ -440,9 +416,7 @@ describe('rent payments', () => {
 
       const february = await expected(FEBRUARY);
 
-      const first = await receipt(20_000, [
-        { amount: 20_000, expectedRentId: january },
-      ]);
+      const first = await receipt(20_000, [{ amount: 20_000, expectedRentId: january }]);
 
       const second = await receipt(70_000, [
         { amount: 30_000, expectedRentId: january },
@@ -469,9 +443,7 @@ describe('rent payments', () => {
     it('keeps what is not allocated as credit of the contract', async () => {
       const january = await expected(JANUARY);
 
-      const id = await receipt(60_000, [
-        { amount: 50_000, expectedRentId: january },
-      ]);
+      const id = await receipt(60_000, [{ amount: 50_000, expectedRentId: january }]);
 
       expect((await entryOf(id)).unallocatedAmount).toBe(10_000);
       expect((await ledger()).summary.creditAmount).toBe(10_000);
@@ -484,16 +456,12 @@ describe('rent payments', () => {
 
       const foreign = await expected(MARCH_2027, other);
 
-      expect(
-        await code(
-          addReceipt(60_000, [{ amount: 50_001, expectedRentId: january }]),
-        ),
-      ).toBe('ALLOCATION_TOO_LARGE');
-      expect(
-        await code(
-          addReceipt(10_000, [{ amount: 10_001, expectedRentId: january }]),
-        ),
-      ).toBe('ALLOCATIONS_EXCEED_RECEIPT');
+      expect(await code(addReceipt(60_000, [{ amount: 50_001, expectedRentId: january }]))).toBe(
+        'ALLOCATION_TOO_LARGE',
+      );
+      expect(await code(addReceipt(10_000, [{ amount: 10_001, expectedRentId: january }]))).toBe(
+        'ALLOCATIONS_EXCEED_RECEIPT',
+      );
       expect(
         await status(
           addReceipt(10_000, [
@@ -502,11 +470,7 @@ describe('rent payments', () => {
           ]),
         ),
       ).toBe(422);
-      expect(
-        await status(
-          addReceipt(10_000, [{ amount: 1, expectedRentId: foreign }]),
-        ),
-      ).toBe(422);
+      expect(await status(addReceipt(10_000, [{ amount: 1, expectedRentId: foreign }]))).toBe(422);
       expect((await ledger()).receipts).toEqual([]);
     });
 
@@ -535,9 +499,7 @@ describe('rent payments', () => {
 
       const february = await expected(FEBRUARY);
 
-      const id = await receipt(60_000, [
-        { amount: 10_000, expectedRentId: february },
-      ]);
+      const id = await receipt(60_000, [{ amount: 10_000, expectedRentId: february }]);
 
       const path = `/contracts/${contractId}/rent/allocation-suggestion`;
 
@@ -558,9 +520,9 @@ describe('rent payments', () => {
         { amount: 30_000, expectedRentId: february },
       ]);
 
-      expect(
-        await code(send('PATCH', `/rent-receipts/${id}`, { amount: 60_000 })),
-      ).toBe('ALLOCATIONS_EXCEED_RECEIPT');
+      expect(await code(send('PATCH', `/rent-receipts/${id}`, { amount: 60_000 }))).toBe(
+        'ALLOCATIONS_EXCEED_RECEIPT',
+      );
       expect(await entryOf(id)).toMatchObject({
         allocatedAmount: 80_000,
         amount: 80_000,
@@ -607,9 +569,7 @@ describe('rent payments', () => {
 
       const february = await expected(FEBRUARY);
 
-      const id = await receipt(50_000, [
-        { amount: 50_000, expectedRentId: january },
-      ]);
+      const id = await receipt(50_000, [{ amount: 50_000, expectedRentId: january }]);
 
       await send('PATCH', `/rent-receipts/${id}`, {
         allocations: [{ amount: 50_000, expectedRentId: february }],
@@ -626,19 +586,13 @@ describe('rent payments', () => {
     it('deletes a receipt only once it has no allocations, and restores it as credit', async () => {
       const january = await expected(JANUARY);
 
-      const id = await receipt(50_000, [
-        { amount: 50_000, expectedRentId: january },
-      ]);
+      const id = await receipt(50_000, [{ amount: 50_000, expectedRentId: january }]);
 
-      expect(await code(send('DELETE', `/rent-receipts/${id}`, {}))).toBe(
-        'RECEIPT_ALLOCATED',
-      );
+      expect(await code(send('DELETE', `/rent-receipts/${id}`, {}))).toBe('RECEIPT_ALLOCATED');
 
       await send('PATCH', `/rent-receipts/${id}`, { allocations: [] });
 
-      expect(await status(send('DELETE', `/rent-receipts/${id}`, {}))).toBe(
-        204,
-      );
+      expect(await status(send('DELETE', `/rent-receipts/${id}`, {}))).toBe(204);
       expect((await ledger()).receipts).toEqual([]);
       expect((await ledger()).summary.creditAmount).toBe(0);
       expect(await data<unknown[]>(get('/deleted-items'))).toEqual([
@@ -649,11 +603,7 @@ describe('rent payments', () => {
           resourceType: 'rent_receipt',
         }),
       ]);
-      expect(
-        await status(
-          send('POST', `/deleted-items/rent_receipt/${id}/restore`, {}),
-        ),
-      ).toBe(204);
+      expect(await status(send('POST', `/deleted-items/rent_receipt/${id}/restore`, {}))).toBe(204);
       expect(await entryOf(id)).toMatchObject({
         allocations: [],
         unallocatedAmount: 50_000,
@@ -710,13 +660,11 @@ describe('rent payments', () => {
 
       await receipt(30_000, [{ amount: 30_000, expectedRentId: january }]);
 
-      expect(
-        await code(reduce(january, { amount: 20_001, explanation: 'Obras' })),
-      ).toBe('REDUCTION_TOO_LARGE');
+      expect(await code(reduce(january, { amount: 20_001, explanation: 'Obras' }))).toBe(
+        'REDUCTION_TOO_LARGE',
+      );
       expect(await status(reduce(january, { amount: 100 }))).toBe(422);
-      expect(
-        await status(reduce(january, { amount: 20_000, explanation: 'Obras' })),
-      ).toBe(201);
+      expect(await status(reduce(january, { amount: 20_000, explanation: 'Obras' }))).toBe(201);
     });
 
     it('changes and removes a reduction, keeping both in the history', async () => {
@@ -728,9 +676,7 @@ describe('rent payments', () => {
 
       const path = `/rent-reductions/${reduction.id}`;
 
-      expect(await code(send('PATCH', path, { amount: 50_001 }))).toBe(
-        'REDUCTION_TOO_LARGE',
-      );
+      expect(await code(send('PATCH', path, { amount: 50_001 }))).toBe('REDUCTION_TOO_LARGE');
 
       await send('PATCH', path, { amount: 50_000 });
 
@@ -740,9 +686,7 @@ describe('rent payments', () => {
       expect(
         (await history())
           .filter((entry) => entry.subjectType === 'rent_reduction')
-          .map(
-            (entry) => `${String(entry.action)}:${String(entry.amountAfter)}`,
-          )
+          .map((entry) => `${String(entry.action)}:${String(entry.amountAfter)}`)
           .sort(),
       ).toEqual(['added:10000', 'changed:50000', 'removed:null']);
     });
@@ -760,17 +704,15 @@ describe('rent payments', () => {
       expect(await code(send('DELETE', `/expected-rents/${january}`, {}))).toBe(
         'RENT_HAS_ACTIVITY',
       );
-      expect(
-        await code(send('DELETE', `/expected-rents/${february}`, {})),
-      ).toBe('RENT_HAS_ACTIVITY');
+      expect(await code(send('DELETE', `/expected-rents/${february}`, {}))).toBe(
+        'RENT_HAS_ACTIVITY',
+      );
     });
 
     it('keeps the period of a deleted entry until it is restored', async () => {
       const march = await expected(MARCH);
 
-      expect(await status(send('DELETE', `/expected-rents/${march}`, {}))).toBe(
-        204,
-      );
+      expect(await status(send('DELETE', `/expected-rents/${march}`, {}))).toBe(204);
 
       const after = await ledger();
 
@@ -783,14 +725,12 @@ describe('rent payments', () => {
         },
       ]);
       expect(await code(addExpected(MARCH))).toBe('RENT_PERIOD_DELETED');
-      expect(
-        await code(send('PATCH', `/expected-rents/${march}`, { amount: 1 })),
-      ).toBe('NOT_FOUND');
-      expect(
-        await status(
-          send('POST', `/deleted-items/expected_rent/${march}/restore`, {}),
-        ),
-      ).toBe(204);
+      expect(await code(send('PATCH', `/expected-rents/${march}`, { amount: 1 }))).toBe(
+        'NOT_FOUND',
+      );
+      expect(await status(send('POST', `/deleted-items/expected_rent/${march}/restore`, {}))).toBe(
+        204,
+      );
       expect(await entryOf(march)).toMatchObject({
         amount: RENT,
         status: 'open',
@@ -823,11 +763,7 @@ describe('rent payments', () => {
         { endDate: '2026-03-31', startDate: '2026-03-01' },
       ]);
       expect(await code(addExpected(MARCH))).toBe('RENT_PERIOD_SUPPRESSED');
-      expect(
-        await status(
-          send('POST', path, { ...period, periodStart: '2026-03-02' }),
-        ),
-      ).toBe(404);
+      expect(await status(send('POST', path, { ...period, periodStart: '2026-03-02' }))).toBe(404);
 
       const reenabled = await send('POST', path, period);
 
@@ -874,9 +810,7 @@ describe('rent payments', () => {
 
       expect(await rows('SELECT * FROM rent_period_suppressions')).toEqual([]);
       expect(await rows('SELECT contract_id FROM rent_ledgers')).toEqual([]);
-      expect(await rows('SELECT id FROM contracts')).toEqual([
-        { id: contractId },
-      ]);
+      expect(await rows('SELECT id FROM contracts')).toEqual([{ id: contractId }]);
     });
   });
 
@@ -898,50 +832,31 @@ describe('rent payments', () => {
         signers: [{ id: anaId, name: null }],
       });
       expect(await status(addExpected(FEBRUARY, contractId, guest))).toBe(403);
-      expect(
-        await status(
-          send('PATCH', `/expected-rents/${january}`, { amount: 1 }, guest),
-        ),
-      ).toBe(403);
-      expect(
-        await status(send('DELETE', `/expected-rents/${january}`, {}, guest)),
-      ).toBe(403);
+      expect(await status(send('PATCH', `/expected-rents/${january}`, { amount: 1 }, guest))).toBe(
+        403,
+      );
+      expect(await status(send('DELETE', `/expected-rents/${january}`, {}, guest))).toBe(403);
       expect(await status(addReceipt(1, [], guest))).toBe(403);
     });
 
     it('hides everything from a member without access to payments', async () => {
       await join({ contracts: 'editor', payments: 'no_access' });
 
-      expect(await status(get(`/contracts/${contractId}/rent`, guest))).toBe(
-        403,
-      );
+      expect(await status(get(`/contracts/${contractId}/rent`, guest))).toBe(403);
       expect(await status(get('/rent', guest))).toBe(403);
-      expect(
-        await status(get(`/contracts/${contractId}/rent/history`, guest)),
-      ).toBe(403);
+      expect(await status(get(`/contracts/${contractId}/rent/history`, guest))).toBe(403);
     });
 
     it('keeps the records of an account away from other accounts', async () => {
       const january = await expected(JANUARY);
 
-      expect(await status(get(`/contracts/${contractId}/rent`, outsider))).toBe(
-        404,
-      );
+      expect(await status(get(`/contracts/${contractId}/rent`, outsider))).toBe(404);
       expect(
         await status(
-          send(
-            'PATCH',
-            `/expected-rents/${january}`,
-            { amount: 1 },
-            outsider,
-            undefined,
-            outsider,
-          ),
+          send('PATCH', `/expected-rents/${january}`, { amount: 1 }, outsider, undefined, outsider),
         ),
       ).toBe(404);
-      expect(
-        await status(addExpected(FEBRUARY, contractId, outsider, outsider)),
-      ).toBe(404);
+      expect(await status(addExpected(FEBRUARY, contractId, outsider, outsider))).toBe(404);
       expect((await entryOf(january)).amount).toBe(RENT);
     });
 
@@ -951,9 +866,9 @@ describe('rent payments', () => {
       await receipt(20_000, [{ amount: 20_000, expectedRentId: january }]);
       await contract(YEAR_2027, false);
 
-      const overview = await data<
-        { contract: { id: string }; summary: Record<string, number> }[]
-      >(get('/rent'));
+      const overview = await data<{ contract: { id: string }; summary: Record<string, number> }[]>(
+        get('/rent'),
+      );
 
       expect(overview).toHaveLength(1);
       expect(overview[0].contract.id).toBe(contractId);

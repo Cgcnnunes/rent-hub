@@ -47,15 +47,9 @@ describe('contract dates', () => {
   });
 
   it('reads the business day in Lisbon, not in UTC', () => {
-    expect(businessDate(new Date('2026-06-30T22:59:00.000Z'))).toBe(
-      '2026-06-30',
-    );
-    expect(businessDate(new Date('2026-06-30T23:00:00.000Z'))).toBe(
-      '2026-07-01',
-    );
-    expect(businessDate(new Date('2026-12-31T23:59:00.000Z'))).toBe(
-      '2026-12-31',
-    );
+    expect(businessDate(new Date('2026-06-30T22:59:00.000Z'))).toBe('2026-06-30');
+    expect(businessDate(new Date('2026-06-30T23:00:00.000Z'))).toBe('2026-07-01');
+    expect(businessDate(new Date('2026-12-31T23:59:00.000Z'))).toBe('2026-12-31');
   });
 });
 
@@ -114,12 +108,8 @@ describe('contract renewal and reserved days', () => {
 
 describe('contract status', () => {
   it('keeps draft and cancelled as stored', () => {
-    expect(contractStatus({ ...SIGNED, status: 'draft' }, '2030-01-01')).toBe(
-      'draft',
-    );
-    expect(
-      contractStatus({ ...SIGNED, status: 'cancelled' }, '2030-01-01'),
-    ).toBe('cancelled');
+    expect(contractStatus({ ...SIGNED, status: 'draft' }, '2030-01-01')).toBe('draft');
+    expect(contractStatus({ ...SIGNED, status: 'cancelled' }, '2030-01-01')).toBe('cancelled');
   });
 
   it('shows a signed contract as ended only after its last day', () => {

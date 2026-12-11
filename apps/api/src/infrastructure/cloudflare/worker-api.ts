@@ -11,10 +11,7 @@ import { createCloudflareEmailSender } from './cloudflare-email-sender.ts';
 import { createCloudflareUsageSource } from './cloudflare-usage-source.ts';
 import type { Fetcher } from './cloudflare-usage-source.ts';
 import { EmailDeliveryEnum } from './worker-configuration.ts';
-import type {
-  WorkerConfiguration,
-  WorkerEmail,
-} from './worker-configuration.ts';
+import type { WorkerConfiguration, WorkerEmail } from './worker-configuration.ts';
 
 const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip';
 
@@ -32,16 +29,9 @@ export function workerRequestContext(request: Request): RequestContext {
   return { clientAddress: request.headers.get(CLIENT_ADDRESS_HEADER) };
 }
 
-function emailSenderFor(
-  email: WorkerEmail,
-  database: SqlDatabase,
-): EmailSender {
+function emailSenderFor(email: WorkerEmail, database: SqlDatabase): EmailSender {
   return email.delivery === EmailDeliveryEnum.CLOUDFLARE
-    ? createCloudflareEmailSender(
-        email.binding,
-        email.senderAddress,
-        consoleLogger,
-      )
+    ? createCloudflareEmailSender(email.binding, email.senderAddress, consoleLogger)
     : createSqlEmailOutbox(database, systemClock);
 }
 
@@ -59,26 +49,17 @@ export function createWorkerUsageCheck(
 
   const dependencies = {
     clock: systemClock,
-    emailSender: emailSenderFor(
-      configuration.email,
-      createD1Database(configuration.database),
-    ),
+    emailSender: emailSenderFor(configuration.email, createD1Database(configuration.database)),
     logger: consoleLogger,
     recipient: usage.recipient,
-    source: createCloudflareUsageSource(
-      usage.accountId,
-      usage.apiToken,
-      fetcher,
-    ),
+    source: createCloudflareUsageSource(usage.accountId, usage.apiToken, fetcher),
   };
 
   return () => checkUsage(dependencies);
 }
 
 /** The whole API on D1, as the deployed Worker runs it, with the email delivery its configuration names. */
-export function createWorkerApplication(
-  configuration: WorkerConfiguration,
-): Application {
+export function createWorkerApplication(configuration: WorkerConfiguration): Application {
   const database = createD1Database(configuration.database);
 
   return createApplication({

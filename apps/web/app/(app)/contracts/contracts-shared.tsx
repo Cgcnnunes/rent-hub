@@ -134,8 +134,7 @@ export function isMoney(value: string): boolean {
 
 export function toCents(value: string): number {
   return Math.round(
-    Number(value.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) *
-      CENTS_PER_UNIT,
+    Number(value.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) * CENTS_PER_UNIT,
   );
 }
 
@@ -147,26 +146,17 @@ export function fromCents(amount: number | null): string {
         .replace(DecimalMarkEnum.POINT, DecimalMarkEnum.COMMA);
 }
 
-export function byName(
-  first: { name: string },
-  second: { name: string },
-): number {
+export function byName(first: { name: string }, second: { name: string }): number {
   return first.name.localeCompare(second.name, LOCALE);
 }
 
-export function contractFailure(
-  failure: ApiFailure,
-  day: (date: string) => string,
-): string {
+export function contractFailure(failure: ApiFailure, day: (date: string) => string): string {
   const message = FAILURE_MESSAGES[failure.code] ?? failureMessage(failure);
 
   if (failure.conflicts.length === 0) return message;
 
   const periods = failure.conflicts
-    .map(
-      (period) =>
-        `${day(period.startDate)} ${MESSAGES.contractDateTo} ${day(period.endDate)}`,
-    )
+    .map((period) => `${day(period.startDate)} ${MESSAGES.contractDateTo} ${day(period.endDate)}`)
     .join(SeparatorEnum.LIST);
 
   return `${message} ${MESSAGES.contractErrorConflictPeriods} ${periods}.`;
@@ -181,9 +171,7 @@ export function ContractLoadFailure({
 }): ReactNode {
   const day = useDay();
 
-  return (
-    <RetryNotice message={contractFailure(failure, day)} onRetry={onRetry} />
-  );
+  return <RetryNotice message={contractFailure(failure, day)} onRetry={onRetry} />;
 }
 
 export function BackToContracts(): ReactNode {

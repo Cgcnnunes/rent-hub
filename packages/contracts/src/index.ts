@@ -95,11 +95,9 @@ export const AccessLevelEnum = {
   EDITOR: 'editor',
 } as const;
 
-export type AccessLevel =
-  (typeof AccessLevelEnum)[keyof typeof AccessLevelEnum];
+export type AccessLevel = (typeof AccessLevelEnum)[keyof typeof AccessLevelEnum];
 
-export const ACCESS_LEVELS: readonly AccessLevel[] =
-  Object.values(AccessLevelEnum);
+export const ACCESS_LEVELS: readonly AccessLevel[] = Object.values(AccessLevelEnum);
 
 // Keys are declared in the order the values are listed and offered.
 export const AreaEnum = {
@@ -125,8 +123,7 @@ export const AccountRoleEnum = {
   OWNER: 'owner',
 } as const;
 
-export type AccountRole =
-  (typeof AccountRoleEnum)[keyof typeof AccountRoleEnum];
+export type AccountRole = (typeof AccountRoleEnum)[keyof typeof AccountRoleEnum];
 
 export interface Page {
   nextCursor: string | null;
@@ -239,11 +236,9 @@ export const ActivityActionEnum = {
   UPDATED: 'updated',
 } as const;
 
-export type ActivityAction =
-  (typeof ActivityActionEnum)[keyof typeof ActivityActionEnum];
+export type ActivityAction = (typeof ActivityActionEnum)[keyof typeof ActivityActionEnum];
 
-export const ACTIVITY_ACTIONS: readonly ActivityAction[] =
-  Object.values(ActivityActionEnum);
+export const ACTIVITY_ACTIONS: readonly ActivityAction[] = Object.values(ActivityActionEnum);
 
 // The kind of resource an activity entry or a deleted item is about.
 export const ActivityResourceEnum = {
@@ -263,11 +258,9 @@ export const ActivityResourceEnum = {
   TENANT: 'tenant',
 } as const;
 
-export type ActivityResource =
-  (typeof ActivityResourceEnum)[keyof typeof ActivityResourceEnum];
+export type ActivityResource = (typeof ActivityResourceEnum)[keyof typeof ActivityResourceEnum];
 
-export const ACTIVITY_RESOURCES: readonly ActivityResource[] =
-  Object.values(ActivityResourceEnum);
+export const ACTIVITY_RESOURCES: readonly ActivityResource[] = Object.values(ActivityResourceEnum);
 
 export interface ResourceReference {
   resourceId: string;
@@ -350,8 +343,7 @@ export const DateFormatEnum = {
 
 export type DateFormat = (typeof DateFormatEnum)[keyof typeof DateFormatEnum];
 
-export const DATE_FORMATS: readonly DateFormat[] =
-  Object.values(DateFormatEnum);
+export const DATE_FORMATS: readonly DateFormat[] = Object.values(DateFormatEnum);
 
 export interface Preferences {
   dateFormat: DateFormat;
@@ -389,11 +381,9 @@ export const PropertyTypeEnum = {
   OTHER: 'other',
 } as const;
 
-export type PropertyType =
-  (typeof PropertyTypeEnum)[keyof typeof PropertyTypeEnum];
+export type PropertyType = (typeof PropertyTypeEnum)[keyof typeof PropertyTypeEnum];
 
-export const PROPERTY_TYPES: readonly PropertyType[] =
-  Object.values(PropertyTypeEnum);
+export const PROPERTY_TYPES: readonly PropertyType[] = Object.values(PropertyTypeEnum);
 
 export const ACCOUNT_NAME_MAXIMUM_LENGTH = 100;
 
@@ -506,11 +496,9 @@ export const ContractStatusEnum = {
   CANCELLED: 'cancelled',
 } as const;
 
-export type ContractStatus =
-  (typeof ContractStatusEnum)[keyof typeof ContractStatusEnum];
+export type ContractStatus = (typeof ContractStatusEnum)[keyof typeof ContractStatusEnum];
 
-export const CONTRACT_STATUSES: readonly ContractStatus[] =
-  Object.values(ContractStatusEnum);
+export const CONTRACT_STATUSES: readonly ContractStatus[] = Object.values(ContractStatusEnum);
 
 // Keys are declared in the order the values are listed and offered.
 export const PetAnswerEnum = {
@@ -532,11 +520,9 @@ export const RentFrequencyEnum = {
   YEARLY: 'yearly',
 } as const;
 
-export type RentFrequency =
-  (typeof RentFrequencyEnum)[keyof typeof RentFrequencyEnum];
+export type RentFrequency = (typeof RentFrequencyEnum)[keyof typeof RentFrequencyEnum];
 
-export const RENT_FREQUENCIES: readonly RentFrequency[] =
-  Object.values(RentFrequencyEnum);
+export const RENT_FREQUENCIES: readonly RentFrequency[] = Object.values(RentFrequencyEnum);
 
 // Keys are declared in the order the values are listed and offered.
 export const RenewalStateEnum = {
@@ -545,11 +531,9 @@ export const RenewalStateEnum = {
   NON_RENEWAL_RECORDED: 'non_renewal_recorded',
 } as const;
 
-export type RenewalState =
-  (typeof RenewalStateEnum)[keyof typeof RenewalStateEnum];
+export type RenewalState = (typeof RenewalStateEnum)[keyof typeof RenewalStateEnum];
 
-export const RENEWAL_STATES: readonly RenewalState[] =
-  Object.values(RenewalStateEnum);
+export const RENEWAL_STATES: readonly RenewalState[] = Object.values(RenewalStateEnum);
 
 export const OCCUPANTS_MAXIMUM = 99;
 
@@ -633,10 +617,7 @@ export interface ContractRenewal {
   state: RenewalState;
 }
 
-export interface Contract extends Omit<
-  ContractFields,
-  'propertyId' | 'roomId' | 'tenantIds'
-> {
+export interface Contract extends Omit<ContractFields, 'propertyId' | 'roomId' | 'tenantIds'> {
   cancelledAt: string | null;
   createdAt: string;
   currency: typeof CURRENCY;
@@ -695,8 +676,7 @@ export const RentStatusEnum = {
 
 export type RentStatus = (typeof RentStatusEnum)[keyof typeof RentStatusEnum];
 
-export const RENT_STATUSES: readonly RentStatus[] =
-  Object.values(RentStatusEnum);
+export const RENT_STATUSES: readonly RentStatus[] = Object.values(RentStatusEnum);
 
 // Keys are declared in the order the values are listed and offered.
 export const PaymentMethodEnum = {
@@ -708,11 +688,9 @@ export const PaymentMethodEnum = {
   OTHER: 'other',
 } as const;
 
-export type PaymentMethod =
-  (typeof PaymentMethodEnum)[keyof typeof PaymentMethodEnum];
+export type PaymentMethod = (typeof PaymentMethodEnum)[keyof typeof PaymentMethodEnum];
 
-export const PAYMENT_METHODS: readonly PaymentMethod[] =
-  Object.values(PaymentMethodEnum);
+export const PAYMENT_METHODS: readonly PaymentMethod[] = Object.values(PaymentMethodEnum);
 
 // Keys are declared in the order the values are listed and offered.
 export const RentHistorySubjectEnum = {
@@ -736,12 +714,10 @@ export const RentHistoryActionEnum = {
   REMOVED: 'removed',
 } as const;
 
-export type RentHistoryAction =
-  (typeof RentHistoryActionEnum)[keyof typeof RentHistoryActionEnum];
+export type RentHistoryAction = (typeof RentHistoryActionEnum)[keyof typeof RentHistoryActionEnum];
 
-export const RENT_HISTORY_ACTIONS: readonly RentHistoryAction[] = Object.values(
-  RentHistoryActionEnum,
-);
+export const RENT_HISTORY_ACTIONS: readonly RentHistoryAction[] =
+  Object.values(RentHistoryActionEnum);
 
 export const RENT_NOTE_MAXIMUM_LENGTH = 500;
 
@@ -893,8 +869,7 @@ export const RentChangeStatusEnum = {
   CANCELLED: 'cancelled',
 } as const;
 
-export type RentChangeStatus =
-  (typeof RentChangeStatusEnum)[keyof typeof RentChangeStatusEnum];
+export type RentChangeStatus = (typeof RentChangeStatusEnum)[keyof typeof RentChangeStatusEnum];
 
 export const RENT_CHANGE_STATUSES: readonly RentChangeStatus[] =
   Object.values(RentChangeStatusEnum);
@@ -980,10 +955,7 @@ const MONTHS_PER_QUARTER = 3;
 const MONTHS_PER_HALF_YEAR = 6;
 
 // Calendar months covered by one period of each month-based frequency.
-export const RENT_PERIOD_MONTHS: Record<
-  Exclude<RentFrequency, 'weekly'>,
-  number
-> = {
+export const RENT_PERIOD_MONTHS: Record<Exclude<RentFrequency, 'weekly'>, number> = {
   monthly: 1,
   quarterly: MONTHS_PER_QUARTER,
   semiannual: MONTHS_PER_HALF_YEAR,
@@ -1035,11 +1007,9 @@ export const RentSkipReasonEnum = {
   SUPPRESSED: 'suppressed',
 } as const;
 
-export type RentSkipReason =
-  (typeof RentSkipReasonEnum)[keyof typeof RentSkipReasonEnum];
+export type RentSkipReason = (typeof RentSkipReasonEnum)[keyof typeof RentSkipReasonEnum];
 
-export const RENT_SKIP_REASONS: readonly RentSkipReason[] =
-  Object.values(RentSkipReasonEnum);
+export const RENT_SKIP_REASONS: readonly RentSkipReason[] = Object.values(RentSkipReasonEnum);
 
 export interface SkippedRentPeriod {
   // The entry that holds the period; null for a suppressed period.
@@ -1140,12 +1110,10 @@ export const DocumentMediaTypeEnum = {
   PNG: MediaTypeEnum.PNG,
 } as const;
 
-export type DocumentMediaType =
-  (typeof DocumentMediaTypeEnum)[keyof typeof DocumentMediaTypeEnum];
+export type DocumentMediaType = (typeof DocumentMediaTypeEnum)[keyof typeof DocumentMediaTypeEnum];
 
-export const DOCUMENT_MEDIA_TYPES: readonly DocumentMediaType[] = Object.values(
-  DocumentMediaTypeEnum,
-);
+export const DOCUMENT_MEDIA_TYPES: readonly DocumentMediaType[] =
+  Object.values(DocumentMediaTypeEnum);
 
 export const DOCUMENT_MAXIMUM_BYTES = 20_971_520;
 
@@ -1199,11 +1167,9 @@ export const ExpenseCategoryEnum = {
   OTHER: 'other',
 } as const;
 
-export type ExpenseCategory =
-  (typeof ExpenseCategoryEnum)[keyof typeof ExpenseCategoryEnum];
+export type ExpenseCategory = (typeof ExpenseCategoryEnum)[keyof typeof ExpenseCategoryEnum];
 
-export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] =
-  Object.values(ExpenseCategoryEnum);
+export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = Object.values(ExpenseCategoryEnum);
 
 // Amounts are whole cents.
 export const EXPENSE_AMOUNT_MAXIMUM = 100_000_000;
@@ -1255,12 +1221,10 @@ export const MaintenanceStatusEnum = {
   CANCELLED: 'cancelled',
 } as const;
 
-export type MaintenanceStatus =
-  (typeof MaintenanceStatusEnum)[keyof typeof MaintenanceStatusEnum];
+export type MaintenanceStatus = (typeof MaintenanceStatusEnum)[keyof typeof MaintenanceStatusEnum];
 
-export const MAINTENANCE_STATUSES: readonly MaintenanceStatus[] = Object.values(
-  MaintenanceStatusEnum,
-);
+export const MAINTENANCE_STATUSES: readonly MaintenanceStatus[] =
+  Object.values(MaintenanceStatusEnum);
 
 export const MAINTENANCE_TITLE_MAXIMUM_LENGTH = 120;
 
@@ -1298,9 +1262,7 @@ export interface Maintenance extends MaintenanceFields, MaintenanceState {
   updatedAt: string;
 }
 
-export type MaintenanceRequest = Partial<
-  MaintenanceFields & MaintenanceState
-> & {
+export type MaintenanceRequest = Partial<MaintenanceFields & MaintenanceState> & {
   currency?: typeof CURRENCY;
 };
 
@@ -1319,11 +1281,9 @@ export const NotificationKindEnum = {
   RENEWAL_REMINDER: 'renewal_reminder',
 } as const;
 
-export type NotificationKind =
-  (typeof NotificationKindEnum)[keyof typeof NotificationKindEnum];
+export type NotificationKind = (typeof NotificationKindEnum)[keyof typeof NotificationKindEnum];
 
-export const NOTIFICATION_KINDS: readonly NotificationKind[] =
-  Object.values(NotificationKindEnum);
+export const NOTIFICATION_KINDS: readonly NotificationKind[] = Object.values(NotificationKindEnum);
 
 /**
  * An alert for the current member. Alerts follow from the records as they are
@@ -1376,12 +1336,10 @@ export const CalendarEventKindEnum = {
   MAINTENANCE_PLANNED: 'maintenance_planned',
 } as const;
 
-export type CalendarEventKind =
-  (typeof CalendarEventKindEnum)[keyof typeof CalendarEventKindEnum];
+export type CalendarEventKind = (typeof CalendarEventKindEnum)[keyof typeof CalendarEventKindEnum];
 
-export const CALENDAR_EVENT_KINDS: readonly CalendarEventKind[] = Object.values(
-  CalendarEventKindEnum,
-);
+export const CALENDAR_EVENT_KINDS: readonly CalendarEventKind[] =
+  Object.values(CalendarEventKindEnum);
 
 // The longest range one calendar request can cover, both ends included.
 export const CALENDAR_RANGE_MAXIMUM_DAYS = 366;

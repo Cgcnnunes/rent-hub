@@ -4,10 +4,7 @@ import {
   DOCUMENT_NAME_MAXIMUM_LENGTH,
   DOCUMENT_RECORD_TYPES,
 } from '@rent-hub/contracts';
-import type {
-  DocumentMediaType,
-  DocumentRecordType,
-} from '@rent-hub/contracts';
+import type { DocumentMediaType, DocumentRecordType } from '@rent-hub/contracts';
 
 import type { Area } from './access.ts';
 
@@ -42,9 +39,7 @@ const PATH_SEPARATORS = ['/', '\\'];
 
 function toHexadecimal(bytes: Uint8Array): string {
   return [...bytes]
-    .map((byte) =>
-      byte.toString(HEXADECIMAL).padStart(HEXADECIMAL_DIGITS_PER_BYTE, '0'),
-    )
+    .map((byte) => byte.toString(HEXADECIMAL).padStart(HEXADECIMAL_DIGITS_PER_BYTE, '0'))
     .join('');
 }
 
@@ -56,15 +51,11 @@ export const RECORD_AREAS: Record<DocumentRecordType, Area> = {
   tenant: 'tenants',
 };
 
-export function isDocumentRecordType(
-  value: unknown,
-): value is DocumentRecordType {
+export function isDocumentRecordType(value: unknown): value is DocumentRecordType {
   return DOCUMENT_RECORD_TYPES.some((type) => type === value);
 }
 
-export function isDocumentMediaType(
-  value: unknown,
-): value is DocumentMediaType {
+export function isDocumentMediaType(value: unknown): value is DocumentMediaType {
   return DOCUMENT_MEDIA_TYPES.some((type) => type === value);
 }
 
@@ -73,10 +64,7 @@ export function detectMediaType(content: Uint8Array): DocumentMediaType | null {
   const found = SIGNATURES.find(([, signature]) => {
     const length = signature.length / HEXADECIMAL_DIGITS_PER_BYTE;
 
-    return (
-      content.byteLength >= length &&
-      toHexadecimal(content.subarray(0, length)) === signature
-    );
+    return content.byteLength >= length && toHexadecimal(content.subarray(0, length)) === signature;
   });
 
   return found ? found[0] : null;
@@ -98,18 +86,13 @@ export function isDocumentName(value: string): boolean {
     const code = character.charCodeAt(0);
 
     return (
-      code >= FIRST_PRINTABLE_CODE &&
-      code !== DELETE_CODE &&
-      !PATH_SEPARATORS.includes(character)
+      code >= FIRST_PRINTABLE_CODE && code !== DELETE_CODE && !PATH_SEPARATORS.includes(character)
     );
   });
 }
 
 /** The name a download is saved under: it always ends in the real type's extension. */
-export function downloadName(
-  name: string,
-  mediaType: DocumentMediaType,
-): string {
+export function downloadName(name: string, mediaType: DocumentMediaType): string {
   const extensions = EXTENSIONS[mediaType];
 
   const lowered = name.toLowerCase();

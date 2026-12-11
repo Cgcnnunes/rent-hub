@@ -86,8 +86,7 @@ export function DeletePanel({
   onConfirm: () => void;
   state: EditState;
 }): ReactNode {
-  const { busy, confirming, error, setConfirming, setError, setMessage } =
-    state;
+  const { busy, confirming, error, setConfirming, setError, setMessage } = state;
 
   return (
     <>

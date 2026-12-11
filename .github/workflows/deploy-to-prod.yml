@@ -6,7 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: release deploys a new TEST-verified version; rollback deploys a version that PROD ran successfully before.
+        description:
+          release deploys a new TEST-verified version; rollback deploys a version that PROD ran
+          successfully before.
         type: choice
         required: true
         default: release
@@ -93,12 +95,8 @@ jobs:
         env:
           DEPLOYED: ${{ steps.plan.outputs.apps }}
         run: >-
-          node scripts/verify-deployment.ts
-          --environment "$ENVIRONMENT"
-          --api-url "$API_URL"
-          --web-url "$WEB_URL"
-          --commit "$GITHUB_SHA"
-          --deployed "$DEPLOYED"
+          node scripts/verify-deployment.ts --environment "$ENVIRONMENT" --api-url "$API_URL"
+          --web-url "$WEB_URL" --commit "$GITHUB_SHA" --deployed "$DEPLOYED"
 
   record:
     name: Record the successful deployment

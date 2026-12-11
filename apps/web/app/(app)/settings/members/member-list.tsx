@@ -63,27 +63,23 @@ export function MemberList({
 
     setError(null);
 
-    void changeAccess(accountId, editing.userId, editing.draft).then(
-      (result) => {
-        if (!result.ok) {
-          setBusy(false);
+    void changeAccess(accountId, editing.userId, editing.draft).then((result) => {
+      if (!result.ok) {
+        setBusy(false);
 
-          setError(memberFailureMessage(result));
+        setError(memberFailureMessage(result));
 
-          return;
-        }
+        return;
+      }
 
-        onMembers(
-          members.map((member) =>
-            member.userId === result.data.userId ? result.data : member,
-          ),
-        );
+      onMembers(
+        members.map((member) => (member.userId === result.data.userId ? result.data : member)),
+      );
 
-        announce(MESSAGES.memberAccessSaved);
+      announce(MESSAGES.memberAccessSaved);
 
-        stop();
-      },
-    );
+      stop();
+    });
   };
 
   const remove = (): void => {
@@ -116,8 +112,7 @@ export function MemberList({
         {members.map((member) => {
           const email = emailOf(member);
 
-          const draft =
-            editing?.userId === member.userId ? editing.draft : null;
+          const draft = editing?.userId === member.userId ? editing.draft : null;
 
           return (
             <li className="people__item" key={member.userId}>
@@ -137,9 +132,7 @@ export function MemberList({
                     </p>
                   ) : null}
                   <AccessEditor
-                    onChange={(next) =>
-                      setEditing({ draft: next, userId: member.userId })
-                    }
+                    onChange={(next) => setEditing({ draft: next, userId: member.userId })}
                     value={draft}
                   />
                   <SaveActions busy={busy} onCancel={stop} />

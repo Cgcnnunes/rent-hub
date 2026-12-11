@@ -6,19 +6,9 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ErrorCodeEnum } from '@rent-hub/contracts';
 
-import {
-  EmailField,
-  FormError,
-  PasswordField,
-  useEmailForm,
-} from '../_components';
+import { EmailField, FormError, PasswordField, useEmailForm } from '../_components';
 import type { ApiFailure } from '../_lib';
-import {
-  PagePathEnum,
-  failureMessage,
-  isAcceptablePassword,
-  register,
-} from '../_lib';
+import { PagePathEnum, failureMessage, isAcceptablePassword, register } from '../_lib';
 
 function registerMessage(failure: ApiFailure): string {
   return failure.code === ErrorCodeEnum.VALIDATION_FAILED
@@ -30,8 +20,7 @@ export function RegisterForm(): ReactNode {
   const [password, setPassword] = useState('');
 
   const { busy, done, email, error, setEmail, submit } = useEmailForm({
-    check: () =>
-      isAcceptablePassword(password) ? null : MESSAGES.passwordInvalid,
+    check: () => (isAcceptablePassword(password) ? null : MESSAGES.passwordInvalid),
     failureOf: registerMessage,
     send: (address) => register(address, password),
   });
@@ -62,11 +51,7 @@ export function RegisterForm(): ReactNode {
           value={password}
         />
         <div className="form__actions">
-          <button
-            className="button button--primary"
-            disabled={busy}
-            type="submit"
-          >
+          <button className="button button--primary" disabled={busy} type="submit">
             {MESSAGES.registerSubmit}
           </button>
         </div>

@@ -1,22 +1,13 @@
 import type { DocumentRecordType } from '@rent-hub/contracts';
 import { ActivityResourceEnum } from '@rent-hub/contracts';
 
-import type {
-  DocumentRecord,
-  DocumentRepository,
-} from '../../application/documents/index.ts';
-import {
-  isDocumentMediaType,
-  isDocumentRecordType,
-} from '../../domain/index.ts';
+import type { DocumentRecord, DocumentRepository } from '../../application/documents/index.ts';
+import { isDocumentMediaType, isDocumentRecordType } from '../../domain/index.ts';
 import { activityInsert, lastStatementChanged } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import { numberColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
-import {
-  OBJECT_KEY_COLUMN,
-  softDeleteStatements,
-} from './sql-lifecycle-repository.ts';
+import { OBJECT_KEY_COLUMN, softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
 
@@ -42,8 +33,7 @@ const LIST_ORDER_SQL = 'ORDER BY created_at DESC, id';
 
 const RECORD_ID_SQL = 'AND record_id = ?';
 
-const ATTACHED_SQL =
-  'account_id = ? AND record_type = ? AND record_id = ? AND deleted_at IS NULL';
+const ATTACHED_SQL = 'account_id = ? AND record_type = ? AND record_id = ? AND deleted_at IS NULL';
 
 const SELECT_ATTACHED_SQL = `SELECT EXISTS (SELECT 1 FROM documents WHERE ${ATTACHED_SQL}) AS found`;
 
@@ -162,26 +152,16 @@ export const DOCUMENT_LIFECYCLES: SqlResourceLifecycle[] = [
       values: [item.accountId, item.resourceId],
     }),
     purge: (item, condition) => [
-      conditional(
-        PURGE_DOCUMENT_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditional(PURGE_DOCUMENT_SQL, [item.accountId, item.resourceId], condition),
     ],
     resourceType: ActivityResourceEnum.DOCUMENT,
     restore: (item, condition) => [
-      conditional(
-        RESTORE_DOCUMENT_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditional(RESTORE_DOCUMENT_SQL, [item.accountId, item.resourceId], condition),
     ],
   },
 ];
 
-export function createSqlDocumentRepository(
-  database: SqlDatabase,
-): DocumentRepository {
+export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepository {
   const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
     lastStatementChanged(database, statements);
 
@@ -209,11 +189,7 @@ export function createSqlDocumentRepository(
     },
 
     insert(record, activity) {
-      const condition = recordPresent(
-        record.accountId,
-        record.recordType,
-        record.recordId,
-      );
+      const condition = recordPresent(record.accountId, record.recordType, record.recordId);
 
       return changedLast([
         activityInsert(activity, condition),
@@ -272,11 +248,7 @@ export function createSqlDocumentRepository(
       const { activity, item } = deletion;
 
       return changedLast([
-        ...softDeleteStatements(
-          item,
-          activity,
-          documentActive(item.accountId, item.resourceId),
-        ),
+        ...softDeleteStatements(item, activity, documentActive(item.accountId, item.resourceId)),
         {
           sql: DELETE_DOCUMENT_SQL,
           values: [item.deletedAt, item.accountId, item.resourceId],
@@ -285,17 +257,10 @@ export function createSqlDocumentRepository(
     },
 
     update(record, activity) {
-      const present = recordPresent(
-        record.accountId,
-        record.recordType,
-        record.recordId,
-      );
+      const present = recordPresent(record.accountId, record.recordType, record.recordId);
 
       return changedLast([
-        activityInsert(
-          activity,
-          both(documentActive(record.accountId, record.id), present),
-        ),
+        activityInsert(activity, both(documentActive(record.accountId, record.id), present)),
         conditional(
           UPDATE_DOCUMENT_SQL,
           [

@@ -24,9 +24,7 @@ describe('the Worker entry without its configuration', () => {
   });
 
   it('still answers the health check', async () => {
-    const response = await runtime.worker.dispatchFetch(
-      'http://localhost/api/v1/health',
-    );
+    const response = await runtime.worker.dispatchFetch('http://localhost/api/v1/health');
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { status: 'ok' } });
@@ -75,20 +73,17 @@ describe('the Worker entry with Cloudflare email delivery', () => {
   });
 
   it('sends the confirmation email through the send_email binding', async () => {
-    const response = await runtime.worker.dispatchFetch(
-      `${TEST_BASE_URL}/auth/register`,
-      {
-        body: JSON.stringify({
-          email: 'family@example.test',
-          password: TEST_PASSWORD,
-        }),
-        headers: {
-          'content-type': 'application/json',
-          origin: TEST_APP_ORIGIN,
-        },
-        method: 'POST',
+    const response = await runtime.worker.dispatchFetch(`${TEST_BASE_URL}/auth/register`, {
+      body: JSON.stringify({
+        email: 'family@example.test',
+        password: TEST_PASSWORD,
+      }),
+      headers: {
+        'content-type': 'application/json',
+        origin: TEST_APP_ORIGIN,
       },
-    );
+      method: 'POST',
+    });
 
     expect(response.status).toBe(202);
 

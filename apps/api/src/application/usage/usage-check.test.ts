@@ -35,9 +35,7 @@ function dependencies(readings: () => Promise<UsageReading[]>) {
   return {
     clock: { now: () => NOW },
     emailSender: {
-      send: vi.fn<(message: EmailMessage) => Promise<void>>(() =>
-        Promise.resolve(),
-      ),
+      send: vi.fn<(message: EmailMessage) => Promise<void>>(() => Promise.resolve()),
     },
     logger: { error: vi.fn(), info: vi.fn() },
     recipient: OWNER,
@@ -58,10 +56,7 @@ describe('the usage check', () => {
 
     expect(quiet.source.readDay).toHaveBeenCalledExactlyOnceWith('2026-12-10');
     expect(quiet.emailSender.send).not.toHaveBeenCalled();
-    expect(quiet.logger.info).toHaveBeenCalledExactlyOnceWith(
-      USAGE_CHECKED_EVENT,
-      { warnings: 0 },
-    );
+    expect(quiet.logger.info).toHaveBeenCalledExactlyOnceWith(USAGE_CHECKED_EVENT, { warnings: 0 });
   });
 
   it('emails the owner once, listing every measure near its allowance', async () => {
@@ -82,10 +77,7 @@ describe('the usage check', () => {
       ].join('\n\n'),
       to: OWNER,
     });
-    expect(busy.logger.info).toHaveBeenCalledExactlyOnceWith(
-      USAGE_CHECKED_EVENT,
-      { warnings: 2 },
-    );
+    expect(busy.logger.info).toHaveBeenCalledExactlyOnceWith(USAGE_CHECKED_EVENT, { warnings: 2 });
   });
 
   it('shows a database size in megabytes with its database', async () => {
@@ -116,9 +108,8 @@ describe('the usage check', () => {
     await expect(checkUsage(broken)).rejects.toBe(failure);
 
     expect(broken.emailSender.send).not.toHaveBeenCalled();
-    expect(broken.logger.error).toHaveBeenCalledExactlyOnceWith(
-      USAGE_CHECK_FAILED_EVENT,
-      { error: 'UsageReadError' },
-    );
+    expect(broken.logger.error).toHaveBeenCalledExactlyOnceWith(USAGE_CHECK_FAILED_EVENT, {
+      error: 'UsageReadError',
+    });
   });
 });

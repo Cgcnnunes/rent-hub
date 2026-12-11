@@ -10,14 +10,10 @@ export function sqlStatements(sql: string): string[] {
     .filter(Boolean);
 }
 
-export async function applyMigrationsToD1(
-  database: D1DatabaseLike,
-): Promise<void> {
+export async function applyMigrationsToD1(database: D1DatabaseLike): Promise<void> {
   for (const migration of loadMigrations()) {
     await database.batch(
-      sqlStatements(migration.sql).map((statement) =>
-        database.prepare(statement),
-      ),
+      sqlStatements(migration.sql).map((statement) => database.prepare(statement)),
     );
   }
 }

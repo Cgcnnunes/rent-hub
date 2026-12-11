@@ -13,19 +13,8 @@ import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import {
-  createRentReceipt,
-  suggestAllocation,
-  updateRentReceipt,
-} from '../../_lib';
-import {
-  DateField,
-  fromCents,
-  isMoney,
-  toCents,
-  today,
-  useDay,
-} from '../contracts';
+import { createRentReceipt, suggestAllocation, updateRentReceipt } from '../../_lib';
+import { DateField, fromCents, isMoney, toCents, today, useDay } from '../contracts';
 import { TextField } from '../properties';
 
 import {
@@ -65,9 +54,7 @@ function shareOf(text: string): number | null {
 
 function ownShare(receipt: RentReceipt | null, rentId: string): number {
   return (
-    receipt?.allocations.find(
-      (allocation) => allocation.expectedRentId === rentId,
-    )?.amount ?? 0
+    receipt?.allocations.find((allocation) => allocation.expectedRentId === rentId)?.amount ?? 0
   );
 }
 
@@ -81,10 +68,7 @@ function byDueDate(first: ExpectedRent, second: ExpectedRent): number {
 
 function toShares(allocations: readonly AllocationRequest[]): Shares {
   return Object.fromEntries(
-    allocations.map((allocation) => [
-      allocation.expectedRentId,
-      fromCents(allocation.amount),
-    ]),
+    allocations.map((allocation) => [allocation.expectedRentId, fromCents(allocation.amount)]),
   );
 }
 
@@ -120,9 +104,7 @@ export function ReceiptSteps({
 
   const [note, setNote] = useState(receipt?.note ?? '');
 
-  const [shares, setShares] = useState<Shares>(
-    toShares(receipt?.allocations ?? []),
-  );
+  const [shares, setShares] = useState<Shares>(toShares(receipt?.allocations ?? []));
 
   const [problems, setProblems] = useState<Problems>({});
 
@@ -149,10 +131,7 @@ export function ReceiptSteps({
     return share ? [{ amount: share, expectedRentId: candidate.rent.id }] : [];
   });
 
-  const allocated = allocations.reduce(
-    (sum, allocation) => sum + allocation.amount,
-    0,
-  );
+  const allocated = allocations.reduce((sum, allocation) => sum + allocation.amount, 0);
 
   const go = (target: number): void => {
     setError(null);
@@ -188,21 +167,19 @@ export function ReceiptSteps({
 
     setError(null);
 
-    void suggestAllocation(accountId, ledger.contract.id, toCents(amount)).then(
-      (result) => {
-        setBusy(false);
+    void suggestAllocation(accountId, ledger.contract.id, toCents(amount)).then((result) => {
+      setBusy(false);
 
-        if (!result.ok) {
-          setError(rentFailure(result));
+      if (!result.ok) {
+        setError(rentFailure(result));
 
-          return;
-        }
+        return;
+      }
 
-        setShares(toShares(result.data));
+      setShares(toShares(result.data));
 
-        go(SHARES_STEP);
-      },
-    );
+      go(SHARES_STEP);
+    });
   };
 
   const checkShares = (): void => {
@@ -296,11 +273,7 @@ export function ReceiptSteps({
           onChange={setDate}
           value={date}
         />
-        <SelectField
-          label={MESSAGES.rentReceiptMethodLabel}
-          onChange={setMethod}
-          value={method}
-        >
+        <SelectField label={MESSAGES.rentReceiptMethodLabel} onChange={setMethod} value={method}>
           <option value={NO_METHOD}>{MESSAGES.portfolioNotIndicated}</option>
           {PAYMENT_METHODS.map((option) => (
             <option key={option} value={option}>
@@ -354,8 +327,7 @@ export function ReceiptSteps({
           />
         ))}
         <p role="status">
-          {MESSAGES.rentSharesLeft}{' '}
-          <strong>{money(Math.max(total - allocated, 0))}</strong>
+          {MESSAGES.rentSharesLeft} <strong>{money(Math.max(total - allocated, 0))}</strong>
           {total > allocated ? ` ${MESSAGES.rentSharesLeftHelp}` : ''}
         </p>
       </QuestionPanel>
@@ -385,11 +357,7 @@ export function ReceiptSteps({
         </div>
         <div>
           <dt>{MESSAGES.rentReceiptMethodLabel}</dt>
-          <dd>
-            {chosenMethod
-              ? METHOD_LABELS[chosenMethod]
-              : MESSAGES.portfolioNotIndicated}
-          </dd>
+          <dd>{chosenMethod ? METHOD_LABELS[chosenMethod] : MESSAGES.portfolioNotIndicated}</dd>
         </div>
         {candidates.flatMap((candidate) => {
           const share = shareOf(shares[candidate.rent.id] ?? '');
@@ -400,9 +368,7 @@ export function ReceiptSteps({
                   <dt>{rentLabel(candidate.rent, day)}</dt>
                   <dd>
                     {money(share)}
-                    {share === candidate.available
-                      ? ` (${MESSAGES.rentShareSettles})`
-                      : ''}
+                    {share === candidate.available ? ` (${MESSAGES.rentShareSettles})` : ''}
                   </dd>
                 </div>,
               ]

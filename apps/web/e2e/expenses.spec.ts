@@ -8,11 +8,7 @@ import { INSURANCE_ID, REPAIR_ID } from './expenses-backend';
 import type { Expenses } from './expenses-backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { ALERT } from './fixtures';
-import {
-  expectNotice,
-  mockPropertyRecords,
-  openNewRecord,
-} from './property-records';
+import { expectNotice, mockPropertyRecords, openNewRecord } from './property-records';
 import { fitsAPhone, next, proceed } from './page-helpers';
 
 const EXPENSES_URL = /\/expenses\/?$/;
@@ -63,9 +59,7 @@ test.describe('expenses', () => {
     ({ backend, documents, expenses } = await mockPropertyRecords(page));
   });
 
-  test('reaches the list from the navigation and shows this year by month', async ({
-    page,
-  }) => {
+  test('reaches the list from the navigation and shows this year by month', async ({ page }) => {
     await page.goto('/dashboard');
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
@@ -76,9 +70,7 @@ test.describe('expenses', () => {
     await expect(next(page)).toContainText('Teve uma despesa com um imóvel?');
     await expect(page.getByLabel('Período')).toHaveValue('2026');
 
-    await expect(listed(page)).toContainText(
-      /Registou 3 despesas, no total de 852,60\s€\./,
-    );
+    await expect(listed(page)).toContainText(/Registou 3 despesas, no total de 852,60\s€\./);
 
     await expect(listed(page).locator('.preview div')).toHaveText([
       /Manutenção e reparações480,00\s€/,
@@ -86,15 +78,11 @@ test.describe('expenses', () => {
       /Condomínio62,60\s€/,
     ]);
 
-    await expect(
-      month(page, /Dezembro de 2026 · 480,00\s€/).locator('.records__item'),
-    ).toHaveText([
+    await expect(month(page, /Dezembro de 2026 · 480,00\s€/).locator('.records__item')).toHaveText([
       /Manutenção e reparações · 480,00\s€.*Apartamento da Baixa\. 02\/12\/2026\. Canalizador, fuga na cozinha/,
     ]);
 
-    await expect(
-      month(page, /Novembro de 2026 · 372,60\s€/).locator('.records__item'),
-    ).toHaveText([
+    await expect(month(page, /Novembro de 2026 · 372,60\s€/).locator('.records__item')).toHaveText([
       /Condomínio · 62,60\s€.*Apartamento da Baixa\. 15\/11\/2026\./,
       /Seguros · 310,00\s€.*Garagem antiga\. 03\/11\/2026\. Seguro anual/,
     ]);
@@ -109,9 +97,7 @@ test.describe('expenses', () => {
     await page.goto('/expenses');
     await page.getByLabel('Período').selectOption('2025');
 
-    await expect(listed(page)).toContainText(
-      /Registou 1 despesa, no total de 890,00\s€\./,
-    );
+    await expect(listed(page)).toContainText(/Registou 1 despesa, no total de 890,00\s€\./);
     await expect(month(page, /Maio de 2025/)).toContainText('IMI');
 
     await page.getByLabel('Período').selectOption({ label: 'Desde sempre' });
@@ -120,13 +106,9 @@ test.describe('expenses', () => {
 
     await page.getByLabel('Imóvel').selectOption({ label: 'Garagem antiga' });
 
-    await expect(listed(page).locator('.records__item')).toHaveText([
-      /Seguros/,
-    ]);
+    await expect(listed(page).locator('.records__item')).toHaveText([/Seguros/]);
 
-    await page
-      .getByLabel('Tipo de despesa')
-      .selectOption({ label: 'Impostos e taxas' });
+    await page.getByLabel('Tipo de despesa').selectOption({ label: 'Impostos e taxas' });
 
     await expect(listed(page).locator('.notice')).toHaveText(
       'Não há despesas com estas escolhas. Experimente outro período.',
@@ -158,10 +140,7 @@ test.describe('expenses', () => {
     await expect(page.locator(ALERT)).toHaveText(
       'Verifique os campos assinalados e tente novamente.',
     );
-    await expect(page.getByLabel('Valor da despesa')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
+    await expect(page.getByLabel('Valor da despesa')).toHaveAttribute('aria-invalid', 'true');
     expect(changes(expenses, 'POST')).toHaveLength(0);
 
     await page.getByLabel('Valor da despesa').fill('123,45');
@@ -169,9 +148,7 @@ test.describe('expenses', () => {
     await page.getByLabel('Descrição (opcional)').fill('  Seguro da casa ');
     await page.getByRole('button', { name: RECORD }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'A despesa foi registada.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A despesa foi registada.' })).toBeVisible();
     await expect(page.locator('.panel').first()).toContainText(
       /Seguros · 123,45\s€\. Apartamento da Baixa\. 20\/10\/2026\./,
     );
@@ -189,15 +166,10 @@ test.describe('expenses', () => {
     });
     expect(recorded.key).toMatch(/^[0-9a-f]{32}$/);
 
-    await page
-      .getByRole('link', { name: 'Voltar às despesas' })
-      .first()
-      .click();
+    await page.getByRole('link', { name: 'Voltar às despesas' }).first().click();
     await page.waitForURL(EXPENSES_URL);
 
-    await expect(month(page, /Outubro de 2026/)).toContainText(
-      'Seguro da casa',
-    );
+    await expect(month(page, /Outubro de 2026/)).toContainText('Seguro da casa');
   });
 
   test('goes back without losing answers and refuses a value that is too high', async ({
@@ -239,9 +211,7 @@ test.describe('expenses', () => {
 
     await page.getByRole('button', { name: RECORD }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'A despesa foi registada.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A despesa foi registada.' })).toBeVisible();
 
     const [first, second] = changes(expenses, 'POST');
 
@@ -249,9 +219,7 @@ test.describe('expenses', () => {
     expect(expenses.expenses).toHaveLength(5);
   });
 
-  test('says that an archived property accepts no new expense', async ({
-    page,
-  }) => {
+  test('says that an archived property accepts no new expense', async ({ page }) => {
     await fillNewExpense(page, '50');
 
     expenses.failNext = { code: 'ARCHIVED', status: 409 };
@@ -262,14 +230,10 @@ test.describe('expenses', () => {
     );
   });
 
-  test('offers to save the invoice of the expense just recorded', async ({
-    page,
-  }) => {
+  test('offers to save the invoice of the expense just recorded', async ({ page }) => {
     await fillNewExpense(page, '75,5');
     await page.getByRole('button', { name: RECORD }).click();
-    await page
-      .getByRole('link', { name: 'Guardar a fatura ou o recibo' })
-      .click();
+    await page.getByRole('link', { name: 'Guardar a fatura ou o recibo' }).click();
     await page.waitForURL(NEW_DOCUMENT_URL);
     await page.getByLabel('Ficheiro').setInputFiles({
       buffer: Buffer.from('%PDF-1.7 fatura'),
@@ -279,21 +243,17 @@ test.describe('expenses', () => {
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     await expect(page.getByLabel('A uma despesa')).toBeChecked();
-    await expect(
-      page.getByLabel('Qual despesa?').locator('option:checked'),
-    ).toHaveText(/Manutenção e reparações · 75,50\s€ · 08\/12\/2026/);
+    await expect(page.getByLabel('Qual despesa?').locator('option:checked')).toHaveText(
+      /Manutenção e reparações · 75,50\s€ · 08\/12\/2026/,
+    );
   });
 
   test('corrects an expense', async ({ page }) => {
     await page.goto('/expenses');
-    await page
-      .getByRole('link', { name: /^Alterar Manutenção e reparações/ })
-      .click();
+    await page.getByRole('link', { name: /^Alterar Manutenção e reparações/ }).click();
     await page.waitForURL(EDIT_URL);
 
-    await expect(
-      page.getByRole('heading', { name: 'Apartamento da Baixa' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Apartamento da Baixa' })).toBeVisible();
     await expect(page.getByLabel('Valor da despesa')).toHaveValue('480,00');
 
     await page.getByLabel('Valor da despesa').fill('');
@@ -321,9 +281,7 @@ test.describe('expenses', () => {
     });
   });
 
-  test('deletes an expense after a confirmation, unless it has documents', async ({
-    page,
-  }) => {
+  test('deletes an expense after a confirmation, unless it has documents', async ({ page }) => {
     await page.goto(`/expenses/edit?id=${INSURANCE_ID}`);
     await page.getByRole('button', { name: 'Apagar despesa' }).click();
 
@@ -348,9 +306,7 @@ test.describe('expenses', () => {
     await expect(listed(page).locator('.records__item')).toHaveCount(2);
   });
 
-  test('shows the documents of an expense on its page and in Documentos', async ({
-    page,
-  }) => {
+  test('shows the documents of an expense on its page and in Documentos', async ({ page }) => {
     documents.documents.push({
       createdAt: '2026-12-03T10:00:00.000Z',
       id: 'document-5',
@@ -369,12 +325,8 @@ test.describe('expenses', () => {
       has: page.getByRole('heading', { exact: true, name: 'Documentos' }),
     });
 
-    await expect(panel.locator('.records__item')).toHaveText([
-      /Fatura do canalizador\.pdf/,
-    ]);
-    await expect(
-      panel.getByRole('link', { name: 'Guardar um documento aqui' }),
-    ).toBeVisible();
+    await expect(panel.locator('.records__item')).toHaveText([/Fatura do canalizador\.pdf/]);
+    await expect(panel.getByRole('link', { name: 'Guardar um documento aqui' })).toBeVisible();
 
     await page.goto('/documents');
 
@@ -387,9 +339,7 @@ test.describe('expenses', () => {
     ).toContainText('Fatura do canalizador.pdf');
   });
 
-  test('shows the expenses of a property on its page and records one there', async ({
-    page,
-  }) => {
+  test('shows the expenses of a property on its page and records one there', async ({ page }) => {
     await page.goto(`/properties/view?id=${PROPERTY_ID}`);
 
     const panel = page.locator('.panel', {
@@ -404,9 +354,7 @@ test.describe('expenses', () => {
     ]);
     await expect(panel).not.toContainText('Apartamento da Baixa');
 
-    await panel
-      .getByRole('link', { name: 'Registar uma despesa aqui' })
-      .click();
+    await panel.getByRole('link', { name: 'Registar uma despesa aqui' }).click();
     await page.waitForURL(NEW_URL);
 
     await expect(page.getByLabel('Imóvel')).toHaveValue(PROPERTY_ID);
@@ -421,9 +369,7 @@ test.describe('expenses', () => {
 
     await expect(panel.locator('.records__item')).toHaveText([/Seguros/]);
     await expect(panel.getByRole('link', { name: /^Alterar/ })).toHaveCount(1);
-    await expect(
-      panel.getByRole('link', { name: 'Registar uma despesa aqui' }),
-    ).toHaveCount(0);
+    await expect(panel.getByRole('link', { name: 'Registar uma despesa aqui' })).toHaveCount(0);
   });
 
   test('lets a viewer read, but not record or change', async ({ page }) => {
@@ -451,9 +397,7 @@ test.describe('expenses', () => {
   test('reserves the property names for a member without access to properties', async ({
     page,
   }) => {
-    backend.accounts = [
-      memberAccount(access('editor', { properties: 'no_access' })),
-    ];
+    backend.accounts = [memberAccount(access('editor', { properties: 'no_access' }))];
 
     await page.goto('/expenses');
 
@@ -462,9 +406,7 @@ test.describe('expenses', () => {
     );
     await expect(page.getByLabel('Imóvel')).toHaveCount(0);
     await expect(next(page)).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: /^Alterar/ }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Alterar/ }).first()).toBeVisible();
   });
 
   test('reports an expense that does not exist', async ({ page }) => {
@@ -477,11 +419,7 @@ test.describe('expenses', () => {
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
     expect(
-      await fitsAPhone(page, [
-        '/expenses',
-        '/expenses/new',
-        `/expenses/edit?id=${REPAIR_ID}`,
-      ]),
+      await fitsAPhone(page, ['/expenses', '/expenses/new', `/expenses/edit?id=${REPAIR_ID}`]),
     ).toBe(true);
   });
 });

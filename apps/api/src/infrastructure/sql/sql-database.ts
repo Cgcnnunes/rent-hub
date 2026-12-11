@@ -31,10 +31,7 @@ export function optionalTextColumn(row: SqlRow, column: string): string | null {
   return row[column] === null ? null : textColumn(row, column);
 }
 
-export function optionalNumberColumn(
-  row: SqlRow,
-  column: string,
-): number | null {
+export function optionalNumberColumn(row: SqlRow, column: string): number | null {
   return row[column] === null ? null : numberColumn(row, column);
 }
 

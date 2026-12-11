@@ -1,8 +1,4 @@
-import type {
-  MaintenanceFields,
-  MaintenanceState,
-  MaintenanceStatus,
-} from '@rent-hub/contracts';
+import type { MaintenanceFields, MaintenanceState, MaintenanceStatus } from '@rent-hub/contracts';
 
 import type { ActivityRecord } from '../index.ts';
 import type { ExpenseRecord } from '../expenses/index.ts';
@@ -53,16 +49,10 @@ export interface MaintenanceRepository extends PropertyMaintenance {
   // Refused when either side is gone or of another property, or the expense is already linked.
   linkExpense(link: ExpenseLink, activity: ActivityRecord): Promise<boolean>;
 
-  list(
-    accountId: string,
-    filter: MaintenanceFilter,
-  ): Promise<MaintenanceRecord[]>;
+  list(accountId: string, filter: MaintenanceFilter): Promise<MaintenanceRecord[]>;
 
   // The linked expenses that are not deleted, of one record or of every record of the account.
-  listExpenses(
-    accountId: string,
-    maintenanceId: string | null,
-  ): Promise<LinkedExpense[]>;
+  listExpenses(accountId: string, maintenanceId: string | null): Promise<LinkedExpense[]>;
 
   // Refused when the record is gone or still has documents.
   softDelete(deletion: Deletion): Promise<boolean>;

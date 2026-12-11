@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MONTHS_PER_YEAR } from '@rent-hub/contracts';
 
-import {
-  DEPOSIT,
-  NEW_RENT,
-  RENT,
-  RENT_REQUEST_KEY,
-  useRentTest,
-} from './testing/index.ts';
+import { DEPOSIT, NEW_RENT, RENT, RENT_REQUEST_KEY, useRentTest } from './testing/index.ts';
 import type { TestUser } from './testing/index.ts';
 
 // The contract every test starts from, with a deposit and a monthly rent.
@@ -89,12 +83,9 @@ describe('deposits and rent changes', () => {
 
   const rentTest = useRentTest(DEPOSIT_CONTRACT);
 
-  const { data, get, join, purgeAfterRecovery, rows, send, status } =
-    rentTest.api;
+  const { data, get, join, purgeAfterRecovery, rows, send, status } = rentTest.api;
 
-  async function failure(
-    response: Response | Promise<Response>,
-  ): Promise<Json<unknown>['error']> {
+  async function failure(response: Response | Promise<Response>): Promise<Json<unknown>['error']> {
     const json: Json<unknown> = await (await response).json();
 
     return json.error;
@@ -110,10 +101,7 @@ describe('deposits and rent changes', () => {
     return (error.details?.fields ?? []).map((problem) => problem.field);
   }
 
-  function contract(
-    overrides: Record<string, unknown> = {},
-    sign = true,
-  ): Promise<string> {
+  function contract(overrides: Record<string, unknown> = {}, sign = true): Promise<string> {
     return rentTest.api.contract({ ...DEPOSIT_CONTRACT, ...overrides }, sign);
   }
 
@@ -258,9 +246,9 @@ describe('deposits and rent changes', () => {
     });
 
     it('reject a deduction without an explanation and unknown fields', async () => {
-      expect(
-        await fields(move({ amount: 1, date: '2026-01-02', kind: 'deducted' })),
-      ).toEqual(['explanation']);
+      expect(await fields(move({ amount: 1, date: '2026-01-02', kind: 'deducted' }))).toEqual([
+        'explanation',
+      ]);
       expect(
         (
           await fields(
@@ -320,9 +308,7 @@ describe('deposits and rent changes', () => {
           balances: { currentBalance: 90_000, resultingBalance: -15_000 },
         },
       });
-      expect(
-        await status(move({ ...deduction, confirmedBalance: -15_000 })),
-      ).toBe(201);
+      expect(await status(move({ ...deduction, confirmedBalance: -15_000 }))).toBe(201);
     });
 
     it('need no confirmation for a change that raises a negative balance', async () => {
@@ -333,31 +319,24 @@ describe('deposits and rent changes', () => {
         kind: 'returned',
       });
 
-      expect(
-        await status(
-          move({ amount: 1000, date: '2026-01-03', kind: 'received' }),
-        ),
-      ).toBe(201);
+      expect(await status(move({ amount: 1000, date: '2026-01-03', kind: 'received' }))).toBe(201);
       expect((await ledger()).deposit.balance).toBe(-4000);
     });
 
     it('correct a movement and keep the correction in the history', async () => {
       const received = await movement(RECEIVED);
 
-      const response = await send(
-        'PATCH',
-        `/deposit-movements/${received.id}`,
-        { amount: 90_000, date: '2026-01-05' },
-      );
+      const response = await send('PATCH', `/deposit-movements/${received.id}`, {
+        amount: 90_000,
+        date: '2026-01-05',
+      });
 
       expect(response.status).toBe(200);
       expect((await data<Ledger>(response)).deposit).toMatchObject({
         balance: 90_000,
         movements: [{ amount: 90_000, date: '2026-01-05', kind: 'received' }],
       });
-      expect(
-        await data<unknown[]>(get(`/contracts/${contractId}/rent/history`)),
-      ).toEqual(
+      expect(await data<unknown[]>(get(`/contracts/${contractId}/rent/history`))).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             action: 'changed',
@@ -388,14 +367,10 @@ describe('deposits and rent changes', () => {
 
       const path = `/deposit-movements/${received.id}`;
 
-      expect(await code(send('PATCH', path, { amount: 70_000 }))).toBe(
-        'DEPOSIT_BALANCE_NEGATIVE',
+      expect(await code(send('PATCH', path, { amount: 70_000 }))).toBe('DEPOSIT_BALANCE_NEGATIVE');
+      expect(await status(send('PATCH', path, { amount: 70_000, confirmedBalance: -10_000 }))).toBe(
+        200,
       );
-      expect(
-        await status(
-          send('PATCH', path, { amount: 70_000, confirmedBalance: -10_000 }),
-        ),
-      ).toBe(200);
       expect(
         await fields(
           send('PATCH', `/deposit-movements/${deducted.id}`, {
@@ -413,15 +388,9 @@ describe('deposits and rent changes', () => {
 
       const path = `/deposit-movements/${received.id}`;
 
-      expect(await code(send('DELETE', path, {}))).toBe(
-        'DEPOSIT_BALANCE_NEGATIVE',
-      );
-      expect(
-        await status(send('DELETE', `${path}?confirmedBalance=abc`, {})),
-      ).toBe(400);
-      expect(
-        await status(send('DELETE', `${path}?confirmedBalance=-40000`, {})),
-      ).toBe(204);
+      expect(await code(send('DELETE', path, {}))).toBe('DEPOSIT_BALANCE_NEGATIVE');
+      expect(await status(send('DELETE', `${path}?confirmedBalance=abc`, {}))).toBe(400);
+      expect(await status(send('DELETE', `${path}?confirmedBalance=-40000`, {}))).toBe(204);
       expect((await ledger()).deposit).toMatchObject({
         balance: -40_000,
         receivedAmount: 0,
@@ -435,27 +404,17 @@ describe('deposits and rent changes', () => {
         }),
       ]);
       expect(
-        await status(
-          send(
-            'POST',
-            `/deleted-items/deposit_movement/${received.id}/restore`,
-            {},
-          ),
-        ),
+        await status(send('POST', `/deleted-items/deposit_movement/${received.id}/restore`, {})),
       ).toBe(204);
       expect((await ledger()).deposit.balance).toBe(60_000);
 
       await send('DELETE', `${path}?confirmedBalance=-40000`, {});
       await purgeAfterRecovery();
 
-      expect(await rows('SELECT kind FROM deposit_movements')).toEqual([
-        { kind: 'returned' },
-      ]);
-      expect(
-        await rows(
-          `SELECT id FROM rent_history WHERE subject_id = '${received.id}'`,
-        ),
-      ).toEqual([]);
+      expect(await rows('SELECT kind FROM deposit_movements')).toEqual([{ kind: 'returned' }]);
+      expect(await rows(`SELECT id FROM rent_history WHERE subject_id = '${received.id}'`)).toEqual(
+        [],
+      );
     });
 
     it('record a movement once when the same request is sent twice', async () => {
@@ -465,11 +424,9 @@ describe('deposits and rent changes', () => {
 
       expect(second.status).toBe(201);
       expect((await data<Ledger>(second)).deposit.movements).toHaveLength(1);
-      expect(
-        await code(
-          move({ ...RECEIVED, amount: DEPOSIT + 1 }, owner, RENT_REQUEST_KEY),
-        ),
-      ).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await code(move({ ...RECEIVED, amount: DEPOSIT + 1 }, owner, RENT_REQUEST_KEY))).toBe(
+        'IDEMPOTENCY_KEY_REUSED',
+      );
     });
 
     it('need a signed contract and editing access to payments', async () => {
@@ -477,29 +434,18 @@ describe('deposits and rent changes', () => {
 
       const received = await movement(RECEIVED);
 
-      expect(await code(move(RECEIVED, owner, undefined, draft))).toBe(
-        'CONTRACT_NOT_SIGNED',
-      );
+      expect(await code(move(RECEIVED, owner, undefined, draft))).toBe('CONTRACT_NOT_SIGNED');
 
       await join({ payments: 'viewer' });
 
       expect((await ledger(guest)).deposit.balance).toBe(DEPOSIT);
       expect(await status(move(RECEIVED, guest))).toBe(403);
       expect(
-        await status(
-          send(
-            'PATCH',
-            `/deposit-movements/${received.id}`,
-            { amount: 1 },
-            guest,
-          ),
-        ),
+        await status(send('PATCH', `/deposit-movements/${received.id}`, { amount: 1 }, guest)),
       ).toBe(403);
-      expect(
-        await status(
-          send('DELETE', `/deposit-movements/${received.id}`, {}, guest),
-        ),
-      ).toBe(403);
+      expect(await status(send('DELETE', `/deposit-movements/${received.id}`, {}, guest))).toBe(
+        403,
+      );
       expect(
         await status(
           send(
@@ -519,16 +465,14 @@ describe('deposits and rent changes', () => {
 
       await move(RECEIVED, owner, undefined, future);
 
-      expect(
-        await code(send('POST', `/contracts/${future}/return-to-draft`, {})),
-      ).toBe('CONTRACT_HAS_PAYMENTS');
+      expect(await code(send('POST', `/contracts/${future}/return-to-draft`, {}))).toBe(
+        'CONTRACT_HAS_PAYMENTS',
+      );
       expect(await code(send('POST', `/contracts/${future}/cancel`, {}))).toBe(
         'CONTRACT_HAS_PAYMENTS',
       );
       expect(
-        await rows(
-          "SELECT action, resource_type FROM activity_logs WHERE area = 'payments'",
-        ),
+        await rows("SELECT action, resource_type FROM activity_logs WHERE area = 'payments'"),
       ).toEqual([{ action: 'created', resource_type: 'deposit_movement' }]);
     });
   });
@@ -562,21 +506,15 @@ describe('deposits and rent changes', () => {
           updatedAt: expect.any(String),
         },
       ]);
-      expect(amounts(after.expectedRents)).toEqual(
-        amounts(before.expectedRents),
-      );
+      expect(amounts(after.expectedRents)).toEqual(amounts(before.expectedRents));
     });
 
     it('reject a date before the contract, bad fields, and a second change for the same date', async () => {
+      expect(await fields(propose({ ...FROM_JUNE, effectiveDate: '2025-12-31' }))).toEqual([
+        'effectiveDate',
+      ]);
       expect(
-        await fields(propose({ ...FROM_JUNE, effectiveDate: '2025-12-31' })),
-      ).toEqual(['effectiveDate']);
-      expect(
-        (
-          await fields(
-            propose({ effectiveDate: '2026-06-31', noticeSentDate: 'soon' }),
-          )
-        ).sort(),
+        (await fields(propose({ effectiveDate: '2026-06-31', noticeSentDate: 'soon' }))).sort(),
       ).toEqual(['effectiveDate', 'newAmount', 'noticeSentDate']);
 
       const first = await proposed();
@@ -595,9 +533,7 @@ describe('deposits and rent changes', () => {
           }),
         ),
       ).toBe('RENT_CHANGE_DATE_TAKEN');
-      expect(
-        await status(send('POST', `/rent-changes/${first.id}/cancel`, {})),
-      ).toBe(200);
+      expect(await status(send('POST', `/rent-changes/${first.id}/cancel`, {}))).toBe(200);
       expect(await status(propose())).toBe(201);
     });
 
@@ -618,22 +554,18 @@ describe('deposits and rent changes', () => {
         status: 'proposed',
       });
 
-      const cancelled = await data<Ledger>(
-        send('POST', `/rent-changes/${change.id}/cancel`, {}),
-      );
+      const cancelled = await data<Ledger>(send('POST', `/rent-changes/${change.id}/cancel`, {}));
 
       expect(cancelled.rentChanges[0]).toMatchObject({
         cancelledAt: expect.any(String),
         status: 'cancelled',
       });
-      expect(
-        await code(send('POST', `/rent-changes/${change.id}/cancel`, {})),
-      ).toBe('RENT_CHANGE_NOT_PROPOSED');
-      expect(
-        await code(
-          send('PATCH', `/rent-changes/${change.id}`, { newAmount: 1 }),
-        ),
-      ).toBe('RENT_CHANGE_NOT_PROPOSED');
+      expect(await code(send('POST', `/rent-changes/${change.id}/cancel`, {}))).toBe(
+        'RENT_CHANGE_NOT_PROPOSED',
+      );
+      expect(await code(send('PATCH', `/rent-changes/${change.id}`, { newAmount: 1 }))).toBe(
+        'RENT_CHANGE_NOT_PROPOSED',
+      );
     });
 
     describe('with a generated year, a paid July, and an agreed August', () => {
@@ -671,11 +603,9 @@ describe('deposits and rent changes', () => {
           expectedRentId: entries[5].id,
           newAmount: NEW_RENT,
         });
-        expect(
-          result.skipped.map(
-            (skipped) => `${skipped.periodStart} ${skipped.reason}`,
-          ),
-        ).toEqual(['2026-07-01 has_activity', '2026-08-01 different_amount']);
+        expect(result.skipped.map((skipped) => `${skipped.periodStart} ${skipped.reason}`)).toEqual(
+          ['2026-07-01 has_activity', '2026-08-01 different_amount'],
+        );
         expect(amounts((await ledger()).expectedRents)).toContain(RENT);
         expect((await ledger()).rentChanges[0].status).toBe('proposed');
       });
@@ -727,12 +657,8 @@ describe('deposits and rent changes', () => {
           explanation: 'Obras',
         });
 
-        expect(await code(apply(change.id, ids))).toBe(
-          'RENT_CHANGE_PREVIEW_OUTDATED',
-        );
-        expect(await code(apply(change.id, []))).toBe(
-          'RENT_CHANGE_PREVIEW_OUTDATED',
-        );
+        expect(await code(apply(change.id, ids))).toBe('RENT_CHANGE_PREVIEW_OUTDATED');
+        expect(await code(apply(change.id, []))).toBe('RENT_CHANGE_PREVIEW_OUTDATED');
         expect(
           await fields(
             send('POST', `/rent-changes/${change.id}/apply`, {
@@ -752,18 +678,10 @@ describe('deposits and rent changes', () => {
 
         const path = `/rent-changes/${change.id}`;
 
-        expect(await code(send('PATCH', path, { newAmount: 1 }))).toBe(
-          'RENT_CHANGE_NOT_PROPOSED',
-        );
-        expect(await code(send('POST', `${path}/cancel`, {}))).toBe(
-          'RENT_CHANGE_NOT_PROPOSED',
-        );
-        expect(await code(get(`${path}/preview`))).toBe(
-          'RENT_CHANGE_NOT_PROPOSED',
-        );
-        expect(await code(apply(change.id, []))).toBe(
-          'RENT_CHANGE_NOT_PROPOSED',
-        );
+        expect(await code(send('PATCH', path, { newAmount: 1 }))).toBe('RENT_CHANGE_NOT_PROPOSED');
+        expect(await code(send('POST', `${path}/cancel`, {}))).toBe('RENT_CHANGE_NOT_PROPOSED');
+        expect(await code(get(`${path}/preview`))).toBe('RENT_CHANGE_NOT_PROPOSED');
+        expect(await code(apply(change.id, []))).toBe('RENT_CHANGE_NOT_PROPOSED');
       });
 
       it('take the amount of an earlier applied change as the previous amount', async () => {
@@ -812,16 +730,11 @@ describe('deposits and rent changes', () => {
 
       await generate({ ...MONTHLY, automatic: true }, renewing);
 
-      const change = await proposed(
-        { effectiveDate: '2028-01-01', newAmount: NEW_RENT },
-        renewing,
-      );
+      const change = await proposed({ effectiveDate: '2028-01-01', newAmount: NEW_RENT }, renewing);
 
       await applied(change.id);
 
-      expect(
-        await status(send('POST', `/contracts/${renewing}/renewals`, {})),
-      ).toBe(201);
+      expect(await status(send('POST', `/contracts/${renewing}/renewals`, {}))).toBe(201);
       expect(amounts((await ledger(owner, renewing)).expectedRents)).toEqual([
         ...Array<number>(MONTHS_PER_YEAR).fill(RENT),
         ...Array<number>(MONTHS_PER_YEAR).fill(NEW_RENT),
@@ -835,37 +748,17 @@ describe('deposits and rent changes', () => {
 
       expect((await ledger(guest)).rentChanges).toHaveLength(1);
       expect(
-        await status(
-          propose(
-            { ...FROM_JUNE, effectiveDate: '2026-07-01' },
-            contractId,
-            guest,
-          ),
-        ),
+        await status(propose({ ...FROM_JUNE, effectiveDate: '2026-07-01' }, contractId, guest)),
       ).toBe(403);
-      expect(
-        await status(get(`/rent-changes/${change.id}/preview`, guest)),
-      ).toBe(403);
+      expect(await status(get(`/rent-changes/${change.id}/preview`, guest))).toBe(403);
       expect(
         await status(
-          send(
-            'POST',
-            `/rent-changes/${change.id}/apply`,
-            { expectedRentIds: [] },
-            guest,
-          ),
+          send('POST', `/rent-changes/${change.id}/apply`, { expectedRentIds: [] }, guest),
         ),
       ).toBe(403);
       expect(
         await status(
-          send(
-            'POST',
-            `/rent-changes/${change.id}/cancel`,
-            {},
-            outsider,
-            undefined,
-            outsider,
-          ),
+          send('POST', `/rent-changes/${change.id}/cancel`, {}, outsider, undefined, outsider),
         ),
       ).toBe(404);
     });
@@ -873,14 +766,9 @@ describe('deposits and rent changes', () => {
     it('are forgotten when the contract returns to draft', async () => {
       const future = await contract(YEAR_2027);
 
-      await proposed(
-        { effectiveDate: '2027-06-01', newAmount: NEW_RENT },
-        future,
-      );
+      await proposed({ effectiveDate: '2027-06-01', newAmount: NEW_RENT }, future);
 
-      expect(
-        await status(send('POST', `/contracts/${future}/return-to-draft`, {})),
-      ).toBe(200);
+      expect(await status(send('POST', `/contracts/${future}/return-to-draft`, {}))).toBe(200);
       expect(await rows('SELECT id FROM rent_changes')).toEqual([]);
     });
   });

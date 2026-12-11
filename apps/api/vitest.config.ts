@@ -4,8 +4,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    setupFiles: [
-      fileURLToPath(new URL('./src/test-setup.ts', import.meta.url)),
-    ],
+    setupFiles: [fileURLToPath(new URL('./src/test-setup.ts', import.meta.url))],
   },
 });

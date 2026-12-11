@@ -5,9 +5,7 @@ import { assertLocalEnvironment } from './local-environment.ts';
 describe('local environment guard', () => {
   it('allows an unset or local environment', () => {
     expect(() => assertLocalEnvironment({})).not.toThrow();
-    expect(() =>
-      assertLocalEnvironment({ RENT_HUB_ENV: 'local' }),
-    ).not.toThrow();
+    expect(() => assertLocalEnvironment({ RENT_HUB_ENV: 'local' })).not.toThrow();
   });
 
   it('refuses every other environment name', () => {

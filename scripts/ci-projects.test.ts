@@ -8,11 +8,7 @@ test('selects every project when there is no earlier deployment', () => {
 
   assert.deepEqual(selected.apps.map((app) => app.name).sort(), ['api', 'web']);
 
-  assert.deepEqual(selected.packages.sort(), [
-    'contracts',
-    'journeys',
-    'localization',
-  ]);
+  assert.deepEqual(selected.packages.sort(), ['contracts', 'journeys', 'localization']);
 
   assert.deepEqual(selected.browser.sort(), ['journeys', 'web']);
 });

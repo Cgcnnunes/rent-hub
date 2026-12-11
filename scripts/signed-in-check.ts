@@ -64,9 +64,7 @@ async function signedIn(
     return [`${CHECK_NAME}: signing in answered ${login.status}.`];
   }
 
-  const [cookie] = (login.headers.getSetCookie()[0] ?? '').split(
-    COOKIE_SEPARATOR,
-  );
+  const [cookie] = (login.headers.getSetCookie()[0] ?? '').split(COOKIE_SEPARATOR);
 
   if (!cookie) return [`${CHECK_NAME}: signing in set no session cookie.`];
 

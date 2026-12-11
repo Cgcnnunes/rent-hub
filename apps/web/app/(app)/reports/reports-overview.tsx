@@ -1,22 +1,13 @@
 'use client';
 
 import { REPORT_YEAR_MINIMUM } from '@rent-hub/contracts';
-import type {
-  ExpenseReport,
-  PortfolioReport,
-  PortfolioReportProperty,
-} from '@rent-hub/contracts';
+import type { ExpenseReport, PortfolioReport, PortfolioReportProperty } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { PageHeader, Panel, useSession } from '../../_components';
-import {
-  SeparatorEnum,
-  getExpenseReport,
-  getPaymentReport,
-  getPortfolioReport,
-} from '../../_lib';
+import { SeparatorEnum, getExpenseReport, getPaymentReport, getPortfolioReport } from '../../_lib';
 import type { ApiResult } from '../../_lib';
 import { today } from '../contracts';
 import { CATEGORY_LABELS } from '../expenses';
@@ -32,10 +23,9 @@ const YEARS_OFFERED = 3;
 const YEAR_LENGTH = 4;
 
 function offeredYears(current: number): number[] {
-  return Array.from(
-    { length: YEARS_OFFERED },
-    (_, index) => current - index,
-  ).filter((year) => year >= REPORT_YEAR_MINIMUM);
+  return Array.from({ length: YEARS_OFFERED }, (_, index) => current - index).filter(
+    (year) => year >= REPORT_YEAR_MINIMUM,
+  );
 }
 
 // Loads one report of the year and shows it once it has arrived.
@@ -50,9 +40,8 @@ function YearReport<Data>({
 }): ReactNode {
   const { account } = useSession();
 
-  const { retry, state } = useLoad(
-    `${account.id}${SeparatorEnum.KEY}${year}`,
-    () => load(account.id, year),
+  const { retry, state } = useLoad(`${account.id}${SeparatorEnum.KEY}${year}`, () =>
+    load(account.id, year),
   );
 
   return state.status === 'ready' ? (
@@ -101,10 +90,7 @@ function ExpenseSection({ report }: { report: ExpenseReport }): ReactNode {
 }
 
 // One property in plain words: its rooms, its contracts, and what changes in the year.
-function propertySentence(
-  property: PortfolioReportProperty,
-  year: number,
-): string {
+function propertySentence(property: PortfolioReportProperty, year: number): string {
   const rooms =
     property.roomCount > 0
       ? `${counted(property.roomCount, MESSAGES.reportsPortfolioRoomsOne, MESSAGES.reportsPortfolioRoomsMany)}, `
@@ -141,9 +127,7 @@ function PortfolioSection({ report }: { report: PortfolioReport }): ReactNode {
           {report.properties.map((property) => (
             <li className="records__item" key={property.id}>
               <p className="records__title">{property.name}</p>
-              <p className="records__text">
-                {propertySentence(property, report.year)}
-              </p>
+              <p className="records__text">{propertySentence(property, report.year)}</p>
             </li>
           ))}
         </ul>
@@ -198,16 +182,9 @@ export function ReportsOverview(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.reportsDescription}
-        title={MESSAGES.navReports}
-      />
+      <PageHeader description={MESSAGES.reportsDescription} title={MESSAGES.navReports} />
       {any ? (
-        <YearChoice
-          choose={setYear}
-          year={year}
-          years={offeredYears(current)}
-        />
+        <YearChoice choose={setYear} year={year} years={offeredYears(current)} />
       ) : (
         <p className="notice">{MESSAGES.reportsNoAccess}</p>
       )}

@@ -1,8 +1,4 @@
-import {
-  AccountRoleEnum,
-  ActivityActionEnum,
-  AreaEnum,
-} from '@rent-hub/contracts';
+import { AccountRoleEnum, ActivityActionEnum, AreaEnum } from '@rent-hub/contracts';
 
 import {
   AREAS,
@@ -18,11 +14,7 @@ import type { AccountService } from '../accounts/index.ts';
 import type { ActivityRecord, FileStorage, Logger } from '../index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 
-import type {
-  DeletedItemRecord,
-  LifecycleRepository,
-  ResourceKey,
-} from './ports.ts';
+import type { DeletedItemRecord, LifecycleRepository, ResourceKey } from './ports.ts';
 
 export const PURGE_BATCH_SIZE = 25;
 
@@ -30,8 +22,7 @@ export const PURGE_COMPLETED_EVENT = 'api.lifecycle.purge.completed';
 
 export const PURGE_ITEM_FAILED_EVENT = 'api.lifecycle.purge.item_failed';
 
-export type LifecycleErrorReason =
-  'forbidden' | 'invalid_cursor' | 'not_found' | 'parent_deleted';
+export type LifecycleErrorReason = 'forbidden' | 'invalid_cursor' | 'not_found' | 'parent_deleted';
 
 export class LifecycleError extends Error {
   readonly reason: LifecycleErrorReason;
@@ -105,18 +96,11 @@ export interface LifecycleService {
     cursor: string | null,
   ): Promise<ActivityPage>;
 
-  listDeletedItems(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<DeletedItem[]>;
+  listDeletedItems(user: AuthenticatedUser, accountId: string): Promise<DeletedItem[]>;
 
   purgeExpired(): Promise<PurgeSummary>;
 
-  restore(
-    user: AuthenticatedUser,
-    accountId: string,
-    key: ResourceKey,
-  ): Promise<void>;
+  restore(user: AuthenticatedUser, accountId: string, key: ResourceKey): Promise<void>;
 }
 
 function itemActivity(
@@ -172,8 +156,7 @@ function toDeletedItem(record: DeletedItemRecord): DeletedItem[] {
   return [
     {
       area: record.area,
-      associatedArea:
-        associated !== null && isArea(associated) ? associated : null,
+      associatedArea: associated !== null && isArea(associated) ? associated : null,
       deletedAt: record.deletedAt,
       deletedByUserId: record.deletedByUserId,
       label: record.label,
@@ -197,16 +180,10 @@ function toActivityEntry(record: ActivityRecord): ActivityEntry {
   };
 }
 
-export function createLifecycleService(
-  dependencies: LifecycleDependencies,
-): LifecycleService {
-  const { accounts, clock, fileStorage, logger, repository, secrets } =
-    dependencies;
+export function createLifecycleService(dependencies: LifecycleDependencies): LifecycleService {
+  const { accounts, clock, fileStorage, logger, repository, secrets } = dependencies;
 
-  async function purgeItem(
-    item: DeletedItemRecord,
-    now: string,
-  ): Promise<boolean> {
+  async function purgeItem(item: DeletedItemRecord, now: string): Promise<boolean> {
     for (const key of await repository.listObjectKeys(item)) {
       await fileStorage.delete(key);
     }
@@ -214,13 +191,7 @@ export function createLifecycleService(
     return repository.purge(
       item,
       now,
-      itemActivity(
-        item,
-        ActivityActionEnum.PURGED,
-        null,
-        secrets.createId(),
-        now,
-      ),
+      itemActivity(item, ActivityActionEnum.PURGED, null, secrets.createId(), now),
     );
   }
 
@@ -233,10 +204,7 @@ export function createLifecycleService(
         'read',
       );
 
-      const before =
-        cursor === null
-          ? null
-          : await repository.findActivity(accountId, cursor);
+      const before = cursor === null ? null : await repository.findActivity(accountId, cursor);
 
       if (cursor !== null && before === null) {
         throw new LifecycleError('invalid_cursor');
@@ -261,15 +229,10 @@ export function createLifecycleService(
     async listDeletedItems(user, accountId) {
       const { access } = await accounts.getAccess(user, accountId);
 
-      const records = await repository.listDeletedItems(
-        accountId,
-        clock.now().toISOString(),
-      );
+      const records = await repository.listDeletedItems(accountId, clock.now().toISOString());
 
       return records
-        .filter((record) =>
-          allowsRecord(access, record.area, record.associatedArea, 'read'),
-        )
+        .filter((record) => allowsRecord(access, record.area, record.associatedArea, 'read'))
         .flatMap(toDeletedItem);
     },
 
@@ -285,10 +248,7 @@ export function createLifecycleService(
         waiting: 0,
       };
 
-      for (const item of await repository.listExpired(
-        nowText,
-        PURGE_BATCH_SIZE,
-      )) {
+      for (const item of await repository.listExpired(nowText, PURGE_BATCH_SIZE)) {
         try {
           if (await purgeItem(item, nowText)) summary.purged += 1;
           else summary.waiting += 1;
@@ -327,10 +287,7 @@ export function createLifecycleService(
         throw new LifecycleError('forbidden');
       }
 
-      if (
-        item.parent &&
-        (await repository.findDeletedItem(accountId, item.parent))
-      ) {
+      if (item.parent && (await repository.findDeletedItem(accountId, item.parent))) {
         throw new LifecycleError('parent_deleted');
       }
 

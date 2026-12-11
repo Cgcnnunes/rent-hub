@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  DEFAULT_PREFERENCES,
-  HttpMethodEnum,
-  HttpStatusEnum,
-} from '@rent-hub/contracts';
+import { DEFAULT_PREFERENCES, HttpMethodEnum, HttpStatusEnum } from '@rent-hub/contracts';
 import type {
   AccountSettings,
   AccountSummary,
@@ -14,14 +10,7 @@ import type {
 } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useRouter } from 'next/navigation';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import {
@@ -61,9 +50,7 @@ export interface Session {
   // Reads the account list again after memberships changed, keeping the selection when it still exists.
   reloadAccounts(): Promise<void>;
   renameAccount(name: string): Promise<ApiResult<AccountSettings>>;
-  savePreferences(
-    changes: Partial<Preferences>,
-  ): Promise<ApiResult<Preferences>>;
+  savePreferences(changes: Partial<Preferences>): Promise<ApiResult<Preferences>>;
   selectAccount(id: string): void;
   signOut(): Promise<void>;
   user: UserSummary;
@@ -94,8 +81,7 @@ async function loadSession(): Promise<ApiResult<SessionData>> {
 
   const stored = window.localStorage.getItem(ACCOUNT_STORAGE_KEY);
 
-  const selected =
-    accounts.data.find((account) => account.id === stored) ?? accounts.data[0];
+  const selected = accounts.data.find((account) => account.id === stored) ?? accounts.data[0];
 
   return {
     data: {
@@ -116,11 +102,7 @@ export function useSession(): Session {
   return session;
 }
 
-export function SessionProvider({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
+export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
   const router = useRouter();
 
   const [state, setState] = useState<SessionState>(LOADING);
@@ -167,18 +149,14 @@ export function SessionProvider({
 
   const update = useCallback((change: (data: SessionData) => SessionData) => {
     setState((previous) =>
-      previous.status === 'ready'
-        ? { data: change(previous.data), status: 'ready' }
-        : previous,
+      previous.status === 'ready' ? { data: change(previous.data), status: 'ready' } : previous,
     );
   }, []);
 
   const session = useMemo<Session | null>(() => {
     if (!data) return null;
 
-    const account = data.accounts.find(
-      (candidate) => candidate.id === data.selectedId,
-    );
+    const account = data.accounts.find((candidate) => candidate.id === data.selectedId);
 
     if (!account) return null;
 
@@ -207,19 +185,13 @@ export function SessionProvider({
       previewTheme: setPreview,
 
       async reloadAccounts() {
-        const result = await apiRequest(
-          HttpMethodEnum.GET,
-          '/accounts',
-          parseAccounts,
-        );
+        const result = await apiRequest(HttpMethodEnum.GET, '/accounts', parseAccounts);
 
         if (!result.ok) return;
 
         update((previous) => {
           const selected =
-            result.data.find(
-              (candidate) => candidate.id === previous.selectedId,
-            ) ?? result.data[0];
+            result.data.find((candidate) => candidate.id === previous.selectedId) ?? result.data[0];
 
           const selectedId = selected?.id ?? '';
 
@@ -241,9 +213,7 @@ export function SessionProvider({
           update((previous) => ({
             ...previous,
             accounts: previous.accounts.map((candidate) =>
-              candidate.id === account.id
-                ? { ...candidate, name: result.data.name }
-                : candidate,
+              candidate.id === account.id ? { ...candidate, name: result.data.name } : candidate,
             ),
           }));
         }
@@ -318,9 +288,5 @@ export function SessionProvider({
     );
   }
 
-  return (
-    <SessionContext.Provider value={session}>
-      {children}
-    </SessionContext.Provider>
-  );
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }

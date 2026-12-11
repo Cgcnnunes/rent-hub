@@ -29,31 +29,17 @@ export interface LifecycleRepository {
 
   findActivity(accountId: string, id: string): Promise<ActivityRecord | null>;
 
-  findDeletedItem(
-    accountId: string,
-    key: ResourceKey,
-  ): Promise<DeletedItemRecord | null>;
+  findDeletedItem(accountId: string, key: ResourceKey): Promise<DeletedItemRecord | null>;
 
   listActivity(query: ActivityQuery): Promise<ActivityRecord[]>;
 
-  listDeletedItems(
-    accountId: string,
-    now: string,
-  ): Promise<DeletedItemRecord[]>;
+  listDeletedItems(accountId: string, now: string): Promise<DeletedItemRecord[]>;
 
   listExpired(now: string, limit: number): Promise<DeletedItemRecord[]>;
 
   listObjectKeys(item: DeletedItemRecord): Promise<string[]>;
 
-  purge(
-    item: DeletedItemRecord,
-    now: string,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  purge(item: DeletedItemRecord, now: string, activity: ActivityRecord): Promise<boolean>;
 
-  restore(
-    item: DeletedItemRecord,
-    now: string,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  restore(item: DeletedItemRecord, now: string, activity: ActivityRecord): Promise<boolean>;
 }

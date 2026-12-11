@@ -38,17 +38,8 @@ describe('maintenance statuses', () => {
     ];
 
     for (const [from, targets] of allowed) {
-      for (const to of [
-        'open',
-        'in_progress',
-        'completed',
-        'cancelled',
-      ] as const) {
-        expect([from, to, canChangeStatus(from, to)]).toEqual([
-          from,
-          to,
-          targets.includes(to),
-        ]);
+      for (const to of ['open', 'in_progress', 'completed', 'cancelled'] as const) {
+        expect([from, to, canChangeStatus(from, to)]).toEqual([from, to, targets.includes(to)]);
       }
     }
   });
@@ -93,9 +84,9 @@ describe('maintenance dates', () => {
     ]);
 
     for (const status of ['open', 'in_progress', 'cancelled'] as const) {
-      expect(
-        timingProblems({ ...OPEN, completedDate: '2026-03-12', status }),
-      ).toEqual([{ field: 'completedDate', kind: 'invalid' }]);
+      expect(timingProblems({ ...OPEN, completedDate: '2026-03-12', status })).toEqual([
+        { field: 'completedDate', kind: 'invalid' },
+      ]);
     }
   });
 

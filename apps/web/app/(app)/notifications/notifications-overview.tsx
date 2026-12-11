@@ -6,18 +6,8 @@ import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import {
-  FormError,
-  PageHeader,
-  Panel,
-  useActionStatus,
-  useSession,
-} from '../../_components';
-import {
-  PagePathEnum,
-  listNotifications,
-  setNotificationRead,
-} from '../../_lib';
+import { FormError, PageHeader, Panel, useActionStatus, useSession } from '../../_components';
+import { PagePathEnum, listNotifications, setNotificationRead } from '../../_lib';
 import type { NotificationList } from '../../_lib';
 import { today, useDay } from '../contracts';
 import { LoadPending, useLoad } from '../properties';
@@ -44,13 +34,7 @@ interface RowProps {
 }
 
 // The most urgent unread alert, with the link that deals with it first.
-function NextAlert({
-  busy,
-  day,
-  mark,
-  notification,
-  now,
-}: RowProps): ReactNode {
+function NextAlert({ busy, day, mark, notification, now }: RowProps): ReactNode {
   const action = notificationAction(notification);
 
   return (
@@ -98,9 +82,7 @@ function AlertRows({
             <div className="records__row records__row--wrap">
               <div>
                 <p className="records__title">{title}</p>
-                <p className="records__text">
-                  {notificationText(notification, day)}
-                </p>
+                <p className="records__text">{notificationText(notification, day)}</p>
               </div>
               <div className="records__actions">
                 <Link
@@ -117,9 +99,7 @@ function AlertRows({
                   onClick={() => mark(notification, !read)}
                   type="button"
                 >
-                  {read
-                    ? MESSAGES.notificationsMarkUnread
-                    : MESSAGES.notificationsMarkReadShort}
+                  {read ? MESSAGES.notificationsMarkUnread : MESSAGES.notificationsMarkReadShort}
                 </button>
               </div>
             </div>
@@ -131,10 +111,7 @@ function AlertRows({
 }
 
 // The list with one alert replaced by its new read state.
-function withChange(
-  list: NotificationList,
-  changed: Notification,
-): NotificationList {
+function withChange(list: NotificationList, changed: Notification): NotificationList {
   const notifications = list.notifications.map((notification) =>
     notification.id === changed.id ? changed : notification,
   );
@@ -152,12 +129,9 @@ export function NotificationsOverview(): ReactNode {
 
   const now = today();
 
-  const { busy, error, setBusy, setError, setStatus, status } =
-    useActionStatus();
+  const { busy, error, setBusy, setError, setStatus, status } = useActionStatus();
 
-  const { retry, setData, state } = useLoad(account.id, () =>
-    listNotifications(account.id),
-  );
+  const { retry, setData, state } = useLoad(account.id, () => listNotifications(account.id));
 
   const list = state.status === 'ready' ? state.data : null;
 
@@ -172,26 +146,20 @@ export function NotificationsOverview(): ReactNode {
     setError(null);
     setStatus('');
 
-    void setNotificationRead(account.id, notification.id, read).then(
-      (result) => {
-        setBusy(false);
+    void setNotificationRead(account.id, notification.id, read).then((result) => {
+      setBusy(false);
 
-        if (result.ok && list) {
-          setData(withChange(list, result.data));
-          setStatus(
-            read
-              ? MESSAGES.notificationsMarked
-              : MESSAGES.notificationsUnmarked,
-          );
+      if (result.ok && list) {
+        setData(withChange(list, result.data));
+        setStatus(read ? MESSAGES.notificationsMarked : MESSAGES.notificationsUnmarked);
 
-          return;
-        }
+        return;
+      }
 
-        if (!result.ok && result.code === ErrorCodeEnum.NOT_FOUND) retry();
+      if (!result.ok && result.code === ErrorCodeEnum.NOT_FOUND) retry();
 
-        if (!result.ok) setError(notificationFailure(result));
-      },
-    );
+      if (!result.ok) setError(notificationFailure(result));
+    });
   };
 
   const rows = { busy, day, mark, now };
@@ -207,15 +175,9 @@ export function NotificationsOverview(): ReactNode {
       </p>
       <FormError message={error} />
       {state.status === 'ready' ? null : (
-        <LoadPending
-          failure={NotificationLoadFailure}
-          onRetry={retry}
-          state={state}
-        />
+        <LoadPending failure={NotificationLoadFailure} onRetry={retry} state={state} />
       )}
-      {list && list.unreadCount > 0 ? (
-        <p>{unreadSentence(list.unreadCount)}</p>
-      ) : null}
+      {list && list.unreadCount > 0 ? <p>{unreadSentence(list.unreadCount)}</p> : null}
       {list?.notifications.length === 0 ? (
         <p className="notice" role="status">
           {MESSAGES.notificationsEmpty}

@@ -20,13 +20,7 @@ import { useDay } from '../contracts';
 import { LoadPending, useLoad } from '../properties';
 import { ReportLoadFailure } from '../reports';
 
-import {
-  Attention,
-  Dates,
-  Forecast,
-  Properties,
-  Work,
-} from './dashboard-sections';
+import { Attention, Dates, Forecast, Properties, Work } from './dashboard-sections';
 
 const LONG_DAY = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
@@ -42,11 +36,7 @@ function greeting(today: string): string {
   return `${MESSAGES.dashboardGreetingStart} ${date}. ${MESSAGES.dashboardGreetingEnd}`;
 }
 
-function RecentActivity({
-  entries,
-}: {
-  entries: readonly ActivityEntry[];
-}): ReactNode {
+function RecentActivity({ entries }: { entries: readonly ActivityEntry[] }): ReactNode {
   const { preferences, user } = useSession();
 
   const moment = new Intl.DateTimeFormat(LOCALE, {
@@ -65,12 +55,8 @@ function RecentActivity({
         <ul className="records">
           {entries.map((entry) => (
             <li className="records__item" key={entry.id}>
-              <p className="records__title">
-                {activitySentence(entry, user.id)}
-              </p>
-              <p className="records__text">
-                {moment.format(new Date(entry.occurredAt))}
-              </p>
+              <p className="records__title">{activitySentence(entry, user.id)}</p>
+              <p className="records__text">{moment.format(new Date(entry.occurredAt))}</p>
             </li>
           ))}
         </ul>
@@ -88,8 +74,7 @@ function RecentActivity({
 function Sections({ dashboard }: { dashboard: Dashboard }): ReactNode {
   const day = useDay();
 
-  const { activity, dates, forecast, maintenance, overdue, properties } =
-    dashboard;
+  const { activity, dates, forecast, maintenance, overdue, properties } = dashboard;
 
   return (
     <>
@@ -124,11 +109,7 @@ export function DashboardOverview(): ReactNode {
       {state.status === 'ready' ? (
         <Sections dashboard={state.data} />
       ) : (
-        <LoadPending
-          failure={ReportLoadFailure}
-          onRetry={retry}
-          state={state}
-        />
+        <LoadPending failure={ReportLoadFailure} onRetry={retry} state={state} />
       )}
       <Panel
         description={MESSAGES.dashboardAccessDescription}

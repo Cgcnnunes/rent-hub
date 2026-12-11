@@ -15,18 +15,9 @@ import type { Failure, MockRequest, RecordedRequest } from './mock-route';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { NOW } from './fixtures';
 
-const EXPENSES_ROUTE =
-  /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?expenses/;
-const EXPENSE_PATH =
-  /^\/accounts\/[^/]+\/(?:properties\/([^/]+)\/)?expenses(?:\/([^/]+))?$/;
-const CATEGORIES = [
-  'maintenance',
-  'utilities',
-  'insurance',
-  'condominium',
-  'taxes',
-  'other',
-];
+const EXPENSES_ROUTE = /\/api\/v1\/accounts\/[^/]+\/(?:properties\/[^/]+\/)?expenses/;
+const EXPENSE_PATH = /^\/accounts\/[^/]+\/(?:properties\/([^/]+)\/)?expenses(?:\/([^/]+))?$/;
+const CATEGORIES = ['maintenance', 'utilities', 'insurance', 'condominium', 'taxes', 'other'];
 
 export const REPAIR_ID = 'expense-1';
 export const INSURANCE_ID = 'expense-3';
@@ -82,22 +73,8 @@ export function createExpenses(): Expenses {
         48_000,
         'Canalizador, fuga na cozinha',
       ),
-      stored(
-        'expense-2',
-        PROPERTY_ID,
-        'condominium',
-        '2026-11-15',
-        6_260,
-        null,
-      ),
-      stored(
-        INSURANCE_ID,
-        ARCHIVED_PROPERTY_ID,
-        'insurance',
-        '2026-11-03',
-        31_000,
-        'Seguro anual',
-      ),
+      stored('expense-2', PROPERTY_ID, 'condominium', '2026-11-15', 6_260, null),
+      stored(INSURANCE_ID, ARCHIVED_PROPERTY_ID, 'insurance', '2026-11-03', 31_000, 'Seguro anual'),
       stored('expense-4', PROPERTY_ID, 'taxes', '2025-05-31', 89_000, 'IMI'),
     ],
     failNext: null,
@@ -145,9 +122,7 @@ function expenseList(
         (category === null || expense.category === category) &&
         (property === null || expense.propertyId === property),
     )
-    .sort((first, second) =>
-      second.expenseDate.localeCompare(first.expenseDate),
-    );
+    .sort((first, second) => second.expenseDate.localeCompare(first.expenseDate));
 
   return listPage(route, matching, { totals: totalsOf(matching) });
 }
@@ -177,10 +152,7 @@ function createExpense(
   return data(route, created, 201);
 }
 
-function answerExpenses(
-  context: ExpensesContext,
-  request: MockRequest,
-): Promise<void> {
+function answerExpenses(context: ExpensesContext, request: MockRequest): Promise<void> {
   const [, propertyId, expenseId] = EXPENSE_PATH.exec(request.path) ?? [];
 
   if (expenseId === undefined) {
@@ -196,18 +168,13 @@ function answerExpenses(
 
   return recordItem(request, found, {
     remove: () => {
-      expenses.expenses = expenses.expenses.filter(
-        (expense) => expense !== found,
-      );
+      expenses.expenses = expenses.expenses.filter((expense) => expense !== found);
     },
   });
 }
 
 // Answers the expense endpoints. Register it last so that it takes these paths.
-export async function mockExpenses(
-  page: Page,
-  expenses: Expenses,
-): Promise<void> {
+export async function mockExpenses(page: Page, expenses: Expenses): Promise<void> {
   const context = { expenses, nextId: idSequence(), recorded: new Map() };
 
   await page.route(EXPENSES_ROUTE, (route) => {

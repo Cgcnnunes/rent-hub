@@ -8,11 +8,7 @@ import {
 } from '@rent-hub/contracts';
 
 import type { EmailMessage } from '../application/auth/index.ts';
-import type {
-  FileStorage,
-  Logger,
-  MalwareScanner,
-} from '../application/index.ts';
+import type { FileStorage, Logger, MalwareScanner } from '../application/index.ts';
 import type { PurgeSummary } from '../application/lifecycle/index.ts';
 import type { PortfolioGuards } from '../application/portfolio/index.ts';
 import { createApplication } from '../index.ts';
@@ -22,10 +18,7 @@ import {
   createSqliteDatabase,
   loadMigrations,
 } from '../infrastructure/sqlite/index.ts';
-import type {
-  SqlDatabase,
-  SqlResourceLifecycle,
-} from '../infrastructure/sql/index.ts';
+import type { SqlDatabase, SqlResourceLifecycle } from '../infrastructure/sql/index.ts';
 
 import { CLIENT_ADDRESS, TEST_APP_ORIGIN, TEST_BASE_URL } from './fixtures.ts';
 
@@ -77,12 +70,7 @@ export interface Harness {
 
   purgeExpired(): Promise<PurgeSummary>;
 
-  send(
-    method: string,
-    path: string,
-    body?: unknown,
-    options?: PostOptions,
-  ): Promise<Response>;
+  send(method: string, path: string, body?: unknown, options?: PostOptions): Promise<Response>;
 }
 
 export function createMemoryDatabase(): SqlDatabase {
@@ -132,13 +120,10 @@ export function createHarness(
   ): Promise<Response> {
     const headers = new Headers();
 
-    const origin =
-      options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
+    const origin = options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
 
     const contentType =
-      options.contentType === undefined
-        ? MediaTypeEnum.JSON
-        : options.contentType;
+      options.contentType === undefined ? MediaTypeEnum.JSON : options.contentType;
 
     const text = options.rawBody ?? JSON.stringify(body);
 
@@ -154,10 +139,9 @@ export function createHarness(
       headers.set(HttpHeaderEnum.IDEMPOTENCY_KEY, options.idempotencyKey);
     }
 
-    return handler(
-      new Request(`${TEST_BASE_URL}${path}`, { body: text, headers, method }),
-      { clientAddress: options.clientAddress ?? CLIENT_ADDRESS },
-    );
+    return handler(new Request(`${TEST_BASE_URL}${path}`, { body: text, headers, method }), {
+      clientAddress: options.clientAddress ?? CLIENT_ADDRESS,
+    });
   }
 
   return {

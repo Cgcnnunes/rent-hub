@@ -1,11 +1,7 @@
 import { LOCALE, MESSAGES } from '@rent-hub/localization';
 
 import { UsageLevelEnum, UsageMeasureEnum } from '../../domain/index.ts';
-import type {
-  UsageLevel,
-  UsageMeasure,
-  UsageWarning,
-} from '../../domain/index.ts';
+import type { UsageLevel, UsageMeasure, UsageWarning } from '../../domain/index.ts';
 import type { EmailMessage } from '../auth/index.ts';
 
 const PARAGRAPH_SEPARATOR = '\n\n';

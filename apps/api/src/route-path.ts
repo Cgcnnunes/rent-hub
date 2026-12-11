@@ -11,10 +11,7 @@ const PARAMETER_PREFIX = ':';
 
 export type PathParameters = Record<string, string>;
 
-export function matchPath(
-  pattern: string,
-  pathname: string,
-): PathParameters | null {
+export function matchPath(pattern: string, pathname: string): PathParameters | null {
   const expected = pattern.split(SEGMENT_SEPARATOR);
 
   const actual = pathname.split(SEGMENT_SEPARATOR);

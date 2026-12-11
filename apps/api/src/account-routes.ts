@@ -130,10 +130,8 @@ function parseAccess(
   for (const [area, level] of Object.entries(value)) {
     const field = `${RequestFieldEnum.ACCESS}${FIELD_SEPARATOR}${area}`;
 
-    if (!isArea(area))
-      problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
-    else if (!isAccessLevel(level))
-      problems.push({ code: FieldErrorCodeEnum.INVALID, field });
+    if (!isArea(area)) problems.push({ code: FieldErrorCodeEnum.UNKNOWN_FIELD, field });
+    else if (!isAccessLevel(level)) problems.push({ code: FieldErrorCodeEnum.INVALID, field });
     else access[area] = level;
   }
 
@@ -209,10 +207,7 @@ export function createAccountRoutes(
             code: FieldErrorCodeEnum.REQUIRED,
             field: RequestFieldEnum.NAME,
           });
-        } else if (
-          name.length === 0 ||
-          [...name].length > ACCOUNT_NAME_MAXIMUM_LENGTH
-        ) {
+        } else if (name.length === 0 || [...name].length > ACCOUNT_NAME_MAXIMUM_LENGTH) {
           problems.push({
             code: FieldErrorCodeEnum.INVALID,
             field: RequestFieldEnum.NAME,
@@ -250,11 +245,7 @@ export function createAccountRoutes(
 
         rejectUnknownFields(input, [RequestFieldEnum.ACCESS], problems);
 
-        const access = parseAccess(
-          input[RequestFieldEnum.ACCESS],
-          true,
-          problems,
-        );
+        const access = parseAccess(input[RequestFieldEnum.ACCESS], true, problems);
 
         if (problems.length > 0) throw validationFailed(problems);
 
@@ -274,11 +265,7 @@ export function createAccountRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await accounts.removeMember(
-          user,
-          parameters.accountId,
-          parameters.userId,
-        );
+        await accounts.removeMember(user, parameters.accountId, parameters.userId);
 
         return noContent();
       },
@@ -303,22 +290,13 @@ export function createAccountRoutes(
 
         const problems: FieldError[] = [];
 
-        rejectUnknownFields(
-          input,
-          [RequestFieldEnum.ACCESS, RequestFieldEnum.EMAIL],
-          problems,
-        );
+        rejectUnknownFields(input, [RequestFieldEnum.ACCESS, RequestFieldEnum.EMAIL], problems);
 
-        const access = parseAccess(
-          input[RequestFieldEnum.ACCESS],
-          false,
-          problems,
-        );
+        const access = parseAccess(input[RequestFieldEnum.ACCESS], false, problems);
 
         const rawEmail = input[RequestFieldEnum.EMAIL];
 
-        const email =
-          typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+        const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
 
         if (email.length === 0) {
           problems.push({
@@ -335,12 +313,7 @@ export function createAccountRoutes(
         if (problems.length > 0) throw validationFailed(problems);
 
         const body: InvitationResponse = {
-          data: await accounts.invite(
-            user,
-            parameters.accountId,
-            email,
-            access,
-          ),
+          data: await accounts.invite(user, parameters.accountId, email, access),
         };
 
         return json(body, HttpStatusEnum.CREATED);
@@ -365,11 +338,7 @@ export function createAccountRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await accounts.revokeInvitation(
-          user,
-          parameters.accountId,
-          parameters.invitationId,
-        );
+        await accounts.revokeInvitation(user, parameters.accountId, parameters.invitationId);
 
         return noContent();
       },
@@ -379,16 +348,11 @@ export function createAccountRoutes(
     {
       async handle({ context, request, user }) {
         const fields = await readFields(request, {
-          token: (value) =>
-            TOKEN_PATTERN.test(value) ? null : FieldErrorCodeEnum.INVALID,
+          token: (value) => (TOKEN_PATTERN.test(value) ? null : FieldErrorCodeEnum.INVALID),
         });
 
         const body: InvitationAcceptedResponse = {
-          data: await accounts.acceptInvitation(
-            user,
-            fields.token,
-            context.clientAddress,
-          ),
+          data: await accounts.acceptInvitation(user, fields.token, context.clientAddress),
         };
 
         return json(body);

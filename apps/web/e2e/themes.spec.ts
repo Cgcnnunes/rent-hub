@@ -51,9 +51,7 @@ function luminance(color: string): number {
 }
 
 function contrast(first: string, second: string): number {
-  const [light, dark] = [luminance(first), luminance(second)].sort(
-    (left, right) => right - left,
-  );
+  const [light, dark] = [luminance(first), luminance(second)].sort((left, right) => right - left);
 
   return (light + 0.05) / (dark + 0.05);
 }
@@ -63,10 +61,7 @@ function shownTheme(page: Page): Promise<string | null> {
 }
 
 function cachedTheme(page: Page): Promise<string | null> {
-  return page.evaluate(
-    (key) => window.localStorage.getItem(key),
-    THEME_STORAGE_KEY,
-  );
+  return page.evaluate((key) => window.localStorage.getItem(key), THEME_STORAGE_KEY);
 }
 
 test.describe('themes', () => {
@@ -95,30 +90,22 @@ test.describe('themes', () => {
     await expect(picker.getByRole('radio')).toHaveCount(5);
     await expect(picker.getByRole('radio', { name: /Ledger/ })).toBeChecked();
     await expect(picker.getByText('Guardado', { exact: true })).toHaveCount(1);
-    await expect(
-      picker.locator('label', { hasText: 'Guardado' }),
-    ).toContainText('Ledger');
+    await expect(picker.locator('label', { hasText: 'Guardado' })).toContainText('Ledger');
     expect(await shownTheme(page)).toBe('ledger');
   });
 
-  test('previews at once and discards an unsaved choice on leaving', async ({
-    page,
-  }) => {
+  test('previews at once and discards an unsaved choice on leaving', async ({ page }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
     await page.goto('/settings');
     await page.getByRole('radio', { name: /Dark/ }).check();
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    expect(backend.requests.some((request) => request.method === 'PATCH')).toBe(
-      false,
-    );
+    expect(backend.requests.some((request) => request.method === 'PATCH')).toBe(false);
     expect(await cachedTheme(page)).toBe('ledger');
 
     await page.getByRole('link', { name: 'Painel' }).click();
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Painel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
   });
 
@@ -130,9 +117,7 @@ test.describe('themes', () => {
     await page.getByRole('radio', { name: /Casa/ }).check();
     await saveSettings(page);
     expect(backend.requests.at(-1)?.body).toMatchObject({ theme: 'casa' });
-    await expect(page.locator('label', { hasText: 'Guardado' })).toContainText(
-      'Casa',
-    );
+    await expect(page.locator('label', { hasText: 'Guardado' })).toContainText('Casa');
     expect(await cachedTheme(page)).toBe('casa');
 
     await page.reload();
@@ -145,10 +130,7 @@ test.describe('themes', () => {
     await mockApi(otherDevice, backend);
     await otherDevice.goto('/dashboard');
 
-    await expect(otherDevice.locator('html')).toHaveAttribute(
-      'data-theme',
-      'casa',
-    );
+    await expect(otherDevice.locator('html')).toHaveAttribute('data-theme', 'casa');
 
     await otherDevice.close();
   });
@@ -163,28 +145,19 @@ test.describe('themes', () => {
     expect(await shownTheme(page)).toBe('bento');
   });
 
-  test('prefers the saved theme over a conflicting browser cache', async ({
-    page,
-  }) => {
+  test('prefers the saved theme over a conflicting browser cache', async ({ page }) => {
     backend.preferences.theme = 'bento';
 
     await page.goto('/sign-in');
-    await page.evaluate(
-      (key) => window.localStorage.setItem(key, 'dark'),
-      THEME_STORAGE_KEY,
-    );
+    await page.evaluate((key) => window.localStorage.setItem(key, 'dark'), THEME_STORAGE_KEY);
     await page.goto('/dashboard');
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Painel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'bento');
     expect(await cachedTheme(page)).toBe('bento');
   });
 
-  test('applies the cached theme before the session has loaded', async ({
-    page,
-  }) => {
+  test('applies the cached theme before the session has loaded', async ({ page }) => {
     backend.preferences.theme = 'dark';
 
     await page.goto('/dashboard');
@@ -206,9 +179,7 @@ test.describe('themes', () => {
 
     release();
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Painel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
   });
 
   test('ignores a cached value that is not a theme', async ({ page }) => {
@@ -224,16 +195,11 @@ test.describe('themes', () => {
     expect(await shownTheme(page)).toBe('ledger');
   });
 
-  test('clears the cache and returns to Ledger at sign-out', async ({
-    page,
-  }) => {
+  test('clears the cache and returns to Ledger at sign-out', async ({ page }) => {
     backend.preferences.theme = 'atlantic';
 
     await page.goto('/dashboard');
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-theme',
-      'atlantic',
-    );
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'atlantic');
     await page.getByRole('button', { name: 'Terminar sessão' }).click();
 
     await expect(page).toHaveURL(/\/sign-in$/);
@@ -245,9 +211,7 @@ test.describe('themes', () => {
     expect(await shownTheme(page)).toBe('ledger');
   });
 
-  test('reports a failed save and does not present the choice as saved', async ({
-    page,
-  }) => {
+  test('reports a failed save and does not present the choice as saved', async ({ page }) => {
     backend.failPreferences = true;
 
     await page.goto('/settings');
@@ -258,9 +222,7 @@ test.describe('themes', () => {
       'Não foi possível concluir o pedido. Tente novamente.',
     );
     await expect(page.getByRole('radio', { name: /Dark/ })).toBeChecked();
-    await expect(page.locator('label', { hasText: 'Guardado' })).toContainText(
-      'Ledger',
-    );
+    await expect(page.locator('label', { hasText: 'Guardado' })).toContainText('Ledger');
     expect(await cachedTheme(page)).toBe('ledger');
 
     await page.reload();
@@ -279,10 +241,7 @@ test.describe('themes', () => {
 
     await expect(page.getByRole('radio', { name: /Atlantic/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: /Atlantic/ })).toBeFocused();
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-theme',
-      'atlantic',
-    );
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'atlantic');
 
     const outline = await page
       .locator('label', { hasText: 'Atlantic' })
@@ -303,20 +262,10 @@ test.describe('themes', () => {
           const style = getComputedStyle(document.documentElement);
 
           return Object.fromEntries(
-            names.map((name) => [
-              name,
-              style.getPropertyValue(`--color-${name}`).trim(),
-            ]),
+            names.map((name) => [name, style.getPropertyValue(`--color-${name}`).trim()]),
           );
         },
-        [
-          ...new Set(
-            PAIRS.flatMap(([foreground, background]) => [
-              foreground,
-              background,
-            ]),
-          ),
-        ],
+        [...new Set(PAIRS.flatMap(([foreground, background]) => [foreground, background]))],
       );
 
       for (const [foreground, background, minimum] of PAIRS) {
@@ -328,9 +277,7 @@ test.describe('themes', () => {
     });
   }
 
-  test('keeps the same structure and navigation in every theme', async ({
-    page,
-  }) => {
+  test('keeps the same structure and navigation in every theme', async ({ page }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
 
     const layouts: string[] = [];
@@ -364,9 +311,7 @@ test.describe('themes', () => {
         await page.evaluate(() =>
           ['.side', '.topbar', '.content', '.cards']
             .map((selector) => {
-              const box = document
-                .querySelector(selector)
-                ?.getBoundingClientRect();
+              const box = document.querySelector(selector)?.getBoundingClientRect();
 
               return `${selector}:${box?.x},${box?.y},${box?.width}`;
             })

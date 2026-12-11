@@ -12,14 +12,7 @@ import type {
   DocumentStatus,
 } from '@rent-hub/contracts';
 
-import {
-  apiDownload,
-  apiRequest,
-  apiUpload,
-  dataOf,
-  isObject,
-  parseNothing,
-} from './api';
+import { apiDownload, apiRequest, apiUpload, dataOf, isObject, parseNothing } from './api';
 import type { ApiResult } from './api';
 
 export interface RecordReference {
@@ -132,25 +125,15 @@ export function listDocuments(
   );
 }
 
-export function getDocumentStatus(
-  accountId: string,
-): Promise<ApiResult<DocumentStatus>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${documentsPath(accountId)}/status`,
-    parseStatus,
-  );
+export function getDocumentStatus(accountId: string): Promise<ApiResult<DocumentStatus>> {
+  return apiRequest(HttpMethodEnum.GET, `${documentsPath(accountId)}/status`, parseStatus);
 }
 
 export function getDocument(
   accountId: string,
   documentId: string,
 ): Promise<ApiResult<DocumentFile>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    documentPath(accountId, documentId),
-    parseDocument,
-  );
+  return apiRequest(HttpMethodEnum.GET, documentPath(accountId, documentId), parseDocument);
 }
 
 // The file travels as the request body; its name goes in a header, away from the address.
@@ -161,15 +144,10 @@ export function uploadDocument(
   name: string,
   record: RecordReference,
 ): Promise<ApiResult<DocumentFile>> {
-  return apiUpload(
-    `${documentsPath(accountId)}${recordQuery(record)}`,
-    parseDocument,
-    file,
-    {
-      [HttpHeaderEnum.CONTENT_TYPE]: mediaType,
-      [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(name),
-    },
-  );
+  return apiUpload(`${documentsPath(accountId)}${recordQuery(record)}`, parseDocument, file, {
+    [HttpHeaderEnum.CONTENT_TYPE]: mediaType,
+    [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(name),
+  });
 }
 
 export function updateDocument(
@@ -185,20 +163,10 @@ export function updateDocument(
   );
 }
 
-export function deleteDocument(
-  accountId: string,
-  documentId: string,
-): Promise<ApiResult<true>> {
-  return apiRequest(
-    HttpMethodEnum.DELETE,
-    documentPath(accountId, documentId),
-    parseNothing,
-  );
+export function deleteDocument(accountId: string, documentId: string): Promise<ApiResult<true>> {
+  return apiRequest(HttpMethodEnum.DELETE, documentPath(accountId, documentId), parseNothing);
 }
 
-export function downloadDocument(
-  accountId: string,
-  documentId: string,
-): Promise<ApiResult<Blob>> {
+export function downloadDocument(accountId: string, documentId: string): Promise<ApiResult<Blob>> {
   return apiDownload(`${documentPath(accountId, documentId)}/content`);
 }

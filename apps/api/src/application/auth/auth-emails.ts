@@ -13,11 +13,7 @@ function text(...paragraphs: string[]): string {
   return paragraphs.join(PARAGRAPH_SEPARATOR);
 }
 
-export function verificationEmail(
-  to: string,
-  appOrigin: string,
-  token: string,
-): EmailMessage {
+export function verificationEmail(to: string, appOrigin: string, token: string): EmailMessage {
   return {
     subject: MESSAGES.emailVerificationSubject,
     text: text(
@@ -29,11 +25,7 @@ export function verificationEmail(
   };
 }
 
-export function passwordResetEmail(
-  to: string,
-  appOrigin: string,
-  token: string,
-): EmailMessage {
+export function passwordResetEmail(to: string, appOrigin: string, token: string): EmailMessage {
   return {
     subject: MESSAGES.emailPasswordResetSubject,
     text: text(
@@ -45,11 +37,7 @@ export function passwordResetEmail(
   };
 }
 
-export function invitationEmail(
-  to: string,
-  appOrigin: string,
-  token: string,
-): EmailMessage {
+export function invitationEmail(to: string, appOrigin: string, token: string): EmailMessage {
   return {
     subject: MESSAGES.emailInvitationSubject,
     text: text(

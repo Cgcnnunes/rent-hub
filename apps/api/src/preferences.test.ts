@@ -25,11 +25,7 @@ describe('user preferences and account settings', () => {
   let guest: TestUser;
   let outsider: TestUser;
 
-  function patch(
-    path: string,
-    body: unknown,
-    user: TestUser,
-  ): Promise<Response> {
+  function patch(path: string, body: unknown, user: TestUser): Promise<Response> {
     return harness.send('PATCH', path, body, { cookie: user.cookie });
   }
 
@@ -42,18 +38,13 @@ describe('user preferences and account settings', () => {
       const response = await patch(path, body, owner);
 
       expect(response.status).toBe(422);
-      expect((await response.json()).error.details.fields).toEqual([
-        { code, field },
-      ]);
+      expect((await response.json()).error.details.fields).toEqual([{ code, field }]);
     }
   }
 
   beforeEach(async () => {
     harness = createHarness(createMemoryDatabase());
-    ({ guest, outsider, owner } = await createTestUsers(
-      harness,
-      EXAMPLE_TEST_USERS,
-    ));
+    ({ guest, outsider, owner } = await createTestUsers(harness, EXAMPLE_TEST_USERS));
 
     await harness.post(
       `/accounts/${owner.accountId}/invitations`,
@@ -88,10 +79,7 @@ describe('user preferences and account settings', () => {
 
     await patch('/me/preferences', { timeZone: 'Atlantic/Azores' }, owner);
 
-    const later = await harness.get(
-      '/me/preferences',
-      await signIn(harness, owner),
-    );
+    const later = await harness.get('/me/preferences', await signIn(harness, owner));
 
     expect((await later.json()).data).toEqual({
       ...DEFAULTS,
@@ -100,9 +88,9 @@ describe('user preferences and account settings', () => {
       theme: 'dark',
       timeZone: 'Atlantic/Azores',
     });
-    expect(
-      (await (await harness.get('/me/preferences', guest.cookie)).json()).data,
-    ).toEqual(DEFAULTS);
+    expect((await (await harness.get('/me/preferences', guest.cookie)).json()).data).toEqual(
+      DEFAULTS,
+    );
   });
 
   it('rejects unknown, invalid, and empty preference changes', async () => {
@@ -118,9 +106,9 @@ describe('user preferences and account settings', () => {
       [{}, 'body', 'REQUIRED'],
     ] as const);
 
-    expect(
-      (await (await harness.get('/me/preferences', owner.cookie)).json()).data,
-    ).toEqual(DEFAULTS);
+    expect((await (await harness.get('/me/preferences', owner.cookie)).json()).data).toEqual(
+      DEFAULTS,
+    );
   });
 
   it('requires a session and the application origin for preferences', async () => {
@@ -162,10 +150,7 @@ describe('user preferences and account settings', () => {
 
     expect(names.sort()).toEqual(['Casas do Porto', null]);
 
-    const activity = await harness.get(
-      `/accounts/${owner.accountId}/activity`,
-      owner.cookie,
-    );
+    const activity = await harness.get(`/accounts/${owner.accountId}/activity`, owner.cookie);
 
     expect((await activity.json()).data[0]).toMatchObject({
       action: 'account_settings_changed',
@@ -185,8 +170,6 @@ describe('user preferences and account settings', () => {
       [{ name: 'Conta', plan: 'pro' }, 'plan', 'UNKNOWN_FIELD'],
     ] as const);
 
-    expect((await patch(path, { name: 'a'.repeat(100) }, owner)).status).toBe(
-      200,
-    );
+    expect((await patch(path, { name: 'a'.repeat(100) }, owner)).status).toBe(200);
   });
 });

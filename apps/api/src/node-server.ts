@@ -7,10 +7,7 @@ import { internalError } from './errors.ts';
 import { handleRequest } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
 import { consoleLogger } from './infrastructure/index.ts';
-import {
-  NODE_REQUEST_FAILED_EVENT,
-  NODE_RESPONSE_FAILED_EVENT,
-} from './log-events.ts';
+import { NODE_REQUEST_FAILED_EVENT, NODE_RESPONSE_FAILED_EVENT } from './log-events.ts';
 
 const HEADER_PAIR_SIZE = 2;
 
@@ -27,11 +24,7 @@ function toRequest(message: IncomingMessage): Request {
 
   const headers = new Headers();
 
-  for (
-    let index = 0;
-    index < message.rawHeaders.length;
-    index += HEADER_PAIR_SIZE
-  ) {
+  for (let index = 0; index < message.rawHeaders.length; index += HEADER_PAIR_SIZE) {
     headers.append(message.rawHeaders[index], message.rawHeaders[index + 1]);
   }
 
@@ -71,10 +64,7 @@ function toRequest(message: IncomingMessage): Request {
   return new Request(`${LOCAL_REQUEST_ORIGIN}${message.url}`, init);
 }
 
-async function writeResponse(
-  outgoing: ServerResponse,
-  response: Response,
-): Promise<void> {
+async function writeResponse(outgoing: ServerResponse, response: Response): Promise<void> {
   const body = Buffer.from(await response.arrayBuffer());
 
   outgoing.statusCode = response.status;
@@ -85,8 +75,7 @@ async function writeResponse(
 
   const cookies = response.headers.getSetCookie();
 
-  if (cookies.length > 0)
-    outgoing.setHeader(HttpHeaderEnum.SET_COOKIE, cookies);
+  if (cookies.length > 0) outgoing.setHeader(HttpHeaderEnum.SET_COOKIE, cookies);
 
   outgoing.end(body);
 }

@@ -1,21 +1,7 @@
-import {
-  ActivityActionEnum,
-  ActivityResourceEnum,
-  AreaEnum,
-  CURRENCY,
-} from '@rent-hub/contracts';
-import type {
-  Maintenance,
-  MaintenanceFields,
-  MaintenanceState,
-} from '@rent-hub/contracts';
+import { ActivityActionEnum, ActivityResourceEnum, AreaEnum, CURRENCY } from '@rent-hub/contracts';
+import type { Maintenance, MaintenanceFields, MaintenanceState } from '@rent-hub/contracts';
 
-import {
-  COMPLETED_STATUS,
-  allows,
-  canChangeStatus,
-  timingProblems,
-} from '../../domain/index.ts';
+import { COMPLETED_STATUS, allows, canChangeStatus, timingProblems } from '../../domain/index.ts';
 import type { MaintenanceProblem, Operation } from '../../domain/index.ts';
 import type { AccountService } from '../accounts/index.ts';
 import type { ActivityRecord } from '../index.ts';
@@ -24,10 +10,7 @@ import type { DocumentAttachments } from '../documents/index.ts';
 import { toExpense } from '../expenses/index.ts';
 import type { ExpenseRepository } from '../expenses/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
-import type {
-  PortfolioGuards,
-  PortfolioRepository,
-} from '../portfolio/index.ts';
+import type { PortfolioGuards, PortfolioRepository } from '../portfolio/index.ts';
 import type {
   LinkedExpense,
   MaintenanceFilter,
@@ -55,10 +38,7 @@ export class MaintenanceError extends Error {
 
   readonly reason: MaintenanceErrorReason;
 
-  constructor(
-    reason: MaintenanceErrorReason,
-    problems: MaintenanceProblem[] = [],
-  ) {
+  constructor(reason: MaintenanceErrorReason, problems: MaintenanceProblem[] = []) {
     super(reason);
     this.problems = problems;
     this.reason = reason;
@@ -87,11 +67,7 @@ export interface MaintenanceService {
     fields: NewMaintenance,
   ): Promise<Maintenance>;
 
-  get(
-    user: AuthenticatedUser,
-    accountId: string,
-    maintenanceId: string,
-  ): Promise<Maintenance>;
+  get(user: AuthenticatedUser, accountId: string, maintenanceId: string): Promise<Maintenance>;
 
   // Makes an expense of the same property an actual cost of the record. Linking it again changes nothing.
   linkExpense(
@@ -115,11 +91,7 @@ export interface MaintenanceService {
     filter: Omit<MaintenanceFilter, 'propertyId'>,
   ): Promise<Maintenance[]>;
 
-  remove(
-    user: AuthenticatedUser,
-    accountId: string,
-    maintenanceId: string,
-  ): Promise<void>;
+  remove(user: AuthenticatedUser, accountId: string, maintenanceId: string): Promise<void>;
 
   // The expense itself stays as it is.
   unlinkExpense(
@@ -138,18 +110,14 @@ export interface MaintenanceService {
 }
 
 // The expenses are null for a member who cannot read them.
-function toMaintenance(
-  record: MaintenanceRecord,
-  linked: LinkedExpense[] | null,
-): Maintenance {
+function toMaintenance(record: MaintenanceRecord, linked: LinkedExpense[] | null): Maintenance {
   const expenses =
     linked
       ?.filter((link) => link.maintenanceId === record.id)
       .map((link) => toExpense(link.expense)) ?? null;
 
   return {
-    actualAmount:
-      expenses?.reduce((sum, expense) => sum + expense.amount, 0) ?? null,
+    actualAmount: expenses?.reduce((sum, expense) => sum + expense.amount, 0) ?? null,
     completedDate: record.completedDate,
     createdAt: record.createdAt,
     currency: CURRENCY,
@@ -167,10 +135,7 @@ function toMaintenance(
 }
 
 // A completion date that is sent is used as sent. Otherwise leaving the completed status takes the date with it.
-function nextCompletedDate(
-  record: MaintenanceRecord,
-  changes: MaintenanceChanges,
-): string | null {
+function nextCompletedDate(record: MaintenanceRecord, changes: MaintenanceChanges): string | null {
   if (changes.completedDate !== undefined) return changes.completedDate;
 
   const status = changes.status ?? record.status;
@@ -200,9 +165,7 @@ export function withMaintenanceBlocks(
 
       return {
         ...blocks,
-        history:
-          blocks.history ||
-          (await maintenance.hasActive(accountId, propertyId)),
+        history: blocks.history || (await maintenance.hasActive(accountId, propertyId)),
       };
     },
 
@@ -230,20 +193,14 @@ export function createMaintenanceService(
 
     const readsExpenses = allows(access[AreaEnum.EXPENSES], 'read');
 
-    if (
-      !allows(access[AreaEnum.MAINTENANCE], operation) ||
-      (needsExpenses && !readsExpenses)
-    ) {
+    if (!allows(access[AreaEnum.MAINTENANCE], operation) || (needsExpenses && !readsExpenses)) {
       throw new MaintenanceError('forbidden');
     }
 
     return readsExpenses;
   }
 
-  async function existing(
-    accountId: string,
-    maintenanceId: string,
-  ): Promise<MaintenanceRecord> {
+  async function existing(accountId: string, maintenanceId: string): Promise<MaintenanceRecord> {
     const record = await repository.find(accountId, maintenanceId);
 
     if (!record) throw new MaintenanceError('not_found');
@@ -276,9 +233,7 @@ export function createMaintenanceService(
   ): Promise<Maintenance> {
     return toMaintenance(
       record,
-      readsExpenses
-        ? await repository.listExpenses(record.accountId, record.id)
-        : null,
+      readsExpenses ? await repository.listExpenses(record.accountId, record.id) : null,
     );
   }
 
@@ -295,10 +250,7 @@ export function createMaintenanceService(
     return records.map((record) => toMaintenance(record, linked));
   }
 
-  async function requireOpenProperty(
-    accountId: string,
-    propertyId: string,
-  ): Promise<void> {
+  async function requireOpenProperty(accountId: string, propertyId: string): Promise<void> {
     const property = await properties.findProperty(accountId, propertyId);
 
     if (!property) throw new MaintenanceError('not_found');
@@ -343,10 +295,7 @@ export function createMaintenanceService(
     async get(user, accountId, maintenanceId) {
       const readsExpenses = await authorize(user, accountId, 'read');
 
-      return withExpenses(
-        await existing(accountId, maintenanceId),
-        readsExpenses,
-      );
+      return withExpenses(await existing(accountId, maintenanceId), readsExpenses);
     },
 
     async linkExpense(user, accountId, maintenanceId, expenseId) {
@@ -388,9 +337,7 @@ export function createMaintenanceService(
 
       if (taken === maintenanceId) return withExpenses(record, true);
 
-      throw new MaintenanceError(
-        taken === null ? 'not_found' : 'expense_linked',
-      );
+      throw new MaintenanceError(taken === null ? 'not_found' : 'expense_linked');
     },
 
     async list(user, accountId, filter) {
@@ -441,9 +388,7 @@ export function createMaintenanceService(
 
       if (deleted) return;
 
-      throw new MaintenanceError(
-        (await hasDocuments()) ? 'documents' : 'not_found',
-      );
+      throw new MaintenanceError((await hasDocuments()) ? 'documents' : 'not_found');
     },
 
     async unlinkExpense(user, accountId, maintenanceId, expenseId) {
@@ -455,12 +400,7 @@ export function createMaintenanceService(
         accountId,
         maintenanceId,
         expenseId,
-        activity(
-          record,
-          ActivityActionEnum.EXPENSE_UNLINKED,
-          user,
-          clock.now().toISOString(),
-        ),
+        activity(record, ActivityActionEnum.EXPENSE_UNLINKED, user, clock.now().toISOString()),
       );
 
       if (!unlinked) throw new MaintenanceError('not_found');

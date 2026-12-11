@@ -18,9 +18,7 @@ const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 /** The UTC date before the given moment, as YYYY-MM-DD: the last day whose allowances are complete. */
 export function previousUtcDay(now: Date): string {
-  return new Date(now.getTime() - MillisecondsPerEnum.DAY)
-    .toISOString()
-    .slice(0, ISO_DATE_LENGTH);
+  return new Date(now.getTime() - MillisecondsPerEnum.DAY).toISOString().slice(0, ISO_DATE_LENGTH);
 }
 
 /**

@@ -54,35 +54,19 @@ export interface AccountRepository {
     activity: ActivityRecord,
   ): Promise<boolean>;
 
-  createInvitation(
-    invitation: NewInvitation,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  createInvitation(invitation: NewInvitation, activity: ActivityRecord): Promise<boolean>;
 
-  deleteInvitation(
-    accountId: string,
-    id: string,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  deleteInvitation(accountId: string, id: string, activity: ActivityRecord): Promise<boolean>;
 
-  findInvitation(
-    accountId: string,
-    id: string,
-  ): Promise<InvitationRecord | null>;
+  findInvitation(accountId: string, id: string): Promise<InvitationRecord | null>;
 
-  findInvitationByEmail(
-    accountId: string,
-    email: string,
-  ): Promise<InvitationRecord | null>;
+  findInvitationByEmail(accountId: string, email: string): Promise<InvitationRecord | null>;
 
   findInvitationByToken(tokenHash: string): Promise<InvitationRecord | null>;
 
   findMember(accountId: string, userId: string): Promise<MemberRecord | null>;
 
-  findMembership(
-    accountId: string,
-    userId: string,
-  ): Promise<MembershipRecord | null>;
+  findMembership(accountId: string, userId: string): Promise<MembershipRecord | null>;
 
   isMemberEmail(accountId: string, email: string): Promise<boolean>;
 
@@ -92,11 +76,7 @@ export interface AccountRepository {
 
   listMembers(accountId: string): Promise<MemberRecord[]>;
 
-  removeMember(
-    accountId: string,
-    userId: string,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  removeMember(accountId: string, userId: string, activity: ActivityRecord): Promise<boolean>;
 
   renewInvitation(
     id: string,
@@ -105,11 +85,7 @@ export interface AccountRepository {
     activity: ActivityRecord,
   ): Promise<void>;
 
-  setAccountName(
-    accountId: string,
-    name: string,
-    activity: ActivityRecord,
-  ): Promise<void>;
+  setAccountName(accountId: string, name: string, activity: ActivityRecord): Promise<void>;
 
   setMemberAccess(
     accountId: string,

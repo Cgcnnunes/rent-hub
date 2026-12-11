@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isOverdue,
-  remaining,
-  rentStatus,
-  suggestAllocations,
-  summarize,
-} from './rent.ts';
+import { isOverdue, remaining, rentStatus, suggestAllocations, summarize } from './rent.ts';
 import type { RentBalance } from './rent.ts';
 
 function balance(
@@ -32,27 +26,15 @@ describe('rent balances', () => {
   });
 
   it('is never overdue once nothing remains', () => {
-    expect(
-      isOverdue(balance('a', '2026-03-01', 500, 450, 50), '2027-01-01'),
-    ).toBe(false);
+    expect(isOverdue(balance('a', '2026-03-01', 500, 450, 50), '2027-01-01')).toBe(false);
   });
 
   it('derives the status from the balance and the day', () => {
-    expect(rentStatus(balance('a', '2026-03-08', 500), '2026-03-01')).toBe(
-      'open',
-    );
-    expect(rentStatus(balance('a', '2026-03-08', 500, 100), '2026-03-08')).toBe(
-      'partial',
-    );
-    expect(
-      rentStatus(balance('a', '2026-03-08', 500, 0, 100), '2026-03-01'),
-    ).toBe('partial');
-    expect(rentStatus(balance('a', '2026-03-08', 500, 100), '2026-03-09')).toBe(
-      'overdue',
-    );
-    expect(
-      rentStatus(balance('a', '2026-03-08', 500, 400, 100), '2026-03-09'),
-    ).toBe('settled');
+    expect(rentStatus(balance('a', '2026-03-08', 500), '2026-03-01')).toBe('open');
+    expect(rentStatus(balance('a', '2026-03-08', 500, 100), '2026-03-08')).toBe('partial');
+    expect(rentStatus(balance('a', '2026-03-08', 500, 0, 100), '2026-03-01')).toBe('partial');
+    expect(rentStatus(balance('a', '2026-03-08', 500, 100), '2026-03-09')).toBe('overdue');
+    expect(rentStatus(balance('a', '2026-03-08', 500, 400, 100), '2026-03-09')).toBe('settled');
   });
 });
 
@@ -78,9 +60,7 @@ describe('allocation suggestions', () => {
   });
 
   it('suggests nothing when nothing is owed', () => {
-    expect(
-      suggestAllocations([balance('a', '2026-01-01', 500, 500)], 100),
-    ).toEqual([]);
+    expect(suggestAllocations([balance('a', '2026-01-01', 500, 500)], 100)).toEqual([]);
   });
 });
 

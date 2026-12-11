@@ -12,15 +12,11 @@ describe('session cookie', () => {
   it('reads only the session cookie with a well-formed value', () => {
     const token = 'a'.repeat(43);
 
-    expect(
-      readSessionToken(
-        request(`theme=dark; __Host-rent_hub_session=${token}; other=1`),
-      ),
-    ).toBe(token);
+    expect(readSessionToken(request(`theme=dark; __Host-rent_hub_session=${token}; other=1`))).toBe(
+      token,
+    );
     expect(readSessionToken(request())).toBeNull();
     expect(readSessionToken(request(`rent_hub_session=${token}`))).toBeNull();
-    expect(
-      readSessionToken(request('__Host-rent_hub_session=has spaces!')),
-    ).toBeNull();
+    expect(readSessionToken(request('__Host-rent_hub_session=has spaces!'))).toBeNull();
   });
 });

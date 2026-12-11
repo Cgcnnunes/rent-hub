@@ -15,17 +15,9 @@ export const viewport: Viewport = { initialScale: 1, width: 'device-width' };
 // value replaces it as soon as the session has loaded.
 const CACHED_THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(${JSON.stringify(THEMES)}.indexOf(t)>=0)document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
+export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
   return (
-    <html
-      data-theme={DEFAULT_PREFERENCES.theme}
-      lang={LOCALE}
-      suppressHydrationWarning
-    >
+    <html data-theme={DEFAULT_PREFERENCES.theme} lang={LOCALE} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: CACHED_THEME_SCRIPT }} />
       </head>

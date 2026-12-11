@@ -77,9 +77,7 @@ describe('planning a rent change', () => {
     );
 
     expect(plan.updates).toEqual([]);
-    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual([
-      'has_activity',
-    ]);
+    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual(['has_activity']);
   });
 
   it('flags an entry whose amount was agreed separately', () => {
@@ -90,9 +88,7 @@ describe('planning a rent change', () => {
       RENT,
     );
 
-    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual([
-      'different_amount',
-    ]);
+    expect(plan.skipped.map((skipped) => skipped.reason)).toEqual(['different_amount']);
   });
 
   it('rewrites every unpaid entry when no previous amount is known', () => {
@@ -134,11 +130,6 @@ describe('scheduled periods with rent changes', () => {
       [{ amount: NEW_RENT, effectiveDate: '2026-06-15' }],
     );
 
-    expect(periods?.map((period) => period.amount)).toEqual([
-      20_000,
-      RENT,
-      RENT,
-      NEW_RENT,
-    ]);
+    expect(periods?.map((period) => period.amount)).toEqual([20_000, RENT, RENT, NEW_RENT]);
   });
 });

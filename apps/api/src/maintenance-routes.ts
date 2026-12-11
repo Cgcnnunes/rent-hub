@@ -32,13 +32,7 @@ import {
   isMaintenanceStatus,
 } from './domain/index.ts';
 import type { MaintenanceProblem } from './domain/index.ts';
-import {
-  apiNotFound,
-  conflict,
-  forbidden,
-  malformedRequest,
-  validationFailed,
-} from './errors.ts';
+import { apiNotFound, conflict, forbidden, malformedRequest, validationFailed } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import {
   createReader,
@@ -72,10 +66,7 @@ const MAINTENANCE_FIELDS = [
 ];
 
 // The fields whose problems the status rules report.
-const STATE_FIELDS: readonly string[] = [
-  RequestFieldEnum.COMPLETED_DATE,
-  RequestFieldEnum.STATUS,
-];
+const STATE_FIELDS: readonly string[] = [RequestFieldEnum.COMPLETED_DATE, RequestFieldEnum.STATUS];
 
 const PROPERTY_LIST_PARAMETERS: readonly string[] = [QueryParameterEnum.STATUS];
 const ACCOUNT_LIST_PARAMETERS: readonly string[] = [
@@ -88,10 +79,7 @@ const LAST_PAGE = { nextCursor: null };
 
 function toFieldError(problem: MaintenanceProblem): FieldError {
   return {
-    code:
-      problem.kind === 'missing'
-        ? FieldErrorCodeEnum.REQUIRED
-        : FieldErrorCodeEnum.INVALID,
+    code: problem.kind === 'missing' ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
     field: problem.field,
   };
 }
@@ -146,18 +134,9 @@ function statusOf(value: string | undefined): MaintenanceStatus | undefined {
 function readFields(input: Input, partial: boolean): MaintenanceChanges {
   const reader = createReader(input, MAINTENANCE_FIELDS, partial);
 
-  const title = requiredText(
-    reader,
-    RequestFieldEnum.TITLE,
-    MAINTENANCE_TITLE_MAXIMUM_LENGTH,
-  );
+  const title = requiredText(reader, RequestFieldEnum.TITLE, MAINTENANCE_TITLE_MAXIMUM_LENGTH);
 
-  const reportedDate = requiredText(
-    reader,
-    RequestFieldEnum.REPORTED_DATE,
-    DATE_LENGTH,
-    isDate,
-  );
+  const reportedDate = requiredText(reader, RequestFieldEnum.REPORTED_DATE, DATE_LENGTH, isDate);
 
   const description = optionalText(
     reader,
@@ -165,12 +144,7 @@ function readFields(input: Input, partial: boolean): MaintenanceChanges {
     MAINTENANCE_DESCRIPTION_MAXIMUM_LENGTH,
   );
 
-  const plannedDate = optionalText(
-    reader,
-    RequestFieldEnum.PLANNED_DATE,
-    DATE_LENGTH,
-    isDate,
-  );
+  const plannedDate = optionalText(reader, RequestFieldEnum.PLANNED_DATE, DATE_LENGTH, isDate);
 
   const estimatedAmount = optionalNumber(
     reader,
@@ -188,12 +162,7 @@ function readFields(input: Input, partial: boolean): MaintenanceChanges {
     isMaintenanceStatus,
   );
 
-  const completedDate = optionalText(
-    state,
-    RequestFieldEnum.COMPLETED_DATE,
-    DATE_LENGTH,
-    isDate,
-  );
+  const completedDate = optionalText(state, RequestFieldEnum.COMPLETED_DATE, DATE_LENGTH, isDate);
 
   const currency = input[RequestFieldEnum.CURRENCY];
 
@@ -205,9 +174,7 @@ function readFields(input: Input, partial: boolean): MaintenanceChanges {
     });
   }
 
-  reader.problems.push(
-    ...state.problems.filter((problem) => STATE_FIELDS.includes(problem.field)),
-  );
+  reader.problems.push(...state.problems.filter((problem) => STATE_FIELDS.includes(problem.field)));
 
   finish(reader);
 
@@ -241,10 +208,7 @@ function parseNew(input: Input): NewMaintenance {
   };
 }
 
-function readStatus(
-  url: URL,
-  known: readonly string[],
-): MaintenanceStatus | null {
+function readStatus(url: URL, known: readonly string[]): MaintenanceStatus | null {
   for (const name of url.searchParams.keys()) {
     if (!known.includes(name) || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
@@ -278,12 +242,9 @@ export function createMaintenanceRoutes(
       async handle({ parameters, url, user }) {
         return json(
           listBody(
-            await maintenance.listForProperty(
-              user,
-              parameters.accountId,
-              parameters.propertyId,
-              { status: readStatus(url, PROPERTY_LIST_PARAMETERS) },
-            ),
+            await maintenance.listForProperty(user, parameters.accountId, parameters.propertyId, {
+              status: readStatus(url, PROPERTY_LIST_PARAMETERS),
+            }),
           ),
         );
       },
@@ -314,10 +275,7 @@ export function createMaintenanceRoutes(
         return json(
           listBody(
             await maintenance.list(user, parameters.accountId, {
-              propertyId: identifierParameter(
-                url,
-                QueryParameterEnum.PROPERTY_ID,
-              ),
+              propertyId: identifierParameter(url, QueryParameterEnum.PROPERTY_ID),
               status,
             }),
           ),
@@ -329,13 +287,7 @@ export function createMaintenanceRoutes(
     {
       async handle({ parameters, user }) {
         return json(
-          body(
-            await maintenance.get(
-              user,
-              parameters.accountId,
-              parameters.maintenanceId,
-            ),
-          ),
+          body(await maintenance.get(user, parameters.accountId, parameters.maintenanceId)),
         );
       },
       method: HttpMethodEnum.GET,
@@ -359,11 +311,7 @@ export function createMaintenanceRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await maintenance.remove(
-          user,
-          parameters.accountId,
-          parameters.maintenanceId,
-        );
+        await maintenance.remove(user, parameters.accountId, parameters.maintenanceId);
 
         return noContent();
       },

@@ -1,6 +1,7 @@
 # Decision Log
 
-This log records choices gathered for the initial project baseline. Revisit decisions when implementation evidence or product needs change.
+This log records choices gathered for the initial project baseline. Revisit decisions when
+implementation evidence or product needs change.
 
 ## Decided
 
@@ -153,11 +154,15 @@ This log records choices gathered for the initial project baseline. Revisit deci
 
 ## Next.js deployment on Cloudflare Workers
 
-Decided on 2026-12-07 by the repository owner after reviewing the options below. A prototype in the web app supports the decision; it is local evidence, not a deployed verification.
+Decided on 2026-12-07 by the repository owner after reviewing the options below. A prototype in the
+web app supports the decision; it is local evidence, not a deployed verification.
 
 ### Options considered
 
-Cloudflare's [Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) (page dated 2026-11-05) recommends vinext as the default and labels it beta. It names the OpenNext adapter and a static export as other paths.
+Cloudflare's
+[Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) (page
+dated 2026-11-05) recommends vinext as the default and labels it beta. It names the OpenNext adapter
+and a static export as other paths.
 
 | Option                                 | Outcome                                                                                                                                                                                                                                                  |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -167,7 +172,10 @@ Cloudflare's [Next.js guide](https://developers.cloudflare.com/workers/framework
 
 ### Evidence from the prototype
 
-Browser tests run against the built export served by Miniflare's local workerd (compatibility date `2026-07-30`) using the static asset settings in [`apps/web/wrangler.json`](../apps/web/wrangler.json). Built with Next.js 16.4.6 on Windows and in PR validation on Linux. The export of the three current routes is 28 files and about 0.7 MB.
+Browser tests run against the built export served by Miniflare's local workerd (compatibility date
+`2026-07-30`) using the static asset settings in
+[`apps/web/wrangler.json`](../apps/web/wrangler.json). Built with Next.js 16.4.6 on Windows and in
+PR validation on Linux. The export of the three current routes is 28 files and about 0.7 MB.
 
 | Behavior                                                            | Result                                                                                        |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -189,37 +197,68 @@ Next.js rejected or disabled these in throwaway experiments that are not part of
 | Server Actions                                       | Build fails: not supported with static export.                              |
 | `proxy.ts`                                           | Build warns that middleware and API routes are disabled in a static export. |
 
-The installed Next.js static-export guide also lists request-dependent Route Handlers, rewrites, redirects, headers, Incremental Static Regeneration, and default-loader image optimization as unsupported. These were not tested here.
+The installed Next.js static-export guide also lists request-dependent Route Handlers, rewrites,
+redirects, headers, Incremental Static Regeneration, and default-loader image optimization as
+unsupported. These were not tested here.
 
 ### Consequences
 
-- The browser calls the API itself; there is no web server to hold credentials. The [authentication decision](#authentication-and-session-design) requires the API to be reachable under `/api` on the website's host, which on a Cloudflare-provided address means the website's Worker gains a small forwarding script.
-- Page protection in the web app is a client-side redirect for user experience only. The API remains the only place that enforces authorization.
-- Record pages cannot use request-time dynamic segments. Pass record identifiers in the query string, as the prototype does, unless a later decision adds a rewrite to a shell page.
-- Pages first render a shell and then load data; design loading and error states. A saved theme applies before data loads only from the browser cache, which an inline script in the page head reads.
+- The browser calls the API itself; there is no web server to hold credentials. The
+  [authentication decision](#authentication-and-session-design) requires the API to be reachable
+  under `/api` on the website's host, which on a Cloudflare-provided address means the website's
+  Worker gains a small forwarding script.
+- Page protection in the web app is a client-side redirect for user experience only. The API remains
+  the only place that enforces authorization.
+- Record pages cannot use request-time dynamic segments. Pass record identifiers in the query
+  string, as the prototype does, unless a later decision adds a rewrite to a shell page.
+- Pages first render a shell and then load data; design loading and error states. A saved theme
+  applies before data loads only from the browser cache, which an inline script in the page head
+  reads.
 - Use `next/image` only with `images.unoptimized` or a custom loader.
 - Reconsider OpenNext if a required feature needs request-time server rendering.
 
 ### Build and deployment flow
 
-`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web` serves an existing export in local workerd. A deployment uploads that directory as the static assets of the website Worker, whose only script forwards `/api/*` to the API. The [TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; the [PROD deployment workflow](workflows/deploy-to-prod/README.md) does the same for PROD, first on 2026-12-08. Production use of the product stays blocked on the items below.
+`next build` writes the export to `apps/web/out/`. `npm run preview --workspace @rent-hub/web`
+serves an existing export in local workerd. A deployment uploads that directory as the static assets
+of the website Worker, whose only script forwards `/api/*` to the API. The
+[TEST deployment workflow](workflows/deploy-to-test/README.md) does this with Wrangler for TEST; the
+[PROD deployment workflow](workflows/deploy-to-prod/README.md) does the same for PROD, first on
+2026-12-08. Production use of the product stays blocked on the items below.
 
 ### Not yet verified
 
-- Behavior in a deployed Worker, and the Free plan's terms for static asset requests, file counts, and file sizes. The [Workers limits page](https://developers.cloudflare.com/workers/platform/limits/) (dated 2026-11-25) lists 20,000 static asset files per version and 100,000 requests per day on Free; confirm how asset requests are counted with the plan verification.
-- Cache and security response headers. The local preview serves every file, including content-hashed ones, with `Cache-Control: public, max-age=0, must-revalidate`. Miniflare does not read a `_headers` file by itself, so long-lived caching for `/_next/static/` was not tested.
-- The prototype page at `/prototype` exists only as evidence. Remove it when the application shell covers the same behavior with its own tests.
+- Behavior in a deployed Worker, and the Free plan's terms for static asset requests, file counts,
+  and file sizes. The
+  [Workers limits page](https://developers.cloudflare.com/workers/platform/limits/) (dated
+  2026-11-25) lists 20,000 static asset files per version and 100,000 requests per day on Free;
+  confirm how asset requests are counted with the plan verification.
+- Cache and security response headers. The local preview serves every file, including content-hashed
+  ones, with `Cache-Control: public, max-age=0, must-revalidate`. Miniflare does not read a
+  `_headers` file by itself, so long-lived caching for `/_next/static/` was not tested.
+- The prototype page at `/prototype` exists only as evidence. Remove it when the application shell
+  covers the same behavior with its own tests.
 
 ## Authentication and session design
 
-Decided on 2026-12-07 with the repository owner, who asked for the safest credential design, chose one owner per account with transfer and closure, and left the session lifetime to this record. The API side of sign-up, sign-in, and recovery is implemented for the local Node server; see [Security](SECURITY.md#authentication) for what is not. The contract is in the [API specification](API.md#sessions) and the security detail in [Security](SECURITY.md#authentication).
+Decided on 2026-12-07 with the repository owner, who asked for the safest credential design, chose
+one owner per account with transfer and closure, and left the session lifetime to this record. The
+API side of sign-up, sign-in, and recovery is implemented for the local Node server; see
+[Security](SECURITY.md#authentication) for what is not. The contract is in the
+[API specification](API.md#sessions) and the security detail in
+[Security](SECURITY.md#authentication).
 
 ### How a session works
 
-1. The user submits email and password. The API checks the password hash and that the address is verified.
-2. The API creates a random 256-bit secret, stores its hash in a session row with the user, issue time, and expiry, and returns the secret in a cookie that scripts cannot read.
-3. The browser attaches the cookie to each API request by itself. The API hashes the value, finds the session row, checks it has not ended, and then reads the user's membership and access for the requested account.
-4. Logout, a password change, or expiry ends the session row. The next request with that cookie is refused.
+1. The user submits email and password. The API checks the password hash and that the address is
+   verified.
+2. The API creates a random 256-bit secret, stores its hash in a session row with the user, issue
+   time, and expiry, and returns the secret in a cookie that scripts cannot read.
+3. The browser attaches the cookie to each API request by itself. The API hashes the value, finds
+   the session row, checks it has not ended, and then reads the user's membership and access for the
+   requested account.
+4. Logout, a password change, or expiry ends the session row. The next request with that cookie is
+   refused.
 
 ### Options considered
 
@@ -229,33 +268,57 @@ Decided on 2026-12-07 with the repository owner, who asked for the safest creden
 | Short-lived JWT with a rotating refresh cookie   | Not selected. It avoids the database read, but a revoked session keeps working until its JWT expires, permissions inside the token go stale, and refresh rotation with reuse detection adds failure modes.   |
 | JWT kept in browser storage and sent in a header | Rejected. Any injected script can copy the token and use it elsewhere.                                                                                                                                       |
 
-The earlier wording "JWT or equivalent signed tokens" is replaced by this decision. The claims that were to be considered, a user identifier, token identifier, issue time, and expiry, are columns of the session row instead.
+The earlier wording "JWT or equivalent signed tokens" is replaced by this decision. The claims that
+were to be considered, a user identifier, token identifier, issue time, and expiry, are columns of
+the session row instead.
 
 ### One origin for website and API
 
-A strict cookie is only sent when the website and API are the same site, and two Cloudflare-provided `workers.dev` addresses are different sites. The owner will start on the Cloudflare-provided address and move to their own domain later. Both must therefore expose the API under `/api` on the website's host:
+A strict cookie is only sent when the website and API are the same site, and two Cloudflare-provided
+`workers.dev` addresses are different sites. The owner will start on the Cloudflare-provided address
+and move to their own domain later. Both must therefore expose the API under `/api` on the website's
+host:
 
-- On the Cloudflare-provided address, the website's Worker forwards `/api/*` to the API Worker through a service binding and serves every other path from static assets. This adds a small script to a Worker that so far has none, and each API call counts toward the daily request allowance once.
+- On the Cloudflare-provided address, the website's Worker forwards `/api/*` to the API Worker
+  through a service binding and serves every other path from static assets. This adds a small script
+  to a Worker that so far has none, and each API call counts toward the daily request allowance
+  once.
 - On the owner's domain, a route can send `/api/*` straight to the API Worker.
 
-On 2026-12-11 the owner chose `rent.cgcn.app` for PROD and `rent.test.cgcn.app` for TEST. Each is a Workers Custom Domain of the website Worker, which takes the whole host, so the website keeps forwarding `/api/*` through the service binding.
+On 2026-12-11 the owner chose `rent.cgcn.app` for PROD and `rent.test.cgcn.app` for TEST. Each is a
+Workers Custom Domain of the website Worker, which takes the whole host, so the website keeps
+forwarding `/api/*` through the service binding.
 
-The two apps stay separately deployable. The Cloudflare-provided arrangement is built: [`apps/web/worker.ts`](../apps/web/worker.ts), the `API` service binding of each environment, and a rule in the environment check that a service binding names a Worker of its own environment. The browser journeys run through the same two Workers in local workerd. A route on the owner's domain is not built.
+The two apps stay separately deployable. The Cloudflare-provided arrangement is built:
+[`apps/web/worker.ts`](../apps/web/worker.ts), the `API` service binding of each environment, and a
+rule in the environment check that a service binding names a Worker of its own environment. The
+browser journeys run through the same two Workers in local workerd. A route on the owner's domain is
+not built.
 
 ### Consequences
 
-- Every authenticated request reads the session and the membership from D1, which uses the rows-read allowance and the 50-queries-per-request limit.
+- Every authenticated request reads the session and the membership from D1, which uses the rows-read
+  allowance and the 50-queries-per-request limit.
 - The API needs the application's origin as configuration to check the `Origin` header.
-- Authentication cannot be released before the owner's domain is onboarded for Cloudflare Email Service and the Worker is switched to it; see the [runbook](RUNBOOKS.md#switch-on-email-sending). The password hashing cost is decided; see the [measurement](#password-hashing-on-the-deployed-worker).
+- Authentication cannot be released before the owner's domain is onboarded for Cloudflare Email
+  Service and the Worker is switched to it; see the [runbook](RUNBOOKS.md#switch-on-email-sending).
+  The password hashing cost is decided; see the
+  [measurement](#password-hashing-on-the-deployed-worker).
 - Local development needs the website and API on one origin; this is undecided.
 
 ## Cloudflare Free plan verification
 
-Read from Cloudflare's documentation on 2026-12-07; the dates are each page's own modification date. On 2026-12-08 some points were checked on the owner's account, listed under [observed on the account](#observed-on-the-account). Nothing is deployed, so no run-time behavior has been observed. Recheck the linked pages before provisioning.
+Read from Cloudflare's documentation on 2026-12-07; the dates are each page's own modification date.
+On 2026-12-08 some points were checked on the owner's account, listed under
+[observed on the account](#observed-on-the-account). Nothing is deployed, so no run-time behavior
+has been observed. Recheck the linked pages before provisioning.
 
 ### Workers Free
 
-Sources: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) (2026-11-25), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) (2026-12-03), [static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) (2026-11-12).
+Sources: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) (2026-11-25),
+[Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) (2026-12-03),
+[static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+(2026-11-12).
 
 | Limit                 | Free plan value                                 | Effect on Rent Hub                                                                                           |
 | --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -271,7 +334,9 @@ Sources: [Workers limits](https://developers.cloudflare.com/workers/platform/lim
 
 ### D1 on the Free plan
 
-Sources: [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (2026-11-30), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) (2026-10-30), [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) (2026-11-20).
+Sources: [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (2026-11-30),
+[D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) (2026-10-30),
+[Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) (2026-11-20).
 
 | Limit                     | Free plan value                              |
 | ------------------------- | -------------------------------------------- |
@@ -285,11 +350,20 @@ Sources: [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (202
 | Query duration            | 30 seconds                                   |
 | Point-in-time restore     | Always on; 7 days of history                 |
 
-When a daily limit is reached, D1 refuses queries until 00:00 UTC. When storage is full, inserts fail until data is deleted. The pricing page describes charges only for the paid plan. Exceeding a D1 limit therefore causes an outage, not a bill.
+When a daily limit is reached, D1 refuses queries until 00:00 UTC. When storage is full, inserts
+fail until data is deleted. The pricing page describes charges only for the paid plan. Exceeding a
+D1 limit therefore causes an outage, not a bill.
 
 ### R2
 
-Sources: [R2 pricing](https://developers.cloudflare.com/r2/pricing/) (2026-10-30), [R2 limits](https://developers.cloudflare.com/r2/platform/limits/) (2026-12-01), [R2 get started](https://developers.cloudflare.com/r2/get-started/) (2026-11-12), [usage-based billing](https://developers.cloudflare.com/billing/understand/usage-based-billing/) (2026-11-13), [spend management](https://developers.cloudflare.com/billing/manage/spend-management/) (2026-11-13), [budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) (2026-11-13), [Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) (2026-11-30).
+Sources: [R2 pricing](https://developers.cloudflare.com/r2/pricing/) (2026-10-30),
+[R2 limits](https://developers.cloudflare.com/r2/platform/limits/) (2026-12-01),
+[R2 get started](https://developers.cloudflare.com/r2/get-started/) (2026-11-12),
+[usage-based billing](https://developers.cloudflare.com/billing/understand/usage-based-billing/)
+(2026-11-13), [spend management](https://developers.cloudflare.com/billing/manage/spend-management/)
+(2026-11-13), [budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/)
+(2026-11-13), [Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+(2026-11-30).
 
 | Item                                         | Monthly allowance | Price above the allowance |
 | -------------------------------------------- | ----------------- | ------------------------- |
@@ -298,14 +372,26 @@ Sources: [R2 pricing](https://developers.cloudflare.com/r2/pricing/) (2026-10-30
 | Class B operations (download, metadata read) | 10 million        | $0.36 per million         |
 | Delete operations and egress                 | Free              | Free                      |
 
-- R2 is not part of a plan with hard limits. Enabling it requires adding an R2 subscription through a checkout, and usage above the allowance is billed automatically. The pages do not say whether a payment method is required at checkout.
-- There is no spending cap for R2. Cloudflare's spending limits cover Workers and Durable Objects only. Budget alerts send an email at a chosen account-wide dollar amount and do not stop usage; they are documented for pay-as-you-go accounts.
-- Storage is the daily peak averaged over the month and is rounded up to the next whole GB-month. Ten GB holds about 500 files at the 20 MB limit.
-- A single upload may be up to 5 GiB. The Worker binding accepts a stream only when its length is known, for example a request body with a `Content-Length` header; a chunked upload without one must be rejected or buffered.
+- R2 is not part of a plan with hard limits. Enabling it requires adding an R2 subscription through
+  a checkout, and usage above the allowance is billed automatically. The pages do not say whether a
+  payment method is required at checkout.
+- There is no spending cap for R2. Cloudflare's spending limits cover Workers and Durable Objects
+  only. Budget alerts send an email at a chosen account-wide dollar amount and do not stop usage;
+  they are documented for pay-as-you-go accounts.
+- Storage is the daily peak averaged over the month and is rounded up to the next whole GB-month.
+  Ten GB holds about 500 files at the 20 MB limit.
+- A single upload may be up to 5 GiB. The Worker binding accepts a stream only when its length is
+  known, for example a request body with a `Content-Length` header; a chunked upload without one
+  must be rejected or buffered.
 
 ### Data location
 
-Sources: [D1 data location](https://developers.cloudflare.com/d1/configuration/data-location/) (2026-10-02), [R2 data location](https://developers.cloudflare.com/r2/reference/data-location/) (2026-08-19), [Worker placement](https://developers.cloudflare.com/workers/configuration/placement/) (2026-10-12), [Regional Services](https://developers.cloudflare.com/data-localization/regional-services/) (2026-07-23).
+Sources: [D1 data location](https://developers.cloudflare.com/d1/configuration/data-location/)
+(2026-10-02), [R2 data location](https://developers.cloudflare.com/r2/reference/data-location/)
+(2026-08-19), [Worker placement](https://developers.cloudflare.com/workers/configuration/placement/)
+(2026-10-12),
+[Regional Services](https://developers.cloudflare.com/data-localization/regional-services/)
+(2026-07-23).
 
 | Service       | Control                                 | What it guarantees                                                                       | Available on Free     |
 | ------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------- |
@@ -317,11 +403,16 @@ Sources: [D1 data location](https://developers.cloudflare.com/d1/configuration/d
 | Workers       | Regional Services                       | Requests are processed in the selected region                                            | No; Enterprise add-on |
 | Static assets | None                                    | Served from the location nearest the visitor                                             | Not applicable        |
 
-The data-location caveat stands: storage can be pinned to the EU where the jurisdiction option is accepted, API code runs wherever Cloudflare routes the request, and none of this is a compliance certification.
+The data-location caveat stands: storage can be pinned to the EU where the jurisdiction option is
+accepted, API code runs wherever Cloudflare routes the request, and none of this is a compliance
+certification.
 
 ### Usage warning thresholds
 
-TEST and PROD share one account. Cloudflare counts the Worker request, D1 row, and R2 allowances for the whole account, so TEST use reduces what PROD has left; the D1 size limit applies to each database. The owner accepted 70% for a warning and 90% for a critical warning on 2026-12-11. Only R2 can create a charge; the other limits stop the service instead.
+TEST and PROD share one account. Cloudflare counts the Worker request, D1 row, and R2 allowances for
+the whole account, so TEST use reduces what PROD has left; the D1 size limit applies to each
+database. The owner accepted 70% for a warning and 90% for a critical warning on 2026-12-11. Only R2
+can create a charge; the other limits stop the service instead.
 
 | Measure               | Allowance            | Warning     | Critical    | When exceeded                |
 | --------------------- | -------------------- | ----------- | ----------- | ---------------------------- |
@@ -333,35 +424,66 @@ TEST and PROD share one account. Cloudflare counts the Worker request, D1 row, a
 | D1 rows read          | 5 million per day    | 3.5 million | 4.5 million | Queries fail until 00:00 UTC |
 | Worker requests       | 100,000 per day      | 70,000      | 90,000      | Error 1027 until 00:00 UTC   |
 
-After the purge at 03:00 UTC, the PROD API Worker reads the previous UTC day from Cloudflare's GraphQL Analytics API with a token that holds only Account Analytics Read: Worker requests, D1 rows read and written for the whole account, and each database's size. When any measure reaches 70% it emails the owner once, listing each such measure with its level; see the [runbook](RUNBOOKS.md#a-usage-warning-arrives). TEST does not check, so a warning is never sent twice. The figures are Cloudflare's analytics, not its billing records, and a day is reported the morning after, because the daily allowances reset at 00:00 UTC. R2 is not measured yet: when a bucket is added, its storage and operations join the same check. The 20 MB file limit does not bound storage, because there is no per-account quota. As an independent backstop, set a Cloudflare budget alert at the lowest amount on any account that has an R2 subscription.
+After the purge at 03:00 UTC, the PROD API Worker reads the previous UTC day from Cloudflare's
+GraphQL Analytics API with a token that holds only Account Analytics Read: Worker requests, D1 rows
+read and written for the whole account, and each database's size. When any measure reaches 70% it
+emails the owner once, listing each such measure with its level; see the
+[runbook](RUNBOOKS.md#a-usage-warning-arrives). TEST does not check, so a warning is never sent
+twice. The figures are Cloudflare's analytics, not its billing records, and a day is reported the
+morning after, because the daily allowances reset at 00:00 UTC. R2 is not measured yet: when a
+bucket is added, its storage and operations join the same check. The 20 MB file limit does not bound
+storage, because there is no per-account quota. As an independent backstop, set a Cloudflare budget
+alert at the lowest amount on any account that has an R2 subscription.
 
 ### Observed on the account
 
 Seen on 2026-12-08 in the Cloudflare dashboard and through Wrangler 4.171.1.
 
-- The account is on Workers Free. Its plan page lists 100,000 requests per day, 10 ms of CPU time per request, 50 subrequests per request, 100 Workers, and 5 Cron Triggers per account.
-- `wrangler d1 create rent-hub-test --jurisdiction=eu` succeeded on the Free plan. `wrangler d1 info` reports jurisdiction `eu` and region `EEUR`.
-- The D1 page shows allowances of 10 databases, 5 million rows read and 100,000 rows written per day, and 5 GB of storage, counted for the account.
-- The account also holds two Workers and two D1 databases of another project of the owner. They count toward the same allowances.
-- R2 is not subscribed. Its sign-up page states the same allowances and prices as above, that the payment card already on the account would be used, and that charges apply only above the monthly allowances.
-- Two-factor authentication was not enabled on the account; sign-in is through Google. The owner enables it before PROD is provisioned.
-- `wrangler deploy --env test` deployed both Workers from a developer machine. The website Worker accepts a variable although it has no script. A new deployment answered with status 404 for some seconds before serving, so deployment checks must retry.
-- `wrangler deployments status --json` reports the live version's message, which the deployment records as the commit.
-- `wrangler d1 create rent-hub-prod --jurisdiction=eu` also succeeded; the account now holds four of its ten D1 databases.
+- The account is on Workers Free. Its plan page lists 100,000 requests per day, 10 ms of CPU time
+  per request, 50 subrequests per request, 100 Workers, and 5 Cron Triggers per account.
+- `wrangler d1 create rent-hub-test --jurisdiction=eu` succeeded on the Free plan.
+  `wrangler d1 info` reports jurisdiction `eu` and region `EEUR`.
+- The D1 page shows allowances of 10 databases, 5 million rows read and 100,000 rows written per
+  day, and 5 GB of storage, counted for the account.
+- The account also holds two Workers and two D1 databases of another project of the owner. They
+  count toward the same allowances.
+- R2 is not subscribed. Its sign-up page states the same allowances and prices as above, that the
+  payment card already on the account would be used, and that charges apply only above the monthly
+  allowances.
+- Two-factor authentication was not enabled on the account; sign-in is through Google. The owner
+  enables it before PROD is provisioned.
+- `wrangler deploy --env test` deployed both Workers from a developer machine. The website Worker
+  accepts a variable although it has no script. A new deployment answered with status 404 for some
+  seconds before serving, so deployment checks must retry.
+- `wrangler deployments status --json` reports the live version's message, which the deployment
+  records as the commit.
+- `wrangler d1 create rent-hub-prod --jurisdiction=eu` also succeeded; the account now holds four of
+  its ten D1 databases.
 
 ### Password hashing on the deployed Worker
 
-Measured on the TEST API Worker on 2026-12-11 through `wrangler tail`, which reports each request's CPU time, with synthetic `@example.test` accounts. The current code was deployed by hand with each cost in turn.
+Measured on the TEST API Worker on 2026-12-11 through `wrangler tail`, which reports each request's
+CPU time, with synthetic `@example.test` accounts. The current code was deployed by hand with each
+cost in turn.
 
-- At 600,000 iterations every registration failed with an internal error after about 10 ms of CPU. Deployed Workers refuse PBKDF2 above 100,000 iterations; local workerd has no such limit, so the local tests had passed. Cloudflare's [workerd issue 1346](https://github.com/cloudflare/workerd/issues/1346) describes the cap.
-- CPU per sign-in, which also reads the database: 20,000 iterations 8–17 ms, 30,000 10–18 ms, 50,000 13–15 ms, 100,000 21–24 ms and 53 ms on a cold start. A request refused by the rate limit, with no hashing, used 2–8 ms.
-- No request was stopped, although most used more than the 10 ms the Free plan states. Cloudflare evidently tolerates short overruns; this is not a documented guarantee. If sign-ins start failing with error 1102, lower `PASSWORD_ITERATIONS` or move to the paid plan.
+- At 600,000 iterations every registration failed with an internal error after about 10 ms of CPU.
+  Deployed Workers refuse PBKDF2 above 100,000 iterations; local workerd has no such limit, so the
+  local tests had passed. Cloudflare's
+  [workerd issue 1346](https://github.com/cloudflare/workerd/issues/1346) describes the cap.
+- CPU per sign-in, which also reads the database: 20,000 iterations 8–17 ms, 30,000 10–18 ms, 50,000
+  13–15 ms, 100,000 21–24 ms and 53 ms on a cold start. A request refused by the rate limit, with no
+  hashing, used 2–8 ms.
+- No request was stopped, although most used more than the 10 ms the Free plan states. Cloudflare
+  evidently tolerates short overruns; this is not a documented guarantee. If sign-ins start failing
+  with error 1102, lower `PASSWORD_ITERATIONS` or move to the paid plan.
 
-The Worker refuses a `PASSWORD_ITERATIONS` above 100,000, and a password hashed at another cost is re-hashed at the next sign-in, so the setting can be raised later without a migration.
+The Worker refuses a `PASSWORD_ITERATIONS` above 100,000, and a password hashed at another cost is
+re-hashed at the next sign-in, so the setting can be raised later without a migration.
 
 ### Not verified
 
 - Whether the Free plan accepts the `eu` jurisdiction for R2.
-- Whether an account without a payment card can enable R2, and how budget alerts behave on an account with only the R2 subscription.
+- Whether an account without a payment card can enable R2, and how budget alerts behave on an
+  account with only the R2 subscription.
 - Upload streaming, memory use, and CPU time in a deployed Worker.
 - Every figure above against a real account's dashboard and invoice.

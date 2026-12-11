@@ -1,17 +1,7 @@
-import {
-  isEmailAddress,
-  isNif,
-  isPhone,
-  isPostalCode,
-} from '@rent-hub/contracts';
+import { isEmailAddress, isNif, isPhone, isPostalCode } from '@rent-hub/contracts';
 import { describe, expect, it } from 'vitest';
 
-import {
-  NO_BLOCKS,
-  archiveBlock,
-  deletionBlock,
-  isPropertyType,
-} from './portfolio.ts';
+import { NO_BLOCKS, archiveBlock, deletionBlock, isPropertyType } from './portfolio.ts';
 
 describe('portfolio rules', () => {
   it('accepts only the Portuguese postal code format', () => {
@@ -50,22 +40,16 @@ describe('portfolio rules', () => {
 
   it('blocks archiving only for commitments', () => {
     expect(archiveBlock(NO_BLOCKS)).toBeNull();
-    expect(archiveBlock({ ...NO_BLOCKS, commitments: true })).toBe(
-      'commitments',
-    );
-    expect(
-      archiveBlock({ commitments: false, documents: true, history: true }),
-    ).toBeNull();
+    expect(archiveBlock({ ...NO_BLOCKS, commitments: true })).toBe('commitments');
+    expect(archiveBlock({ commitments: false, documents: true, history: true })).toBeNull();
   });
 
   it('blocks deleting for commitments, then history, then documents', () => {
     expect(deletionBlock(NO_BLOCKS)).toBeNull();
-    expect(
-      deletionBlock({ commitments: true, documents: true, history: true }),
-    ).toBe('commitments');
-    expect(
-      deletionBlock({ commitments: false, documents: true, history: true }),
-    ).toBe('history');
+    expect(deletionBlock({ commitments: true, documents: true, history: true })).toBe(
+      'commitments',
+    );
+    expect(deletionBlock({ commitments: false, documents: true, history: true })).toBe('history');
     expect(deletionBlock({ ...NO_BLOCKS, documents: true })).toBe('documents');
   });
 });

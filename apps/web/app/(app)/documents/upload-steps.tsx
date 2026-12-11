@@ -119,8 +119,7 @@ function FileField({
       </p>
       {file ? (
         <p>
-          {MESSAGES.documentChosenFile} <strong>{file.name}</strong> (
-          {formatSize(file.size)})
+          {MESSAGES.documentChosenFile} <strong>{file.name}</strong> ({formatSize(file.size)})
         </p>
       ) : null}
     </div>
@@ -217,13 +216,7 @@ function Steps({
     setBusy(true);
     setError(null);
 
-    const result = await uploadDocument(
-      accountId,
-      file,
-      mediaType,
-      name.trim(),
-      record,
-    );
+    const result = await uploadDocument(accountId, file, mediaType, name.trim(), record);
 
     setBusy(false);
 
@@ -239,10 +232,7 @@ function Steps({
           {recordLabel(records, record)}.
         </p>
         <div className="form__actions">
-          <Link
-            className="button button--primary"
-            href={PagePathEnum.DOCUMENTS}
-          >
+          <Link className="button button--primary" href={PagePathEnum.DOCUMENTS}>
             {MESSAGES.documentBackToList}
           </Link>
         </div>
@@ -290,11 +280,7 @@ function Steps({
           value={recordType}
         />
         {choices.length > 0 ? (
-          <SelectField
-            label={RECORD_QUESTIONS[recordType]}
-            onChange={setRecordId}
-            value={recordId}
-          >
+          <SelectField label={RECORD_QUESTIONS[recordType]} onChange={setRecordId} value={recordId}>
             {choices.map((choice) => (
               <option key={choice.id} value={choice.id}>
                 {choice.label}
@@ -330,8 +316,7 @@ function Steps({
       <p>
         {MESSAGES.documentChosenFile} <strong>{file?.name}</strong>
         <br />
-        {MESSAGES.documentSummaryBelongs}{' '}
-        <strong>{recordLabel(records, record)}</strong>
+        {MESSAGES.documentSummaryBelongs} <strong>{recordLabel(records, record)}</strong>
       </p>
     </QuestionPanel>
   );
@@ -344,9 +329,7 @@ export function UploadSteps(): ReactNode {
 
   const day = useDay();
 
-  const { retry, state } = useLoad(account.id, () =>
-    loadSetup(account.id, account.access, day),
-  );
+  const { retry, state } = useLoad(account.id, () => loadSetup(account.id, account.access, day));
 
   const canUpload = account.access.documents === AccessLevelEnum.EDITOR;
 
@@ -366,16 +349,9 @@ export function UploadSteps(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.documentNewDescription}
-        title={MESSAGES.documentNew}
-      />
+      <PageHeader description={MESSAGES.documentNewDescription} title={MESSAGES.documentNew} />
       {state.status === 'ready' ? null : (
-        <LoadPending
-          failure={DocumentLoadFailure}
-          onRetry={retry}
-          state={state}
-        />
+        <LoadPending failure={DocumentLoadFailure} onRetry={retry} state={state} />
       )}
       {setup && !setup.uploadsAvailable ? (
         <section className="next">

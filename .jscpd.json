@@ -13,7 +13,5 @@
   "threshold": 0,
   "reporters": ["console"],
   "absolute": false,
-  "ignorePattern": [
-    "\\bimport (type )?(\\{[^}]*\\}|\\w+|\\* as \\w+) from '[^']+';"
-  ]
+  "ignorePattern": ["\\bimport (type )?(\\{[^}]*\\}|\\w+|\\* as \\w+) from '[^']+';"]
 }

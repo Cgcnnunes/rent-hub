@@ -9,5 +9,4 @@ export const ALERT = '.notice[role=alert]';
 export const NOW = '2026-12-08T12:00:00.000Z';
 
 /** Browsers send header names in lower case. */
-export const IDEMPOTENCY_KEY_HEADER =
-  HttpHeaderEnum.IDEMPOTENCY_KEY.toLowerCase();
+export const IDEMPOTENCY_KEY_HEADER = HttpHeaderEnum.IDEMPOTENCY_KEY.toLowerCase();

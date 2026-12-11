@@ -54,8 +54,7 @@ export const DEPOSIT_KIND_LABELS: Record<DepositMovementKind, string> = {
 
 const FAILURE_MESSAGES: Record<string, string> = {
   [ErrorCodeEnum.ALLOCATION_TOO_LARGE]: MESSAGES.rentErrorAllocationTooLarge,
-  [ErrorCodeEnum.ALLOCATIONS_EXCEED_RECEIPT]:
-    MESSAGES.rentErrorAllocationsExceed,
+  [ErrorCodeEnum.ALLOCATIONS_EXCEED_RECEIPT]: MESSAGES.rentErrorAllocationsExceed,
   [ErrorCodeEnum.AMOUNT_BELOW_SETTLED]: MESSAGES.rentErrorAmountBelowSettled,
   [ErrorCodeEnum.CONTRACT_NOT_SIGNED]: MESSAGES.rentErrorNotSigned,
   [ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE]: MESSAGES.rentErrorDepositNegative,
@@ -66,8 +65,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
   [ErrorCodeEnum.REDUCTION_TOO_LARGE]: MESSAGES.rentErrorReductionTooLarge,
   [ErrorCodeEnum.RENT_CHANGE_DATE_TAKEN]: MESSAGES.rentErrorChangeDateTaken,
   [ErrorCodeEnum.RENT_CHANGE_NOT_PROPOSED]: MESSAGES.rentErrorChangeNotProposed,
-  [ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED]:
-    MESSAGES.rentErrorPreviewOutdated,
+  [ErrorCodeEnum.RENT_CHANGE_PREVIEW_OUTDATED]: MESSAGES.rentErrorPreviewOutdated,
   [ErrorCodeEnum.RENT_CHANGED]: MESSAGES.rentErrorChanged,
   [ErrorCodeEnum.RENT_HAS_ACTIVITY]: MESSAGES.rentErrorHasActivity,
   [ErrorCodeEnum.RENT_PERIOD_DELETED]: MESSAGES.rentErrorPeriodDeleted,
@@ -243,20 +241,11 @@ export function QuestionPanel({
         {children}
         <div className="form__actions">
           {onSubmit ? (
-            <button
-              className="button button--primary"
-              disabled={busy}
-              type="submit"
-            >
+            <button className="button button--primary" disabled={busy} type="submit">
               {submitLabel}
             </button>
           ) : null}
-          <button
-            className="button"
-            disabled={busy}
-            onClick={onBack}
-            type="button"
-          >
+          <button className="button" disabled={busy} onClick={onBack} type="button">
             {backLabel}
           </button>
         </div>

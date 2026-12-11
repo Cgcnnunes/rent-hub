@@ -1,10 +1,6 @@
 'use client';
 
-import type {
-  OverdueRentEntry,
-  PaymentReport,
-  RentGap,
-} from '@rent-hub/contracts';
+import type { OverdueRentEntry, PaymentReport, RentGap } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -16,13 +12,7 @@ import { money, viewRentPath } from '../payments';
 
 import { monthName } from './reports-shared';
 
-function RentLink({
-  contractId,
-  place,
-}: {
-  contractId: string;
-  place: string;
-}): ReactNode {
+function RentLink({ contractId, place }: { contractId: string; place: string }): ReactNode {
   return (
     <Link
       aria-label={`${MESSAGES.notificationsOpenRent}: ${place}`}

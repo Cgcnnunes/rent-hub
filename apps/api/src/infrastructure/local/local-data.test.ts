@@ -30,12 +30,8 @@ describe('local data commands', () => {
   it('keeps the default data inside the ignored API directory', () => {
     const defaults = localDataPaths();
 
-    expect(defaults.directory.replaceAll('\\', '/')).toMatch(
-      /\/apps\/api\/\.local\/?$/,
-    );
-    expect(path.dirname(defaults.database)).toBe(
-      path.dirname(defaults.storage),
-    );
+    expect(defaults.directory.replaceAll('\\', '/')).toMatch(/\/apps\/api\/\.local\/?$/);
+    expect(path.dirname(defaults.database)).toBe(path.dirname(defaults.storage));
   });
 
   it('migrates without adding synthetic data', () => {
@@ -49,9 +45,7 @@ describe('local data commands', () => {
     setUpLocalData(paths);
     setUpLocalData(paths);
 
-    expect(
-      queryLocalData(paths, 'SELECT count(*) AS total FROM users'),
-    ).toEqual([{ total: 4 }]);
+    expect(queryLocalData(paths, 'SELECT count(*) AS total FROM users')).toEqual([{ total: 4 }]);
     expect(existsSync(paths.storage)).toBe(true);
   });
 
@@ -59,15 +53,11 @@ describe('local data commands', () => {
     setUpLocalData(paths);
 
     expect(() => queryLocalData(paths, 'DELETE FROM users')).toThrow();
-    expect(
-      queryLocalData(paths, 'SELECT count(*) AS total FROM users'),
-    ).toEqual([{ total: 4 }]);
+    expect(queryLocalData(paths, 'SELECT count(*) AS total FROM users')).toEqual([{ total: 4 }]);
   });
 
   it('does not create a database when a query runs before setup', () => {
-    expect(() => queryLocalData(paths, 'SELECT 1')).toThrow(
-      'Local database not found',
-    );
+    expect(() => queryLocalData(paths, 'SELECT 1')).toThrow('Local database not found');
     expect(existsSync(paths.directory)).toBe(false);
   });
 
@@ -88,10 +78,7 @@ describe('local data commands', () => {
     resetLocalData(paths);
 
     expect(
-      queryLocalData(
-        paths,
-        "SELECT count(*) AS total FROM users WHERE id = 'manual-user'",
-      ),
+      queryLocalData(paths, "SELECT count(*) AS total FROM users WHERE id = 'manual-user'"),
     ).toEqual([{ total: 0 }]);
     expect(existsSync(path.join(paths.storage, 'object'))).toBe(false);
     expect(existsSync(paths.storage)).toBe(true);

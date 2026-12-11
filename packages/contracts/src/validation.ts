@@ -53,10 +53,7 @@ export function isEmailAddress(value: string): boolean {
 
   const [local = '', domain = ''] = parts;
 
-  return (
-    local.length > 0 &&
-    domain.slice(1, domain.length - 1).includes(DOMAIN_SEPARATOR)
-  );
+  return local.length > 0 && domain.slice(1, domain.length - 1).includes(DOMAIN_SEPARATOR);
 }
 
 export function isPhone(value: string): boolean {
@@ -75,10 +72,7 @@ export function isNif(value: string): boolean {
 
   const sum = digits
     .slice(0, NIF_PAYLOAD_LENGTH)
-    .reduce(
-      (total, digit, index) => total + digit * (NIF_FIRST_WEIGHT - index),
-      0,
-    );
+    .reduce((total, digit, index) => total + digit * (NIF_FIRST_WEIGHT - index), 0);
 
   const remainder = NIF_CHECK_MODULUS - (sum % NIF_CHECK_MODULUS);
 

@@ -7,17 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
-const WORKSPACE_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-);
+const WORKSPACE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const nxPackage = require('nx/package.json');
 
-const NX_BIN = path.resolve(
-  path.dirname(require.resolve('nx/package.json')),
-  nxPackage.bin.nx,
-);
+const NX_BIN = path.resolve(path.dirname(require.resolve('nx/package.json')), nxPackage.bin.nx);
 
 const CASES = [
   { file: 'apps/web/app/page.tsx', projects: ['journeys', 'web'] },
@@ -75,9 +69,6 @@ for (const { file, projects, target } of [
   },
 ]) {
   test(`affected ${target} targets for ${file}`, () => {
-    assert.deepEqual(
-      affected(`--with-target=${target}`, `--files=${file}`),
-      projects,
-    );
+    assert.deepEqual(affected(`--with-target=${target}`, `--files=${file}`), projects);
   });
 }

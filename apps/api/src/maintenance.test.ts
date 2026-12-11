@@ -5,11 +5,7 @@ import {
 } from '@rent-hub/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  TEST_HOUSE,
-  describePropertyRecordRules,
-  usePropertyTest,
-} from './testing/index.ts';
+import { TEST_HOUSE, describePropertyRecordRules, usePropertyTest } from './testing/index.ts';
 import type { PropertySetup, TestUser } from './testing/index.ts';
 
 const LEAK = {
@@ -60,9 +56,7 @@ describe('maintenance', () => {
     purgeAfterRecovery,
   } = propertyTest.api;
 
-  async function fields(
-    response: Response | Promise<Response>,
-  ): Promise<unknown[] | undefined> {
+  async function fields(response: Response | Promise<Response>): Promise<unknown[] | undefined> {
     const answered = await response;
 
     const json: Json = await answered.json();
@@ -113,25 +107,14 @@ describe('maintenance', () => {
     expenseId: string,
     user: TestUser = given.owner,
   ): Promise<Response> {
-    return send(
-      'PUT',
-      `/maintenance/${maintenanceId}/expenses/${expenseId}`,
-      undefined,
-      user,
-    );
+    return send('PUT', `/maintenance/${maintenanceId}/expenses/${expenseId}`, undefined, user);
   }
 
   function unlink(maintenanceId: string, expenseId: string): Promise<Response> {
-    return send(
-      'DELETE',
-      `/maintenance/${maintenanceId}/expenses/${expenseId}`,
-    );
+    return send('DELETE', `/maintenance/${maintenanceId}/expenses/${expenseId}`);
   }
 
-  async function list(
-    suffix = '',
-    user: TestUser = given.owner,
-  ): Promise<ListJson> {
+  async function list(suffix = '', user: TestUser = given.owner): Promise<ListJson> {
     const response = await get(`/maintenance${suffix}`, user);
 
     expect(response.status).toBe(200);
@@ -143,10 +126,7 @@ describe('maintenance', () => {
     return (await list(suffix)).data.map((entry) => entry.title);
   }
 
-  function upload(
-    maintenanceId: string,
-    user: TestUser = given.owner,
-  ): Promise<Response> {
+  function upload(maintenanceId: string, user: TestUser = given.owner): Promise<Response> {
     return uploadPdf(
       { recordId: maintenanceId, recordType: 'maintenance' },
       { content: '%PDF-1.7\norçamento', name: 'Orçamento.pdf' },
@@ -208,9 +188,10 @@ describe('maintenance', () => {
         status: 'in_progress',
       });
 
-      expect(
-        await recorded({ completedDate: '2026-03-10', status: 'completed' }),
-      ).toMatchObject({ completedDate: '2026-03-10', status: 'completed' });
+      expect(await recorded({ completedDate: '2026-03-10', status: 'completed' })).toMatchObject({
+        completedDate: '2026-03-10',
+        status: 'completed',
+      });
 
       expect(await recorded({ status: 'cancelled' })).toMatchObject({
         completedDate: null,
@@ -260,12 +241,7 @@ describe('maintenance', () => {
         { code: 'INVALID', field: 'completedDate' },
       ]);
 
-      for (const estimatedAmount of [
-        -1,
-        10.5,
-        '100',
-        MAINTENANCE_ESTIMATE_MAXIMUM + 1,
-      ]) {
+      for (const estimatedAmount of [-1, 10.5, '100', MAINTENANCE_ESTIMATE_MAXIMUM + 1]) {
         expect(await fields(record({ ...LEAK, estimatedAmount }))).toEqual([
           { code: 'INVALID', field: 'estimatedAmount' },
         ]);
@@ -275,22 +251,20 @@ describe('maintenance', () => {
     });
 
     it('refuses dates that do not fit the reported date or the status', async () => {
-      expect(
-        await fields(record({ ...LEAK, plannedDate: '2026-03-09' })),
-      ).toEqual([{ code: 'INVALID', field: 'plannedDate' }]);
+      expect(await fields(record({ ...LEAK, plannedDate: '2026-03-09' }))).toEqual([
+        { code: 'INVALID', field: 'plannedDate' },
+      ]);
 
       expect(await fields(record({ ...LEAK, status: 'completed' }))).toEqual([
         { code: 'REQUIRED', field: 'completedDate' },
       ]);
 
-      expect(
-        await fields(record({ ...LEAK, completedDate: '2026-03-11' })),
-      ).toEqual([{ code: 'INVALID', field: 'completedDate' }]);
+      expect(await fields(record({ ...LEAK, completedDate: '2026-03-11' }))).toEqual([
+        { code: 'INVALID', field: 'completedDate' },
+      ]);
 
       expect(
-        await fields(
-          record({ ...LEAK, completedDate: '2026-03-09', status: 'completed' }),
-        ),
+        await fields(record({ ...LEAK, completedDate: '2026-03-09', status: 'completed' })),
       ).toEqual([{ code: 'INVALID', field: 'completedDate' }]);
     });
 
@@ -326,9 +300,10 @@ describe('maintenance', () => {
     it('moves between open and in progress, completes, and reopens', async () => {
       const request = await recorded();
 
-      expect(
-        await data(change(request.id, { status: 'in_progress' })),
-      ).toMatchObject({ completedDate: null, status: 'in_progress' });
+      expect(await data(change(request.id, { status: 'in_progress' }))).toMatchObject({
+        completedDate: null,
+        status: 'in_progress',
+      });
 
       expect(await data(change(request.id, { status: 'open' }))).toMatchObject({
         status: 'open',
@@ -356,9 +331,9 @@ describe('maintenance', () => {
       const second = await recorded({ status: 'in_progress' });
 
       for (const request of [first, second]) {
-        expect(
-          await data(change(request.id, { status: 'cancelled' })),
-        ).toMatchObject({ status: 'cancelled' });
+        expect(await data(change(request.id, { status: 'cancelled' }))).toMatchObject({
+          status: 'cancelled',
+        });
       }
 
       expect(await data(change(first.id, { status: 'open' }))).toMatchObject({
@@ -388,17 +363,15 @@ describe('maintenance', () => {
         expect(await code(response)).toBe('INVALID_STATUS_CHANGE');
       }
 
-      expect(await data(get(`/maintenance/${completed.id}`))).toEqual(
-        completed,
-      );
+      expect(await data(get(`/maintenance/${completed.id}`))).toEqual(completed);
     });
 
     it('needs a completion date to complete, not before the reported date', async () => {
       const request = await recorded();
 
-      expect(await fields(change(request.id, { status: 'completed' }))).toEqual(
-        [{ code: 'REQUIRED', field: 'completedDate' }],
-      );
+      expect(await fields(change(request.id, { status: 'completed' }))).toEqual([
+        { code: 'REQUIRED', field: 'completedDate' },
+      ]);
 
       expect(
         await fields(
@@ -409,9 +382,9 @@ describe('maintenance', () => {
         ),
       ).toEqual([{ code: 'INVALID', field: 'completedDate' }]);
 
-      expect(
-        await fields(change(request.id, { completedDate: '2026-03-15' })),
-      ).toEqual([{ code: 'INVALID', field: 'completedDate' }]);
+      expect(await fields(change(request.id, { completedDate: '2026-03-15' }))).toEqual([
+        { code: 'INVALID', field: 'completedDate' },
+      ]);
 
       expect(await data(get(`/maintenance/${request.id}`))).toEqual(request);
     });
@@ -422,17 +395,19 @@ describe('maintenance', () => {
         status: 'completed',
       });
 
-      expect(
-        await data(change(request.id, { completedDate: '2026-03-16' })),
-      ).toMatchObject({ completedDate: '2026-03-16', status: 'completed' });
+      expect(await data(change(request.id, { completedDate: '2026-03-16' }))).toMatchObject({
+        completedDate: '2026-03-16',
+        status: 'completed',
+      });
 
-      expect(
-        await data(change(request.id, { title: 'Fuga reparada' })),
-      ).toMatchObject({ completedDate: '2026-03-16', status: 'completed' });
+      expect(await data(change(request.id, { title: 'Fuga reparada' }))).toMatchObject({
+        completedDate: '2026-03-16',
+        status: 'completed',
+      });
 
-      expect(await fields(change(request.id, { completedDate: null }))).toEqual(
-        [{ code: 'REQUIRED', field: 'completedDate' }],
-      );
+      expect(await fields(change(request.id, { completedDate: null }))).toEqual([
+        { code: 'REQUIRED', field: 'completedDate' },
+      ]);
     });
   });
 
@@ -456,11 +431,7 @@ describe('maintenance', () => {
     it('lists the newest reported date first', async () => {
       const listed = await list();
 
-      expect(listed.data.map((entry) => entry.title)).toEqual([
-        'Fuga',
-        'Portão',
-        'Caldeira',
-      ]);
+      expect(listed.data.map((entry) => entry.title)).toEqual(['Fuga', 'Portão', 'Caldeira']);
       expect(listed.page).toEqual({ nextCursor: null });
     });
 
@@ -476,14 +447,9 @@ describe('maintenance', () => {
     });
 
     it('lists the records of one property under the property', async () => {
-      const house: ListJson = await (
-        await get(`/properties/${given.houseId}/maintenance`)
-      ).json();
+      const house: ListJson = await (await get(`/properties/${given.houseId}/maintenance`)).json();
 
-      expect(house.data.map((entry) => entry.title)).toEqual([
-        'Fuga',
-        'Caldeira',
-      ]);
+      expect(house.data.map((entry) => entry.title)).toEqual(['Fuga', 'Caldeira']);
 
       const open: ListJson = await (
         await get(`/properties/${given.garageId}/maintenance?status=open`)
@@ -505,11 +471,7 @@ describe('maintenance', () => {
       }
 
       expect(
-        (
-          await get(
-            `/properties/${given.houseId}/maintenance?propertyId=${given.houseId}`,
-          )
-        ).status,
+        (await get(`/properties/${given.houseId}/maintenance?propertyId=${given.houseId}`)).status,
       ).toBe(400);
     });
 
@@ -561,13 +523,9 @@ describe('maintenance', () => {
     it('refuses invalid changes and leaves the record as it was', async () => {
       const request = await recorded();
 
-      expect(await fields(change(request.id, {}))).toEqual([
-        { code: 'REQUIRED', field: 'body' },
-      ]);
+      expect(await fields(change(request.id, {}))).toEqual([{ code: 'REQUIRED', field: 'body' }]);
 
-      expect(
-        await fields(change(request.id, { reportedDate: null, title: '  ' })),
-      ).toEqual([
+      expect(await fields(change(request.id, { reportedDate: null, title: '  ' }))).toEqual([
         { code: 'REQUIRED', field: 'title' },
         { code: 'REQUIRED', field: 'reportedDate' },
       ]);
@@ -577,13 +535,13 @@ describe('maintenance', () => {
       ]);
 
       // Moving the reported date past the planned date leaves the planned date wrong.
-      expect(
-        await fields(change(request.id, { reportedDate: '2026-03-13' })),
-      ).toEqual([{ code: 'INVALID', field: 'plannedDate' }]);
+      expect(await fields(change(request.id, { reportedDate: '2026-03-13' }))).toEqual([
+        { code: 'INVALID', field: 'plannedDate' },
+      ]);
 
-      expect(
-        await fields(change(request.id, { propertyId: given.garageId })),
-      ).toEqual([{ code: 'UNKNOWN_FIELD', field: 'propertyId' }]);
+      expect(await fields(change(request.id, { propertyId: given.garageId }))).toEqual([
+        { code: 'UNKNOWN_FIELD', field: 'propertyId' },
+      ]);
 
       expect(await data(get(`/maintenance/${request.id}`))).toEqual(request);
       expect((await change('missing', { title: 'x' })).status).toBe(404);
@@ -770,18 +728,12 @@ describe('maintenance', () => {
 
       const hidden = { actualAmount: null, expenses: null };
 
-      expect(
-        await data(get(`/maintenance/${request.id}`, given.guest)),
-      ).toMatchObject(hidden);
+      expect(await data(get(`/maintenance/${request.id}`, given.guest))).toMatchObject(hidden);
       expect((await list('', given.guest)).data).toMatchObject([hidden]);
 
-      expect(
-        await data(change(request.id, { title: 'Fuga' }, given.guest)),
-      ).toMatchObject(hidden);
+      expect(await data(change(request.id, { title: 'Fuga' }, given.guest))).toMatchObject(hidden);
 
-      expect((await link(request.id, plumber.id, given.guest)).status).toBe(
-        403,
-      );
+      expect((await link(request.id, plumber.id, given.guest)).status).toBe(403);
 
       expect(
         (
@@ -802,9 +754,7 @@ describe('maintenance', () => {
 
       await join({ expenses: 'viewer', maintenance: 'editor' });
 
-      expect(
-        await data(link(request.id, plumber.id, given.guest)),
-      ).toMatchObject({
+      expect(await data(link(request.id, plumber.id, given.guest))).toMatchObject({
         actualAmount: 12_000,
       });
     });
@@ -887,9 +837,7 @@ describe('maintenance', () => {
 
       const document = await data(upload(request.id));
 
-      expect((await get(`/documents/${document.id}`, given.guest)).status).toBe(
-        404,
-      );
+      expect((await get(`/documents/${document.id}`, given.guest)).status).toBe(404);
     });
   });
 
@@ -899,20 +847,16 @@ describe('maintenance', () => {
 
       await join({ maintenance: 'viewer', properties: 'no_access' });
 
-      expect(
-        await data(get(`/maintenance/${request.id}`, given.guest)),
-      ).toMatchObject({ id: request.id, title: 'Fuga na cozinha' });
+      expect(await data(get(`/maintenance/${request.id}`, given.guest))).toMatchObject({
+        id: request.id,
+        title: 'Fuga na cozinha',
+      });
       expect((await list('', given.guest)).data).toHaveLength(1);
 
-      expect(
-        (await get(`/properties/${given.houseId}/maintenance`, given.guest))
-          .status,
-      ).toBe(200);
+      expect((await get(`/properties/${given.houseId}/maintenance`, given.guest)).status).toBe(200);
 
       expect((await record(LEAK, given.houseId, given.guest)).status).toBe(403);
-      expect(
-        (await change(request.id, { title: 'x' }, given.guest)).status,
-      ).toBe(403);
+      expect((await change(request.id, { title: 'x' }, given.guest)).status).toBe(403);
       expect(await remove(`/maintenance/${request.id}`, given.guest)).toBe(403);
       expect(await data(get(`/maintenance/${request.id}`))).toEqual(request);
     });
@@ -926,15 +870,10 @@ describe('maintenance', () => {
 
       const request = await data(response);
 
-      expect(
-        (await change(request.id, { status: 'in_progress' }, given.guest))
-          .status,
-      ).toBe(200);
+      expect((await change(request.id, { status: 'in_progress' }, given.guest)).status).toBe(200);
 
       expect(await remove(`/maintenance/${request.id}`, given.guest)).toBe(204);
-      expect(
-        (await restore('maintenance', request.id, given.guest)).status,
-      ).toBe(204);
+      expect((await restore('maintenance', request.id, given.guest)).status).toBe(204);
     });
 
     it('shows nothing to a member without access to maintenance', async () => {
@@ -947,32 +886,24 @@ describe('maintenance', () => {
       });
 
       expect((await get('/maintenance', given.guest)).status).toBe(403);
-      expect(
-        (await get(`/maintenance/${request.id}`, given.guest)).status,
-      ).toBe(403);
+      expect((await get(`/maintenance/${request.id}`, given.guest)).status).toBe(403);
 
-      expect(
-        (await get(`/properties/${given.houseId}/maintenance`, given.guest))
-          .status,
-      ).toBe(403);
+      expect((await get(`/properties/${given.houseId}/maintenance`, given.guest)).status).toBe(403);
 
       expect((await record(LEAK, given.houseId, given.guest)).status).toBe(403);
       expect(await remove(`/maintenance/${request.id}`, given.guest)).toBe(403);
 
       await remove(`/maintenance/${request.id}`);
 
-      expect(
-        (await restore('maintenance', request.id, given.guest)).status,
-      ).toBe(404);
+      expect((await restore('maintenance', request.id, given.guest)).status).toBe(404);
     });
 
     it('keeps accounts apart', async () => {
       const request = await recorded();
 
-      expect(
-        (await given.harness.get(path('/maintenance'), given.outsider.cookie))
-          .status,
-      ).toBe(404);
+      expect((await given.harness.get(path('/maintenance'), given.outsider.cookie)).status).toBe(
+        404,
+      );
 
       // The record of one account is not reachable through another account's path.
       for (const method of ['GET', 'PATCH', 'DELETE']) {

@@ -36,11 +36,7 @@ describe('documents in local D1', () => {
         malwareScanner: { scan: () => Promise.resolve('clean') },
       });
 
-      const owner = await createUser(
-        harness,
-        'documents@example.test',
-        '198.51.100.7',
-      );
+      const owner = await createUser(harness, 'documents@example.test', '198.51.100.7');
 
       const base = `/accounts/${owner.accountId}`;
 
@@ -92,17 +88,12 @@ describe('documents in local D1', () => {
       const document = await read<Stored>(uploaded);
 
       const listed = await read<Stored[]>(
-        await harness.get(
-          `${base}/documents?${query.toString()}`,
-          owner.cookie,
-        ),
+        await harness.get(`${base}/documents?${query.toString()}`, owner.cookie),
       );
 
       expect(listed.map((entry) => entry.id)).toEqual([document.id]);
 
-      expect(
-        await read(await harness.get(`${base}/documents/status`, owner.cookie)),
-      ).toEqual({
+      expect(await read(await harness.get(`${base}/documents/status`, owner.cookie))).toEqual({
         documentCount: 1,
         uploadsAvailable: true,
         usedBytes: document.sizeBytes,
@@ -115,23 +106,14 @@ describe('documents in local D1', () => {
       expect(blocked.status).toBe(409);
       expect(failure.error?.code).toBe('DOCUMENTS_ATTACHED');
 
-      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
-        204,
-      );
+      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(204);
 
-      const restored = await send(
-        'POST',
-        `/deleted-items/document/${document.id}/restore`,
-      );
+      const restored = await send('POST', `/deleted-items/document/${document.id}/restore`);
 
       expect(restored.status).toBe(204);
 
-      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(
-        204,
-      );
-      expect((await send('DELETE', `/properties/${property.id}`)).status).toBe(
-        204,
-      );
+      expect((await send('DELETE', `/documents/${document.id}`)).status).toBe(204);
+      expect((await send('DELETE', `/properties/${property.id}`)).status).toBe(204);
 
       harness.advance(RECOVERY_SECONDS);
 
@@ -144,9 +126,10 @@ describe('documents in local D1', () => {
 
       const cookie = await signIn(harness, owner);
 
-      expect(
-        await read(await harness.get(`${base}/documents/status`, cookie)),
-      ).toMatchObject({ documentCount: 0, usedBytes: 0 });
+      expect(await read(await harness.get(`${base}/documents/status`, cookie))).toMatchObject({
+        documentCount: 0,
+        usedBytes: 0,
+      });
     },
     LOCAL_D1_TIMEOUT,
   );

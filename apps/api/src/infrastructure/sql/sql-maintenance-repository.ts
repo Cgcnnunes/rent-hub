@@ -42,8 +42,7 @@ const LIST_ORDER_SQL = 'ORDER BY reported_date DESC, created_at DESC, id';
 
 const STATUS_FILTER_SQL = 'status = ?';
 
-const PROPERTY_MAINTENANCE_SQL =
-  'account_id = ? AND property_id = ? AND deleted_at IS NULL';
+const PROPERTY_MAINTENANCE_SQL = 'account_id = ? AND property_id = ? AND deleted_at IS NULL';
 
 const SELECT_PROPERTY_MAINTENANCE_SQL = `SELECT EXISTS (SELECT 1 FROM maintenance WHERE ${PROPERTY_MAINTENANCE_SQL}) AS found`;
 
@@ -132,10 +131,7 @@ const LINKED_ORDER_SQL =
  * The deletion of a property includes it so that a record added at the same
  * moment still stops the deletion.
  */
-export function noActiveMaintenance(
-  accountId: string,
-  propertyId: string,
-): SqlCondition {
+export function noActiveMaintenance(accountId: string, propertyId: string): SqlCondition {
   return {
     sql: `NOT EXISTS (SELECT 1 FROM maintenance WHERE ${PROPERTY_MAINTENANCE_SQL})`,
     values: [accountId, propertyId],
@@ -175,26 +171,16 @@ function toRecord(row: SqlRow): MaintenanceRecord {
 export const MAINTENANCE_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) => [
-      conditionalStatement(
-        PURGE_MAINTENANCE_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditionalStatement(PURGE_MAINTENANCE_SQL, [item.accountId, item.resourceId], condition),
     ],
     resourceType: ActivityResourceEnum.MAINTENANCE,
     restore: (item, condition) => [
-      conditionalStatement(
-        RESTORE_MAINTENANCE_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditionalStatement(RESTORE_MAINTENANCE_SQL, [item.accountId, item.resourceId], condition),
     ],
   },
 ];
 
-export function createSqlMaintenanceRepository(
-  database: SqlDatabase,
-): MaintenanceRepository {
+export function createSqlMaintenanceRepository(database: SqlDatabase): MaintenanceRepository {
   const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
     lastStatementChanged(database, statements);
 
@@ -287,12 +273,7 @@ export function createSqlMaintenanceRepository(
       ];
 
       const rows = await database.query(
-        activeListQuery(
-          MAINTENANCE_COLUMNS,
-          LIST_ORDER_SQL,
-          accountId,
-          filters,
-        ),
+        activeListQuery(MAINTENANCE_COLUMNS, LIST_ORDER_SQL, accountId, filters),
       );
 
       return rows.map(toRecord);
@@ -305,8 +286,7 @@ export function createSqlMaintenanceRepository(
           ${maintenanceId === null ? '' : LINK_RECORD_FILTER_SQL}
           ${LINKED_ORDER_SQL}
         `,
-        values:
-          maintenanceId === null ? [accountId] : [accountId, maintenanceId],
+        values: maintenanceId === null ? [accountId] : [accountId, maintenanceId],
       });
 
       return rows.map((row) => ({
@@ -328,10 +308,7 @@ export function createSqlMaintenanceRepository(
         ...softDeleteStatements(
           item,
           activity,
-          allConditions([
-            maintenanceActive(item.accountId, item.resourceId),
-            noDocuments,
-          ]),
+          allConditions([maintenanceActive(item.accountId, item.resourceId), noDocuments]),
         ),
         conditionalStatement(
           DELETE_MAINTENANCE_SQL,
@@ -345,23 +322,11 @@ export function createSqlMaintenanceRepository(
       return changedLast([
         activityInsert(activity, {
           sql: LINKED_SQL,
-          values: [
-            accountId,
-            expenseId,
-            maintenanceId,
-            accountId,
-            maintenanceId,
-          ],
+          values: [accountId, expenseId, maintenanceId, accountId, maintenanceId],
         }),
         {
           sql: DELETE_LINK_SQL,
-          values: [
-            accountId,
-            expenseId,
-            maintenanceId,
-            accountId,
-            maintenanceId,
-          ],
+          values: [accountId, expenseId, maintenanceId, accountId, maintenanceId],
         },
       ]);
     },

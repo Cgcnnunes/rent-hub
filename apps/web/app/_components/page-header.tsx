@@ -41,13 +41,7 @@ export function Panel({
   );
 }
 
-export function Card({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}): ReactNode {
+export function Card({ label, value }: { label: string; value: string }): ReactNode {
   return (
     <div className="card">
       <p className="card__label">{label}</p>
@@ -87,11 +81,7 @@ export interface DetailEntry {
   value: string | null;
 }
 
-export function DetailList({
-  entries,
-}: {
-  entries: readonly DetailEntry[];
-}): ReactNode {
+export function DetailList({ entries }: { entries: readonly DetailEntry[] }): ReactNode {
   return (
     <dl className="preview">
       {entries.map((entry) => (
@@ -134,13 +124,7 @@ export interface ListTab {
 }
 
 // Links between the views of a list; the current one is marked as the page.
-export function ListTabs({
-  label,
-  tabs,
-}: {
-  label: string;
-  tabs: readonly ListTab[];
-}): ReactNode {
+export function ListTabs({ label, tabs }: { label: string; tabs: readonly ListTab[] }): ReactNode {
   return (
     <nav aria-label={label} className="tabs">
       <ul className="tabs__list">

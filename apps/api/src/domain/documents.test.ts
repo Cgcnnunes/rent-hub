@@ -42,9 +42,7 @@ describe('document rules', () => {
   it('accepts plain names only', () => {
     expect(isDocumentName('Contrato 2026 (assinado).pdf')).toBe(true);
     expect(isDocumentName('a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH))).toBe(true);
-    expect(isDocumentName('a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH + 1))).toBe(
-      false,
-    );
+    expect(isDocumentName('a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH + 1))).toBe(false);
     expect(isDocumentName('')).toBe(false);
     expect(isDocumentName(' recibo.pdf')).toBe(false);
     expect(isDocumentName('../recibo.pdf')).toBe(false);
@@ -73,8 +71,6 @@ describe('document rules', () => {
   });
 
   it('keeps each account under its own storage prefix', () => {
-    expect(storageKey('account-1', 'document-1')).toBe(
-      'accounts/account-1/documents/document-1',
-    );
+    expect(storageKey('account-1', 'document-1')).toBe('accounts/account-1/documents/document-1');
   });
 });

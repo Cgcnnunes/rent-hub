@@ -43,11 +43,13 @@ test('rejects invalid formats and types', () => {
   }
 });
 
-test('rejects uppercase and whitespace-only descriptions', () => {
+test('rejects a description that starts uppercase or is blank', () => {
   assert.equal(isValid('fix(RENT-00007): Description'), false);
   assert.equal(isValid('fix(RENT-00007): Árvore'), false);
-  assert.equal(isValid('fix(RENT-00007): 1 Uppercase'), false);
   assert.equal(isValid('fix(RENT-00007):   '), false);
+  // The shared rule checks only the first letter, so names keep their case.
+  assert.equal(isValid('fix(RENT-00007): 2fa for the API'), true);
+  assert.equal(isValid('fix(RENT-00007): send emails from cgcn.app'), true);
 });
 
 test('enforces the description length including the squash suffix', () => {
@@ -70,16 +72,10 @@ test('accepts only the dependency format on a Dependabot branch', () => {
   const branch = 'dependabot/npm_and_yarn/npm-minor-and-patch-0a1b2c3d4e';
 
   assert.equal(
-    isValid(
-      'dep(RENT-00000): bump the npm-minor-and-patch group with 5 updates (#71)',
-      branch,
-    ),
+    isValid('dep(RENT-00000): bump the npm-minor-and-patch group with 5 updates (#71)', branch),
     true,
   );
-  assert.equal(
-    isValid('dep(RENT-00000): bump next from 16.0.0 to 16.1.0', branch),
-    true,
-  );
+  assert.equal(isValid('dep(RENT-00000): bump next from 16.0.0 to 16.1.0', branch), true);
   assert.equal(isValid('chore(RENT-00000): bump next', branch), false);
   assert.equal(isValid('dep(RENT-00007): bump next', branch), false);
   assert.equal(isValid('dep(RENT-00000): Bump next', branch), false);

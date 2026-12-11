@@ -110,9 +110,7 @@ export function InvitationSection({
       }
 
       onInvitations(
-        invitations.map((entry) =>
-          entry.id === result.data.id ? result.data : entry,
-        ),
+        invitations.map((entry) => (entry.id === result.data.id ? result.data : entry)),
       );
 
       announce(MESSAGES.invitationResent);
@@ -163,11 +161,7 @@ export function InvitationSection({
           {MESSAGES.inviteAccessLabel}: {accessSummary(access)}
         </p>
         <div className="form__actions">
-          <button
-            className="button button--primary"
-            disabled={sending}
-            type="submit"
-          >
+          <button className="button button--primary" disabled={sending} type="submit">
             {MESSAGES.inviteSubmit}
           </button>
         </div>
@@ -188,9 +182,7 @@ export function InvitationSection({
                     : `${MESSAGES.invitationExpires} ${formatDate(new Date(invitation.expiresAt), preferences)}`}
                 </span>
               </div>
-              <p className="people__summary">
-                {accessSummary(invitation.access)}
-              </p>
+              <p className="people__summary">{accessSummary(invitation.access)}</p>
               <AccessDetails access={invitation.access} />
               <div className="form__actions">
                 <button

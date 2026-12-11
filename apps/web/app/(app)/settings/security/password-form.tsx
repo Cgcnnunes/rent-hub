@@ -12,8 +12,7 @@ import { IDLE, SAVING, SaveStatus } from '..';
 import type { SaveState } from '..';
 
 function changeMessage(failure: ApiFailure): string {
-  if (failure.code !== ErrorCodeEnum.VALIDATION_FAILED)
-    return failureMessage(failure);
+  if (failure.code !== ErrorCodeEnum.VALIDATION_FAILED) return failureMessage(failure);
 
   return failure.fields.includes(RequestFieldEnum.CURRENT_PASSWORD)
     ? MESSAGES.passwordCurrentWrong
@@ -57,10 +56,7 @@ export function PasswordForm(): ReactNode {
   };
 
   return (
-    <Panel
-      description={MESSAGES.securityDescription}
-      title={MESSAGES.passwordChangeTitle}
-    >
+    <Panel description={MESSAGES.securityDescription} title={MESSAGES.passwordChangeTitle}>
       <form className="form" noValidate onSubmit={submit}>
         <p className="notice">{MESSAGES.passwordChangeWarning}</p>
         <PasswordField

@@ -5,11 +5,7 @@ import type {
   ErrorResponse,
   FieldError,
 } from '@rent-hub/contracts';
-import {
-  ErrorCodeEnum,
-  HttpHeaderEnum,
-  HttpStatusEnum,
-} from '@rent-hub/contracts';
+import { ErrorCodeEnum, HttpHeaderEnum, HttpStatusEnum } from '@rent-hub/contracts';
 
 const INTERNAL_ERROR_MESSAGE = 'Internal server error.';
 
@@ -94,11 +90,7 @@ export function internalError(requestId?: string): Response {
 
 export function notFound(requestId?: string): Response {
   return errorResponse(
-    new ApiError(
-      HttpStatusEnum.NOT_FOUND,
-      ErrorCodeEnum.NOT_FOUND,
-      NOT_FOUND_MESSAGE,
-    ),
+    new ApiError(HttpStatusEnum.NOT_FOUND, ErrorCodeEnum.NOT_FOUND, NOT_FOUND_MESSAGE),
     requestId,
   );
 }
@@ -165,9 +157,7 @@ export function contractConflict(conflicts: ContractConflict[]): ApiError {
   );
 }
 
-export function depositBalanceNegative(
-  details: DepositBalanceDetails,
-): ApiError {
+export function depositBalanceNegative(details: DepositBalanceDetails): ApiError {
   return new ApiError(
     HttpStatusEnum.CONFLICT,
     ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE,
@@ -177,11 +167,7 @@ export function depositBalanceNegative(
 }
 
 export function apiNotFound(): ApiError {
-  return new ApiError(
-    HttpStatusEnum.NOT_FOUND,
-    ErrorCodeEnum.NOT_FOUND,
-    NOT_FOUND_MESSAGE,
-  );
+  return new ApiError(HttpStatusEnum.NOT_FOUND, ErrorCodeEnum.NOT_FOUND, NOT_FOUND_MESSAGE);
 }
 
 export function invitationEmailMismatch(): ApiError {

@@ -16,12 +16,7 @@ import {
   removePropertyTenant,
 } from '../../_lib';
 
-import {
-  LoadFailure,
-  editTenantPath,
-  portfolioFailure,
-  useLoad,
-} from './portfolio-shared';
+import { LoadFailure, editTenantPath, portfolioFailure, useLoad } from './portfolio-shared';
 import {
   EMPTY_TENANT,
   TenantInputs,
@@ -48,9 +43,7 @@ function byName(first: Tenant, second: Tenant): number {
 }
 
 function contact(tenant: Tenant): string {
-  return [tenant.email, tenant.phone]
-    .filter((entry) => entry !== null)
-    .join(SeparatorEnum.LABEL);
+  return [tenant.email, tenant.phone].filter((entry) => entry !== null).join(SeparatorEnum.LABEL);
 }
 
 async function load(
@@ -62,8 +55,7 @@ async function load(
 
   if (!linked.ok) return linked;
 
-  if (!canAdd)
-    return { data: { available: [], linked: linked.data }, ok: true };
+  if (!canAdd) return { data: { available: [], linked: linked.data }, ok: true };
 
   const all = await listTenants(accountId);
 
@@ -71,9 +63,7 @@ async function load(
 
   return {
     data: {
-      available: all.data.filter(
-        (tenant) => !linked.data.some((other) => other.id === tenant.id),
-      ),
+      available: all.data.filter((tenant) => !linked.data.some((other) => other.id === tenant.id)),
       linked: linked.data,
     },
     ok: true,
@@ -91,9 +81,7 @@ function AddTenant({
   onAdded: (tenant: Tenant) => void;
   propertyId: string;
 }): ReactNode {
-  const [mode, setMode] = useState<Mode>(
-    available.length > 0 ? EXISTING_MODE : NEW_MODE,
-  );
+  const [mode, setMode] = useState<Mode>(available.length > 0 ? EXISTING_MODE : NEW_MODE);
 
   const [selected, setSelected] = useState('');
 
@@ -109,8 +97,7 @@ function AddTenant({
 
   const selectId = useId();
 
-  const chosen =
-    available.find((tenant) => tenant.id === selected) ?? available[0];
+  const chosen = available.find((tenant) => tenant.id === selected) ?? available[0];
 
   const send = (body: Record<string, unknown>): void => {
     setBusy(true);
@@ -163,9 +150,7 @@ function AddTenant({
       <h3 className="people__editing">{MESSAGES.portfolioAddTenant}</h3>
       <FormError message={error} />
       <fieldset className="choice">
-        <legend className="visually-hidden">
-          {MESSAGES.portfolioAddTenant}
-        </legend>
+        <legend className="visually-hidden">{MESSAGES.portfolioAddTenant}</legend>
         {[
           { label: MESSAGES.portfolioChooseExisting, value: EXISTING_MODE },
           { label: MESSAGES.portfolioCreateNewTenant, value: NEW_MODE },
@@ -237,9 +222,8 @@ export function TenantsPanel({
   canAdd: boolean;
   propertyId: string;
 }): ReactNode {
-  const { retry, setData, state } = useLoad(
-    `${accountId}:${propertyId}:${canAdd}`,
-    () => load(accountId, propertyId, canAdd),
+  const { retry, setData, state } = useLoad(`${accountId}:${propertyId}:${canAdd}`, () =>
+    load(accountId, propertyId, canAdd),
   );
 
   const [removing, setRemoving] = useState<Tenant | null>(null);
@@ -279,29 +263,24 @@ export function TenantsPanel({
 
     setError(null);
 
-    void removePropertyTenant(accountId, propertyId, removing.id).then(
-      (result) => {
-        setBusy(false);
+    void removePropertyTenant(accountId, propertyId, removing.id).then((result) => {
+      setBusy(false);
 
-        if (!result.ok) {
-          setError(portfolioFailure(result));
+      if (!result.ok) {
+        setError(portfolioFailure(result));
 
-          return;
-        }
+        return;
+      }
 
-        setData({
-          available:
-            removing.archivedAt === null
-              ? [...available, removing].sort(byName)
-              : available,
-          linked: linked.filter((tenant) => tenant.id !== removing.id),
-        });
+      setData({
+        available: removing.archivedAt === null ? [...available, removing].sort(byName) : available,
+        linked: linked.filter((tenant) => tenant.id !== removing.id),
+      });
 
-        setRemoving(null);
+      setRemoving(null);
 
-        announce(MESSAGES.portfolioTenantRemoved);
-      },
-    );
+      announce(MESSAGES.portfolioTenantRemoved);
+    });
   };
 
   return (
@@ -321,9 +300,7 @@ export function TenantsPanel({
                   <span className="badge">{MESSAGES.portfolioArchived}</span>
                 ) : null}
               </div>
-              {contact(tenant) ? (
-                <p className="people__summary">{contact(tenant)}</p>
-              ) : null}
+              {contact(tenant) ? <p className="people__summary">{contact(tenant)}</p> : null}
               {canAdd ? (
                 <div className="form__actions">
                   {tenant.archivedAt === null ? (

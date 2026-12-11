@@ -8,8 +8,7 @@ import type { SqlDatabase } from './sql-database.ts';
 // The longest-lived link an email carries is an invitation, valid for seven days.
 const OUTBOX_RETENTION_DAYS = 7;
 
-const OUTBOX_RETENTION_MILLISECONDS =
-  OUTBOX_RETENTION_DAYS * MillisecondsPerEnum.DAY;
+const OUTBOX_RETENTION_MILLISECONDS = OUTBOX_RETENTION_DAYS * MillisecondsPerEnum.DAY;
 
 const DELETE_OLD_SQL = 'DELETE FROM email_outbox WHERE created_at < ?';
 
@@ -22,10 +21,7 @@ const LATEST_SQL =
 const BODY_COLUMN = 'body';
 
 /** Records emails in the `email_outbox` table without delivering them, for environments with no email provider. */
-export function createSqlEmailOutbox(
-  database: SqlDatabase,
-  clock: Clock,
-): EmailSender {
+export function createSqlEmailOutbox(database: SqlDatabase, clock: Clock): EmailSender {
   return {
     async send(message) {
       const now = clock.now();

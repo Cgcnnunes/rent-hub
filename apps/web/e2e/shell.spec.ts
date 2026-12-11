@@ -16,22 +16,16 @@ test.describe('application shell', () => {
     await mockApi(page, backend);
   });
 
-  test('sends a visitor without a session to the sign-in page', async ({
-    page,
-  }) => {
+  test('sends a visitor without a session to the sign-in page', async ({ page }) => {
     backend.signedIn = false;
 
     await page.goto('/dashboard');
 
     await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Iniciar sessão' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sessão' })).toBeVisible();
   });
 
-  test('reports a wrong password and signs in with the right one', async ({
-    page,
-  }) => {
+  test('reports a wrong password and signs in with the right one', async ({ page }) => {
     backend.signedIn = false;
 
     await page.goto('/sign-in');
@@ -53,15 +47,11 @@ test.describe('application shell', () => {
     await page.keyboard.press('Enter');
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Painel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
     await expect(page.getByText('ana@example.test')).toBeVisible();
   });
 
-  test('shows the side navigation with labels on a desktop', async ({
-    page,
-  }) => {
+  test('shows the side navigation with labels on a desktop', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard');
 
@@ -70,12 +60,11 @@ test.describe('application shell', () => {
     });
 
     await expect(navigation).toHaveCount(1);
-    await expect(
-      navigation.getByText('Imóveis', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      navigation.getByRole('link', { name: 'Painel' }),
-    ).toHaveAttribute('aria-current', 'page');
+    await expect(navigation.getByText('Imóveis', { exact: true })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Painel' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await expect(navigation.getByRole('link')).toHaveText([
       'Painel',
       'Imóveis',
@@ -94,9 +83,7 @@ test.describe('application shell', () => {
     await expect(page.getByRole('button', { name: 'Mais' })).toBeHidden();
   });
 
-  test('collapses the navigation to an icon rail on a tablet', async ({
-    page,
-  }) => {
+  test('collapses the navigation to an icon rail on a tablet', async ({ page }) => {
     await page.setViewportSize(TABLET);
     await page.goto('/dashboard');
 
@@ -104,9 +91,7 @@ test.describe('application shell', () => {
       name: 'Navegação principal',
     });
     const settings = navigation.getByRole('link', { name: 'Definições' });
-    const width = await navigation.evaluate(
-      (element) => element.getBoundingClientRect().width,
-    );
+    const width = await navigation.evaluate((element) => element.getBoundingClientRect().width);
 
     expect(width).toBeLessThan(80);
     await expect(settings).toBeVisible();
@@ -118,9 +103,7 @@ test.describe('application shell', () => {
     await expect(page).toHaveURL(/\/settings$/);
   });
 
-  test('uses bottom tabs and a sheet for the other areas on a phone', async ({
-    page,
-  }) => {
+  test('uses bottom tabs and a sheet for the other areas on a phone', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/dashboard');
 
@@ -129,9 +112,7 @@ test.describe('application shell', () => {
     });
 
     await expect(navigation).toHaveCount(1);
-    await expect(
-      navigation.getByRole('link', { name: 'Painel' }),
-    ).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Painel' })).toBeVisible();
     await expect(page.getByRole('dialog')).toBeHidden();
 
     await navigation.getByRole('button', { name: 'Mais' }).click();
@@ -157,9 +138,7 @@ test.describe('application shell', () => {
     expect(overflow).toBe(false);
   });
 
-  test('switches account, applies its access, and remembers the choice', async ({
-    page,
-  }) => {
+  test('switches account, applies its access, and remembers the choice', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/dashboard');
 
@@ -179,18 +158,12 @@ test.describe('application shell', () => {
 
     await expect(navigation.getByText('Pagamentos')).toHaveCount(0);
     await expect(page.getByText('Casas da Ana', { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole('row', { name: 'Pagamentos Sem acesso' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('row', { name: 'Inquilinos Editor' }),
-    ).toBeVisible();
+    await expect(page.getByRole('row', { name: 'Pagamentos Sem acesso' })).toBeVisible();
+    await expect(page.getByRole('row', { name: 'Inquilinos Editor' })).toBeVisible();
 
     await page.reload();
 
-    await expect(page.getByLabel('Conta', { exact: true })).toHaveValue(
-      'shared',
-    );
+    await expect(page.getByLabel('Conta', { exact: true })).toHaveValue('shared');
   });
 
   test('saves preferences and reports a failed save', async ({ page }) => {
@@ -236,9 +209,7 @@ test.describe('application shell', () => {
     await expect(page.getByLabel('Formato de data')).toHaveValue('YYYY-MM-DD');
   });
 
-  test('lets the owner rename the account and tells a member why they cannot', async ({
-    page,
-  }) => {
+  test('lets the owner rename the account and tells a member why they cannot', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('/settings');
     await page.getByRole('link', { name: 'Conta' }).click();
@@ -258,17 +229,15 @@ test.describe('application shell', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(page.getByRole('status')).toHaveText('Alterações guardadas.');
-    await expect(
-      page.getByLabel('Conta', { exact: true }).getByRole('option').first(),
-    ).toHaveText('Casas do Porto (Proprietário)');
+    await expect(page.getByLabel('Conta', { exact: true }).getByRole('option').first()).toHaveText(
+      'Casas do Porto (Proprietário)',
+    );
 
     await page.getByLabel('Conta', { exact: true }).selectOption('shared');
 
     await expect(page.getByLabel('Nome da conta')).toHaveCount(0);
     await expect(
-      page.getByText(
-        'Apenas o proprietário pode ver e alterar as definições da conta.',
-      ),
+      page.getByText('Apenas o proprietário pode ver e alterar as definições da conta.'),
     ).toBeVisible();
   });
 
@@ -302,18 +271,12 @@ test.describe('application shell', () => {
     await page.getByRole('button', { name: 'Terminar sessão' }).click();
 
     await expect(page).toHaveURL(/\/sign-in$/);
-    expect(
-      await page.evaluate(() =>
-        window.localStorage.getItem('rent-hub.account'),
-      ),
-    ).toBeNull();
+    expect(await page.evaluate(() => window.localStorage.getItem('rent-hub.account'))).toBeNull();
     expect(backend.requests.at(-1)?.path).toBe('/auth/logout');
   });
 
   test('offers a retry when the session cannot be loaded', async ({ page }) => {
-    await page.route('**/api/v1/accounts', (route) =>
-      error(route, 500, 'INTERNAL_ERROR'),
-    );
+    await page.route('**/api/v1/accounts', (route) => error(route, 500, 'INTERNAL_ERROR'));
     await page.goto('/dashboard');
 
     await expect(page.locator('.notice[role=alert]')).toContainText(
@@ -323,8 +286,6 @@ test.describe('application shell', () => {
     await page.unroute('**/api/v1/accounts');
     await page.getByRole('button', { name: 'Tentar novamente' }).click();
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Painel' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel' })).toBeVisible();
   });
 });

@@ -2,45 +2,38 @@
 
 ## Purpose
 
-[`deploy-to-test.yml`](../../../.github/workflows/deploy-to-test.yml) deploys
-the apps changed since the previous version to the TEST environment, checks
-that TEST answers as expected, and then creates a GitHub pre-release with a
-version tag. It never deploys to PROD.
+[`deploy-to-test.yml`](../../../.github/workflows/deploy-to-test.yml) deploys the apps changed since
+the previous version to the TEST environment, checks that TEST answers as expected, and then creates
+a GitHub pre-release with a version tag. It never deploys to PROD.
 
 ## Trigger and concurrency
 
-Runs for every push to `main`, which the branch rules limit to merged pull
-requests. It cannot be started by hand; a failed run is retried with GitHub's
-**Re-run** buttons.
+Runs for every push to `main`, which the branch rules limit to merged pull requests. It cannot be
+started by hand; a failed run is retried with GitHub's **Re-run** buttons.
 
-All runs share the concurrency group `deploy-to-test`, so only one runs at a
-time. The group sets `queue: max`, which keeps up to 100 runs waiting; without
-it GitHub keeps one waiting run and cancels older ones. A running deployment
-is never cancelled by a newer one.
+All runs share the concurrency group `deploy-to-test`, so only one runs at a time. The group sets
+`queue: max`, which keeps up to 100 runs waiting; without it GitHub keeps one waiting run and
+cancels older ones. A running deployment is never cancelled by a newer one.
 
-GitHub starts waiting runs in the order they began waiting but states that
-this order is not guaranteed. The workflow does not depend on it: a run whose
-commit is already inside a later version deploys nothing.
+GitHub starts waiting runs in the order they began waiting but states that this order is not
+guaranteed. The workflow does not depend on it: a run whose commit is already inside a later version
+deploys nothing.
 
 ## Inputs and outputs
 
-- Uses the pushed commit and the repository's version tags. The previous
-  version is the highest `vMAJOR.MINOR.PATCH` tag.
-- Reads merged pull requests through the GitHub API to find each one's
-  selected release type.
-- The deploy job uses the `test` GitHub environment: its secret
-  `CLOUDFLARE_API_TOKEN` and its variable `CLOUDFLARE_ACCOUNT_ID`. No other
-  job receives them.
-- The TEST addresses are set at the top of the workflow file as `API_URL`
-  and `WEB_URL`.
-- Permissions are read-only except in the last job, which needs
-  `contents: write` to create the tag and pre-release.
-- Externally visible effects: new versions of the `rent-hub-api-test` and
-  `rent-hub-web-test` Workers, and one GitHub pre-release with its tag.
+- Uses the pushed commit and the repository's version tags. The previous version is the highest
+  `vMAJOR.MINOR.PATCH` tag.
+- Reads merged pull requests through the GitHub API to find each one's selected release type.
+- The deploy job uses the `test` GitHub environment: its secret `CLOUDFLARE_API_TOKEN` and its
+  variable `CLOUDFLARE_ACCOUNT_ID`. No other job receives them.
+- The TEST addresses are set at the top of the workflow file as `API_URL` and `WEB_URL`.
+- Permissions are read-only except in the last job, which needs `contents: write` to create the tag
+  and pre-release.
+- Externally visible effects: new versions of the `rent-hub-api-test` and `rent-hub-web-test`
+  Workers, and one GitHub pre-release with its tag.
 - Jobs set up Node 24.22.3 and dependencies through the shared
-  [`setup-workspace`](../../../.github/actions/setup-workspace/action.yml)
-  action, as in PR validation. Runs of this workflow save the dependency and
-  browser caches that pull requests reuse.
+  [`setup-workspace`](../../../.github/actions/setup-workspace/action.yml) action, as in PR
+  validation. Runs of this workflow save the dependency and browser caches that pull requests reuse.
 
 ## Flow
 
@@ -61,47 +54,36 @@ flowchart TD
     Deploy -->|Failed| Stop[No tag and no pre-release]
 ```
 
-1. **Plan the TEST release** runs
-   [`release-plan.ts`](../../../scripts/release-plan.ts) to find the previous
-   version and calculate the next one, then
-   [`ci-projects.ts`](../../../scripts/ci-projects.ts) to select the apps and
-   shared projects changed since the previous version's commit. When no
-   version exists yet, every project is selected. Comparing with the previous
-   version, not with the previous commit, means a run also deploys changes
-   from earlier runs that failed.
-2. **Validate app**, **Run browser tests**, and **Validate changed shared
-   projects** run in parallel and use the same targets as PR validation, on
-   the merged commit.
-3. **Deploy changed apps to TEST and verify** first calculates the plan
-   again and stops if a later version now contains the commit or the version
-   number has changed; this protects a re-run that reuses an old plan. It
-   then runs the
-   [environment check](../../../scripts/README.md#check-environmentsts),
-   builds each changed app, applies the API's pending D1 migrations with
-   `wrangler d1 migrations apply` when the API is among them, deploys each app
-   with `wrangler deploy --env test`,
-   recording the commit as the version message, and runs
-   [`verify-deployment.ts`](../../../scripts/verify-deployment.ts). That
-   script confirms that each deployed Worker's live version is this commit
-   and that the API and the website answer as expected. The checks run
-   against both apps even when only one was deployed. A new version takes a
-   few seconds to reach every Cloudflare location, so each check is repeated
-   for up to 90 seconds before it fails.
-4. **Create the TEST pre-release** writes the release notes and creates the
-   pre-release and its tag on the deployed commit. It runs only after a
-   verified deployment.
+1. **Plan the TEST release** runs [`release-plan.ts`](../../../scripts/release-plan.ts) to find the
+   previous version and calculate the next one, then
+   [`ci-projects.ts`](../../../scripts/ci-projects.ts) to select the apps and shared projects
+   changed since the previous version's commit. When no version exists yet, every project is
+   selected. Comparing with the previous version, not with the previous commit, means a run also
+   deploys changes from earlier runs that failed.
+2. **Validate app**, **Run browser tests**, and **Validate changed shared projects** run in parallel
+   and use the same targets as PR validation, on the merged commit.
+3. **Deploy changed apps to TEST and verify** first calculates the plan again and stops if a later
+   version now contains the commit or the version number has changed; this protects a re-run that
+   reuses an old plan. It then runs the
+   [environment check](../../../scripts/README.md#check-environmentsts), builds each changed app,
+   applies the API's pending D1 migrations with `wrangler d1 migrations apply` when the API is among
+   them, deploys each app with `wrangler deploy --env test`, recording the commit as the version
+   message, and runs [`verify-deployment.ts`](../../../scripts/verify-deployment.ts). That script
+   confirms that each deployed Worker's live version is this commit and that the API and the website
+   answer as expected. The checks run against both apps even when only one was deployed. A new
+   version takes a few seconds to reach every Cloudflare location, so each check is repeated for up
+   to 90 seconds before it fails.
+4. **Create the TEST pre-release** writes the release notes and creates the pre-release and its tag
+   on the deployed commit. It runs only after a verified deployment.
 
-A change that touches no project, such as documentation, deploys nothing but
-is still verified and still gets a version, because every pull request
-selects a release type.
+A change that touches no project, such as documentation, deploys nothing but is still verified and
+still gets a version, because every pull request selects a release type.
 
-After the smoke checks, the deploy job signs in through the website with the
-synthetic [deployment check account](../../RUNBOOKS.md#the-deployment-check-account),
-reads its profile, and signs out. Its address and password are the
-`DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD` secrets of the `test`
-environment. The workflow does not set Worker secrets; they are set once by
-hand. The smoke checks include the website forwarding
-`/api/v1/health` to the API.
+After the smoke checks, the deploy job signs in through the website with the synthetic
+[deployment check account](../../RUNBOOKS.md#the-deployment-check-account), reads its profile, and
+signs out. Its address and password are the `DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`
+secrets of the `test` environment. The workflow does not set Worker secrets; they are set once by
+hand. The smoke checks include the website forwarding `/api/v1/health` to the API.
 
 ## Failure and troubleshooting
 
@@ -119,18 +101,17 @@ Open the failed job and its first failing step.
 
 Rules for retrying:
 
-- A failed run creates no tag, so the next run compares with the same
-  previous version and deploys everything the failed run would have.
-  Merging a fix is therefore enough; the failed run needs no retry.
+- A failed run creates no tag, so the next run compares with the same previous version and deploys
+  everything the failed run would have. Merging a fix is therefore enough; the failed run needs no
+  retry.
 - A re-run waits in the concurrency group like any other run.
-- When a later version already contains the run's commit, a re-run deploys
-  nothing: re-running all jobs finishes with a note in the summary, and
-  re-running only the failed jobs stops at the plan check.
-- Re-running an older failed run while a newer one has also failed deploys
-  the older commit. Re-run the newest failed run instead.
-- If the deployment succeeded but verification failed, TEST already runs the
-  new code without a version. A re-run deploys the same commit again and
-  verifies it.
+- When a later version already contains the run's commit, a re-run deploys nothing: re-running all
+  jobs finishes with a note in the summary, and re-running only the failed jobs stops at the plan
+  check.
+- Re-running an older failed run while a newer one has also failed deploys the older commit. Re-run
+  the newest failed run instead.
+- If the deployment succeeded but verification failed, TEST already runs the new code without a
+  version. A re-run deploys the same commit again and verifies it.
 
 ## Verification
 
@@ -140,17 +121,15 @@ Run the tooling tests locally:
 node --test scripts/release-plan.test.ts scripts/verify-deployment.test.ts scripts/ci-projects.test.ts
 ```
 
-They cover version calculation, release-note content, detection of a
-superseded commit, project selection, and the deployment checks against a
-simulated environment.
+They cover version calculation, release-note content, detection of a superseded commit, project
+selection, and the deployment checks against a simulated environment.
 
-On 2026-12-08 the deploy commands, the release plan, and the deployment
-checks were each run by hand against TEST from a developer machine. The
-first complete run, on 2026-12-08, deployed both apps with the `test`
-environment's token, verified them, and created the pre-release `v0.1.0`.
-Several runs waiting in the concurrency group and a retry after a real
-failure have not been observed yet. Changes to the workflow can only be
-verified by Actions runs on `main`: inspect the first runs after any change.
+On 2026-12-08 the deploy commands, the release plan, and the deployment checks were each run by hand
+against TEST from a developer machine. The first complete run, on 2026-12-08, deployed both apps
+with the `test` environment's token, verified them, and created the pre-release `v0.1.0`. Several
+runs waiting in the concurrency group and a retry after a real failure have not been observed yet.
+Changes to the workflow can only be verified by Actions runs on `main`: inspect the first runs after
+any change.
 
 ## Related documentation
 

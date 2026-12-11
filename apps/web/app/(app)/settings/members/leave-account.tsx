@@ -47,10 +47,7 @@ export function LeaveAccount(): ReactNode {
       <Panel title={MESSAGES.membersTitle}>
         <p className="notice">{MESSAGES.membersOwnerOnly}</p>
       </Panel>
-      <Panel
-        description={MESSAGES.leaveDescription}
-        title={MESSAGES.leaveTitle}
-      >
+      <Panel description={MESSAGES.leaveDescription} title={MESSAGES.leaveTitle}>
         <div className="form__actions">
           <button
             className="button button--danger"

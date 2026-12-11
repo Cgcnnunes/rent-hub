@@ -49,7 +49,9 @@ jobs:
 
       - name: Report a superseded run
         if: steps.release.outputs.superseded == 'true'
-        run: echo "A later TEST pre-release already contains this commit. Nothing is deployed." >> "$GITHUB_STEP_SUMMARY"
+        run:
+          echo "A later TEST pre-release already contains this commit. Nothing is deployed." >>
+          "$GITHUB_STEP_SUMMARY"
 
       - name: Select apps and shared projects changed since the previous version
         id: projects
@@ -83,7 +85,8 @@ jobs:
       - name: Lint, type-check, test and build app
         env:
           PROJECT: ${{ matrix.app.name }}
-        run: npx nx run-many -t lint typecheck test build --projects="$PROJECT" --output-style=static
+        run:
+          npx nx run-many -t lint typecheck test build --projects="$PROJECT" --output-style=static
 
   browser:
     name: Run browser tests for ${{ matrix.app }}
@@ -123,18 +126,17 @@ jobs:
       - name: Lint, type-check, test and build shared projects
         env:
           PROJECTS: ${{ join(fromJSON(needs.plan.outputs.packages), ',') }}
-        run: npx nx run-many -t lint typecheck test build --projects="$PROJECTS" --output-style=static
+        run:
+          npx nx run-many -t lint typecheck test build --projects="$PROJECTS" --output-style=static
 
   deploy:
     name: Deploy changed apps to TEST and verify
     needs: [plan, apps, browser, packages]
     if: >-
-      always() &&
-      needs.plan.result == 'success' &&
-      needs.plan.outputs.superseded != 'true' &&
-      (needs.apps.result == 'success' || needs.apps.result == 'skipped') &&
-      (needs.browser.result == 'success' || needs.browser.result == 'skipped') &&
-      (needs.packages.result == 'success' || needs.packages.result == 'skipped')
+      always() && needs.plan.result == 'success' && needs.plan.outputs.superseded != 'true' &&
+      (needs.apps.result == 'success' || needs.apps.result == 'skipped') && (needs.browser.result ==
+      'success' || needs.browser.result == 'skipped') && (needs.packages.result == 'success' ||
+      needs.packages.result == 'skipped')
     runs-on: ubuntu-latest
     environment: test
     permissions:
@@ -176,7 +178,9 @@ jobs:
         id: deployed
         env:
           APPS: ${{ needs.plan.outputs.apps }}
-        run: echo "names=$(printf '%s' "$APPS" | jq -r 'map(.name) | sort | join(",")')" >> "$GITHUB_OUTPUT"
+        run:
+          echo "names=$(printf '%s' "$APPS" | jq -r 'map(.name) | sort | join(",")')" >>
+          "$GITHUB_OUTPUT"
 
       - name: Build each changed app, migrate the API database and deploy
         env:
@@ -198,12 +202,8 @@ jobs:
           DEPLOYMENT_CHECK_EMAIL: ${{ secrets.DEPLOYMENT_CHECK_EMAIL }}
           DEPLOYMENT_CHECK_PASSWORD: ${{ secrets.DEPLOYMENT_CHECK_PASSWORD }}
         run: >-
-          node scripts/verify-deployment.ts
-          --environment "$ENVIRONMENT"
-          --api-url "$API_URL"
-          --web-url "$WEB_URL"
-          --commit "$GITHUB_SHA"
-          --deployed "$DEPLOYED"
+          node scripts/verify-deployment.ts --environment "$ENVIRONMENT" --api-url "$API_URL"
+          --web-url "$WEB_URL" --commit "$GITHUB_SHA" --deployed "$DEPLOYED"
 
   release:
     name: Create the TEST pre-release
@@ -229,7 +229,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DEPLOYED: ${{ needs.deploy.outputs.deployed }}
-        run: node scripts/release-plan.ts --notes-file "$RUNNER_TEMP/release-notes.md" --deployed "$DEPLOYED"
+        run:
+          node scripts/release-plan.ts --notes-file "$RUNNER_TEMP/release-notes.md" --deployed
+          "$DEPLOYED"
 
       - name: Create the pre-release and its tag
         env:

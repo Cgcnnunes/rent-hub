@@ -26,12 +26,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import {
-  FormError,
-  PageHeader,
-  RadioChoice,
-  useSession,
-} from '../../_components';
+import { FormError, PageHeader, RadioChoice, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
 import {
   PagePathEnum,
@@ -220,8 +215,7 @@ function toDraft(contract: Contract): Draft {
     pets: contract.pets,
     propertyId: contract.property.id,
     renewalMonths: text(contract.renewalMonths),
-    renews:
-      contract.renewalMonths === null ? PetAnswerEnum.NO : PetAnswerEnum.YES,
+    renews: contract.renewalMonths === null ? PetAnswerEnum.NO : PetAnswerEnum.YES,
     rentAmount: fromCents(contract.rentAmount),
     rentFrequency: contract.rentFrequency ?? DEFAULT_FREQUENCY,
     roomId: contract.room?.id ?? '',
@@ -247,9 +241,7 @@ function isCount(value: string, minimum: number, maximum: number): boolean {
   const trimmed = value.trim();
 
   return (
-    WHOLE_NUMBER_PATTERN.test(trimmed) &&
-    Number(trimmed) >= minimum &&
-    Number(trimmed) <= maximum
+    WHOLE_NUMBER_PATTERN.test(trimmed) && Number(trimmed) >= minimum && Number(trimmed) <= maximum
   );
 }
 
@@ -259,8 +251,7 @@ function toOpenFields(draft: Draft): ContractRequest {
 
   return {
     children: count(draft.children),
-    noticeDeadline:
-      renews && draft.noticeDeadline ? draft.noticeDeadline : null,
+    noticeDeadline: renews && draft.noticeDeadline ? draft.noticeDeadline : null,
     otherAdults: count(draft.otherAdults),
     pets: draft.pets,
     renewalMonths: renews ? count(draft.renewalMonths) : null,
@@ -276,8 +267,7 @@ function toFields(draft: Draft): ContractFields {
     children: count(draft.children),
     depositAmount: amount(draft.depositAmount),
     endDate: draft.endDate,
-    noticeDeadline:
-      renews && draft.noticeDeadline ? draft.noticeDeadline : null,
+    noticeDeadline: renews && draft.noticeDeadline ? draft.noticeDeadline : null,
     noticeReminderDays: draft.noticeReminderDays,
     otherAdults: count(draft.otherAdults),
     pets: draft.pets,
@@ -348,9 +338,7 @@ function checkRenewal(draft: Draft, problems: Problems): void {
   }
 }
 
-const STEP_CHECKS: Partial<
-  Record<Step, (draft: Draft, problems: Problems) => void>
-> = {
+const STEP_CHECKS: Partial<Record<Step, (draft: Draft, problems: Problems) => void>> = {
   [DATES_STEP]: checkDates,
   [HOUSEHOLD_STEP]: checkHousehold,
   [RENEWAL_STEP]: checkRenewal,
@@ -419,13 +407,7 @@ function RoomChoice({
   );
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending
-        failure={ContractLoadFailure}
-        onRetry={retry}
-        state={state}
-      />
-    );
+    return <LoadPending failure={ContractLoadFailure} onRetry={retry} state={state} />;
   }
 
   const rooms = state.data.rooms.filter((room) => room.archivedAt === null);
@@ -478,23 +460,17 @@ function SpaceStep({
   problems,
   properties,
 }: StepProps & { accountId: string; properties: Property[] }): ReactNode {
-  const isListed = properties.some(
-    (property) => property.id === draft.propertyId,
-  );
+  const isListed = properties.some((property) => property.id === draft.propertyId);
 
   return (
     <>
       <Select
         error={problems.propertyId}
         label={MESSAGES.contractPropertyLabel}
-        onChange={(propertyId) =>
-          change({ propertyId, roomId: '', scope: WHOLE_SCOPE })
-        }
+        onChange={(propertyId) => change({ propertyId, roomId: '', scope: WHOLE_SCOPE })}
         value={isListed ? draft.propertyId : ''}
       >
-        {isListed ? null : (
-          <option value="">{MESSAGES.contractChooseProperty}</option>
-        )}
+        {isListed ? null : <option value="">{MESSAGES.contractChooseProperty}</option>}
         {properties.map((property) => (
           <option key={property.id} value={property.id}>
             {property.name}
@@ -542,15 +518,10 @@ function ConflictHint({
         contract.id !== contractId &&
         contract.status !== ContractStatusEnum.DRAFT &&
         contract.status !== ContractStatusEnum.CANCELLED &&
-        (roomId === null ||
-          contract.room === null ||
-          contract.room.id === roomId),
+        (roomId === null || contract.room === null || contract.room.id === roomId),
     )
     .map(reservedPeriod)
-    .filter(
-      (period) =>
-        period.startDate <= draft.endDate && period.endDate >= draft.startDate,
-    );
+    .filter((period) => period.startDate <= draft.endDate && period.endDate >= draft.startDate);
 
   if (taken.length === 0) return null;
 
@@ -560,8 +531,7 @@ function ConflictHint({
       <ul>
         {taken.map((period) => (
           <li key={`${period.startDate}:${period.endDate}`}>
-            {day(period.startDate)} {MESSAGES.contractDateTo}{' '}
-            {day(period.endDate)}
+            {day(period.startDate)} {MESSAGES.contractDateTo} {day(period.endDate)}
           </li>
         ))}
       </ul>
@@ -604,13 +574,8 @@ function SignersStep({
       {tenants.length === 0 ? (
         <p className="notice">{MESSAGES.contractNoTenants}</p>
       ) : (
-        <fieldset
-          aria-describedby={problems.tenantIds ? errorId : undefined}
-          className="choice"
-        >
-          <legend className="field__label">
-            {MESSAGES.contractSignersLabel}
-          </legend>
+        <fieldset aria-describedby={problems.tenantIds ? errorId : undefined} className="choice">
+          <legend className="field__label">{MESSAGES.contractSignersLabel}</legend>
           {tenants.map((tenant) => (
             <label className="choice__option" key={tenant.id}>
               <input
@@ -630,11 +595,7 @@ function SignersStep({
       ) : null}
       {onAdding && !adding ? (
         <div className="form__actions">
-          <button
-            className="button"
-            onClick={() => onAdding(true)}
-            type="button"
-          >
+          <button className="button" onClick={() => onAdding(true)} type="button">
             {MESSAGES.contractNewTenant}
           </button>
         </div>
@@ -642,20 +603,12 @@ function SignersStep({
       {onAdding && adding ? (
         <fieldset className="subform">
           <legend className="field__label">{MESSAGES.contractNewTenant}</legend>
-          <TenantInputs
-            draft={newTenant}
-            onChange={onNewTenant}
-            problems={tenantProblems}
-          />
+          <TenantInputs draft={newTenant} onChange={onNewTenant} problems={tenantProblems} />
           <div className="form__actions">
             <button className="button" type="submit">
               {MESSAGES.portfolioAddTenant}
             </button>
-            <button
-              className="button"
-              onClick={() => onAdding(false)}
-              type="button"
-            >
+            <button className="button" onClick={() => onAdding(false)} type="button">
               {MESSAGES.contractNewTenantCancel}
             </button>
           </div>
@@ -684,8 +637,7 @@ function RentStep({ change, draft, problems }: StepProps): ReactNode {
         onChange={(value) =>
           change({
             rentFrequency:
-              RENT_FREQUENCIES.find((frequency) => frequency === value) ??
-              DEFAULT_FREQUENCY,
+              RENT_FREQUENCIES.find((frequency) => frequency === value) ?? DEFAULT_FREQUENCY,
           })
         }
         value={draft.rentFrequency}
@@ -908,9 +860,7 @@ function Wizard({
       setError(contractFailure(result, day));
 
       setProblems(
-        Object.fromEntries(
-          result.fields.map((field) => [field, MESSAGES.portfolioInvalidValue]),
-        ),
+        Object.fromEntries(result.fields.map((field) => [field, MESSAGES.portfolioInvalidValue])),
       );
 
       const target = steps.findIndex((candidate) =>
@@ -954,8 +904,7 @@ function Wizard({
   return (
     <section className="panel">
       <p className="steps">
-        {MESSAGES.contractStep} {index + 1} {MESSAGES.contractStepOf}{' '}
-        {steps.length}
+        {MESSAGES.contractStep} {index + 1} {MESSAGES.contractStepOf} {steps.length}
       </p>
       <h2 className="panel__title" ref={heading} tabIndex={-1}>
         {STEP_TITLES[step]}
@@ -963,11 +912,7 @@ function Wizard({
       <form className="form" noValidate onSubmit={submit}>
         <FormError message={error} />
         {step === SPACE_STEP ? (
-          <SpaceStep
-            {...shared}
-            accountId={account.id}
-            properties={lists.properties}
-          />
+          <SpaceStep {...shared} accountId={account.id} properties={lists.properties} />
         ) : null}
         {step === DATES_STEP ? (
           <>
@@ -984,11 +929,7 @@ function Wizard({
               onChange={(endDate) => change({ endDate })}
               value={draft.endDate}
             />
-            <ConflictHint
-              accountId={account.id}
-              contractId={contractId}
-              draft={draft}
-            />
+            <ConflictHint accountId={account.id} contractId={contractId} draft={draft} />
           </>
         ) : null}
         {step === SIGNERS_STEP ? (
@@ -1024,12 +965,7 @@ function Wizard({
             {submitLabel(isLast, contractId)}
           </button>
           {index > 0 ? (
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() => go(index - 1)}
-              type="button"
-            >
+            <button className="button" disabled={busy} onClick={() => go(index - 1)} type="button">
               {MESSAGES.contractBack}
             </button>
           ) : null}
@@ -1054,9 +990,7 @@ async function loadLists(accountId: string): Promise<ApiResult<Lists>> {
   return {
     data: {
       properties: properties.data,
-      tenants: tenants.data
-        .filter((tenant) => tenant.archivedAt === null)
-        .sort(byName),
+      tenants: tenants.data.filter((tenant) => tenant.archivedAt === null).sort(byName),
     },
     ok: true,
   };
@@ -1068,13 +1002,7 @@ function NewLoaded(): ReactNode {
   const { retry, state } = useLoad(account.id, () => loadLists(account.id));
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending
-        failure={ContractLoadFailure}
-        onRetry={retry}
-        state={state}
-      />
-    );
+    return <LoadPending failure={ContractLoadFailure} onRetry={retry} state={state} />;
   }
 
   if (state.data.properties.length === 0) {
@@ -1083,10 +1011,7 @@ function NewLoaded(): ReactNode {
         <p className="notice">{MESSAGES.contractNoProperties}</p>
         {account.access.properties === AccessLevelEnum.EDITOR ? (
           <div className="form__actions">
-            <Link
-              className="button button--primary"
-              href={PagePathEnum.NEW_PROPERTY}
-            >
+            <Link className="button button--primary" href={PagePathEnum.NEW_PROPERTY}>
               {MESSAGES.portfolioAddProperty}
             </Link>
           </div>
@@ -1107,11 +1032,7 @@ function NewLoaded(): ReactNode {
   );
 }
 
-function canUseLists(access: {
-  contracts: string;
-  properties: string;
-  tenants: string;
-}): boolean {
+function canUseLists(access: { contracts: string; properties: string; tenants: string }): boolean {
   return (
     access.contracts === AccessLevelEnum.EDITOR &&
     access.properties !== AccessLevelEnum.NO_ACCESS &&
@@ -1124,10 +1045,7 @@ export function NewContract(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.contractNewDescription}
-        title={MESSAGES.contractNewTitle}
-      />
+      <PageHeader description={MESSAGES.contractNewDescription} title={MESSAGES.contractNewTitle} />
       {canUseLists(account.access) ? (
         <NewLoaded key={account.id} />
       ) : (
@@ -1175,13 +1093,7 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
   );
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending
-        failure={ContractLoadFailure}
-        onRetry={retry}
-        state={state}
-      />
-    );
+    return <LoadPending failure={ContractLoadFailure} onRetry={retry} state={state} />;
   }
 
   const { contract } = state.data;
@@ -1197,9 +1109,7 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
         contractId={contractId}
         initial={toDraft(contract)}
         lists={state.data}
-        save={(draft) =>
-          updateContract(account.id, contractId, toFields(draft))
-        }
+        save={(draft) => updateContract(account.id, contractId, toFields(draft))}
         steps={DRAFT_STEPS}
       />
     ) : (
@@ -1219,9 +1129,7 @@ function EditLoaded({ contractId }: { contractId: string }): ReactNode {
         contractId={contractId}
         initial={toDraft(contract)}
         lists={state.data}
-        save={(draft) =>
-          updateContract(account.id, contractId, toOpenFields(draft))
-        }
+        save={(draft) => updateContract(account.id, contractId, toOpenFields(draft))}
         steps={SIGNED_STEPS}
       />
     </>

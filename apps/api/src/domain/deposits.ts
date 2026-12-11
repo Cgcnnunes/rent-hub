@@ -41,9 +41,6 @@ export function depositTotals(movements: DepositAmount[]): DepositTotals {
  * balance below zero and lower than it was. A change that raises a negative
  * balance needs no confirmation.
  */
-export function needsBalanceConfirmation(
-  before: number,
-  after: number,
-): boolean {
+export function needsBalanceConfirmation(before: number, after: number): boolean {
   return after < NO_MONEY && after < before;
 }

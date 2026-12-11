@@ -85,13 +85,7 @@ interface RowAction {
   run: () => void;
 }
 
-function Actions({
-  busy,
-  items,
-}: {
-  busy: boolean;
-  items: RowAction[];
-}): ReactNode {
+function Actions({ busy, items }: { busy: boolean; items: RowAction[] }): ReactNode {
   return items.length > 0 ? (
     <div className="form__actions">
       {items.map((item) => (
@@ -117,9 +111,7 @@ function inReadingOrder(rents: readonly ExpectedRent[]): ExpectedRent[] {
 
   const paid = rents
     .filter((rent) => rent.status === RentStatusEnum.SETTLED)
-    .sort((first, second) =>
-      second.periodStart.localeCompare(first.periodStart),
-    );
+    .sort((first, second) => second.periodStart.localeCompare(first.periodStart));
 
   return [...unpaid, ...paid];
 }
@@ -133,9 +125,7 @@ function EntryDetails({
   rent,
 }: SectionProps & { day: Day; rent: ExpectedRent }): ReactNode {
   const receivedOn = (receiptId: string): string => {
-    const receipt = ledger.receipts.find(
-      (candidate) => candidate.id === receiptId,
-    );
+    const receipt = ledger.receipts.find((candidate) => candidate.id === receiptId);
 
     return receipt ? day(receipt.receivedDate) : MESSAGES.portfolioNotIndicated;
   };
@@ -154,8 +144,7 @@ function EntryDetails({
         <div>
           <dt>{MESSAGES.rentEntryPeriodLabel}</dt>
           <dd>
-            {day(rent.periodStart)} {MESSAGES.contractDateTo}{' '}
-            {day(rent.periodEnd)}
+            {day(rent.periodStart)} {MESSAGES.contractDateTo} {day(rent.periodEnd)}
           </dd>
         </div>
         {rent.note ? (
@@ -178,8 +167,7 @@ function EntryDetails({
       {rent.reductions.map((reduction) => (
         <div className="records__row" key={reduction.id}>
           <p>
-            {MESSAGES.rentReductionOf} {money(reduction.amount)}:{' '}
-            {reduction.explanation}
+            {MESSAGES.rentReductionOf} {money(reduction.amount)}: {reduction.explanation}
           </p>
           {canEdit ? (
             <button
@@ -269,9 +257,7 @@ export function RentEntries(props: SectionProps): ReactNode {
                     {isOpen ? MESSAGES.rentEntryHide : MESSAGES.rentEntryShow}
                   </button>
                 </div>
-                {isOpen ? (
-                  <EntryDetails {...props} day={day} rent={rent} />
-                ) : null}
+                {isOpen ? <EntryDetails {...props} day={day} rent={rent} /> : null}
               </li>
             );
           })}
@@ -281,11 +267,7 @@ export function RentEntries(props: SectionProps): ReactNode {
   );
 }
 
-function receiptText(
-  receipt: RentReceipt,
-  ledger: RentLedger,
-  day: Day,
-): string {
+function receiptText(receipt: RentReceipt, ledger: RentLedger, day: Day): string {
   const rents = receipt.allocations
     .map((allocation) => {
       const rent = ledger.expectedRents.find(
@@ -310,12 +292,7 @@ function receiptText(
   return `${method}${paid}${left}`.trim();
 }
 
-export function RentReceipts({
-  actions,
-  busy,
-  canEdit,
-  ledger,
-}: SectionProps): ReactNode {
+export function RentReceipts({ actions, busy, canEdit, ledger }: SectionProps): ReactNode {
   const day = useDay();
 
   return (
@@ -337,12 +314,8 @@ export function RentReceipts({
                 <p className="records__title">
                   {day(receipt.receivedDate)}: {money(receipt.amount)}
                 </p>
-                <p className="records__text">
-                  {receiptText(receipt, ledger, day)}
-                </p>
-                {receipt.note ? (
-                  <p className="records__text">{receipt.note}</p>
-                ) : null}
+                <p className="records__text">{receiptText(receipt, ledger, day)}</p>
+                {receipt.note ? <p className="records__text">{receipt.note}</p> : null}
               </div>
               {canEdit ? (
                 <Actions
@@ -377,21 +350,13 @@ export function RentReceipts({
   );
 }
 
-export function RentDeposit({
-  actions,
-  busy,
-  canEdit,
-  ledger,
-}: SectionProps): ReactNode {
+export function RentDeposit({ actions, busy, canEdit, ledger }: SectionProps): ReactNode {
   const day = useDay();
 
   const { deposit } = ledger;
 
   return (
-    <Panel
-      description={MESSAGES.rentDepositDisclaimer}
-      title={MESSAGES.contractDepositLabel}
-    >
+    <Panel description={MESSAGES.rentDepositDisclaimer} title={MESSAGES.contractDepositLabel}>
       <dl className="preview">
         <div>
           <dt>{MESSAGES.rentDepositAgreed}</dt>
@@ -458,19 +423,11 @@ export function RentDeposit({
   );
 }
 
-export function RentChanges({
-  actions,
-  busy,
-  canEdit,
-  ledger,
-}: SectionProps): ReactNode {
+export function RentChanges({ actions, busy, canEdit, ledger }: SectionProps): ReactNode {
   const day = useDay();
 
   return (
-    <Panel
-      description={MESSAGES.rentChangesDescription}
-      title={MESSAGES.rentChangesTitle}
-    >
+    <Panel description={MESSAGES.rentChangesDescription} title={MESSAGES.rentChangesTitle}>
       {ledger.rentChanges.length > 0 ? (
         <ul className="records">
           {ledger.rentChanges.map((change) => (
@@ -479,19 +436,14 @@ export function RentChanges({
                 <p className="records__title">
                   {money(change.newAmount)} {MESSAGES.rentChangeStarting}{' '}
                   {day(change.effectiveDate)}{' '}
-                  <span className="badge">
-                    {CHANGE_STATUS_LABELS[change.status]}
-                  </span>
+                  <span className="badge">{CHANGE_STATUS_LABELS[change.status]}</span>
                 </p>
                 {change.noticeSentDate ? (
                   <p className="records__text">
-                    {MESSAGES.rentChangeNoticeSent} {day(change.noticeSentDate)}
-                    .
+                    {MESSAGES.rentChangeNoticeSent} {day(change.noticeSentDate)}.
                   </p>
                 ) : null}
-                {change.note ? (
-                  <p className="records__text">{change.note}</p>
-                ) : null}
+                {change.note ? <p className="records__text">{change.note}</p> : null}
               </div>
               {canEdit && change.status === RentChangeStatusEnum.PROPOSED ? (
                 <Actions
@@ -516,9 +468,7 @@ export function RentChanges({
       {canEdit ? (
         <Actions
           busy={busy}
-          items={[
-            { label: MESSAGES.rentChangePropose, run: actions.proposeChange },
-          ]}
+          items={[{ label: MESSAGES.rentChangePropose, run: actions.proposeChange }]}
         />
       ) : null}
     </Panel>
@@ -526,32 +476,19 @@ export function RentChanges({
 }
 
 // Periods whose rent was deleted: a new rent for them is refused until the landlord decides.
-export function RentHeldPeriods({
-  actions,
-  busy,
-  canEdit,
-  ledger,
-}: SectionProps): ReactNode {
+export function RentHeldPeriods({ actions, busy, canEdit, ledger }: SectionProps): ReactNode {
   const day = useDay();
 
-  if (
-    ledger.deletedPeriods.length === 0 &&
-    ledger.suppressedPeriods.length === 0
-  ) {
+  if (ledger.deletedPeriods.length === 0 && ledger.suppressedPeriods.length === 0) {
     return null;
   }
 
   return (
-    <Panel
-      description={MESSAGES.rentHeldDescription}
-      title={MESSAGES.rentHeldTitle}
-    >
+    <Panel description={MESSAGES.rentHeldDescription} title={MESSAGES.rentHeldTitle}>
       <ul className="records">
         {ledger.deletedPeriods.map((period) => (
           <li className="records__item" key={period.expectedRentId}>
-            <p className="records__title">
-              {periodLabel(period.startDate, period.endDate, day)}
-            </p>
+            <p className="records__title">{periodLabel(period.startDate, period.endDate, day)}</p>
             <p className="records__text">{MESSAGES.rentHeldDeleted}</p>
           </li>
         ))}
@@ -616,9 +553,7 @@ export function RentHistory({
   );
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />
-    );
+    return <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />;
   }
 
   if (state.data.length === 0) {

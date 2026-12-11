@@ -115,15 +115,10 @@ function compactDate(date: string): string {
  * identifier, and its read state, for as long as it applies. A changed due
  * date or deadline makes a new alert.
  */
-export function overdueRentNotificationId(
-  expectedRentId: string,
-  dueDate: string,
-): string {
-  return [
-    NotificationIdPrefixEnum.OVERDUE_RENT,
-    expectedRentId,
-    compactDate(dueDate),
-  ].join(ID_SEPARATOR);
+export function overdueRentNotificationId(expectedRentId: string, dueDate: string): string {
+  return [NotificationIdPrefixEnum.OVERDUE_RENT, expectedRentId, compactDate(dueDate)].join(
+    ID_SEPARATOR,
+  );
 }
 
 export function renewalReminderNotificationId(

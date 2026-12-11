@@ -18,11 +18,7 @@ import type {
   RateLimiter,
   Secrets,
 } from '../auth/index.ts';
-import {
-  UNKNOWN_CLIENT,
-  createLimitChecker,
-  retryAfterSeconds,
-} from '../index.ts';
+import { UNKNOWN_CLIENT, createLimitChecker, retryAfterSeconds } from '../index.ts';
 
 import {
   INVITATION_ACCOUNT_LIMIT,
@@ -118,10 +114,7 @@ export interface AccountService {
 
   getAccess(user: AuthenticatedUser, accountId: string): Promise<AccountAccess>;
 
-  getSettings(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<AccountSettings>;
+  getSettings(user: AuthenticatedUser, accountId: string): Promise<AccountSettings>;
 
   invite(
     user: AuthenticatedUser,
@@ -132,18 +125,11 @@ export interface AccountService {
 
   listAccounts(user: AuthenticatedUser): Promise<AccountSummary[]>;
 
-  listInvitations(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<Invitation[]>;
+  listInvitations(user: AuthenticatedUser, accountId: string): Promise<Invitation[]>;
 
   listMembers(user: AuthenticatedUser, accountId: string): Promise<Member[]>;
 
-  removeMember(
-    user: AuthenticatedUser,
-    accountId: string,
-    targetUserId: string,
-  ): Promise<void>;
+  removeMember(user: AuthenticatedUser, accountId: string, targetUserId: string): Promise<void>;
 
   resendInvitation(
     user: AuthenticatedUser,
@@ -151,11 +137,7 @@ export interface AccountService {
     invitationId: string,
   ): Promise<Invitation>;
 
-  revokeInvitation(
-    user: AuthenticatedUser,
-    accountId: string,
-    invitationId: string,
-  ): Promise<void>;
+  revokeInvitation(user: AuthenticatedUser, accountId: string, invitationId: string): Promise<void>;
 
   updateSettings(
     user: AuthenticatedUser,
@@ -179,19 +161,12 @@ function addSeconds(date: Date, seconds: number): Date {
   return new Date(date.getTime() + seconds * MillisecondsPerEnum.SECOND);
 }
 
-export function createAccountService(
-  dependencies: AccountDependencies,
-): AccountService {
-  const { appOrigin, clock, emailSender, rateLimiter, repository, secrets } =
-    dependencies;
+export function createAccountService(dependencies: AccountDependencies): AccountService {
+  const { appOrigin, clock, emailSender, rateLimiter, repository, secrets } = dependencies;
 
   const limits = createLimitChecker(rateLimiter, secrets);
 
-  async function limit(
-    rule: RateLimit,
-    subject: string,
-    now: Date,
-  ): Promise<void> {
+  async function limit(rule: RateLimit, subject: string, now: Date): Promise<void> {
     if (await limits.exceeds(rule, subject, now)) {
       throw new AccountError('limited', retryAfterSeconds(rule, now));
     }
@@ -228,15 +203,10 @@ export function createAccountService(
     return membership;
   }
 
-  async function requireMember(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<Role> {
+  async function requireMember(user: AuthenticatedUser, accountId: string): Promise<Role> {
     const membership = await requireMembership(user, accountId);
 
-    return membership.ownerUserId === user.userId
-      ? AccountRoleEnum.OWNER
-      : AccountRoleEnum.MEMBER;
+    return membership.ownerUserId === user.userId ? AccountRoleEnum.OWNER : AccountRoleEnum.MEMBER;
   }
 
   async function requireOwnedAccount(
@@ -252,10 +222,7 @@ export function createAccountService(
     return membership;
   }
 
-  async function requireOwner(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<void> {
+  async function requireOwner(user: AuthenticatedUser, accountId: string): Promise<void> {
     if ((await requireMember(user, accountId)) !== AccountRoleEnum.OWNER) {
       throw new AccountError('forbidden');
     }
@@ -298,19 +265,13 @@ export function createAccountService(
     return target;
   }
 
-  async function getAccess(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<AccountAccess> {
+  async function getAccess(user: AuthenticatedUser, accountId: string): Promise<AccountAccess> {
     const role = await requireMember(user, accountId);
 
     const member = await repository.findMember(accountId, user.userId);
 
     return {
-      access: effectiveAccess(
-        role === AccountRoleEnum.OWNER,
-        member?.entries ?? [],
-      ),
+      access: effectiveAccess(role === AccountRoleEnum.OWNER, member?.entries ?? []),
       role,
     };
   }
@@ -488,10 +449,7 @@ export function createAccountService(
     async resendInvitation(user, accountId, invitationId) {
       await requireOwner(user, accountId);
 
-      const invitation = await repository.findInvitation(
-        accountId,
-        invitationId,
-      );
+      const invitation = await repository.findInvitation(accountId, invitationId);
 
       if (!invitation) throw new AccountError('not_found');
 
@@ -516,9 +474,7 @@ export function createAccountService(
         ),
       );
 
-      await emailSender.send(
-        invitationEmail(invitation.email, appOrigin, token),
-      );
+      await emailSender.send(invitationEmail(invitation.email, appOrigin, token));
 
       return toInvitation({ ...invitation, expiresAt }, now);
     },

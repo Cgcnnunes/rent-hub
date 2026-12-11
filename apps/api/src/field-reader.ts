@@ -13,11 +13,7 @@ export interface Reader {
 
 export type TextCheck = (value: string) => boolean;
 
-export function createReader(
-  input: Input,
-  fields: readonly string[],
-  partial: boolean,
-): Reader {
+export function createReader(input: Input, fields: readonly string[], partial: boolean): Reader {
   const problems: FieldError[] = [];
 
   for (const field of Object.keys(input)) {

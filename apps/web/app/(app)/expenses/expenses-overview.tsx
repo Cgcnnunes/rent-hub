@@ -7,13 +7,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { NextStep, PageHeader, Panel, useSession } from '../../_components';
-import {
-  EVERYTHING,
-  PagePathEnum,
-  SeparatorEnum,
-  categoryOf,
-  listExpenses,
-} from '../../_lib';
+import { EVERYTHING, PagePathEnum, SeparatorEnum, categoryOf, listExpenses } from '../../_lib';
 import type { ExpenseFilters } from '../../_lib';
 import { today, useDay } from '../contracts';
 import { SelectField, money, monthName } from '../payments';
@@ -47,9 +41,7 @@ interface MonthGroup {
 }
 
 function yearsFrom(currentYear: number): string[] {
-  return Array.from({ length: PERIOD_YEARS }, (_, index) =>
-    String(currentYear - index),
-  );
+  return Array.from({ length: PERIOD_YEARS }, (_, index) => String(currentYear - index));
 }
 
 // One group for each month of the expense date, in the order of the list: newest first.
@@ -75,9 +67,7 @@ function monthsOf(expenses: readonly Expense[]): MonthGroup[] {
 }
 
 function CategoryTotals({ totals }: { totals: ExpenseTotals }): ReactNode {
-  const spent = EXPENSE_CATEGORIES.filter(
-    (category) => totals.byCategory[category] > 0,
-  );
+  const spent = EXPENSE_CATEGORIES.filter((category) => totals.byCategory[category] > 0);
 
   return (
     <dl className="preview">
@@ -120,20 +110,15 @@ export function ExpensesOverview(): ReactNode {
 
   const canChange = account.access.expenses === AccessLevelEnum.EDITOR;
 
-  const seesProperties =
-    account.access.properties !== AccessLevelEnum.NO_ACCESS;
+  const seesProperties = account.access.properties !== AccessLevelEnum.NO_ACCESS;
 
   const list = state.status === 'ready' ? state.data : null;
 
-  const isUnfiltered =
-    period === EVERYTHING && propertyId === null && filters.category === null;
+  const isUnfiltered = period === EVERYTHING && propertyId === null && filters.category === null;
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.expenseListDescription}
-        title={MESSAGES.areaExpenses}
-      />
+      <PageHeader description={MESSAGES.expenseListDescription} title={MESSAGES.areaExpenses} />
       {canChange && seesProperties ? (
         <NextStep
           href={PagePathEnum.NEW_EXPENSE}
@@ -144,11 +129,7 @@ export function ExpensesOverview(): ReactNode {
       ) : null}
       <Panel title={MESSAGES.expenseFilterTitle}>
         <div className="form">
-          <SelectField
-            label={MESSAGES.expensePeriodLabel}
-            onChange={setPeriod}
-            value={period}
-          >
+          <SelectField label={MESSAGES.expensePeriodLabel} onChange={setPeriod} value={period}>
             {yearsFrom(Number(currentYear)).map((year) => (
               <option key={year} value={year}>
                 {year}
@@ -173,30 +154,21 @@ export function ExpensesOverview(): ReactNode {
       </Panel>
       <Panel title={MESSAGES.expenseListTitle}>
         {state.status === 'ready' ? null : (
-          <LoadPending
-            failure={ExpenseLoadFailure}
-            onRetry={retry}
-            state={state}
-          />
+          <LoadPending failure={ExpenseLoadFailure} onRetry={retry} state={state} />
         )}
         {list && list.totals.count === 0 ? (
           <p className="notice" role="status">
-            {isUnfiltered
-              ? MESSAGES.expenseEmpty
-              : MESSAGES.expenseEmptyFiltered}
+            {isUnfiltered ? MESSAGES.expenseEmpty : MESSAGES.expenseEmptyFiltered}
           </p>
         ) : null}
         {list && list.totals.count > 0 ? (
           <>
             <p role="status">{totalsSentence(list.totals)}</p>
-            {filters.category === null ? (
-              <CategoryTotals totals={list.totals} />
-            ) : null}
+            {filters.category === null ? <CategoryTotals totals={list.totals} /> : null}
             {monthsOf(list.expenses).map((group) => (
               <section className="group" key={group.key}>
                 <h3 className="group__title">
-                  {group.label}{' '}
-                  <span className="group__kind">· {money(group.amount)}</span>
+                  {group.label} <span className="group__kind">· {money(group.amount)}</span>
                 </h3>
                 <ExpenseRows
                   canChange={canChange}

@@ -194,8 +194,7 @@ function receiptOf(value: unknown): RentReceipt | null {
 
   const allocations = allOf(value.allocations, allocationOf);
 
-  const method =
-    value.method === null ? null : oneOf(PAYMENT_METHODS, value.method);
+  const method = value.method === null ? null : oneOf(PAYMENT_METHODS, value.method);
 
   if (
     typeof allocatedAmount !== 'number' ||
@@ -251,8 +250,7 @@ function summaryOf(value: unknown): RentSummary | null {
 
   if (!isNumbers(amounts)) return null;
 
-  const [allocated, credit, expected, outstanding, overdue, received, reduced] =
-    amounts;
+  const [allocated, credit, expected, outstanding, overdue, received, reduced] = amounts;
 
   if (
     allocated === undefined ||
@@ -318,13 +316,7 @@ function movementOf(value: unknown): DepositMovement | null {
 function depositOf(value: unknown): DepositLedger | null {
   if (!isObject(value)) return null;
 
-  const {
-    agreedAmount,
-    balance,
-    deductedAmount,
-    receivedAmount,
-    returnedAmount,
-  } = value;
+  const { agreedAmount, balance, deductedAmount, receivedAmount, returnedAmount } = value;
 
   const movements = allOf(value.movements, movementOf);
 
@@ -401,9 +393,7 @@ function deletedPeriodOf(value: unknown): DeletedRentPeriod | null {
 
   const { expectedRentId } = value;
 
-  return typeof expectedRentId === 'string'
-    ? { ...period, expectedRentId }
-    : null;
+  return typeof expectedRentId === 'string' ? { ...period, expectedRentId } : null;
 }
 
 function scheduleOf(value: unknown): RentSchedule | null {
@@ -668,36 +658,22 @@ function contractPath(accountId: string, contractId: string): string {
   return `${accountPath(accountId)}/contracts/${contractId}`;
 }
 
-export function getRentOverview(
-  accountId: string,
-): Promise<ApiResult<RentOverviewEntry[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${accountPath(accountId)}/rent`,
-    parseOverview,
-  );
+export function getRentOverview(accountId: string): Promise<ApiResult<RentOverviewEntry[]>> {
+  return apiRequest(HttpMethodEnum.GET, `${accountPath(accountId)}/rent`, parseOverview);
 }
 
 export function getRentLedger(
   accountId: string,
   contractId: string,
 ): Promise<ApiResult<RentLedger>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    rentPath(accountId, contractId),
-    parseLedger,
-  );
+  return apiRequest(HttpMethodEnum.GET, rentPath(accountId, contractId), parseLedger);
 }
 
 export function getRentHistory(
   accountId: string,
   contractId: string,
 ): Promise<ApiResult<RentHistoryEntry[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${rentPath(accountId, contractId)}/history`,
-    parseHistory,
-  );
+  return apiRequest(HttpMethodEnum.GET, `${rentPath(accountId, contractId)}/history`, parseHistory);
 }
 
 // How an amount of money would settle the oldest unpaid rent first.
@@ -872,10 +848,7 @@ export function updateRentReceipt(
   );
 }
 
-export function deleteRentReceipt(
-  accountId: string,
-  receiptId: string,
-): Promise<ApiResult<true>> {
+export function deleteRentReceipt(accountId: string, receiptId: string): Promise<ApiResult<true>> {
   return apiRequest(
     HttpMethodEnum.DELETE,
     `${accountPath(accountId)}/rent-receipts/${receiptId}`,
@@ -910,10 +883,7 @@ export function deleteDepositMovement(
   movementId: string,
   confirmedBalance: number | null = null,
 ): Promise<ApiResult<true>> {
-  const query =
-    confirmedBalance === null
-      ? ''
-      : `?confirmedBalance=${String(confirmedBalance)}`;
+  const query = confirmedBalance === null ? '' : `?confirmedBalance=${String(confirmedBalance)}`;
 
   return apiRequest(
     HttpMethodEnum.DELETE,

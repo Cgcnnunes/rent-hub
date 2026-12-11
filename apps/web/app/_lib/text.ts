@@ -18,8 +18,7 @@ export const DecimalMarkEnum = {
   POINT: '.',
 } as const;
 
-export type DecimalMark =
-  (typeof DecimalMarkEnum)[keyof typeof DecimalMarkEnum];
+export type DecimalMark = (typeof DecimalMarkEnum)[keyof typeof DecimalMarkEnum];
 
 /** Turns a calendar date into midday UTC, so no time zone moves it to another day. */
 export const MIDDAY_SUFFIX = 'T12:00:00Z';
@@ -41,5 +40,4 @@ export const DangerousActionEnum = {
   DELETE: 'delete',
 } as const;
 
-export type DangerousAction =
-  (typeof DangerousActionEnum)[keyof typeof DangerousActionEnum];
+export type DangerousAction = (typeof DangerousActionEnum)[keyof typeof DangerousActionEnum];

@@ -55,10 +55,7 @@ export function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function oneOf<Value extends string>(
-  values: readonly Value[],
-  value: unknown,
-): Value | null {
+function oneOf<Value extends string>(values: readonly Value[], value: unknown): Value | null {
   return values.find((candidate) => candidate === value) ?? null;
 }
 
@@ -149,12 +146,7 @@ function parseAccount(value: unknown): AccountSummary | null {
 
   const { id, name } = value;
 
-  if (
-    !access ||
-    !role ||
-    typeof id !== 'string' ||
-    (name !== null && typeof name !== 'string')
-  ) {
+  if (!access || !role || typeof id !== 'string' || (name !== null && typeof name !== 'string')) {
     return null;
   }
 
@@ -164,11 +156,7 @@ function parseAccount(value: unknown): AccountSummary | null {
 export function parseUser(value: unknown): UserSummary | null {
   const data = dataOf(value);
 
-  if (
-    !isObject(data) ||
-    typeof data.email !== 'string' ||
-    typeof data.id !== 'string'
-  ) {
+  if (!isObject(data) || typeof data.email !== 'string' || typeof data.id !== 'string') {
     return null;
   }
 
@@ -265,9 +253,7 @@ function errorConflicts(value: unknown): DatePeriod[] {
   if (!Array.isArray(conflicts)) return [];
 
   return conflicts.flatMap((entry: unknown) =>
-    isObject(entry) &&
-    typeof entry.endDate === 'string' &&
-    typeof entry.startDate === 'string'
+    isObject(entry) && typeof entry.endDate === 'string' && typeof entry.startDate === 'string'
       ? [{ endDate: entry.endDate, startDate: entry.startDate }]
       : [],
   );
@@ -346,8 +332,7 @@ async function failureOf(response: Response): Promise<ApiFailure> {
 export async function apiDownload(path: string): Promise<ApiResult<Blob>> {
   const response = await send(HttpMethodEnum.GET, path, {});
 
-  if (!response)
-    return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
+  if (!response) return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
 
   if (!response.ok) return failureOf(response);
 
@@ -402,8 +387,7 @@ async function apiSend<Data>(
 ): Promise<ApiResult<Data>> {
   const response = await send(method, path, headers, body);
 
-  if (!response)
-    return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
+  if (!response) return failure(NETWORK_STATUS, ClientErrorCodeEnum.NETWORK_ERROR);
 
   let payload: unknown = null;
 

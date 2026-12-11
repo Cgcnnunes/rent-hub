@@ -73,9 +73,7 @@ function reminderOf(value: unknown): NoticeReminder | null {
 
   const { date, daysBefore, passed } = value;
 
-  return typeof date === 'string' &&
-    typeof daysBefore === 'number' &&
-    typeof passed === 'boolean'
+  return typeof date === 'string' && typeof daysBefore === 'number' && typeof passed === 'boolean'
     ? { date, daysBefore, passed }
     : null;
 }
@@ -89,8 +87,7 @@ function nonRenewalOf(value: unknown): NonRenewal | null {
 
   const { intendedEndDate, noticeSentDate } = value;
 
-  return typeof intendedEndDate === 'string' &&
-    typeof noticeSentDate === 'string'
+  return typeof intendedEndDate === 'string' && typeof noticeSentDate === 'string'
     ? { intendedEndDate, noticeSentDate }
     : null;
 }
@@ -100,8 +97,7 @@ function renewalOf(value: unknown): ContractRenewal | null {
 
   const state = oneOf(RENEWAL_STATES, value.state);
 
-  const nonRenewal =
-    value.nonRenewal === null ? null : nonRenewalOf(value.nonRenewal);
+  const nonRenewal = value.nonRenewal === null ? null : nonRenewalOf(value.nonRenewal);
 
   const proposed = value.proposed === null ? null : periodOf(value.proposed);
 
@@ -113,10 +109,7 @@ function renewalOf(value: unknown): ContractRenewal | null {
   return isComplete ? { nonRenewal, proposed, state } : null;
 }
 
-export function allOf<Item>(
-  value: unknown,
-  parse: (entry: unknown) => Item | null,
-): Item[] | null {
+export function allOf<Item>(value: unknown, parse: (entry: unknown) => Item | null): Item[] | null {
   if (!Array.isArray(value)) return null;
 
   const items: Item[] = [];
@@ -136,15 +129,10 @@ export function frequencyOf(value: unknown): RentFrequency | null | undefined {
   return value === null ? null : oneOf(RENT_FREQUENCIES, value);
 }
 
-type ContractParties = Pick<
-  Contract,
-  'property' | 'rentFrequency' | 'room' | 'signers' | 'status'
->;
+type ContractParties = Pick<Contract, 'property' | 'rentFrequency' | 'room' | 'signers' | 'status'>;
 
 // The space, the signers and the state that every answer about a contract carries; null when any is unreadable.
-export function contractPartiesOf(
-  value: Record<string, unknown>,
-): ContractParties | null {
+export function contractPartiesOf(value: Record<string, unknown>): ContractParties | null {
   const property = partyOf(value.property);
 
   const rentFrequency = frequencyOf(value.rentFrequency);
@@ -281,34 +269,18 @@ export function listContracts(
       ? ''
       : `?${new URLSearchParams({ [QueryParameterEnum.PROPERTY_ID]: propertyId })}`;
 
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${contractsPath(accountId)}${query}`,
-    parseContracts,
-  );
+  return apiRequest(HttpMethodEnum.GET, `${contractsPath(accountId)}${query}`, parseContracts);
 }
 
-export function getContract(
-  accountId: string,
-  contractId: string,
-): Promise<ApiResult<Contract>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    contractPath(accountId, contractId),
-    parseContract,
-  );
+export function getContract(accountId: string, contractId: string): Promise<ApiResult<Contract>> {
+  return apiRequest(HttpMethodEnum.GET, contractPath(accountId, contractId), parseContract);
 }
 
 export function createContract(
   accountId: string,
   fields: ContractFields,
 ): Promise<ApiResult<Contract>> {
-  return apiRequest(
-    HttpMethodEnum.POST,
-    contractsPath(accountId),
-    parseContract,
-    fields,
-  );
+  return apiRequest(HttpMethodEnum.POST, contractsPath(accountId), parseContract, fields);
 }
 
 export function updateContract(
@@ -324,16 +296,8 @@ export function updateContract(
   );
 }
 
-export function deleteContract(
-  accountId: string,
-  contractId: string,
-): Promise<ApiResult<true>> {
-  return apiRequest(
-    HttpMethodEnum.DELETE,
-    contractPath(accountId, contractId),
-    parseNothing,
-    {},
-  );
+export function deleteContract(accountId: string, contractId: string): Promise<ApiResult<true>> {
+  return apiRequest(HttpMethodEnum.DELETE, contractPath(accountId, contractId), parseNothing, {});
 }
 
 function post(
@@ -350,11 +314,7 @@ function post(
   );
 }
 
-function remove(
-  accountId: string,
-  contractId: string,
-  part: string,
-): Promise<ApiResult<Contract>> {
+function remove(accountId: string, contractId: string, part: string): Promise<ApiResult<Contract>> {
   return apiRequest(
     HttpMethodEnum.DELETE,
     `${contractPath(accountId, contractId)}/${part}`,
@@ -363,10 +323,7 @@ function remove(
   );
 }
 
-export function signContract(
-  accountId: string,
-  contractId: string,
-): Promise<ApiResult<Contract>> {
+export function signContract(accountId: string, contractId: string): Promise<ApiResult<Contract>> {
   return post(accountId, contractId, 'sign');
 }
 
@@ -392,10 +349,7 @@ export function confirmRenewal(
   return post(accountId, contractId, 'renewals', terms);
 }
 
-export function undoRenewal(
-  accountId: string,
-  contractId: string,
-): Promise<ApiResult<Contract>> {
+export function undoRenewal(accountId: string, contractId: string): Promise<ApiResult<Contract>> {
   return remove(accountId, contractId, 'renewals/latest');
 }
 

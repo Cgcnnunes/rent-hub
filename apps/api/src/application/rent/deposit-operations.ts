@@ -86,9 +86,7 @@ function requireBalance(
 }
 
 function movementIn(context: Context, id: string): DepositMovement {
-  const found = context.ledger.deposits.find(
-    (candidate) => candidate.id === id,
-  );
+  const found = context.ledger.deposits.find((candidate) => candidate.id === id);
 
   if (!found) throw new RentError('not_found');
 
@@ -96,24 +94,14 @@ function movementIn(context: Context, id: string): DepositMovement {
 }
 
 function requireExplanation(movement: DepositMovementFields): void {
-  if (
-    movement.kind === DepositMovementKindEnum.DEDUCTED &&
-    movement.explanation === null
-  ) {
+  if (movement.kind === DepositMovementKindEnum.DEDUCTED && movement.explanation === null) {
     throw new RentError('invalid_field', 'explanation');
   }
 }
 
 export function createDepositOperations(kit: LedgerKit): DepositOperations {
   return {
-    async addDeposit(
-      user,
-      accountId,
-      contractId,
-      fields,
-      confirmedBalance,
-      requestKey,
-    ) {
+    async addDeposit(user, accountId, contractId, fields, confirmedBalance, requestKey) {
       const context = await kit.open(user, accountId, contractId, WRITE);
 
       requireExplanation(fields);
@@ -153,10 +141,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
             subjectType: 'deposit_movement',
           }),
         ],
-        operations: [
-          { kind: 'insert_deposit', record },
-          ...kit.keyOperations(request, now),
-        ],
+        operations: [{ kind: 'insert_deposit', record }, ...kit.keyOperations(request, now)],
         resourceId: record.id,
         resourceType: ActivityResourceEnum.DEPOSIT_MOVEMENT,
       });
@@ -199,13 +184,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
       });
     },
 
-    async updateDeposit(
-      user,
-      accountId,
-      movementId,
-      changes,
-      confirmedBalance,
-    ) {
+    async updateDeposit(user, accountId, movementId, changes, confirmedBalance) {
       const context = await kit.openBy(user, accountId, 'deposit', movementId);
 
       const current = movementIn(context, movementId);
@@ -216,10 +195,7 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
         ...current,
         amount: changes.amount ?? current.amount,
         date: changes.date ?? current.date,
-        explanation:
-          changes.explanation === undefined
-            ? current.explanation
-            : changes.explanation,
+        explanation: changes.explanation === undefined ? current.explanation : changes.explanation,
         updatedAt: now,
       };
 
@@ -229,14 +205,11 @@ export function createDepositOperations(kit: LedgerKit): DepositOperations {
 
       requireBalance(
         deposits,
-        deposits.map((movement) =>
-          movement.id === movementId ? record : movement,
-        ),
+        deposits.map((movement) => (movement.id === movementId ? record : movement)),
         confirmedBalance,
       );
 
-      const isCorrected =
-        record.amount !== current.amount || record.date !== current.date;
+      const isCorrected = record.amount !== current.amount || record.date !== current.date;
 
       return kit.commit(user, context, now, {
         action: ActivityActionEnum.UPDATED,

@@ -1,14 +1,8 @@
 import { newDeletion } from '../application/lifecycle/index.ts';
 import type { ResourceKey } from '../application/lifecycle/index.ts';
 import type { Area } from '../domain/index.ts';
-import type {
-  SqlDatabase,
-  SqlResourceLifecycle,
-} from '../infrastructure/sql/index.ts';
-import {
-  OBJECT_KEY_COLUMN,
-  softDeleteStatements,
-} from '../infrastructure/sql/index.ts';
+import type { SqlDatabase, SqlResourceLifecycle } from '../infrastructure/sql/index.ts';
+import { OBJECT_KEY_COLUMN, softDeleteStatements } from '../infrastructure/sql/index.ts';
 
 export const TEST_NOTE_TYPE = 'test_note';
 
@@ -59,10 +53,7 @@ export const TEST_NOTE_LIFECYCLE: SqlResourceLifecycle = {
   ],
 };
 
-export async function deleteTestNote(
-  database: SqlDatabase,
-  note: TestNote,
-): Promise<void> {
+export async function deleteTestNote(database: SqlDatabase, note: TestNote): Promise<void> {
   const { activity, item } = newDeletion(
     {
       accountId: note.accountId,

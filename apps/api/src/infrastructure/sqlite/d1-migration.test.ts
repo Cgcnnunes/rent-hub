@@ -29,15 +29,11 @@ describe('account schema in local D1', () => {
     await applyMigrationsToD1(database);
     await database.batch([
       database.prepare("INSERT INTO users (id) VALUES ('owner'), ('member')"),
-      database.prepare(
-        "INSERT INTO accounts (id, owner_user_id) VALUES ('first', 'owner')",
-      ),
+      database.prepare("INSERT INTO accounts (id, owner_user_id) VALUES ('first', 'owner')"),
       database.prepare(
         "INSERT INTO account_memberships (account_id, user_id) VALUES ('first', 'owner')",
       ),
-      database.prepare(
-        "INSERT INTO accounts (id, owner_user_id) VALUES ('second', 'owner')",
-      ),
+      database.prepare("INSERT INTO accounts (id, owner_user_id) VALUES ('second', 'owner')"),
       database.prepare(
         "INSERT INTO account_memberships (account_id, user_id) VALUES ('second', 'owner'), ('first', 'member')",
       ),
@@ -51,11 +47,7 @@ describe('account schema in local D1', () => {
         .run(),
     ).rejects.toThrow();
     await expect(
-      database
-        .prepare(
-          "INSERT INTO accounts (id, owner_user_id) VALUES ('third', 'owner')",
-        )
-        .run(),
+      database.prepare("INSERT INTO accounts (id, owner_user_id) VALUES ('third', 'owner')").run(),
     ).rejects.toThrow();
     await expect(
       database
@@ -71,15 +63,11 @@ describe('account schema in local D1', () => {
     const seed = sqlStatements(loadSeed());
 
     for (let run = 0; run < 2; run += 1) {
-      await database.batch(
-        seed.map((statement) => database.prepare(statement)),
-      );
+      await database.batch(seed.map((statement) => database.prepare(statement)));
     }
 
     const result = await database
-      .prepare(
-        "SELECT count(*) AS total FROM account_memberships WHERE user_id LIKE 'synthetic-%'",
-      )
+      .prepare("SELECT count(*) AS total FROM account_memberships WHERE user_id LIKE 'synthetic-%'")
       .all();
 
     expect(result.results).toEqual([{ total: 5 }]);

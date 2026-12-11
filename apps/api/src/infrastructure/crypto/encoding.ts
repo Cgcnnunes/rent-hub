@@ -25,9 +25,7 @@ export function fromBase64Url(value: string): Uint8Array<ArrayBuffer> | null {
   if (!URL_SAFE_PATTERN.test(value)) return null;
 
   try {
-    const binary = atob(
-      value.replace(MINUS_PATTERN, '+').replace(UNDERSCORE_PATTERN, '/'),
-    );
+    const binary = atob(value.replace(MINUS_PATTERN, '+').replace(UNDERSCORE_PATTERN, '/'));
 
     const bytes = new Uint8Array(binary.length);
 

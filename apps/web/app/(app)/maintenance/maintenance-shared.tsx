@@ -43,10 +43,8 @@ export const STATUS_LABELS: Record<MaintenanceStatus, string> = {
 const FAILURE_MESSAGES: Record<string, string> = {
   [ErrorCodeEnum.ARCHIVED]: MESSAGES.maintenanceErrorArchived,
   [ErrorCodeEnum.DOCUMENTS_ATTACHED]: MESSAGES.maintenanceErrorDocuments,
-  [ErrorCodeEnum.EXPENSE_ALREADY_LINKED]:
-    MESSAGES.maintenanceErrorExpenseLinked,
-  [ErrorCodeEnum.EXPENSE_OTHER_PROPERTY]:
-    MESSAGES.maintenanceErrorExpenseProperty,
+  [ErrorCodeEnum.EXPENSE_ALREADY_LINKED]: MESSAGES.maintenanceErrorExpenseLinked,
+  [ErrorCodeEnum.EXPENSE_OTHER_PROPERTY]: MESSAGES.maintenanceErrorExpenseProperty,
   [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
   [ErrorCodeEnum.INVALID_STATUS_CHANGE]: MESSAGES.maintenanceErrorStatus,
   [ErrorCodeEnum.MAINTENANCE_CHANGED]: MESSAGES.maintenanceErrorChanged,
@@ -86,10 +84,7 @@ export function isPending(record: Maintenance): boolean {
  * Says in whole sentences where a piece of work stands: its status, and the
  * date and the cost that matter for that status.
  */
-export function statusSentence(
-  record: Maintenance,
-  day: (date: string) => string,
-): string {
+export function statusSentence(record: Maintenance, day: (date: string) => string): string {
   if (record.status === MaintenanceStatusEnum.CANCELLED) {
     return `${MESSAGES.maintenanceStatusCancelled}.`;
   }
@@ -128,9 +123,7 @@ export interface AnswerProblems {
 }
 
 export function titleProblems(title: string): AnswerProblems {
-  return title.trim() === ''
-    ? { title: MESSAGES.maintenanceTitleRequired }
-    : {};
+  return title.trim() === '' ? { title: MESSAGES.maintenanceTitleRequired } : {};
 }
 
 export function timingProblems(answers: Answers): AnswerProblems {
@@ -138,10 +131,7 @@ export function timingProblems(answers: Answers): AnswerProblems {
 
   if (answers.reportedDate === '') {
     problems.reportedDate = MESSAGES.rentDateRequired;
-  } else if (
-    answers.plannedDate !== '' &&
-    answers.plannedDate < answers.reportedDate
-  ) {
+  } else if (answers.plannedDate !== '' && answers.plannedDate < answers.reportedDate) {
     problems.plannedDate = MESSAGES.maintenanceDateEarly;
   }
 
@@ -168,8 +158,7 @@ function optional(text: string): string | null {
 export function fieldsOf(answers: Answers): MaintenanceFields {
   return {
     description: optional(answers.description),
-    estimatedAmount:
-      answers.estimate.trim() === '' ? null : toCents(answers.estimate),
+    estimatedAmount: answers.estimate.trim() === '' ? null : toCents(answers.estimate),
     plannedDate: optional(answers.plannedDate),
     reportedDate: answers.reportedDate,
     title: answers.title.trim(),
@@ -268,9 +257,7 @@ export function MaintenanceRows({
             <div>
               <p className="records__title">{record.title}</p>
               <p className="records__text">
-                {properties
-                  ? `${propertyName(properties, record.propertyId)}. `
-                  : null}
+                {properties ? `${propertyName(properties, record.propertyId)}. ` : null}
                 {statusSentence(record, day)}
               </p>
             </div>
@@ -307,7 +294,5 @@ export function MaintenanceLoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <RetryNotice message={maintenanceFailure(failure)} onRetry={onRetry} />
-  );
+  return <RetryNotice message={maintenanceFailure(failure)} onRetry={onRetry} />;
 }

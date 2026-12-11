@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  RENT,
-  RENT_PERIODS,
-  TEST_HOUSE,
-  useRentTest,
-  viewerOnly,
-} from './testing/index.ts';
+import { RENT, RENT_PERIODS, TEST_HOUSE, useRentTest, viewerOnly } from './testing/index.ts';
 import type { TestUser } from './testing/index.ts';
 
 // The harness clock starts on 2026-03-01; the contract runs through 2026 and is paid monthly.
@@ -54,11 +48,7 @@ interface PortfolioReport {
   }[];
 }
 
-function figures(
-  originalRent: number,
-  reductions: number,
-  received: number,
-): Figures {
+function figures(originalRent: number, reductions: number, received: number): Figures {
   return {
     netRentDue: originalRent - reductions,
     originalRent,
@@ -72,11 +62,7 @@ describe('reports', () => {
 
   const { created, data, expectedRent, get, join, send, status } = rentTest.api;
 
-  function report<Report>(
-    name: string,
-    query: string,
-    user?: TestUser,
-  ): Promise<Report> {
+  function report<Report>(name: string, query: string, user?: TestUser): Promise<Report> {
     return data(get(`/reports/${name}${query}`, user));
   }
 
@@ -98,11 +84,7 @@ describe('reports', () => {
     });
   }
 
-  function expense(
-    category: string,
-    expenseDate: string,
-    amount: number,
-  ): Promise<string> {
+  function expense(category: string, expenseDate: string, amount: number): Promise<string> {
     return created(`/properties/${rentTest.setup().houseId}/expenses`, {
       amount,
       category,
@@ -116,19 +98,17 @@ describe('reports', () => {
       const february = await expected(FEBRUARY);
 
       await expected(MARCH);
-      await receive(PART, '2026-02-20', [
-        { amount: PART, expectedRentId: january },
-      ]);
+      await receive(PART, '2026-02-20', [{ amount: PART, expectedRentId: january }]);
       await receive(CREDIT, '2026-02-25');
       await send('POST', `/expected-rents/${february}/reductions`, {
         amount: REDUCTION,
         explanation: 'Obras na cozinha',
       });
-      await send(
-        'POST',
-        `/contracts/${rentTest.setup().contractId}/deposit-movements`,
-        { amount: RENT, date: '2026-01-02', kind: 'received' },
-      );
+      await send('POST', `/contracts/${rentTest.setup().contractId}/deposit-movements`, {
+        amount: RENT,
+        date: '2026-01-02',
+        kind: 'received',
+      });
 
       const body = await report<PaymentReport>('payments', '?year=2026');
 
@@ -163,25 +143,21 @@ describe('reports', () => {
     });
 
     it('warns of the days of a signed contract that no entry covers, up to today', async () => {
-      expect(
-        (await report<PaymentReport>('payments', '?year=2026')).gaps,
-      ).toMatchObject([{ endDate: '2026-03-01', startDate: '2026-01-01' }]);
+      expect((await report<PaymentReport>('payments', '?year=2026')).gaps).toMatchObject([
+        { endDate: '2026-03-01', startDate: '2026-01-01' },
+      ]);
 
       await expected(JANUARY);
       await expected(MARCH);
 
-      expect(
-        (await report<PaymentReport>('payments', '?year=2026')).gaps,
-      ).toMatchObject([{ endDate: '2026-02-28', startDate: '2026-02-01' }]);
+      expect((await report<PaymentReport>('payments', '?year=2026')).gaps).toMatchObject([
+        { endDate: '2026-02-28', startDate: '2026-02-01' },
+      ]);
 
       // A deleted entry is the landlord's choice, not a gap.
-      await expected(FEBRUARY).then((id) =>
-        send('DELETE', `/expected-rents/${id}`),
-      );
+      await expected(FEBRUARY).then((id) => send('DELETE', `/expected-rents/${id}`));
 
-      expect(
-        (await report<PaymentReport>('payments', '?year=2026')).gaps,
-      ).toEqual([]);
+      expect((await report<PaymentReport>('payments', '?year=2026')).gaps).toEqual([]);
     });
 
     it('narrows the report to one property', async () => {
@@ -192,10 +168,7 @@ describe('reports', () => {
         name: 'Casa Graça',
       });
 
-      const body = await report<PaymentReport>(
-        'payments',
-        `?year=2026&propertyId=${other}`,
-      );
+      const body = await report<PaymentReport>('payments', `?year=2026&propertyId=${other}`);
 
       expect(body.totals).toEqual(figures(0, 0, 0));
       expect(body.overdue).toEqual([]);
@@ -212,10 +185,11 @@ describe('reports', () => {
       await expense('taxes', '2025-12-31', 50_000);
 
       // An expense that is the actual cost of a piece of work still counts once.
-      const work = await created(
-        `/properties/${rentTest.setup().houseId}/maintenance`,
-        { estimatedAmount: 99_000, reportedDate: '2026-01-10', title: 'Canos' },
-      );
+      const work = await created(`/properties/${rentTest.setup().houseId}/maintenance`, {
+        estimatedAmount: 99_000,
+        reportedDate: '2026-01-10',
+        title: 'Canos',
+      });
 
       await send('PUT', `/maintenance/${work}/expenses/${repair}`);
 
@@ -233,10 +207,7 @@ describe('reports', () => {
       });
       expect(body.categories).toContainEqual({ category: 'taxes', total: 0 });
 
-      const utilities = await report<ExpenseReport>(
-        'expenses',
-        '?year=2026&category=utilities',
-      );
+      const utilities = await report<ExpenseReport>('expenses', '?year=2026&category=utilities');
 
       expect(utilities.total).toBe(7000);
     });
@@ -286,9 +257,7 @@ describe('reports', () => {
 
       await join(viewerOnly('properties'));
 
-      expect(await status(get('/reports/portfolio?year=2026', guest))).toBe(
-        403,
-      );
+      expect(await status(get('/reports/portfolio?year=2026', guest))).toBe(403);
     });
 
     it('hides property names from a member who cannot read properties', async () => {
@@ -316,12 +285,8 @@ describe('reports', () => {
         expect(await status(get(`/reports/payments${query}`))).toBe(400);
       }
 
-      expect(
-        await status(get('/reports/expenses?year=2026&category=food')),
-      ).toBe(400);
-      expect(
-        await status(get('/reports/portfolio?year=2026&category=taxes')),
-      ).toBe(400);
+      expect(await status(get('/reports/expenses?year=2026&category=food'))).toBe(400);
+      expect(await status(get('/reports/portfolio?year=2026&category=taxes'))).toBe(400);
     });
   });
 });

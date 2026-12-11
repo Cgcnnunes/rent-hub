@@ -3,12 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { access, createBackend, memberAccount, mockApi } from './backend';
 import type { Backend } from './backend';
-import {
-  SIGNED_CONTRACT_ID,
-  TODAY,
-  createContracts,
-  mockContracts,
-} from './contracts-backend';
+import { SIGNED_CONTRACT_ID, TODAY, createContracts, mockContracts } from './contracts-backend';
 import {
   CONTRACT_DOCUMENT_ID,
   PHOTO_ID,
@@ -16,12 +11,7 @@ import {
   mockDocuments,
 } from './documents-backend';
 import type { Documents } from './documents-backend';
-import {
-  OTHER_TENANT_ID,
-  PROPERTY_ID,
-  createPortfolio,
-  mockPortfolio,
-} from './portfolio-backend';
+import { OTHER_TENANT_ID, PROPERTY_ID, createPortfolio, mockPortfolio } from './portfolio-backend';
 import { ALERT } from './fixtures';
 import { fitsAPhone, next, proceed } from './page-helpers';
 
@@ -73,9 +63,7 @@ test.describe('documents', () => {
     await mockDocuments(page, documents);
   });
 
-  test('reaches the list from the navigation and groups documents by record', async ({
-    page,
-  }) => {
+  test('reaches the list from the navigation and groups documents by record', async ({ page }) => {
     await page.goto('/dashboard');
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
@@ -85,42 +73,36 @@ test.describe('documents', () => {
 
     await expect(next(page)).toContainText('Tem um papel para guardar?');
 
-    await expect(
-      group(page, 'Apartamento da Baixa · imóvel').locator('.records__item'),
-    ).toHaveText([
-      /Vistoria entrada.*Fotografia, 3,4 MB\. Guardado a 02\/01\/2026\./,
-    ]);
+    await expect(group(page, 'Apartamento da Baixa · imóvel').locator('.records__item')).toHaveText(
+      [/Vistoria entrada.*Fotografia, 3,4 MB\. Guardado a 02\/01\/2026\./],
+    );
 
     await expect(group(page, 'Maria Santos · inquilino')).toContainText(
       /Comprovativo IBAN\.pdf.*PDF, 220\skB\./,
     );
 
-    await expect(
-      group(page, 'Apartamento da Baixa · Quarto azul · Maria Santos'),
-    ).toContainText('Contrato assinado.pdf');
+    await expect(group(page, 'Apartamento da Baixa · Quarto azul · Maria Santos')).toContainText(
+      'Contrato assinado.pdf',
+    );
 
     // The archived property is not among the records that can be chosen.
-    await expect(
-      group(page, 'Registo arquivado ou indisponível · imóvel'),
-    ).toContainText('Caderneta predial.pdf');
+    await expect(group(page, 'Registo arquivado ou indisponível · imóvel')).toContainText(
+      'Caderneta predial.pdf',
+    );
 
     await expect(page.locator('.panel')).toContainText(
       'Espaço usado pelos seus documentos: 5,5 MB.',
     );
   });
 
-  test('saves a document in three steps and sends nothing before the last', async ({
-    page,
-  }) => {
+  test('saves a document in three steps and sends nothing before the last', async ({ page }) => {
     await page.goto('/documents');
     await next(page).getByRole('link', { name: SAVE }).click();
     await page.waitForURL(NEW_URL);
 
     await expect(page.locator('.steps')).toHaveText('Passo 1 de 3');
     await chooseFile(page, 'Recibo março.pdf');
-    await expect(page.locator('.panel')).toContainText(
-      'Ficheiro escolhido: Recibo março.pdf',
-    );
+    await expect(page.locator('.panel')).toContainText('Ficheiro escolhido: Recibo março.pdf');
 
     await proceed(page, BELONGS_QUESTION);
     await expect(page.getByLabel('A um imóvel')).toBeChecked();
@@ -128,21 +110,15 @@ test.describe('documents', () => {
     await page.getByLabel('Qual inquilino?').selectOption(OTHER_TENANT_ID);
 
     await proceed(page, NAME_QUESTION);
-    await expect(page.getByLabel('Nome do documento')).toHaveValue(
-      'Recibo março.pdf',
-    );
-    await expect(page.locator('.panel')).toContainText(
-      'Pertence a: Bruno Costa',
-    );
+    await expect(page.getByLabel('Nome do documento')).toHaveValue('Recibo março.pdf');
+    await expect(page.locator('.panel')).toContainText('Pertence a: Bruno Costa');
     await page.getByLabel('Nome do documento').fill('Recibo de março');
 
     expect(uploads(documents)).toHaveLength(0);
 
     await page.getByRole('button', { name: SAVE }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'O documento foi guardado.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'O documento foi guardado.' })).toBeVisible();
 
     expect(uploads(documents)).toEqual([
       {
@@ -156,15 +132,10 @@ test.describe('documents', () => {
       },
     ]);
 
-    await page
-      .getByRole('link', { name: 'Voltar aos documentos' })
-      .first()
-      .click();
+    await page.getByRole('link', { name: 'Voltar aos documentos' }).first().click();
     await page.waitForURL(DOCUMENTS_URL);
 
-    await expect(group(page, 'Bruno Costa · inquilino')).toContainText(
-      'Recibo de março',
-    );
+    await expect(group(page, 'Bruno Costa · inquilino')).toContainText('Recibo de março');
   });
 
   test('keeps the answers when going back a step', async ({ page }) => {
@@ -174,26 +145,18 @@ test.describe('documents', () => {
     await page.getByLabel('A um contrato').check();
     await page.getByRole('button', { name: 'Voltar atrás' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: FILE_QUESTION }),
-    ).toBeFocused();
-    await expect(page.locator('.panel')).toContainText(
-      'Ficheiro escolhido: Recibo.pdf',
-    );
+    await expect(page.getByRole('heading', { name: FILE_QUESTION })).toBeFocused();
+    await expect(page.locator('.panel')).toContainText('Ficheiro escolhido: Recibo.pdf');
 
     await proceed(page, BELONGS_QUESTION);
     await expect(page.getByLabel('A um contrato')).toBeChecked();
   });
 
-  test('refuses a missing file, a wrong type, and a bad name before sending', async ({
-    page,
-  }) => {
+  test('refuses a missing file, a wrong type, and a bad name before sending', async ({ page }) => {
     await page.goto('/documents/new');
     await page.getByRole('button', { name: 'Continuar' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Escolha um ficheiro para continuar.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('Escolha um ficheiro para continuar.');
 
     await page.getByLabel('Ficheiro').setInputFiles({
       buffer: Buffer.from('notas'),
@@ -212,9 +175,7 @@ test.describe('documents', () => {
     await page.getByLabel('Nome do documento').fill('pasta/recibo');
     await page.getByRole('button', { name: SAVE }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Escreva um nome sem as barras / e \\.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('Escreva um nome sem as barras / e \\.');
     expect(uploads(documents)).toHaveLength(0);
   });
 
@@ -236,15 +197,11 @@ test.describe('documents', () => {
     documents.failNext = { code: 'SCAN_UNAVAILABLE', status: 503 };
     await page.getByRole('button', { name: SAVE }).click();
 
-    await expect(page.locator(ALERT)).toContainText(
-      'Não foi possível verificar o ficheiro agora.',
-    );
+    await expect(page.locator(ALERT)).toContainText('Não foi possível verificar o ficheiro agora.');
 
     await page.getByRole('button', { name: SAVE }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'O documento foi guardado.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'O documento foi guardado.' })).toBeVisible();
   });
 
   test('says so when documents cannot be saved yet', async ({ page }) => {
@@ -253,9 +210,7 @@ test.describe('documents', () => {
     await page.goto('/documents');
 
     await expect(next(page)).toContainText(UNAVAILABLE);
-    await expect(next(page)).toContainText(
-      'Os documentos já guardados continuam disponíveis.',
-    );
+    await expect(next(page)).toContainText('Os documentos já guardados continuam disponíveis.');
     await expect(page.getByRole('link', { name: SAVE })).toHaveCount(0);
     await expect(page.locator('.records__item')).toHaveCount(4);
 
@@ -267,14 +222,10 @@ test.describe('documents', () => {
     await page.goto(`/properties/view?id=${PROPERTY_ID}`);
 
     await expect(page.getByText(`${UNAVAILABLE}.`)).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Guardar um documento aqui' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Guardar um documento aqui' })).toHaveCount(0);
   });
 
-  test('renames a document and moves it to another record', async ({
-    page,
-  }) => {
+  test('renames a document and moves it to another record', async ({ page }) => {
     await page.goto('/documents');
     await page.getByRole('link', { name: 'Alterar Vistoria entrada' }).click();
     await page.waitForURL(EDIT_URL);
@@ -286,9 +237,7 @@ test.describe('documents', () => {
 
     await expect(status(page)).toHaveText('O documento foi alterado.');
 
-    expect(
-      documents.requests.find((request) => request.method === 'PATCH'),
-    ).toMatchObject({
+    expect(documents.requests.find((request) => request.method === 'PATCH')).toMatchObject({
       body: {
         name: 'Vistoria de entrada',
         recordId: SIGNED_CONTRACT_ID,
@@ -324,27 +273,19 @@ test.describe('documents', () => {
     await expect(page.getByText('Contrato assinado.pdf')).toHaveCount(0);
   });
 
-  test('downloads a file under its name with the right extension', async ({
-    page,
-  }) => {
+  test('downloads a file under its name with the right extension', async ({ page }) => {
     await page.goto('/documents');
 
     const download = page.waitForEvent('download');
 
-    await page
-      .getByRole('button', { name: 'Descarregar Vistoria entrada' })
-      .click();
+    await page.getByRole('button', { name: 'Descarregar Vistoria entrada' }).click();
 
     expect((await download).suggestedFilename()).toBe('Vistoria entrada.jpg');
 
-    await expect(status(page)).toHaveText(
-      'O documento foi descarregado para o seu dispositivo.',
-    );
+    await expect(status(page)).toHaveText('O documento foi descarregado para o seu dispositivo.');
   });
 
-  test('lets a viewer read and download, but not save or change', async ({
-    page,
-  }) => {
+  test('lets a viewer read and download, but not save or change', async ({ page }) => {
     backend.accounts = [memberAccount(access('viewer'))];
 
     await page.goto('/documents');
@@ -352,15 +293,11 @@ test.describe('documents', () => {
     await expect(page.locator('.records__item')).toHaveCount(4);
     await expect(next(page)).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Alterar/ })).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: /^Descarregar/ }),
-    ).toHaveCount(4);
+    await expect(page.getByRole('button', { name: /^Descarregar/ })).toHaveCount(4);
 
     await page.goto(`/documents/edit?id=${PHOTO_ID}`);
 
-    await expect(page.locator('.notice')).toHaveText(
-      'Não tem permissão para fazer isto.',
-    );
+    await expect(page.locator('.notice')).toHaveText('Não tem permissão para fazer isto.');
   });
 
   test('shows the documents of a property on its page and saves a new one there', async ({
@@ -372,13 +309,9 @@ test.describe('documents', () => {
       has: page.getByRole('heading', { exact: true, name: 'Documentos' }),
     });
 
-    await expect(panel.locator('.records__item')).toHaveText([
-      /Vistoria entrada/,
-    ]);
+    await expect(panel.locator('.records__item')).toHaveText([/Vistoria entrada/]);
 
-    await panel
-      .getByRole('link', { name: 'Guardar um documento aqui' })
-      .click();
+    await panel.getByRole('link', { name: 'Guardar um documento aqui' }).click();
     await page.waitForURL(NEW_URL);
     await chooseFile(page, 'Planta.pdf');
     await proceed(page, BELONGS_QUESTION);
@@ -394,9 +327,7 @@ test.describe('documents', () => {
       has: page.getByRole('heading', { exact: true, name: 'Documentos' }),
     });
 
-    await expect(panel.locator('.records__item')).toHaveText([
-      /Contrato assinado\.pdf/,
-    ]);
+    await expect(panel.locator('.records__item')).toHaveText([/Contrato assinado\.pdf/]);
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {

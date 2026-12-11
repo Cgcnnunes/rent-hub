@@ -32,11 +32,7 @@ export function createLocalFileStorage(directory: string): FileStorage {
       try {
         return new Uint8Array(await readFile(resolve(key)));
       } catch (error) {
-        if (
-          error instanceof Error &&
-          'code' in error &&
-          error.code === MISSING_FILE_CODE
-        ) {
+        if (error instanceof Error && 'code' in error && error.code === MISSING_FILE_CODE) {
           return null;
         }
 

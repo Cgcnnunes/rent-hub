@@ -74,17 +74,10 @@ function choicesOf(
 
   return recordType !== document.recordType || isListed
     ? choices
-    : [
-        { id: document.recordId, label: recordLabel(records, document) },
-        ...choices,
-      ];
+    : [{ id: document.recordId, label: recordLabel(records, document) }, ...choices];
 }
 
-function Form({
-  accountId,
-  data: editing,
-  setData,
-}: RecordContentProps<Editing>): ReactNode {
+function Form({ accountId, data: editing, setData }: RecordContentProps<Editing>): ReactNode {
   const { account } = useSession();
 
   const moment = useMoment();
@@ -99,16 +92,7 @@ function Form({
 
   const state = useEditState();
 
-  const {
-    busy,
-    confirming,
-    deleted,
-    error,
-    message,
-    setBusy,
-    setError,
-    setMessage,
-  } = state;
+  const { busy, confirming, deleted, error, message, setBusy, setError, setMessage } = state;
 
   const kinds = RECORD_TYPES.filter((type) => canSee(account.access, type));
 
@@ -157,11 +141,7 @@ function Form({
   };
 
   const remove = (): Promise<void> =>
-    deleteRecord(
-      state,
-      () => deleteDocument(accountId, document.id),
-      documentFailure,
-    );
+    deleteRecord(state, () => deleteDocument(accountId, document.id), documentFailure);
 
   if (deleted) {
     return (
@@ -176,15 +156,8 @@ function Form({
       <p className="form__status" role="status">
         {message}
       </p>
-      <Panel
-        description={documentSentence(document, moment)}
-        title={document.name}
-      >
-        <form
-          className="form"
-          noValidate
-          onSubmit={(event) => void save(event)}
-        >
+      <Panel description={documentSentence(document, moment)} title={document.name}>
+        <form className="form" noValidate onSubmit={(event) => void save(event)}>
           <FormError message={confirming ? null : error} />
           <TextField
             help={MESSAGES.documentNameHelp}
@@ -241,9 +214,7 @@ export function DocumentEdit(): ReactNode {
       description={MESSAGES.documentChangeDescription}
       editorOf={AreaEnum.DOCUMENTS}
       failure={DocumentLoadFailure}
-      load={(documentId, account) =>
-        loadEditing(account.id, documentId, account.access, day)
-      }
+      load={(documentId, account) => loadEditing(account.id, documentId, account.access, day)}
       title={MESSAGES.documentChangeTitle}
     />
   );

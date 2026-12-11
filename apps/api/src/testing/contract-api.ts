@@ -21,15 +21,9 @@ export interface ContractApiContext extends AccountApiContext {
 }
 
 // Requests about contracts and their rent, shared by the API tests.
-export interface ContractApi extends Omit<
-  AccountApi,
-  'code' | 'created' | 'data' | 'get'
-> {
+export interface ContractApi extends Omit<AccountApi, 'code' | 'created' | 'data' | 'get'> {
   code(response: Response | Promise<Response>): Promise<string>;
-  contract(
-    overrides?: Record<string, unknown>,
-    sign?: boolean,
-  ): Promise<string>;
+  contract(overrides?: Record<string, unknown>, sign?: boolean): Promise<string>;
   created(suffix: string, body: unknown): Promise<string>;
   data<Data>(response: Response | Promise<Response>): Promise<Data>;
   // Adds an expected-rent entry to the contract and returns its id.
@@ -65,11 +59,7 @@ export function createContractApi(context: ContractApiContext): ContractApi {
       });
 
       if (sign) {
-        const signed = await api.send(
-          HttpMethodEnum.POST,
-          `/contracts/${id}/sign`,
-          {},
-        );
+        const signed = await api.send(HttpMethodEnum.POST, `/contracts/${id}/sign`, {});
 
         expectStatus(signed, HttpStatusEnum.OK);
       }

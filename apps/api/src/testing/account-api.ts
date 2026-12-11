@@ -1,9 +1,4 @@
-import {
-  HttpHeaderEnum,
-  HttpMethodEnum,
-  HttpStatusEnum,
-  MediaTypeEnum,
-} from '@rent-hub/contracts';
+import { HttpHeaderEnum, HttpMethodEnum, HttpStatusEnum, MediaTypeEnum } from '@rent-hub/contracts';
 
 import type { PurgeSummary } from '../application/lifecycle/index.ts';
 import type { SqlDatabase } from '../infrastructure/sql/index.ts';
@@ -11,12 +6,7 @@ import type { SqlDatabase } from '../infrastructure/sql/index.ts';
 import { acceptInvitation, signIn } from './account-helpers.ts';
 import type { TestUser } from './account-helpers.ts';
 import type { Harness } from './auth-harness.ts';
-import {
-  CLIENT_ADDRESS,
-  RECOVERY_SECONDS,
-  TEST_APP_ORIGIN,
-  TEST_BASE_URL,
-} from './fixtures.ts';
+import { CLIENT_ADDRESS, RECOVERY_SECONDS, TEST_APP_ORIGIN, TEST_BASE_URL } from './fixtures.ts';
 
 export type ResponseData = Record<string, unknown> & { id: string };
 
@@ -88,9 +78,7 @@ export function createAccountApi(context: AccountApiContext): AccountApi {
 
   const api: AccountApi = {
     async activity(resourceType) {
-      const json: { data: Record<string, unknown>[] } = await (
-        await api.get('/activity')
-      ).json();
+      const json: { data: Record<string, unknown>[] } = await (await api.get('/activity')).json();
 
       return json.data.filter((entry) => entry.resourceType === resourceType);
     },
@@ -102,14 +90,7 @@ export function createAccountApi(context: AccountApiContext): AccountApi {
     },
 
     async created(suffix, body, user = owner(), account = owner()) {
-      const response = await api.send(
-        HttpMethodEnum.POST,
-        suffix,
-        body,
-        user,
-        undefined,
-        account,
-      );
+      const response = await api.send(HttpMethodEnum.POST, suffix, body, user, undefined, account);
 
       expectStatus(response, HttpStatusEnum.CREATED);
 
@@ -165,8 +146,7 @@ export function createAccountApi(context: AccountApiContext): AccountApi {
     },
 
     async remove(suffix, user = owner()) {
-      return (await api.send(HttpMethodEnum.DELETE, suffix, undefined, user))
-        .status;
+      return (await api.send(HttpMethodEnum.DELETE, suffix, undefined, user)).status;
     },
 
     restore(resourceType, id, user = owner()) {
@@ -186,31 +166,21 @@ export function createAccountApi(context: AccountApiContext): AccountApi {
       const query = new URLSearchParams(record);
 
       return harness().handler(
-        new Request(
-          `${TEST_BASE_URL}${api.path('/documents')}?${query.toString()}`,
-          {
-            body: new TextEncoder().encode(file.content),
-            headers: {
-              [HttpHeaderEnum.CONTENT_TYPE]: MediaTypeEnum.PDF,
-              [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(file.name),
-              cookie: user.cookie,
-              origin: TEST_APP_ORIGIN,
-            },
-            method: HttpMethodEnum.POST,
+        new Request(`${TEST_BASE_URL}${api.path('/documents')}?${query.toString()}`, {
+          body: new TextEncoder().encode(file.content),
+          headers: {
+            [HttpHeaderEnum.CONTENT_TYPE]: MediaTypeEnum.PDF,
+            [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(file.name),
+            cookie: user.cookie,
+            origin: TEST_APP_ORIGIN,
           },
-        ),
+          method: HttpMethodEnum.POST,
+        }),
         { clientAddress: CLIENT_ADDRESS },
       );
     },
 
-    send(
-      method,
-      suffix,
-      body,
-      user = owner(),
-      idempotencyKey,
-      account = owner(),
-    ) {
+    send(method, suffix, body, user = owner(), idempotencyKey, account = owner()) {
       return harness().send(method, api.path(suffix, account), body, {
         cookie: user.cookie,
         idempotencyKey,

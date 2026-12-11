@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  AccessLevelEnum,
-  AreaEnum,
-  ErrorCodeEnum,
-  TimeZoneEnum,
-} from '@rent-hub/contracts';
+import { AccessLevelEnum, AreaEnum, ErrorCodeEnum, TimeZoneEnum } from '@rent-hub/contracts';
 import type { Area, AreaAccess } from '@rent-hub/contracts';
 import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
@@ -30,16 +25,13 @@ export function reportAccess(access: AreaAccess) {
   return {
     expenses: reads(access, AreaEnum.EXPENSES),
     payments: reads(access, AreaEnum.PAYMENTS),
-    portfolio:
-      reads(access, AreaEnum.PROPERTIES) && reads(access, AreaEnum.CONTRACTS),
+    portfolio: reads(access, AreaEnum.PROPERTIES) && reads(access, AreaEnum.CONTRACTS),
   };
 }
 
 // The name of a month given as YYYY-MM, starting with a capital: "Março".
 export function monthName(month: string): string {
-  const name = MONTH_NAME.format(
-    new Date(`${month}${FIRST_DAY_SUFFIX}${MIDDAY_SUFFIX}`),
-  );
+  const name = MONTH_NAME.format(new Date(`${month}${FIRST_DAY_SUFFIX}${MIDDAY_SUFFIX}`));
 
   return `${name.charAt(0).toLocaleUpperCase(LOCALE)}${name.slice(1)}`;
 }

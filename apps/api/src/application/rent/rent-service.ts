@@ -56,10 +56,7 @@ import type { ContractRecord, ContractRepository } from '../contracts/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
 import type { Deletion } from '../lifecycle/index.ts';
 
-import {
-  createDepositOperations,
-  toDepositLedger,
-} from './deposit-operations.ts';
+import { createDepositOperations, toDepositLedger } from './deposit-operations.ts';
 import type { DepositOperations } from './deposit-operations.ts';
 import type {
   AllocationRecord,
@@ -71,19 +68,10 @@ import type {
   RentRepository,
   RentResource,
 } from './ports.ts';
-import {
-  appliedAmounts,
-  createRentChangeOperations,
-} from './rent-change-operations.ts';
+import { appliedAmounts, createRentChangeOperations } from './rent-change-operations.ts';
 import type { RentChangeOperations } from './rent-change-operations.ts';
 import { RentError } from './rent-kit.ts';
-import type {
-  Commit,
-  Context,
-  HistoryInput,
-  KeyedRequest,
-  LedgerKit,
-} from './rent-kit.ts';
+import type { Commit, Context, HistoryInput, KeyedRequest, LedgerKit } from './rent-kit.ts';
 
 export { RentError } from './rent-kit.ts';
 export type { RentErrorReason } from './rent-kit.ts';
@@ -148,17 +136,9 @@ export interface RentService extends DepositOperations, RentChangeOperations {
   ): Promise<GenerationResult>;
 
   // Generates the entries of a renewal that was just confirmed, when the schedule asks for it.
-  generateForRenewal(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<void>;
+  generateForRenewal(user: AuthenticatedUser, accountId: string, contractId: string): Promise<void>;
 
-  get(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<RentLedger>;
+  get(user: AuthenticatedUser, accountId: string, contractId: string): Promise<RentLedger>;
 
   history(
     user: AuthenticatedUser,
@@ -166,10 +146,7 @@ export interface RentService extends DepositOperations, RentChangeOperations {
     contractId: string,
   ): Promise<RentHistoryEntry[]>;
 
-  overview(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<RentOverviewEntry[]>;
+  overview(user: AuthenticatedUser, accountId: string): Promise<RentOverviewEntry[]>;
 
   // What generation would create and skip, without changing anything.
   previewGeneration(
@@ -186,17 +163,9 @@ export interface RentService extends DepositOperations, RentChangeOperations {
     period: DatePeriod,
   ): Promise<RentLedger>;
 
-  removeExpected(
-    user: AuthenticatedUser,
-    accountId: string,
-    expectedRentId: string,
-  ): Promise<void>;
+  removeExpected(user: AuthenticatedUser, accountId: string, expectedRentId: string): Promise<void>;
 
-  removeReceipt(
-    user: AuthenticatedUser,
-    accountId: string,
-    receiptId: string,
-  ): Promise<void>;
+  removeReceipt(user: AuthenticatedUser, accountId: string, receiptId: string): Promise<void>;
 
   removeReduction(
     user: AuthenticatedUser,
@@ -247,9 +216,7 @@ export interface GenerationResult {
 }
 
 function isSamePeriod(first: DatePeriod, second: DatePeriod): boolean {
-  return (
-    first.startDate === second.startDate && first.endDate === second.endDate
-  );
+  return first.startDate === second.startDate && first.endDate === second.endDate;
 }
 
 function allocatedTo(ledger: LedgerRecord, expectedRentId: string): number {
@@ -269,10 +236,7 @@ function reducedOn(ledger: LedgerRecord, expectedRentId: string): number {
 }
 
 // The balance of one expected-rent entry, from the allocations and reductions in its ledger.
-export function toBalance(
-  ledger: LedgerRecord,
-  entry: ExpectedRentRecord,
-): RentBalance {
+export function toBalance(ledger: LedgerRecord, entry: ExpectedRentRecord): RentBalance {
   return {
     allocatedAmount: allocatedTo(ledger, entry.id),
     amount: entry.amount,
@@ -290,11 +254,7 @@ function toAllocation(allocation: AllocationRecord): RentAllocation {
   };
 }
 
-function toExpected(
-  ledger: LedgerRecord,
-  entry: ExpectedRentRecord,
-  today: string,
-): ExpectedRent {
+function toExpected(ledger: LedgerRecord, entry: ExpectedRentRecord, today: string): ExpectedRent {
   const balance = toBalance(ledger, entry);
 
   return {
@@ -330,9 +290,7 @@ function toReceipt(ledger: LedgerRecord, receipt: ReceiptRecord): RentReceipt {
     (allocation) => allocation.receiptId === receipt.id,
   );
 
-  const allocatedAmount = sum(
-    allocations.map((allocation) => allocation.amount),
-  );
+  const allocatedAmount = sum(allocations.map((allocation) => allocation.amount));
 
   return {
     allocatedAmount,
@@ -348,11 +306,7 @@ function toReceipt(ledger: LedgerRecord, receipt: ReceiptRecord): RentReceipt {
   };
 }
 
-function toRentContract(
-  record: ContractRecord,
-  access: AreaAccess,
-  today: string,
-): RentContract {
+function toRentContract(record: ContractRecord, access: AreaAccess, today: string): RentContract {
   return {
     ...contractParties(record, access, today),
     endDate: record.currentEndDate,
@@ -375,9 +329,7 @@ function toLedger(context: Context, today: string): RentLedger {
     currency: CURRENCY,
     deletedPeriods: ledger.deletedPeriods,
     deposit: toDepositLedger(contract, ledger.deposits),
-    expectedRents: ledger.expected.map((entry) =>
-      toExpected(ledger, entry, today),
-    ),
+    expectedRents: ledger.expected.map((entry) => toExpected(ledger, entry, today)),
     receipts: ledger.receipts.map((receipt) => toReceipt(ledger, receipt)),
     rentChanges: ledger.rentChanges,
     schedule: ledger.schedule,
@@ -469,8 +421,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   ): Promise<Context> {
     const { access } = await accounts.getAccess(user, accountId);
 
-    if (!allows(access[AreaEnum.PAYMENTS], WRITE))
-      throw new RentError('forbidden');
+    if (!allows(access[AreaEnum.PAYMENTS], WRITE)) throw new RentError('forbidden');
 
     const contractId = await repository.contractOf(accountId, resource, id);
 
@@ -581,10 +532,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     const known = await repository.requestKey(contract.accountId, key);
 
     if (known && known.createdAt >= expiredBefore) {
-      if (
-        known.contractId !== contract.id ||
-        known.fingerprint !== fingerprint
-      ) {
+      if (known.contractId !== contract.id || known.fingerprint !== fingerprint) {
         throw new RentError('key_reused');
       }
 
@@ -594,10 +542,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     return { expiredBefore, fingerprint, key };
   }
 
-  function keyOperations(
-    request: KeyedRequest | null,
-    now: string,
-  ): LedgerOperation[] {
+  function keyOperations(request: KeyedRequest | null, now: string): LedgerOperation[] {
     return request === null
       ? []
       : [
@@ -611,11 +556,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         ];
   }
 
-  function plan(
-    context: Context,
-    terms: ScheduleTerms,
-    partial: PartialAmounts,
-  ): SchedulePlan {
+  function plan(context: Context, terms: ScheduleTerms, partial: PartialAmounts): SchedulePlan {
     const field = invalidScheduleField(terms);
 
     if (field !== null) throw new RentError('invalid_field', field);
@@ -672,12 +613,8 @@ export function createRentService(dependencies: RentDependencies): RentService {
         }),
       ),
       operations: [
-        ...(records.length > 0
-          ? [{ kind: 'insert_expected_many' as const, records }]
-          : []),
-        ...(schedule === null
-          ? []
-          : [{ kind: 'save_schedule' as const, record: schedule }]),
+        ...(records.length > 0 ? [{ kind: 'insert_expected_many' as const, records }] : []),
+        ...(schedule === null ? [] : [{ kind: 'save_schedule' as const, record: schedule }]),
       ],
       resourceId: contractId,
       resourceType: ActivityResourceEnum.CONTRACT,
@@ -688,11 +625,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     return { first: request.firstPeriodAmount, last: request.lastPeriodAmount };
   }
 
-  function requirePeriod(
-    context: Context,
-    period: DatePeriod,
-    ownId: string | null,
-  ): void {
+  function requirePeriod(context: Context, period: DatePeriod, ownId: string | null): void {
     const { contract, ledger } = context;
 
     if (period.endDate < period.startDate) {
@@ -700,10 +633,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     }
 
     // A period may reach outside the contract, as a first or last partial period does, but must touch it.
-    if (
-      period.endDate < contract.startDate ||
-      period.startDate > contract.currentEndDate
-    ) {
+    if (period.endDate < contract.startDate || period.startDate > contract.currentEndDate) {
       throw new RentError('invalid_field', 'periodStart');
     }
 
@@ -723,9 +653,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   }
 
   function expectedIn(context: Context, id: string): ExpectedRentRecord {
-    const found = context.ledger.expected.find(
-      (candidate) => candidate.id === id,
-    );
+    const found = context.ledger.expected.find((candidate) => candidate.id === id);
 
     if (!found) throw new RentError('not_found');
 
@@ -733,9 +661,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   }
 
   function receiptIn(context: Context, id: string): ReceiptRecord {
-    const found = context.ledger.receipts.find(
-      (candidate) => candidate.id === id,
-    );
+    const found = context.ledger.receipts.find((candidate) => candidate.id === id);
 
     if (!found) throw new RentError('not_found');
 
@@ -743,9 +669,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
   }
 
   function reductionIn(context: Context, id: string): ReductionRecord {
-    const found = context.ledger.reductions.find(
-      (candidate) => candidate.id === id,
-    );
+    const found = context.ledger.reductions.find((candidate) => candidate.id === id);
 
     if (!found) throw new RentError('not_found');
 
@@ -776,12 +700,10 @@ export function createRentService(dependencies: RentDependencies): RentService {
 
       const own = ledger.allocations.find(
         (other) =>
-          other.receiptId === receiptId &&
-          other.expectedRentId === allocation.expectedRentId,
+          other.receiptId === receiptId && other.expectedRentId === allocation.expectedRentId,
       );
 
-      const available =
-        remaining(toBalance(ledger, target)) + (own?.amount ?? 0);
+      const available = remaining(toBalance(ledger, target)) + (own?.amount ?? 0);
 
       if (allocation.amount > available) {
         throw new RentError('allocation_too_large');
@@ -806,18 +728,12 @@ export function createRentService(dependencies: RentDependencies): RentService {
     before: AllocationRecord[],
     after: AllocationRecord[],
   ): RentHistoryEntry[] {
-    const ids = new Set(
-      [...before, ...after].map((allocation) => allocation.expectedRentId),
-    );
+    const ids = new Set([...before, ...after].map((allocation) => allocation.expectedRentId));
 
     return [...ids].flatMap((expectedRentId) => {
-      const previous = before.find(
-        (allocation) => allocation.expectedRentId === expectedRentId,
-      );
+      const previous = before.find((allocation) => allocation.expectedRentId === expectedRentId);
 
-      const next = after.find(
-        (allocation) => allocation.expectedRentId === expectedRentId,
-      );
+      const next = after.find((allocation) => allocation.expectedRentId === expectedRentId);
 
       if (previous?.amount === next?.amount) return [];
 
@@ -914,10 +830,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
             subjectType: 'rent_reduction',
           }),
         ],
-        operations: [
-          { kind: 'insert_reduction', record },
-          ...keyOperations(request, now),
-        ],
+        operations: [{ kind: 'insert_reduction', record }, ...keyOperations(request, now)],
         resourceId: expectedRentId,
         resourceType: ActivityResourceEnum.EXPECTED_RENT,
       });
@@ -962,14 +875,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       });
     },
 
-    async createReceipt(
-      user,
-      accountId,
-      contractId,
-      fields,
-      allocations,
-      requestKey,
-    ) {
+    async createReceipt(user, accountId, contractId, fields, allocations, requestKey) {
       const context = await open(user, accountId, contractId, WRITE);
 
       const request = await keyed(context, requestKey, [
@@ -978,10 +884,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         fields.method,
         fields.note,
         fields.receivedDate,
-        allocations.map((allocation) => [
-          allocation.expectedRentId,
-          allocation.amount,
-        ]),
+        allocations.map((allocation) => [allocation.expectedRentId, allocation.amount]),
       ]);
 
       if (request === 'replayed') return toLedger(context, today());
@@ -998,12 +901,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         updatedAt: now,
       };
 
-      const records = requireAllocations(
-        context,
-        record.id,
-        record.amount,
-        allocations,
-      );
+      const records = requireAllocations(context, record.id, record.amount, allocations);
 
       return commit(user, context, now, {
         action: ActivityActionEnum.CREATED,
@@ -1064,11 +962,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     },
 
     async generateForRenewal(user, accountId, contractId) {
-      for (
-        let attempt = 0;
-        attempt < RENEWAL_GENERATION_ATTEMPTS;
-        attempt += 1
-      ) {
+      for (let attempt = 0; attempt < RENEWAL_GENERATION_ATTEMPTS; attempt += 1) {
         const contract = await contracts.find(accountId, contractId);
 
         if (!contract || contract.status !== ContractStatusEnum.SIGNED) return;
@@ -1114,8 +1008,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
     async overview(user, accountId) {
       const { access } = await accounts.getAccess(user, accountId);
 
-      if (!allows(access[AreaEnum.PAYMENTS], READ))
-        throw new RentError('forbidden');
+      if (!allows(access[AreaEnum.PAYMENTS], READ)) throw new RentError('forbidden');
 
       const [records, ledgers] = await Promise.all([
         contracts.list(accountId, null),
@@ -1265,9 +1158,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       return commit(user, context, now, {
         action: ActivityActionEnum.RENT_SCHEDULE_CHANGED,
         history: [],
-        operations: [
-          { automatic, kind: 'set_schedule_automatic', updatedAt: now },
-        ],
+        operations: [{ automatic, kind: 'set_schedule_automatic', updatedAt: now }],
         resourceId: contractId,
         resourceType: ActivityResourceEnum.CONTRACT,
       });
@@ -1278,8 +1169,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
 
       const { ledger } = context;
 
-      const receipt =
-        query.receiptId === null ? null : receiptIn(context, query.receiptId);
+      const receipt = query.receiptId === null ? null : receiptIn(context, query.receiptId);
 
       // A receipt being changed starts over: its own allocations are set aside first.
       const others: LedgerRecord = {
@@ -1323,8 +1213,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         throw new RentError('below_settled');
       }
 
-      const isCorrected =
-        record.amount !== current.amount || record.dueDate !== current.dueDate;
+      const isCorrected = record.amount !== current.amount || record.dueDate !== current.dueDate;
 
       return commit(user, context, now, {
         action: ActivityActionEnum.UPDATED,
@@ -1378,8 +1267,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
       }
 
       const isCorrected =
-        record.amount !== current.amount ||
-        record.receivedDate !== current.receivedDate;
+        record.amount !== current.amount || record.receivedDate !== current.receivedDate;
 
       return commit(user, context, now, {
         action: ActivityActionEnum.UPDATED,
@@ -1432,8 +1320,7 @@ export function createRentService(dependencies: RentDependencies): RentService {
         updatedAt: now,
       };
 
-      const available =
-        remaining(toBalance(context.ledger, target)) + current.amount;
+      const available = remaining(toBalance(context.ledger, target)) + current.amount;
 
       if (record.amount > available) throw new RentError('reduction_too_large');
 
@@ -1466,7 +1353,5 @@ function allocationAction(
 ): RentHistoryAction {
   if (previous === undefined) return RentHistoryActionEnum.ADDED;
 
-  return next === undefined
-    ? RentHistoryActionEnum.REMOVED
-    : RentHistoryActionEnum.CHANGED;
+  return next === undefined ? RentHistoryActionEnum.REMOVED : RentHistoryActionEnum.CHANGED;
 }

@@ -1,9 +1,5 @@
 import { ACTIVITY_ACTIONS, ACTIVITY_RESOURCES } from '@rent-hub/contracts';
-import type {
-  ActivityAction,
-  ActivityEntry,
-  ActivityResource,
-} from '@rent-hub/contracts';
+import type { ActivityAction, ActivityEntry, ActivityResource } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 
 import { AREA_LABELS, oneOf } from '../../_lib';
@@ -23,9 +19,7 @@ function phrase(words: string): ActionWords {
 }
 
 const ACTIONS: Record<ActivityAction, ActionWords> = {
-  account_settings_changed: phrase(
-    MESSAGES.activityActionAccountSettingsChanged,
-  ),
+  account_settings_changed: phrase(MESSAGES.activityActionAccountSettingsChanged),
   archived: verb(MESSAGES.activityActionArchived),
   cancelled: verb(MESSAGES.activityActionCancelled),
   created: verb(MESSAGES.activityActionCreated),
@@ -81,9 +75,7 @@ const RESOURCES: Record<ActivityResource, string> = {
 function actorOf(entry: ActivityEntry, userId: string): string {
   if (entry.actorUserId === null) return MESSAGES.activityActorAutomatic;
 
-  return entry.actorUserId === userId
-    ? MESSAGES.activityActorYou
-    : MESSAGES.activityActorOther;
+  return entry.actorUserId === userId ? MESSAGES.activityActorYou : MESSAGES.activityActorOther;
 }
 
 function doneOf(entry: ActivityEntry): string {
@@ -107,7 +99,5 @@ export function activitySentence(entry: ActivityEntry, userId: string): string {
 
 // The area an entry belongs to; account administration has none.
 export function activityArea(entry: ActivityEntry): string {
-  return entry.area === null
-    ? MESSAGES.activityAccountArea
-    : AREA_LABELS[entry.area];
+  return entry.area === null ? MESSAGES.activityAccountArea : AREA_LABELS[entry.area];
 }
