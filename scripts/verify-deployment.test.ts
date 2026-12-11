@@ -16,6 +16,10 @@ const HEALTHY = '{"data":{"status":"ok"}}';
 
 const PAGE = '<!DOCTYPE html><html></html>';
 
+const SIGNED_OUT = '{"error":{"code":"UNAUTHENTICATED"}}';
+
+const UNAVAILABLE = '{"error":{"code":"SERVICE_UNAVAILABLE"}}';
+
 function respond(
   status: number,
   contentType: string,
@@ -31,6 +35,10 @@ function healthyEnvironment(url: string): Promise<Response> {
     return respond(200, 'application/json', HEALTHY);
   }
 
+  if (url === `${API}/api/v1/me`) {
+    return respond(401, 'application/json', SIGNED_OUT);
+  }
+
   if (url.startsWith(API)) return respond(404, 'application/json', '{}');
 
   if (url === `${WEB}/`) return respond(200, 'text/html; charset=utf-8', PAGE);
@@ -42,7 +50,7 @@ const noSleep = async (): Promise<void> => undefined;
 
 test('accepts an environment that answers as expected', async () => {
   assert.deepEqual(
-    await verify(smokeChecks(API, WEB), {
+    await verify(smokeChecks(API, WEB, 'test'), {
       fetcher: healthyEnvironment,
       sleep: noSleep,
     }),
@@ -55,7 +63,7 @@ test('retries until a new deployment starts answering', async () => {
 
   let sleeps = 0;
 
-  const problems = await verify([smokeChecks(API, WEB)[2]], {
+  const problems = await verify([smokeChecks(API, WEB, 'test')[1]], {
     fetcher: (url) => {
       calls += 1;
 
@@ -74,7 +82,7 @@ test('retries until a new deployment starts answering', async () => {
 });
 
 test('reports every check that keeps failing', async () => {
-  const problems = await verify(smokeChecks(API, WEB), {
+  const problems = await verify(smokeChecks(API, WEB, 'test'), {
     fetcher: (url) =>
       url.startsWith(API)
         ? respond(500, 'application/json', '{}')
@@ -86,11 +94,51 @@ test('reports every check that keeps failing', async () => {
   assert.deepEqual(problems, [
     'API health: expected status 200, got 500.',
     'API unknown route: expected status 404, got 500.',
+    'API signed-out request: expected status 401, got 500.',
+  ]);
+});
+
+test('expects an unconfigured API outside TEST', async () => {
+  const checks = smokeChecks(API, WEB, 'prod');
+
+  const unconfigured = (url: string): Promise<Response> =>
+    url.startsWith(API) && !url.endsWith('/health')
+      ? respond(503, 'application/json', UNAVAILABLE)
+      : healthyEnvironment(url);
+
+  assert.deepEqual(
+    await verify(checks, { fetcher: unconfigured, sleep: noSleep }),
+    [],
+  );
+
+  assert.deepEqual(
+    await verify(checks, {
+      fetcher: healthyEnvironment,
+      sleep: noSleep,
+      attempts: 1,
+    }),
+    ['API unconfigured: expected status 503, got 401.'],
+  );
+});
+
+test('rejects a TEST API that is not configured', async () => {
+  const problems = await verify(smokeChecks(API, WEB, 'test'), {
+    fetcher: (url) =>
+      url.startsWith(API) && !url.endsWith('/health')
+        ? respond(503, 'application/json', UNAVAILABLE)
+        : healthyEnvironment(url),
+    sleep: noSleep,
+    attempts: 1,
+  });
+
+  assert.deepEqual(problems, [
+    'API unknown route: expected status 404, got 503.',
+    'API signed-out request: expected status 401, got 503.',
   ]);
 });
 
 test('explains each kind of mismatch', async () => {
-  const [health, , page] = smokeChecks(API, WEB);
+  const [health, page] = smokeChecks(API, WEB, 'test');
 
   assert.equal(
     await runCheck(health, () => respond(200, 'text/html', HEALTHY)),

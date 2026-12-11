@@ -33,6 +33,17 @@ const HEALTH_PATH = '/api/v1/health';
 
 const MISSING_API_PATH = '/api/v1/deployment-check-missing';
 
+// Needs a session, so a configured API answers it without touching any record.
+const SIGNED_IN_ONLY_PATH = '/api/v1/me';
+
+// The environments whose API Worker has its whole configuration. PROD answers only its health
+// check, and 503 SERVICE_UNAVAILABLE elsewhere, until it is configured: add it here then.
+const CONFIGURED_API_ENVIRONMENTS = ['test'];
+
+const UNAUTHENTICATED_CODE = '"code":"UNAUTHENTICATED"';
+
+const UNAVAILABLE_CODE = '"code":"SERVICE_UNAVAILABLE"';
+
 const MISSING_PAGE_PATH = '/deployment-check-missing';
 
 const HEALTHY_BODY = { data: { status: 'ok' } };
@@ -53,7 +64,42 @@ const DEFAULT_INTERVAL_MS = 5000;
 
 const OPTIONS = ['environment', 'api-url', 'web-url', 'commit', 'deployed'];
 
-export function smokeChecks(apiUrl: string, webUrl: string): Check[] {
+// What the API answers outside its health check: errors from the whole API, or 503 while unconfigured.
+function apiChecks(apiUrl: string, environment: string): Check[] {
+  if (!CONFIGURED_API_ENVIRONMENTS.includes(environment)) {
+    return [
+      {
+        name: 'API unconfigured',
+        url: `${apiUrl}${SIGNED_IN_ONLY_PATH}`,
+        status: HttpStatusEnum.SERVICE_UNAVAILABLE,
+        contentType: JSON_TYPE,
+        bodyIncludes: UNAVAILABLE_CODE,
+      },
+    ];
+  }
+
+  return [
+    {
+      name: 'API unknown route',
+      url: `${apiUrl}${MISSING_API_PATH}`,
+      status: HttpStatusEnum.NOT_FOUND,
+      contentType: JSON_TYPE,
+    },
+    {
+      name: 'API signed-out request',
+      url: `${apiUrl}${SIGNED_IN_ONLY_PATH}`,
+      status: HttpStatusEnum.UNAUTHORIZED,
+      contentType: JSON_TYPE,
+      bodyIncludes: UNAUTHENTICATED_CODE,
+    },
+  ];
+}
+
+export function smokeChecks(
+  apiUrl: string,
+  webUrl: string,
+  environment: string,
+): Check[] {
   return [
     {
       name: 'API health',
@@ -61,12 +107,6 @@ export function smokeChecks(apiUrl: string, webUrl: string): Check[] {
       status: HttpStatusEnum.OK,
       contentType: JSON_TYPE,
       json: HEALTHY_BODY,
-    },
-    {
-      name: 'API unknown route',
-      url: `${apiUrl}${MISSING_API_PATH}`,
-      status: HttpStatusEnum.NOT_FOUND,
-      contentType: JSON_TYPE,
     },
     {
       name: 'Website start page',
@@ -82,6 +122,7 @@ export function smokeChecks(apiUrl: string, webUrl: string): Check[] {
       contentType: HTML_TYPE,
       bodyIncludes: HTML_MARKER,
     },
+    ...apiChecks(apiUrl, environment),
   ];
 }
 
@@ -227,10 +268,13 @@ if (
   }
 
   problems.push(
-    ...(await verify(smokeChecks(options['api-url'], options['web-url']), {
-      fetcher: (url) => fetch(url, { redirect: 'manual' }),
-      sleep: sleepFor,
-    })),
+    ...(await verify(
+      smokeChecks(options['api-url'], options['web-url'], options.environment),
+      {
+        fetcher: (url) => fetch(url, { redirect: 'manual' }),
+        sleep: sleepFor,
+      },
+    )),
   );
 
   if (problems.length) {
