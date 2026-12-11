@@ -14,6 +14,9 @@ export const WorkerSettingEnum = {
   IDENTIFIER_KEY: 'IDENTIFIER_KEY',
   PASSWORD_ITERATIONS: 'PASSWORD_ITERATIONS',
   RENT_HUB_ENV: 'RENT_HUB_ENV',
+  USAGE_ACCOUNT_ID: 'USAGE_ACCOUNT_ID',
+  USAGE_ALERT_TO: 'USAGE_ALERT_TO',
+  USAGE_API_TOKEN: 'USAGE_API_TOKEN',
 } as const;
 
 export type WorkerSetting =
@@ -42,6 +45,9 @@ export const MINIMUM_IDENTIFIER_KEY_LENGTH = 32;
 
 const DECIMAL_PATTERN = /^[1-9]\d*$/;
 
+// A Cloudflare account identifier: 32 lowercase hexadecimal characters.
+const ACCOUNT_ID_PATTERN = /^[0-9a-f]{32}$/;
+
 // Deployed Workers refuse PBKDF2 above this many iterations (local workerd does not), so a higher
 // setting would fail every sign-up and sign-in. Measured on TEST on 2026-12-11.
 export const WORKER_MAXIMUM_PBKDF2_ITERATIONS = 100_000;
@@ -64,6 +70,11 @@ export type WorkerEmail =
       senderAddress: string;
     };
 
+/** The daily check of the account's free allowances, on where `USAGE_ACCOUNT_ID` is set. */
+export type WorkerUsage =
+  | { enabled: false }
+  | { accountId: string; apiToken: string; enabled: true; recipient: string };
+
 export interface WorkerConfiguration {
   appOrigin: string;
   database: D1DatabaseLike;
@@ -71,6 +82,7 @@ export interface WorkerConfiguration {
   environment: WorkerEnvironmentName;
   identifierKey: string;
   passwordIterations: number;
+  usage: WorkerUsage;
 }
 
 /** The configuration, or the names of the settings that are missing or invalid; never their values. */
@@ -208,6 +220,45 @@ function passwordIterationsOf(settings: Settings): number | null {
   return iterations <= WORKER_MAXIMUM_PBKDF2_ITERATIONS ? iterations : null;
 }
 
+function matching(
+  settings: Settings,
+  name: WorkerSetting,
+  accepts: (value: string) => boolean,
+): string | null {
+  const value = text(settings, name);
+
+  return value !== null && accepts(value) ? value : null;
+}
+
+// The committed account variable turns the check on, so its secrets can be stored first without
+// effect. Null when it is on and a setting is missing or invalid.
+function usageOf(settings: Settings, required: Required): WorkerUsage | null {
+  if (text(settings, WorkerSettingEnum.USAGE_ACCOUNT_ID) === null) {
+    return { enabled: false };
+  }
+
+  const accountId = required(
+    WorkerSettingEnum.USAGE_ACCOUNT_ID,
+    matching(settings, WorkerSettingEnum.USAGE_ACCOUNT_ID, (value) =>
+      ACCOUNT_ID_PATTERN.test(value),
+    ),
+  );
+
+  const recipient = required(
+    WorkerSettingEnum.USAGE_ALERT_TO,
+    matching(settings, WorkerSettingEnum.USAGE_ALERT_TO, isEmailAddress),
+  );
+
+  const apiToken = required(
+    WorkerSettingEnum.USAGE_API_TOKEN,
+    text(settings, WorkerSettingEnum.USAGE_API_TOKEN),
+  );
+
+  return accountId === null || recipient === null || apiToken === null
+    ? null
+    : { accountId, apiToken, enabled: true, recipient };
+}
+
 /** Reads and checks the Worker's settings. A missing or invalid one is reported by name, and no default replaces it. */
 export function readWorkerConfiguration(
   settings: Settings,
@@ -241,7 +292,10 @@ export function readWorkerConfiguration(
     passwordIterationsOf(settings),
   );
 
+  const usage = usageOf(settings, required);
+
   if (
+    usage === null ||
     environment === null ||
     appOrigin === null ||
     database === null ||
@@ -260,6 +314,7 @@ export function readWorkerConfiguration(
       environment,
       identifierKey,
       passwordIterations,
+      usage,
     },
     ok: true,
   };

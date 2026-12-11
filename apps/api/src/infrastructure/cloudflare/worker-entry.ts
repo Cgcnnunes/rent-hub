@@ -9,7 +9,11 @@ import {
 import type { Application, RequestHandler, Route } from '../../index.ts';
 import { consoleLogger } from '../index.ts';
 
-import { createWorkerApplication, workerRequestContext } from './worker-api.ts';
+import {
+  createWorkerApplication,
+  createWorkerUsageCheck,
+  workerRequestContext,
+} from './worker-api.ts';
 import { readWorkerConfiguration } from './worker-configuration.ts';
 
 const UNAVAILABLE_MESSAGE = 'The service is not available yet.';
@@ -19,9 +23,15 @@ const SCHEDULED_UNAVAILABLE_MESSAGE =
 
 const INVALID_SETTINGS_FIELD = 'settings';
 
+type UsageCheck = () => Promise<unknown>;
+
 type WorkerState =
-  | { application: Application; handler: RequestHandler }
-  | { application: null; handler: RequestHandler };
+  | {
+      application: Application;
+      handler: RequestHandler;
+      usageCheck: UsageCheck | null;
+    }
+  | { application: null; handler: RequestHandler; usageCheck: null };
 
 // Answers every route except the health check, which the handler serves first.
 const unavailable: Route = () =>
@@ -48,7 +58,11 @@ function stateFor(settings: Readonly<Record<string, unknown>>): WorkerState {
   if (result.ok) {
     const application = createWorkerApplication(result.configuration);
 
-    state = { application, handler: application.handler };
+    state = {
+      application,
+      handler: application.handler,
+      usageCheck: createWorkerUsageCheck(result.configuration),
+    };
   } else {
     // The names say what to fix; the values are never logged.
     consoleLogger.error(WORKER_CONFIGURATION_INVALID_EVENT, {
@@ -58,6 +72,7 @@ function stateFor(settings: Readonly<Record<string, unknown>>): WorkerState {
     state = {
       application: null,
       handler: createHandler(getHealth, consoleLogger, [unavailable]),
+      usageCheck: null,
     };
   }
 
@@ -68,7 +83,7 @@ function stateFor(settings: Readonly<Record<string, unknown>>): WorkerState {
 
 /**
  * The deployed API Worker. With a valid configuration it serves the whole API and runs the purge
- * on its schedule. Without one it answers the health check, answers every other route with a
+ * on its schedule, followed by the usage check where that is configured. Without one it answers the health check, answers every other route with a
  * safe 503, and fails the scheduled run, so that a missing setting is never replaced by a default.
  */
 export const workerEntry = {
@@ -83,10 +98,12 @@ export const workerEntry = {
     _controller: unknown,
     settings: Readonly<Record<string, unknown>>,
   ): Promise<void> {
-    const { application } = stateFor(settings);
+    const { application, usageCheck } = stateFor(settings);
 
     if (application === null) throw new Error(SCHEDULED_UNAVAILABLE_MESSAGE);
 
     await application.purgeExpired();
+
+    await usageCheck?.();
   },
 };

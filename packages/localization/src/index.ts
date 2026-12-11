@@ -1070,6 +1070,18 @@ export const MESSAGES = {
   themeLedgerDescription: 'Neutros frios e azul-marinho.',
   themeSaved: 'Guardado',
   userMenuLabel: 'Sessão iniciada como',
+  usageEmailAdvice:
+    'Os limites diários recomeçam às 00:00 UTC. Se o aviso se repetir, veja a utilização no painel da Cloudflare antes que os pedidos comecem a falhar.',
+  usageEmailIntro:
+    'A conta Cloudflare do Rent Hub está perto dos limites gratuitos. Valores do dia indicado, em UTC:',
+  usageEmailSubject: 'Rent Hub: utilização perto do limite gratuito',
+  usageLevelCritical: 'crítico',
+  usageLevelWarning: 'aviso',
+  usageMeasureD1DatabaseSize: 'Tamanho da base de dados',
+  usageMeasureD1RowsRead: 'Linhas lidas nas bases de dados',
+  usageMeasureD1RowsWritten: 'Linhas escritas nas bases de dados',
+  usageMeasureWorkerRequests: 'Pedidos aos Workers',
+  usageOf: 'de',
   verifyChecking: 'A confirmar o seu endereço de email…',
   verifyDone: 'O seu endereço de email foi confirmado. Já pode iniciar sessão.',
   verifyInvalid: 'Esta ligação é inválida ou já expirou.',

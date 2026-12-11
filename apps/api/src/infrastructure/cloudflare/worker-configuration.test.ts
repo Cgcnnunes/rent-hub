@@ -21,6 +21,12 @@ const VALID = {
   RENT_HUB_ENV: 'test',
 };
 
+const USAGE = {
+  USAGE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+  USAGE_ALERT_TO: 'owner@example.test',
+  USAGE_API_TOKEN: 'analytics-read-token',
+};
+
 function invalidNames(settings: Record<string, unknown>): string[] {
   const result = readWorkerConfiguration(settings);
 
@@ -37,6 +43,7 @@ describe('the Worker configuration', () => {
         environment: 'test',
         identifierKey: VALID.IDENTIFIER_KEY,
         passwordIterations: 100_000,
+        usage: { enabled: false },
       },
       ok: true,
     });
@@ -108,5 +115,41 @@ describe('the Worker configuration', () => {
     expect(invalidNames({ ...VALID, RENT_HUB_ENV: 'prod' })).toEqual([
       'EMAIL_DELIVERY',
     ]);
+  });
+
+  it('turns the usage check on with its account, and ignores its secrets alone', () => {
+    const secretsOnly = readWorkerConfiguration({
+      ...VALID,
+      USAGE_ALERT_TO: USAGE.USAGE_ALERT_TO,
+      USAGE_API_TOKEN: USAGE.USAGE_API_TOKEN,
+    });
+
+    expect(secretsOnly.ok && secretsOnly.configuration.usage).toEqual({
+      enabled: false,
+    });
+
+    const result = readWorkerConfiguration({ ...VALID, ...USAGE });
+
+    expect(result.ok && result.configuration.usage).toEqual({
+      accountId: USAGE.USAGE_ACCOUNT_ID,
+      apiToken: USAGE.USAGE_API_TOKEN,
+      enabled: true,
+      recipient: USAGE.USAGE_ALERT_TO,
+    });
+  });
+
+  it('refuses a partial or invalid usage configuration by name', () => {
+    expect(
+      invalidNames({ ...VALID, USAGE_ACCOUNT_ID: USAGE.USAGE_ACCOUNT_ID }),
+    ).toEqual(['USAGE_ALERT_TO', 'USAGE_API_TOKEN']);
+
+    expect(
+      invalidNames({
+        ...VALID,
+        ...USAGE,
+        USAGE_ACCOUNT_ID: 'not-an-account',
+        USAGE_ALERT_TO: 'owner',
+      }),
+    ).toEqual(['USAGE_ACCOUNT_ID', 'USAGE_ALERT_TO']);
   });
 });

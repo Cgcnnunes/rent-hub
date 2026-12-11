@@ -79,6 +79,17 @@ The API sends through Cloudflare Email Service, chosen on 2026-12-11. TEST and P
 4. **Configure the Worker.** In the environment's section of the API `wrangler.json`, add `"send_email": [{ "name": "EMAIL" }]`, set `EMAIL_DELIVERY` to `cloudflare`, and set `EMAIL_FROM` to an address on the domain. The next deployment applies it.
 5. **Check** by requesting a password reset for a verified address and opening the email.
 
+### A usage warning arrives
+
+The PROD API emails the owner, from `noreply@cgcn.app`, when the account used 70% or more of a free allowance on the previous UTC day; see [usage warning thresholds](DECISIONS.md#usage-warning-thresholds). Set up on 2026-12-11: the token, named `RENT_HUB_USAGE_CLOUDFLARE_API_TOKEN` in the owner's Cloudflare profile with only Account Analytics Read, and the owner's verified address are the PROD secrets `USAGE_API_TOKEN` and `USAGE_ALERT_TO`, never recorded elsewhere.
+
+1. **Read the email.** Each line names the measure, the amount used, the allowance, and the level; a database size names its database identifier.
+2. **Find the cause** on the Cloudflare dashboard: Workers & Pages for requests, Storage & databases → D1 for rows and size. The other project on the account counts toward the same allowances.
+3. **Act before the limit.** A Worker request or D1 row limit stops the service until 00:00 UTC; it does not charge. A repeated warning means the family's use has outgrown Workers Free: lower the load, or decide on the paid plan.
+4. **If no warning ever arrives**, check the daily run in the PROD API Worker's logs: `api.usage.checked` with the number of warnings, or `api.usage.failed` with the error name. A refused token or a deleted alert address fails the run there.
+
+To replace the token, roll it in the Cloudflare profile and store the new value with `npx wrangler secret put USAGE_API_TOKEN --env prod` from `apps/api`. Removing `USAGE_ACCOUNT_ID` from the PROD section of the API `wrangler.json` turns the check off; the secrets alone do nothing.
+
 ### Read an email on TEST
 
 TEST sends its emails; on Workers Free they reach only verified addresses, so test with the owner's own addresses. The `email_outbox` table holds only emails TEST recorded before sending was switched on, or during a deployment with `EMAIL_DELIVERY` `outbox`, and keeps them for seven days. To open a confirmation, password reset, or invitation link, from `apps/api`:

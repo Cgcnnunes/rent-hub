@@ -12,3 +12,4 @@ export * from './reports.ts';
 export * from './rent-schedule.ts';
 export * from './rent.ts';
 export * from './retention.ts';
+export * from './usage.ts';

@@ -18,6 +18,7 @@
 | Viewer                  | A member who can view records in an assigned area but cannot change them.                                                                                                                    |
 | Editor                  | A member who can view, add, change, and delete records in an assigned area.                                                                                                                  |
 | Email outbox            | The `email_outbox` table where a TEST Worker with `EMAIL_DELIVERY` `outbox` records each email instead of sending it; TEST sends its emails since 2026-12-11. Rows are kept for seven days.  |
+| Usage warning           | Daily email from the PROD API to the owner when the Cloudflare account used 70% (warning) or 90% (critical) of a free allowance on the previous UTC day.                                     |
 | Local outbox            | Directory inside `apps/api/.local/` where the local API writes each email as a text file instead of sending it.                                                                              |
 | Rentable room           | A landlord-named space within a property that can have its own contract and shares the property's address.                                                                                   |
 | Scheduled end           | The last day of a contract as agreed: the signed end date, or the end of the last confirmed renewal.                                                                                         |

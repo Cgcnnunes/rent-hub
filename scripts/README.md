@@ -291,7 +291,8 @@ problems. In each file:
   `-prod` to match its section.
 - A database name, database identifier, bucket name, or route may not appear
   in both environments.
-- `IDENTIFIER_KEY` may not be a plain variable: it is a Worker secret.
+- `IDENTIFIER_KEY`, `USAGE_API_TOKEN`, and `USAGE_ALERT_TO` may not be plain
+  variables: they are Worker secrets.
 - `EMAIL_DELIVERY` may be `outbox` only in `test`, because that value makes
   the Worker record emails instead of sending them.
 - An environment may declare Cron Triggers under `triggers` and a Cloudflare
