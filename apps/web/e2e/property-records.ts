@@ -18,9 +18,7 @@ export interface PropertyRecords {
 }
 
 /** Answers for the areas whose records belong to a property, on a fixed day. */
-export async function mockPropertyRecords(
-  page: Page,
-): Promise<PropertyRecords> {
+export async function mockPropertyRecords(page: Page): Promise<PropertyRecords> {
   const portfolio = createPortfolio();
 
   const records: PropertyRecords = {
@@ -47,30 +45,19 @@ export interface NewRecordForm {
 }
 
 /** Opens the form from the next step of the list and expects it to ask for the property first. */
-export async function openNewRecord(
-  page: Page,
-  form: NewRecordForm,
-): Promise<void> {
+export async function openNewRecord(page: Page, form: NewRecordForm): Promise<void> {
   await page.goto(form.list);
   await next(page).getByRole('link', { name: form.record }).click();
   await page.waitForURL(form.newUrl);
 
   await expect(page.locator('.steps')).toHaveText('Passo 1 de 3');
-  await expect(
-    page.getByRole('heading', { name: form.propertyQuestion }),
-  ).toBeFocused();
+  await expect(page.getByRole('heading', { name: form.propertyQuestion })).toBeFocused();
   // An archived property accepts no new record, so it is not offered.
-  await expect(page.getByLabel('Imóvel').locator('option')).toHaveText([
-    'Apartamento da Baixa',
-  ]);
+  await expect(page.getByLabel('Imóvel').locator('option')).toHaveText(['Apartamento da Baixa']);
 }
 
 /** Opens the page and expects the notice that explains why it shows nothing. */
-export async function expectNotice(
-  page: Page,
-  path: string,
-  notice: string,
-): Promise<void> {
+export async function expectNotice(page: Page, path: string, notice: string): Promise<void> {
   await page.goto(path);
 
   await expect(page.locator('.notice')).toHaveText(notice);

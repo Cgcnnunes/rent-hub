@@ -35,11 +35,7 @@ import type {
 } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
-import type {
-  DepositChanges,
-  RentService,
-  SuggestionQuery,
-} from './application/rent/index.ts';
+import type { DepositChanges, RentService, SuggestionQuery } from './application/rent/index.ts';
 import { RentError } from './application/rent/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isDate, isPaymentMethod, isRentFrequency } from './domain/index.ts';
@@ -52,13 +48,7 @@ import {
   validationFailed,
 } from './errors.ts';
 import type { ApiError } from './errors.ts';
-import {
-  createReader,
-  defined,
-  finish,
-  optionalText,
-  requiredText,
-} from './field-reader.ts';
+import { createReader, defined, finish, optionalText, requiredText } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
@@ -116,24 +106,13 @@ const DEPOSIT_FIELDS = ['amount', 'date', 'explanation', 'kind'] as const;
 
 const DEPOSIT_CHANGE_FIELDS = ['amount', 'date', 'explanation'];
 
-const RENT_CHANGE_FIELDS = [
-  'effectiveDate',
-  'newAmount',
-  'note',
-  'noticeSentDate',
-] as const;
+const RENT_CHANGE_FIELDS = ['effectiveDate', 'newAmount', 'note', 'noticeSentDate'] as const;
 
 const WHOLE_NUMBER_PATTERN = /^\d{1,9}$/;
 
 const LAST_PAGE = { nextCursor: null };
 
-const EXPECTED_FIELDS = [
-  'amount',
-  'dueDate',
-  'note',
-  'periodEnd',
-  'periodStart',
-] as const;
+const EXPECTED_FIELDS = ['amount', 'dueDate', 'note', 'periodEnd', 'periodStart'] as const;
 
 const RECEIPT_FIELDS = ['amount', 'method', 'note', 'receivedDate'] as const;
 
@@ -191,9 +170,7 @@ function toApiError(error: unknown): ApiError | null {
         'Remove the allocations and the reductions of this rent first.',
       );
     case 'invalid_field':
-      return validationFailed([
-        { code: FieldErrorCodeEnum.INVALID, field: error.field ?? '' },
-      ]);
+      return validationFailed([{ code: FieldErrorCodeEnum.INVALID, field: error.field ?? '' }]);
     case 'key_reused':
       return conflict(
         ErrorCodeEnum.IDEMPOTENCY_KEY_REUSED,
@@ -201,10 +178,7 @@ function toApiError(error: unknown): ApiError | null {
       );
     case 'negative_balance':
       return error.balances === null
-        ? conflict(
-            ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE,
-            'Confirm the resulting balance.',
-          )
+        ? conflict(ErrorCodeEnum.DEPOSIT_BALANCE_NEGATIVE, 'Confirm the resulting balance.')
         : depositBalanceNegative(error.balances);
     case 'no_schedule':
     case 'not_found':
@@ -298,10 +272,7 @@ function note(reader: Reader): string | null | undefined {
   return optionalText(reader, 'note', RENT_NOTE_MAXIMUM_LENGTH);
 }
 
-function parseExpected(
-  input: Input,
-  partial: boolean,
-): Partial<ExpectedRentFields> {
+function parseExpected(input: Input, partial: boolean): Partial<ExpectedRentFields> {
   const reader = createReader(input, EXPECTED_FIELDS, partial);
 
   const changes = defined({
@@ -317,9 +288,7 @@ function parseExpected(
   return changes;
 }
 
-function isExpectedFields(
-  value: Partial<ExpectedRentFields>,
-): value is ExpectedRentFields {
+function isExpectedFields(value: Partial<ExpectedRentFields>): value is ExpectedRentFields {
   return EXPECTED_FIELDS.every((field) => value[field] !== undefined);
 }
 
@@ -385,11 +354,7 @@ interface ParsedReceipt {
 }
 
 function parseReceipt(input: Input, partial: boolean): ParsedReceipt {
-  const reader = createReader(
-    input,
-    [...RECEIPT_FIELDS, RequestFieldEnum.ALLOCATIONS],
-    partial,
-  );
+  const reader = createReader(input, [...RECEIPT_FIELDS, RequestFieldEnum.ALLOCATIONS], partial);
 
   const fields = defined({
     amount: requiredAmount(reader),
@@ -405,16 +370,11 @@ function parseReceipt(input: Input, partial: boolean): ParsedReceipt {
   return { allocations, fields };
 }
 
-function isReceiptFields(
-  value: Partial<RentReceiptFields>,
-): value is RentReceiptFields {
+function isReceiptFields(value: Partial<RentReceiptFields>): value is RentReceiptFields {
   return RECEIPT_FIELDS.every((field) => value[field] !== undefined);
 }
 
-function parseReduction(
-  input: Input,
-  partial: boolean,
-): Partial<RentReductionFields> {
+function parseReduction(input: Input, partial: boolean): Partial<RentReductionFields> {
   const reader = createReader(input, REDUCTION_FIELDS, partial);
 
   const changes = defined({
@@ -427,9 +387,7 @@ function parseReduction(
   return changes;
 }
 
-function isReductionFields(
-  value: Partial<RentReductionFields>,
-): value is RentReductionFields {
+function isReductionFields(value: Partial<RentReductionFields>): value is RentReductionFields {
   return REDUCTION_FIELDS.every((field) => value[field] !== undefined);
 }
 
@@ -485,10 +443,7 @@ function readAutomatic(reader: Reader, isRequired: boolean): boolean {
 
   if (value !== undefined || isRequired) {
     reader.problems.push({
-      code:
-        value === undefined
-          ? FieldErrorCodeEnum.REQUIRED
-          : FieldErrorCodeEnum.INVALID,
+      code: value === undefined ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
       field: RequestFieldEnum.AUTOMATIC,
     });
   }
@@ -505,10 +460,7 @@ function parseSchedule(input: Input): RentScheduleRequest {
 
   if (!isRentFrequency(frequency)) {
     reader.problems.push({
-      code:
-        frequency === undefined
-          ? FieldErrorCodeEnum.REQUIRED
-          : FieldErrorCodeEnum.INVALID,
+      code: frequency === undefined ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
       field: 'frequency',
     });
   }
@@ -573,11 +525,7 @@ interface ParsedDeposit<Fields> {
 }
 
 function parseDeposit(input: Input): ParsedDeposit<DepositMovementFields> {
-  const reader = createReader(
-    input,
-    [...DEPOSIT_FIELDS, CONFIRMED_BALANCE],
-    false,
-  );
+  const reader = createReader(input, [...DEPOSIT_FIELDS, CONFIRMED_BALANCE], false);
 
   const amount = requiredAmount(reader);
 
@@ -587,10 +535,7 @@ function parseDeposit(input: Input): ParsedDeposit<DepositMovementFields> {
 
   if (!isDepositKind(kind)) {
     reader.problems.push({
-      code:
-        kind === undefined
-          ? FieldErrorCodeEnum.REQUIRED
-          : FieldErrorCodeEnum.INVALID,
+      code: kind === undefined ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
       field: 'kind',
     });
   }
@@ -612,11 +557,7 @@ function parseDeposit(input: Input): ParsedDeposit<DepositMovementFields> {
 }
 
 function parseDepositChange(input: Input): ParsedDeposit<DepositChanges> {
-  const reader = createReader(
-    input,
-    [...DEPOSIT_CHANGE_FIELDS, CONFIRMED_BALANCE],
-    true,
-  );
+  const reader = createReader(input, [...DEPOSIT_CHANGE_FIELDS, CONFIRMED_BALANCE], true);
 
   const fields = defined({
     amount: requiredAmount(reader),
@@ -634,10 +575,7 @@ function parseDepositChange(input: Input): ParsedDeposit<DepositChanges> {
 // A deletion carries the accepted balance in the address, because it has no body.
 function confirmedBalanceOf(url: URL): number | null {
   for (const name of url.searchParams.keys()) {
-    if (
-      name !== CONFIRMED_BALANCE ||
-      url.searchParams.getAll(name).length > 1
-    ) {
+    if (name !== CONFIRMED_BALANCE || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
@@ -651,10 +589,7 @@ function confirmedBalanceOf(url: URL): number | null {
   return Number(value);
 }
 
-function parseRentChange(
-  input: Input,
-  partial: boolean,
-): Partial<RentChangeFields> {
+function parseRentChange(input: Input, partial: boolean): Partial<RentChangeFields> {
   const reader = createReader(input, RENT_CHANGE_FIELDS, partial);
 
   const changes = defined({
@@ -669,19 +604,13 @@ function parseRentChange(
   return changes;
 }
 
-function isRentChangeFields(
-  value: Partial<RentChangeFields>,
-): value is RentChangeFields {
+function isRentChangeFields(value: Partial<RentChangeFields>): value is RentChangeFields {
   return RENT_CHANGE_FIELDS.every((field) => value[field] !== undefined);
 }
 
 // The entries the landlord saw in the preview and agreed to rewrite.
 function parseConfirmedEntries(input: Input): string[] {
-  const reader = createReader(
-    input,
-    [RequestFieldEnum.EXPECTED_RENT_IDS],
-    false,
-  );
+  const reader = createReader(input, [RequestFieldEnum.EXPECTED_RENT_IDS], false);
 
   const value = reader.input[RequestFieldEnum.EXPECTED_RENT_IDS];
 
@@ -692,10 +621,7 @@ function parseConfirmedEntries(input: Input): string[] {
 
   if (!isList) {
     reader.problems.push({
-      code:
-        value === undefined
-          ? FieldErrorCodeEnum.REQUIRED
-          : FieldErrorCodeEnum.INVALID,
+      code: value === undefined ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
       field: RequestFieldEnum.EXPECTED_RENT_IDS,
     });
   }
@@ -708,8 +634,7 @@ function parseConfirmedEntries(input: Input): string[] {
 // Either the amount to place, or the receipt whose amount is to be placed again.
 function readSuggestion(url: URL): SuggestionQuery {
   for (const name of url.searchParams.keys()) {
-    const isKnown =
-      name === AMOUNT_PARAMETER || name === QueryParameterEnum.RECEIPT_ID;
+    const isKnown = name === AMOUNT_PARAMETER || name === QueryParameterEnum.RECEIPT_ID;
 
     if (!isKnown || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
@@ -763,9 +688,7 @@ export function createRentRoutes(
     },
     {
       async handle({ parameters, user }) {
-        return ledger(
-          await rent.get(user, parameters.accountId, parameters.contractId),
-        );
+        return ledger(await rent.get(user, parameters.accountId, parameters.contractId));
       },
       method: HttpMethodEnum.GET,
       pattern: LEDGER_PATH,
@@ -773,11 +696,7 @@ export function createRentRoutes(
     {
       async handle({ parameters, user }) {
         const response: RentHistoryResponse = {
-          data: await rent.history(
-            user,
-            parameters.accountId,
-            parameters.contractId,
-          ),
+          data: await rent.history(user, parameters.accountId, parameters.contractId),
           page: LAST_PAGE,
         };
 
@@ -879,12 +798,7 @@ export function createRentRoutes(
         if (!isExpectedFields(fields)) throw malformedRequest();
 
         return ledger(
-          await rent.createExpected(
-            user,
-            parameters.accountId,
-            parameters.contractId,
-            fields,
-          ),
+          await rent.createExpected(user, parameters.accountId, parameters.contractId, fields),
           HttpStatusEnum.CREATED,
         );
       },
@@ -909,11 +823,7 @@ export function createRentRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await rent.removeExpected(
-          user,
-          parameters.accountId,
-          parameters.expectedRentId,
-        );
+        await rent.removeExpected(user, parameters.accountId, parameters.expectedRentId);
 
         return noContent();
       },
@@ -961,11 +871,7 @@ export function createRentRoutes(
     {
       async handle({ parameters, user }) {
         return ledger(
-          await rent.removeReduction(
-            user,
-            parameters.accountId,
-            parameters.reductionId,
-          ),
+          await rent.removeReduction(user, parameters.accountId, parameters.reductionId),
         );
       },
       method: HttpMethodEnum.DELETE,
@@ -1015,11 +921,7 @@ export function createRentRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await rent.removeReceipt(
-          user,
-          parameters.accountId,
-          parameters.receiptId,
-        );
+        await rent.removeReceipt(user, parameters.accountId, parameters.receiptId);
 
         return noContent();
       },
@@ -1051,9 +953,7 @@ export function createRentRoutes(
       async handle(input) {
         const { parameters, user } = input;
 
-        const { confirmedBalance, fields } = parseDepositChange(
-          await body(input),
-        );
+        const { confirmedBalance, fields } = parseDepositChange(await body(input));
 
         return ledger(
           await rent.updateDeposit(
@@ -1091,12 +991,7 @@ export function createRentRoutes(
         if (!isRentChangeFields(fields)) throw malformedRequest();
 
         return ledger(
-          await rent.proposeRentChange(
-            user,
-            parameters.accountId,
-            parameters.contractId,
-            fields,
-          ),
+          await rent.proposeRentChange(user, parameters.accountId, parameters.contractId, fields),
           HttpStatusEnum.CREATED,
         );
       },
@@ -1122,11 +1017,7 @@ export function createRentRoutes(
     {
       async handle({ parameters, user }) {
         const response: RentChangePreviewResponse = {
-          data: await rent.previewRentChange(
-            user,
-            parameters.accountId,
-            parameters.rentChangeId,
-          ),
+          data: await rent.previewRentChange(user, parameters.accountId, parameters.rentChangeId),
         };
 
         return json(response);
@@ -1153,11 +1044,7 @@ export function createRentRoutes(
     {
       async handle({ parameters, user }) {
         return ledger(
-          await rent.cancelRentChange(
-            user,
-            parameters.accountId,
-            parameters.rentChangeId,
-          ),
+          await rent.cancelRentChange(user, parameters.accountId, parameters.rentChangeId),
         );
       },
       method: HttpMethodEnum.POST,

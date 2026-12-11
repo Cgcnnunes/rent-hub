@@ -1,7 +1,4 @@
-import type {
-  ActivityListResponse,
-  DeletedItemListResponse,
-} from '@rent-hub/contracts';
+import type { ActivityListResponse, DeletedItemListResponse } from '@rent-hub/contracts';
 import {
   ErrorCodeEnum,
   HttpMethodEnum,
@@ -14,12 +11,7 @@ import { LifecycleError } from './application/lifecycle/index.ts';
 import type { LifecycleService } from './application/lifecycle/index.ts';
 import { DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE } from './application/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import {
-  apiNotFound,
-  conflict,
-  forbidden,
-  malformedRequest,
-} from './errors.ts';
+import { apiNotFound, conflict, forbidden, malformedRequest } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
@@ -31,10 +23,7 @@ const RESTORE_PATH = `${DELETED_ITEMS_PATH}/:resourceType/:resourceId/restore`;
 
 const ACTIVITY_PATH = `${ACCOUNT_PATH}/activity`;
 
-const PAGE_PARAMETERS: readonly string[] = [
-  QueryParameterEnum.CURSOR,
-  QueryParameterEnum.LIMIT,
-];
+const PAGE_PARAMETERS: readonly string[] = [QueryParameterEnum.CURSOR, QueryParameterEnum.LIMIT];
 
 const LIMIT_PATTERN = /^[1-9]\d{0,2}$/;
 
@@ -65,10 +54,7 @@ function toApiError(error: unknown): ApiError | null {
 
 function readPage(url: URL): PageRequest {
   for (const name of url.searchParams.keys()) {
-    if (
-      !PAGE_PARAMETERS.includes(name) ||
-      url.searchParams.getAll(name).length > 1
-    ) {
+    if (!PAGE_PARAMETERS.includes(name) || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
@@ -81,8 +67,7 @@ function readPage(url: URL): PageRequest {
     throw malformedRequest();
   }
 
-  if (cursor !== null && !IDENTIFIER_PATTERN.test(cursor))
-    throw malformedRequest();
+  if (cursor !== null && !IDENTIFIER_PATTERN.test(cursor)) throw malformedRequest();
 
   const limit = rawLimit === null ? DEFAULT_PAGE_SIZE : Number(rawLimit);
 
@@ -126,12 +111,7 @@ export function createLifecycleRoutes(
         async handle({ parameters, url, user }) {
           const { cursor, limit } = readPage(url);
 
-          const page = await lifecycle.listActivity(
-            user,
-            parameters.accountId,
-            limit,
-            cursor,
-          );
+          const page = await lifecycle.listActivity(user, parameters.accountId, limit, cursor);
 
           const body: ActivityListResponse = {
             data: page.entries,

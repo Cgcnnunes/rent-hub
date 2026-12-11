@@ -21,11 +21,7 @@ import {
   SESSION_TOUCH_INTERVAL_SECONDS,
 } from './auth-policy.ts';
 import type { RateLimit } from './auth-policy.ts';
-import {
-  UNKNOWN_CLIENT,
-  createLimitChecker,
-  retryAfterSeconds,
-} from '../index.ts';
+import { UNKNOWN_CLIENT, createLimitChecker, retryAfterSeconds } from '../index.ts';
 import type {
   AuthRepository,
   ChallengePurpose,
@@ -79,8 +75,7 @@ export type LoginResult =
 
 export type AcceptedResult = Limited | { kind: 'accepted' };
 
-export type ConfirmResult =
-  Limited | { kind: 'confirmed' } | { kind: 'invalid' };
+export type ConfirmResult = Limited | { kind: 'confirmed' } | { kind: 'invalid' };
 
 export type PasswordChangeResult = { kind: 'changed' } | { kind: 'invalid' };
 
@@ -99,10 +94,7 @@ export interface AuthService {
     newPassword: string,
   ): Promise<PasswordChangeResult>;
 
-  confirmEmail(
-    token: string,
-    clientAddress: string | null,
-  ): Promise<ConfirmResult>;
+  confirmEmail(token: string, clientAddress: string | null): Promise<ConfirmResult>;
 
   confirmPasswordReset(
     token: string,
@@ -112,31 +104,17 @@ export interface AuthService {
 
   getProfile(user: AuthenticatedUser): Promise<Profile>;
 
-  login(
-    email: string,
-    password: string,
-    clientAddress: string | null,
-  ): Promise<LoginResult>;
+  login(email: string, password: string, clientAddress: string | null): Promise<LoginResult>;
 
   logout(user: AuthenticatedUser): Promise<void>;
 
   logoutAll(user: AuthenticatedUser): Promise<void>;
 
-  register(
-    email: string,
-    password: string,
-    clientAddress: string | null,
-  ): Promise<AcceptedResult>;
+  register(email: string, password: string, clientAddress: string | null): Promise<AcceptedResult>;
 
-  requestPasswordReset(
-    email: string,
-    clientAddress: string | null,
-  ): Promise<AcceptedResult>;
+  requestPasswordReset(email: string, clientAddress: string | null): Promise<AcceptedResult>;
 
-  resendVerification(
-    email: string,
-    clientAddress: string | null,
-  ): Promise<AcceptedResult>;
+  resendVerification(email: string, clientAddress: string | null): Promise<AcceptedResult>;
 }
 
 function addSeconds(date: Date, seconds: number): Date {
@@ -144,15 +122,8 @@ function addSeconds(date: Date, seconds: number): Date {
 }
 
 export function createAuthService(dependencies: AuthDependencies): AuthService {
-  const {
-    appOrigin,
-    clock,
-    emailSender,
-    passwordHasher,
-    rateLimiter,
-    repository,
-    secrets,
-  } = dependencies;
+  const { appOrigin, clock, emailSender, passwordHasher, rateLimiter, repository, secrets } =
+    dependencies;
 
   let dummyHash: Promise<string> | undefined;
 
@@ -186,9 +157,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
   ): Promise<AcceptedResult> {
     const now = clock.now();
 
-    if (
-      await exceeds(EMAIL_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)
-    ) {
+    if (await exceeds(EMAIL_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)) {
       return limited(EMAIL_CLIENT_LIMIT, now);
     }
 
@@ -212,9 +181,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     const token = secrets.createToken();
 
     const lifetime =
-      purpose === EMAIL_VERIFICATION_PURPOSE
-        ? EMAIL_VERIFICATION_SECONDS
-        : PASSWORD_RESET_SECONDS;
+      purpose === EMAIL_VERIFICATION_PURPOSE ? EMAIL_VERIFICATION_SECONDS : PASSWORD_RESET_SECONDS;
 
     await repository.replaceChallenge({
       createdAt: now.toISOString(),
@@ -240,9 +207,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
 
   return {
     async authenticate(token) {
-      const session = await repository.findSession(
-        await secrets.hashToken(token),
-      );
+      const session = await repository.findSession(await secrets.hashToken(token));
 
       if (!session || session.emailVerifiedAt === null) return null;
 
@@ -250,10 +215,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
 
       const lastUsed = new Date(session.lastUsedAt);
 
-      if (
-        new Date(session.expiresAt) <= now ||
-        addSeconds(lastUsed, SESSION_IDLE_SECONDS) <= now
-      ) {
+      if (new Date(session.expiresAt) <= now || addSeconds(lastUsed, SESSION_IDLE_SECONDS) <= now) {
         await repository.deleteSession(session.id);
 
         return null;
@@ -275,10 +237,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
 
       if (
         !credentials ||
-        !(await passwordHasher.verify(
-          currentPassword,
-          credentials.passwordHash,
-        ))
+        !(await passwordHasher.verify(currentPassword, credentials.passwordHash))
       ) {
         return { kind: 'invalid' };
       }
@@ -297,13 +256,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     async confirmEmail(token, clientAddress) {
       const now = clock.now();
 
-      if (
-        await exceeds(
-          CONFIRM_CLIENT_LIMIT,
-          clientAddress ?? UNKNOWN_CLIENT,
-          now,
-        )
-      ) {
+      if (await exceeds(CONFIRM_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)) {
         return limited(CONFIRM_CLIENT_LIMIT, now);
       }
 
@@ -318,13 +271,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     async confirmPasswordReset(token, password, clientAddress) {
       const now = clock.now();
 
-      if (
-        await exceeds(
-          CONFIRM_CLIENT_LIMIT,
-          clientAddress ?? UNKNOWN_CLIENT,
-          now,
-        )
-      ) {
+      if (await exceeds(CONFIRM_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)) {
         return limited(CONFIRM_CLIENT_LIMIT, now);
       }
 
@@ -344,9 +291,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
         accounts: accounts.map((account) => ({
           id: account.id,
           role:
-            account.ownerUserId === user.userId
-              ? AccountRoleEnum.OWNER
-              : AccountRoleEnum.MEMBER,
+            account.ownerUserId === user.userId ? AccountRoleEnum.OWNER : AccountRoleEnum.MEMBER,
         })),
         email: user.email,
         id: user.userId,
@@ -356,19 +301,13 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     async login(email, password, clientAddress) {
       const now = clock.now();
 
-      if (
-        await exceeds(LOGIN_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)
-      ) {
+      if (await exceeds(LOGIN_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)) {
         return limited(LOGIN_CLIENT_LIMIT, now);
       }
 
       const failureKey = await limitKey(LOGIN_FAILURE_LIMIT, email);
 
-      const failures = await rateLimiter.count(
-        failureKey,
-        LOGIN_FAILURE_LIMIT.windowSeconds,
-        now,
-      );
+      const failures = await rateLimiter.count(failureKey, LOGIN_FAILURE_LIMIT.windowSeconds, now);
 
       if (failures >= LOGIN_FAILURE_LIMIT.limit) {
         return limited(LOGIN_FAILURE_LIMIT, now);
@@ -378,15 +317,8 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
 
       if (!credentials) await verifyDummy(password);
 
-      if (
-        !credentials ||
-        !(await passwordHasher.verify(password, credentials.passwordHash))
-      ) {
-        await rateLimiter.increment(
-          failureKey,
-          LOGIN_FAILURE_LIMIT.windowSeconds,
-          now,
-        );
+      if (!credentials || !(await passwordHasher.verify(password, credentials.passwordHash))) {
+        await rateLimiter.increment(failureKey, LOGIN_FAILURE_LIMIT.windowSeconds, now);
 
         return { kind: 'invalid' };
       }
@@ -430,13 +362,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
     async register(email, password, clientAddress) {
       const now = clock.now();
 
-      if (
-        await exceeds(
-          REGISTER_CLIENT_LIMIT,
-          clientAddress ?? UNKNOWN_CLIENT,
-          now,
-        )
-      ) {
+      if (await exceeds(REGISTER_CLIENT_LIMIT, clientAddress ?? UNKNOWN_CLIENT, now)) {
         return limited(REGISTER_CLIENT_LIMIT, now);
       }
 
@@ -463,12 +389,7 @@ export function createAuthService(dependencies: AuthDependencies): AuthService {
       const existing = await repository.findCredentialsByEmail(email);
 
       if (existing && existing.emailVerifiedAt === null) {
-        await sendChallenge(
-          existing.userId,
-          email,
-          EMAIL_VERIFICATION_PURPOSE,
-          now,
-        );
+        await sendChallenge(existing.userId, email, EMAIL_VERIFICATION_PURPOSE, now);
       } else if (existing) {
         await emailSender.send(accountExistsEmail(email));
       }

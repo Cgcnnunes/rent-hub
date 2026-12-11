@@ -5,17 +5,10 @@ import { PageHeader } from '../../_components';
 
 import { SettingsTabs } from './settings-tabs';
 
-export default function SettingsLayout({
-  children,
-}: {
-  children: ReactNode;
-}): ReactNode {
+export default function SettingsLayout({ children }: { children: ReactNode }): ReactNode {
   return (
     <>
-      <PageHeader
-        description={MESSAGES.settingsDescription}
-        title={MESSAGES.settingsTitle}
-      />
+      <PageHeader description={MESSAGES.settingsDescription} title={MESSAGES.settingsTitle} />
       <SettingsTabs />
       {children}
     </>

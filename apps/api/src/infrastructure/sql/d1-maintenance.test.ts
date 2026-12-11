@@ -42,11 +42,7 @@ describe('maintenance in local D1', () => {
     async () => {
       const harness = createHarness(database());
 
-      const owner = await createUser(
-        harness,
-        'd1-maintenance@example.com',
-        '203.0.113.41',
-      );
+      const owner = await createUser(harness, 'd1-maintenance@example.com', '203.0.113.41');
 
       const account = `/accounts/${owner.accountId}`;
 
@@ -55,18 +51,11 @@ describe('maintenance in local D1', () => {
         suffix: string,
         body?: unknown,
       ): Promise<Json<Data>> => {
-        const response = await harness.send(
-          method,
-          `${account}${suffix}`,
-          body,
-          {
-            cookie: owner.cookie,
-          },
-        );
+        const response = await harness.send(method, `${account}${suffix}`, body, {
+          cookie: owner.cookie,
+        });
 
-        return response.status === 204
-          ? { data: null as Data }
-          : response.json();
+        return response.status === 204 ? { data: null as Data } : response.json();
       };
 
       const property = await send<Stored>('POST', '/properties', {
@@ -78,11 +67,7 @@ describe('maintenance in local D1', () => {
 
       const propertyPath = `/properties/${property.data.id}`;
 
-      const request = await send<Stored>(
-        'POST',
-        `${propertyPath}/maintenance`,
-        REQUEST,
-      );
+      const request = await send<Stored>('POST', `${propertyPath}/maintenance`, REQUEST);
 
       const recordPath = `/maintenance/${request.data.id}`;
 
@@ -104,27 +89,15 @@ describe('maintenance in local D1', () => {
 
       expect(refused.error?.code).toBe('INVALID_STATUS_CHANGE');
 
-      const expense = await send<Stored>(
-        'POST',
-        `${propertyPath}/expenses`,
-        EXPENSE,
-      );
+      const expense = await send<Stored>('POST', `${propertyPath}/expenses`, EXPENSE);
 
-      const linked = await send<Stored>(
-        'PUT',
-        `${recordPath}/expenses/${expense.data.id}`,
-      );
+      const linked = await send<Stored>('PUT', `${recordPath}/expenses/${expense.data.id}`);
 
       expect(linked.data.actualAmount).toBe(EXPENSE.amount);
 
-      const listed = await send<Stored[]>(
-        'GET',
-        '/maintenance?status=completed',
-      );
+      const listed = await send<Stored[]>('GET', '/maintenance?status=completed');
 
-      expect(listed.data).toMatchObject([
-        { actualAmount: EXPENSE.amount, id: request.data.id },
-      ]);
+      expect(listed.data).toMatchObject([{ actualAmount: EXPENSE.amount, id: request.data.id }]);
 
       await send('DELETE', `/expenses/${expense.data.id}`);
 

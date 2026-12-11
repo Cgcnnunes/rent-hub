@@ -22,11 +22,7 @@ async function registerVerified(
   });
 }
 
-async function login(
-  harness: Harness,
-  email = EMAIL,
-  password = TEST_PASSWORD,
-): Promise<string> {
+async function login(harness: Harness, email = EMAIL, password = TEST_PASSWORD): Promise<string> {
   const response = await harness.post('/auth/login', { email, password });
 
   expect(response.status).toBe(200);
@@ -51,9 +47,7 @@ describe('authentication', () => {
     expect(await registered.json()).toEqual({ data: { status: 'accepted' } });
     expect(harness.emails).toHaveLength(1);
     expect(harness.emails[0].to).toBe(EMAIL);
-    expect(harness.emails[0].text).toContain(
-      'https://app.rent-hub.test/verify-email#token=',
-    );
+    expect(harness.emails[0].text).toContain('https://app.rent-hub.test/verify-email#token=');
 
     const early = await harness.post('/auth/login', {
       email: EMAIL,
@@ -137,14 +131,12 @@ describe('authentication', () => {
 
     const third = harness.lastToken();
 
-    expect(
-      (await harness.post('/auth/email-verification/confirm', { token: third }))
-        .status,
-    ).toBe(204);
-    expect(
-      (await harness.post('/auth/email-verification/confirm', { token: third }))
-        .status,
-    ).toBe(400);
+    expect((await harness.post('/auth/email-verification/confirm', { token: third })).status).toBe(
+      204,
+    );
+    expect((await harness.post('/auth/email-verification/confirm', { token: third })).status).toBe(
+      400,
+    );
   });
 
   it('answers identically for known and unknown addresses', async () => {
@@ -165,10 +157,9 @@ describe('authentication', () => {
     const unknownReset = await harness.post('/auth/password-reset/request', {
       email: 'nobody@example.test',
     });
-    const unknownResend = await harness.post(
-      '/auth/email-verification/resend',
-      { email: 'nobody@example.test' },
-    );
+    const unknownResend = await harness.post('/auth/email-verification/resend', {
+      email: 'nobody@example.test',
+    });
 
     expect(unknownReset.status).toBe(202);
     expect(unknownResend.status).toBe(202);
@@ -227,9 +218,7 @@ describe('authentication', () => {
     const second = await login(harness);
 
     expect(first).not.toBe(second);
-    expect(
-      (await harness.post('/auth/logout-all', {}, { cookie: first })).status,
-    ).toBe(204);
+    expect((await harness.post('/auth/logout-all', {}, { cookie: first })).status).toBe(204);
     expect((await harness.get('/me', second)).status).toBe(401);
 
     const third = await login(harness);
@@ -254,9 +243,7 @@ describe('authentication', () => {
     expect(changed.status).toBe(204);
     expect((await harness.get('/me', third)).status).toBe(401);
     expect((await harness.get('/me', fourth)).status).toBe(401);
-    expect(harness.emails.at(-1)?.subject).toBe(
-      'Rent Hub: palavra-passe alterada',
-    );
+    expect(harness.emails.at(-1)?.subject).toBe('Rent Hub: palavra-passe alterada');
     expect(
       (
         await harness.post('/auth/login', {
@@ -417,14 +404,10 @@ describe('authentication', () => {
     expect(JSON.stringify(body)).not.toContain('short');
 
     expect((await harness.get('/me')).status).toBe(401);
-    expect(
-      (await harness.get('/me', '__Host-rent_hub_session=not-a-real-session'))
-        .status,
-    ).toBe(401);
-    expect(
-      (await harness.post('/auth/logout', {}, { cookie: 'other=value' }))
-        .status,
-    ).toBe(401);
+    expect((await harness.get('/me', '__Host-rent_hub_session=not-a-real-session')).status).toBe(
+      401,
+    );
+    expect((await harness.post('/auth/logout', {}, { cookie: 'other=value' })).status).toBe(401);
     expect((await harness.get('/auth/login')).status).toBe(404);
   });
 

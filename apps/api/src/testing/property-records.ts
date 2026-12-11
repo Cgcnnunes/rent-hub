@@ -105,10 +105,9 @@ export function describePropertyRecordRules(rules: PropertyRecordRules): void {
       expect(await api.code(blocked)).toBe('RETAINED_HISTORY');
 
       // Archiving stays possible: it is what the refusal asks for.
-      expect(
-        (await api.send(HttpMethodEnum.POST, `${propertyPath()}/archive`))
-          .status,
-      ).toBe(HttpStatusEnum.OK);
+      expect((await api.send(HttpMethodEnum.POST, `${propertyPath()}/archive`)).status).toBe(
+        HttpStatusEnum.OK,
+      );
 
       await api.send(HttpMethodEnum.POST, `${propertyPath()}/unarchive`);
       await api.remove(recordPath(record.id));
@@ -127,16 +126,10 @@ export function describePropertyRecordRules(rules: PropertyRecordRules): void {
       expect(early.status).toBe(HttpStatusEnum.CONFLICT);
       expect(await api.code(early)).toBe('PARENT_DELETED');
 
-      expect((await api.restore(PROPERTY, setup().houseId)).status).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
-      expect((await api.restore(resourceType, record.id)).status).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
+      expect((await api.restore(PROPERTY, setup().houseId)).status).toBe(HttpStatusEnum.NO_CONTENT);
+      expect((await api.restore(resourceType, record.id)).status).toBe(HttpStatusEnum.NO_CONTENT);
 
-      const listed: { data: unknown[] } = await (
-        await api.get(collection)
-      ).json();
+      const listed: { data: unknown[] } = await (await api.get(collection)).json();
 
       expect(listed.data).toHaveLength(1);
 
@@ -167,38 +160,25 @@ export function describePropertyRecordRules(rules: PropertyRecordRules): void {
       });
 
       const listed: { data: unknown[] } = await (
-        await api.get(
-          `/documents?recordType=${resourceType}&recordId=${record.id}`,
-        )
+        await api.get(`/documents?recordType=${resourceType}&recordId=${record.id}`)
       ).json();
 
       expect(listed.data).toEqual([document]);
 
-      const blocked = await api.send(
-        HttpMethodEnum.DELETE,
-        recordPath(record.id),
-      );
+      const blocked = await api.send(HttpMethodEnum.DELETE, recordPath(record.id));
 
       expect(blocked.status).toBe(HttpStatusEnum.CONFLICT);
       expect(await api.code(blocked)).toBe('DOCUMENTS_ATTACHED');
 
-      expect(await api.remove(`/documents/${document.id}`)).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
-      expect(await api.remove(recordPath(record.id))).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
+      expect(await api.remove(`/documents/${document.id}`)).toBe(HttpStatusEnum.NO_CONTENT);
+      expect(await api.remove(recordPath(record.id))).toBe(HttpStatusEnum.NO_CONTENT);
 
       // The record comes back before its document.
       const early = await api.restore(DOCUMENT, document.id);
 
       expect(await api.code(early)).toBe('PARENT_DELETED');
-      expect((await api.restore(resourceType, record.id)).status).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
-      expect((await api.restore(DOCUMENT, document.id)).status).toBe(
-        HttpStatusEnum.NO_CONTENT,
-      );
+      expect((await api.restore(resourceType, record.id)).status).toBe(HttpStatusEnum.NO_CONTENT);
+      expect((await api.restore(DOCUMENT, document.id)).status).toBe(HttpStatusEnum.NO_CONTENT);
     });
   });
 }

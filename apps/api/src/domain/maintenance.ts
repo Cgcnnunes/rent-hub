@@ -9,16 +9,11 @@ export const OPEN_STATUS: MaintenanceStatus = 'open';
 
 export const COMPLETED_STATUS: MaintenanceStatus = 'completed';
 
-const CLOSED_STATUSES: readonly MaintenanceStatus[] = [
-  COMPLETED_STATUS,
-  'cancelled',
-];
+const CLOSED_STATUSES: readonly MaintenanceStatus[] = [COMPLETED_STATUS, 'cancelled'];
 
 /** A date that is missing where one is needed, or that does not fit the others. */
 export interface MaintenanceProblem {
-  field:
-    | typeof RequestFieldEnum.COMPLETED_DATE
-    | typeof RequestFieldEnum.PLANNED_DATE;
+  field: typeof RequestFieldEnum.COMPLETED_DATE | typeof RequestFieldEnum.PLANNED_DATE;
   kind: 'invalid' | 'missing';
 }
 
@@ -30,19 +25,13 @@ export interface MaintenanceTiming {
   status: MaintenanceStatus;
 }
 
-export function isMaintenanceStatus(
-  value: unknown,
-): value is MaintenanceStatus {
+export function isMaintenanceStatus(value: unknown): value is MaintenanceStatus {
   return MAINTENANCE_STATUSES.some((status) => status === value);
 }
 
 /** An estimate is a positive number of whole cents. */
 export function isMaintenanceEstimate(value: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    value > 0 &&
-    value <= MAINTENANCE_ESTIMATE_MAXIMUM
-  );
+  return Number.isInteger(value) && value > 0 && value <= MAINTENANCE_ESTIMATE_MAXIMUM;
 }
 
 /**
@@ -50,10 +39,7 @@ export function isMaintenanceEstimate(value: number): boolean {
  * completed or cancelled record can only be reopened, which makes it open.
  * Keeping the status is always allowed.
  */
-export function canChangeStatus(
-  from: MaintenanceStatus,
-  to: MaintenanceStatus,
-): boolean {
+export function canChangeStatus(from: MaintenanceStatus, to: MaintenanceStatus): boolean {
   return from === to || !CLOSED_STATUSES.includes(from) || to === OPEN_STATUS;
 }
 
@@ -61,9 +47,7 @@ export function canChangeStatus(
  * Checks the dates against the status and against each other. Dates are
  * calendar days written as YYYY-MM-DD, so they compare as text.
  */
-export function timingProblems(
-  timing: MaintenanceTiming,
-): MaintenanceProblem[] {
+export function timingProblems(timing: MaintenanceTiming): MaintenanceProblem[] {
   const problems: MaintenanceProblem[] = [];
 
   const { completedDate, plannedDate, reportedDate, status } = timing;
@@ -76,10 +60,7 @@ export function timingProblems(
     problems.push({ field: RequestFieldEnum.COMPLETED_DATE, kind: 'missing' });
   }
 
-  if (
-    completedDate !== null &&
-    (status !== COMPLETED_STATUS || completedDate < reportedDate)
-  ) {
+  if (completedDate !== null && (status !== COMPLETED_STATUS || completedDate < reportedDate)) {
     problems.push({ field: RequestFieldEnum.COMPLETED_DATE, kind: 'invalid' });
   }
 

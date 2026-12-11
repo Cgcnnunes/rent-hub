@@ -1,9 +1,5 @@
 import type { ContractConflict, ContractPeriod } from '@rent-hub/contracts';
-import {
-  ActivityResourceEnum,
-  ContractStatusEnum,
-  PetAnswerEnum,
-} from '@rent-hub/contracts';
+import { ActivityResourceEnum, ContractStatusEnum, PetAnswerEnum } from '@rent-hub/contracts';
 
 import type {
   ContractRecord,
@@ -32,12 +28,7 @@ import {
   optionalTextColumn,
   textColumn,
 } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
@@ -299,10 +290,7 @@ function contractValues(record: ContractRecord): SqlValue[] {
   ];
 }
 
-function signerStatements(
-  record: ContractRecord,
-  condition: SqlCondition,
-): SqlStatement[] {
+function signerStatements(record: ContractRecord, condition: SqlCondition): SqlStatement[] {
   return record.signers.flatMap((signer) => [
     conditionalStatement(
       INSERT_SIGNER_SQL,
@@ -325,11 +313,7 @@ function signerStatements(
   ]);
 }
 
-function toRecord(
-  row: SqlRow,
-  signers: SignerRecord[],
-  periods: ContractPeriod[],
-): ContractRecord {
+function toRecord(row: SqlRow, signers: SignerRecord[], periods: ContractPeriod[]): ContractRecord {
   const status = textColumn(row, 'status');
 
   const pets = textColumn(row, 'pets');
@@ -349,9 +333,7 @@ function toRecord(
     nonRenewalEndDate: optionalTextColumn(row, 'non_renewal_end_date'),
     nonRenewalNoticeDate: optionalTextColumn(row, 'non_renewal_notice_date'),
     noticeDeadline: optionalTextColumn(row, 'notice_deadline'),
-    noticeReminderDays: parseReminderDays(
-      textColumn(row, 'notice_reminder_days'),
-    ),
+    noticeReminderDays: parseReminderDays(textColumn(row, 'notice_reminder_days')),
     otherAdults: optionalNumberColumn(row, 'other_adults'),
     periods,
     pets: isPetAnswer(pets) ? pets : PetAnswerEnum.UNKNOWN,
@@ -372,10 +354,7 @@ function toRecord(
   };
 }
 
-function grouped<Entry>(
-  rows: SqlRow[],
-  map: (row: SqlRow) => Entry,
-): Map<string, Entry[]> {
+function grouped<Entry>(rows: SqlRow[], map: (row: SqlRow) => Entry): Map<string, Entry[]> {
   const groups = new Map<string, Entry[]>();
 
   for (const row of rows) {
@@ -439,23 +418,15 @@ const PURGE_STATEMENTS = [
 export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) =>
-      PURGE_STATEMENTS.map((statement) =>
-        statement(item.accountId, item.resourceId, condition),
-      ),
+      PURGE_STATEMENTS.map((statement) => statement(item.accountId, item.resourceId, condition)),
     resourceType: ActivityResourceEnum.CONTRACT,
     restore: (item, condition) => [
-      conditionalStatement(
-        RESTORE_CONTRACT_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditionalStatement(RESTORE_CONTRACT_SQL, [item.accountId, item.resourceId], condition),
     ],
   },
 ];
 
-export function createSqlContractRepository(
-  database: SqlDatabase,
-): ContractRepository {
+export function createSqlContractRepository(database: SqlDatabase): ContractRepository {
   const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
     lastStatementChanged(database, statements);
 
@@ -510,10 +481,7 @@ export function createSqlContractRepository(
     today: string,
   ): Promise<Blocks> {
     const [commitments, history] = await Promise.all([
-      exists(`${commitmentMatchSql} AND ${COMMITMENT_SQL}`, [
-        ...commitmentValues,
-        today,
-      ]),
+      exists(`${commitmentMatchSql} AND ${COMMITMENT_SQL}`, [...commitmentValues, today]),
       exists(`${historyMatchSql} AND ${historyStateSql}`, historyValues),
     ]);
 
@@ -587,14 +555,7 @@ export function createSqlContractRepository(
     propertyBlocks(accountId, propertyId, today) {
       const values = [accountId, propertyId];
 
-      return blocks(
-        PROPERTY_MATCH_SQL,
-        values,
-        PROPERTY_MATCH_SQL,
-        values,
-        KEPT_SQL,
-        today,
-      );
+      return blocks(PROPERTY_MATCH_SQL, values, PROPERTY_MATCH_SQL, values, KEPT_SQL, today);
     },
 
     roomBlocks(accountId, roomId, today) {
@@ -619,9 +580,7 @@ export function createSqlContractRepository(
           sql: EXPECTED_VERSION_SQL,
           values: [...key, change.expectedVersion],
         },
-        ...(change.checkConflict
-          ? [{ sql: NO_CONFLICT_SQL, values: overlapValues(record) }]
-          : []),
+        ...(change.checkConflict ? [{ sql: NO_CONFLICT_SQL, values: overlapValues(record) }] : []),
         ...(change.requireActiveParties ? [activeParties(record)] : []),
         ...(change.requireNoPayments
           ? [{ sql: NO_PAYMENTS_SQL, values: [...key, ...key, ...key] }]
@@ -645,13 +604,7 @@ export function createSqlContractRepository(
           : []),
         ...(change.removePeriod === null
           ? []
-          : [
-              conditionalStatement(
-                DELETE_PERIOD_SQL,
-                [...key, change.removePeriod],
-                condition,
-              ),
-            ]),
+          : [conditionalStatement(DELETE_PERIOD_SQL, [...key, change.removePeriod], condition)]),
         ...(change.addPeriod === null
           ? []
           : [
@@ -676,10 +629,12 @@ export function createSqlContractRepository(
     },
 
     signs(accountId, propertyId, tenantId) {
-      return exists(
-        `${PROPERTY_MATCH_SQL} AND ${KEPT_SQL} AND ${SIGNER_MATCH_SQL}`,
-        [accountId, propertyId, accountId, tenantId],
-      );
+      return exists(`${PROPERTY_MATCH_SQL} AND ${KEPT_SQL} AND ${SIGNER_MATCH_SQL}`, [
+        accountId,
+        propertyId,
+        accountId,
+        tenantId,
+      ]);
     },
 
     softDelete(deletion, expectedVersion) {
@@ -697,12 +652,7 @@ export function createSqlContractRepository(
           WHERE account_id = ? AND id = ? AND version = ? AND deleted_at IS NULL
             AND status <> 'signed'
         ) AND ${attached.sql}`,
-        values: [
-          item.accountId,
-          item.resourceId,
-          expectedVersion,
-          ...attached.values,
-        ],
+        values: [item.accountId, item.resourceId, expectedVersion, ...attached.values],
       };
 
       return changedLast([
@@ -719,10 +669,7 @@ export function createSqlContractRepository(
       return {
         commitments: false,
         documents: false,
-        history: await exists(`${SIGNER_MATCH_SQL} AND ${ANY_STATE_SQL}`, [
-          accountId,
-          tenantId,
-        ]),
+        history: await exists(`${SIGNER_MATCH_SQL} AND ${ANY_STATE_SQL}`, [accountId, tenantId]),
       };
     },
   };

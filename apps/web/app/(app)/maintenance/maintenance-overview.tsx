@@ -29,9 +29,7 @@ import {
 
 // Says how many pieces of work still need attention: "Há 2 trabalhos por tratar."
 export function pendingSentence(count: number): string {
-  const noun = isSingular(count)
-    ? MESSAGES.maintenanceCountOne
-    : MESSAGES.maintenanceCountMany;
+  const noun = isSingular(count) ? MESSAGES.maintenanceCountOne : MESSAGES.maintenanceCountMany;
 
   return `${MESSAGES.maintenanceCountStart} ${count} ${noun}.`;
 }
@@ -91,9 +89,7 @@ export function MaintenanceOverview(): ReactNode {
             onChange={setStatusChoice}
             value={statusChoice}
           >
-            <option value={EVERYTHING}>
-              {MESSAGES.maintenanceAllStatuses}
-            </option>
+            <option value={EVERYTHING}>{MESSAGES.maintenanceAllStatuses}</option>
             {MAINTENANCE_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {STATUS_LABELS[status]}
@@ -103,27 +99,17 @@ export function MaintenanceOverview(): ReactNode {
         </div>
       </Panel>
       {state.status === 'ready' ? null : (
-        <LoadPending
-          failure={MaintenanceLoadFailure}
-          onRetry={retry}
-          state={state}
-        />
+        <LoadPending failure={MaintenanceLoadFailure} onRetry={retry} state={state} />
       )}
       {records?.length === 0 ? (
         <p className="notice" role="status">
-          {isUnfiltered
-            ? MESSAGES.maintenanceEmpty
-            : MESSAGES.maintenanceEmptyFiltered}
+          {isUnfiltered ? MESSAGES.maintenanceEmpty : MESSAGES.maintenanceEmptyFiltered}
         </p>
       ) : null}
       {pending.length > 0 ? (
         <Panel title={MESSAGES.maintenancePendingTitle}>
           <p role="status">{pendingSentence(pending.length)}</p>
-          <MaintenanceRows
-            day={day}
-            properties={properties}
-            records={pending}
-          />
+          <MaintenanceRows day={day} properties={properties} records={pending} />
         </Panel>
       ) : null}
       {closed.length > 0 ? (

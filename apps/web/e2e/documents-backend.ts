@@ -14,16 +14,11 @@ import {
 } from './mock-route';
 import type { Failure, MockRequest, RecordedRequest } from './mock-route';
 import { SIGNED_CONTRACT_ID } from './contracts-backend';
-import {
-  ARCHIVED_PROPERTY_ID,
-  PROPERTY_ID,
-  TENANT_ID,
-} from './portfolio-backend';
+import { ARCHIVED_PROPERTY_ID, PROPERTY_ID, TENANT_ID } from './portfolio-backend';
 import { NOW } from './fixtures';
 
 const DOCUMENTS_ROUTE = /\/api\/v1\/accounts\/[^/]+\/documents/;
-const DOCUMENT_PATH =
-  /^\/accounts\/[^/]+\/documents(?:\/([^/]+))?(\/content)?$/;
+const DOCUMENT_PATH = /^\/accounts\/[^/]+\/documents(?:\/([^/]+))?(\/content)?$/;
 const NAME_HEADER = 'x-document-name';
 const FILE_CONTENT = '%PDF-1.7 ficheiro de teste';
 
@@ -128,29 +123,18 @@ interface DocumentsContext {
 }
 
 function uploadSize(request: MockRequest): number {
-  return request.method === 'POST'
-    ? (request.request.postDataBuffer()?.byteLength ?? 0)
-    : 0;
+  return request.method === 'POST' ? (request.request.postDataBuffer()?.byteLength ?? 0) : 0;
 }
 
-function documentStatus(
-  { documents }: DocumentsContext,
-  { route }: MockRequest,
-): Promise<void> {
+function documentStatus({ documents }: DocumentsContext, { route }: MockRequest): Promise<void> {
   return data(route, {
     documentCount: documents.documents.length,
     uploadsAvailable: documents.uploadsAvailable,
-    usedBytes: documents.documents.reduce(
-      (total, document) => total + document.sizeBytes,
-      0,
-    ),
+    usedBytes: documents.documents.reduce((total, document) => total + document.sizeBytes, 0),
   });
 }
 
-function documentList(
-  { documents }: DocumentsContext,
-  { route, url }: MockRequest,
-): Promise<void> {
+function documentList({ documents }: DocumentsContext, { route, url }: MockRequest): Promise<void> {
   const recordType = url.searchParams.get('recordType');
   const recordId = url.searchParams.get('recordId');
 
@@ -164,10 +148,7 @@ function documentList(
   );
 }
 
-function upload(
-  { documents, nextId }: DocumentsContext,
-  request: MockRequest,
-): Promise<void> {
+function upload({ documents, nextId }: DocumentsContext, request: MockRequest): Promise<void> {
   const { route, url } = request;
   const headers = request.request.headers();
 
@@ -190,10 +171,7 @@ function upload(
   return data(route, created, 201);
 }
 
-function answerDocuments(
-  context: DocumentsContext,
-  request: MockRequest,
-): Promise<void> {
+function answerDocuments(context: DocumentsContext, request: MockRequest): Promise<void> {
   const [, documentId, content] = DOCUMENT_PATH.exec(request.path) ?? [];
   const { documents } = context;
   const { method, route } = request;
@@ -201,14 +179,10 @@ function answerDocuments(
   if (documentId === 'status') return documentStatus(context, request);
 
   if (documentId === undefined) {
-    return method === 'GET'
-      ? documentList(context, request)
-      : upload(context, request);
+    return method === 'GET' ? documentList(context, request) : upload(context, request);
   }
 
-  const found = documents.documents.find(
-    (document) => document.id === documentId,
-  );
+  const found = documents.documents.find((document) => document.id === documentId);
 
   if (!found) return notFound(route);
 
@@ -222,18 +196,13 @@ function answerDocuments(
 
   return recordItem(request, found, {
     remove: () => {
-      documents.documents = documents.documents.filter(
-        (document) => document !== found,
-      );
+      documents.documents = documents.documents.filter((document) => document !== found);
     },
   });
 }
 
 // Answers the document endpoints. Register it last so that it takes these paths.
-export async function mockDocuments(
-  page: Page,
-  documents: Documents,
-): Promise<void> {
+export async function mockDocuments(page: Page, documents: Documents): Promise<void> {
   const context = { documents, nextId: idSequence() };
 
   await page.route(DOCUMENTS_ROUTE, (route) => {
@@ -247,8 +216,6 @@ export async function mockDocuments(
       size: uploadSize(request),
     });
 
-    return (
-      queuedFailure(documents, request) ?? answerDocuments(context, request)
-    );
+    return queuedFailure(documents, request) ?? answerDocuments(context, request);
   });
 }

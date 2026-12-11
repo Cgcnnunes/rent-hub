@@ -22,23 +22,13 @@ describe('authentication persistence in local D1', () => {
       password: 'correct horse battery',
     };
 
-    expect((await harness.post('/auth/register', credentials)).status).toBe(
-      202,
-    );
-    expect((await harness.post('/auth/register', credentials)).status).toBe(
-      202,
-    );
+    expect((await harness.post('/auth/register', credentials)).status).toBe(202);
+    expect((await harness.post('/auth/register', credentials)).status).toBe(202);
 
     const token = harness.lastToken();
 
-    expect(
-      (await harness.post('/auth/email-verification/confirm', { token }))
-        .status,
-    ).toBe(204);
-    expect(
-      (await harness.post('/auth/email-verification/confirm', { token }))
-        .status,
-    ).toBe(400);
+    expect((await harness.post('/auth/email-verification/confirm', { token })).status).toBe(204);
+    expect((await harness.post('/auth/email-verification/confirm', { token })).status).toBe(400);
 
     const signedIn = await harness.post('/auth/login', credentials);
     const cookie = sessionCookieFrom(signedIn);
@@ -73,16 +63,8 @@ describe('authentication persistence in local D1', () => {
 
   it('invites, accepts, changes access, and removes a member in D1', async () => {
     const harness = createHarness(database());
-    const owner = await createUser(
-      harness,
-      'd1-owner@example.test',
-      '192.0.2.1',
-    );
-    const guest = await createUser(
-      harness,
-      'd1-guest@example.test',
-      '192.0.2.2',
-    );
+    const owner = await createUser(harness, 'd1-owner@example.test', '192.0.2.1');
+    const guest = await createUser(harness, 'd1-guest@example.test', '192.0.2.2');
     const base = `/accounts/${owner.accountId}`;
     const invited = await harness.post(
       `${base}/invitations`,
@@ -92,34 +74,17 @@ describe('authentication persistence in local D1', () => {
 
     expect(invited.status).toBe(201);
     expect(
-      (
-        await harness.post(
-          `${base}/invitations`,
-          { email: guest.email },
-          { cookie: owner.cookie },
-        )
-      ).status,
+      (await harness.post(`${base}/invitations`, { email: guest.email }, { cookie: owner.cookie }))
+        .status,
     ).toBe(409);
 
     const token = harness.lastToken();
 
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token }, { cookie: guest.cookie })).status,
     ).toBe(200);
     expect(
-      (
-        await harness.post(
-          '/invitations/accept',
-          { token },
-          { cookie: guest.cookie },
-        )
-      ).status,
+      (await harness.post('/invitations/accept', { token }, { cookie: guest.cookie })).status,
     ).toBe(400);
 
     const changed = await harness.send(
@@ -139,17 +104,12 @@ describe('authentication persistence in local D1', () => {
     expect((await members.json()).data).toHaveLength(2);
     expect(
       (
-        await harness.send(
-          'DELETE',
-          `${base}/members/${guest.userId}`,
-          undefined,
-          { cookie: guest.cookie },
-        )
+        await harness.send('DELETE', `${base}/members/${guest.userId}`, undefined, {
+          cookie: guest.cookie,
+        })
       ).status,
     ).toBe(204);
-    expect((await harness.get(`${base}/access`, guest.cookie)).status).toBe(
-      404,
-    );
+    expect((await harness.get(`${base}/access`, guest.cookie)).status).toBe(404);
   }, 30_000);
 
   it('counts rate-limit windows in D1', async () => {
@@ -178,11 +138,7 @@ describe('authentication persistence in local D1', () => {
     const harness = createHarness(database(), undefined, {
       resources: [TEST_NOTE_LIFECYCLE],
     });
-    const owner = await createUser(
-      harness,
-      'lifecycle@example.test',
-      '198.51.100.40',
-    );
+    const owner = await createUser(harness, 'lifecycle@example.test', '198.51.100.40');
     const parent = { resourceId: 'parent', resourceType: TEST_NOTE_TYPE };
     const base = {
       accountId: owner.accountId,
@@ -217,14 +173,11 @@ describe('authentication persistence in local D1', () => {
       purged: 2,
       waiting: 0,
     });
-    expect(
-      await database().query({ sql: 'SELECT id FROM test_notes', values: [] }),
-    ).toEqual([{ id: 'kept' }]);
+    expect(await database().query({ sql: 'SELECT id FROM test_notes', values: [] })).toEqual([
+      { id: 'kept' },
+    ]);
 
-    const activity = await harness.get(
-      `/accounts/${owner.accountId}/activity?limit=2`,
-      cookie,
-    );
+    const activity = await harness.get(`/accounts/${owner.accountId}/activity?limit=2`, cookie);
     const page = await activity.json();
 
     expect(page.data.map((entry: { action: string }) => entry.action)).toEqual([

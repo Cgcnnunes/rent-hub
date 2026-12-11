@@ -60,9 +60,7 @@ function Form({
     title: record.title,
   });
 
-  const [completedDate, setCompletedDate] = useState(
-    record.completedDate ?? '',
-  );
+  const [completedDate, setCompletedDate] = useState(record.completedDate ?? '');
 
   const [problems, setProblems] = useState<AnswerProblems>({});
 
@@ -70,16 +68,7 @@ function Form({
 
   const state = useEditState();
 
-  const {
-    busy,
-    confirming,
-    deleted,
-    error,
-    message,
-    setBusy,
-    setError,
-    setMessage,
-  } = state;
+  const { busy, confirming, deleted, error, message, setBusy, setError, setMessage } = state;
 
   const change = (changes: Partial<Answers>): void => {
     setAnswers({ ...answers, ...changes });
@@ -94,9 +83,7 @@ function Form({
       ...timingProblems(answers),
     };
 
-    const completion = isCompleted
-      ? completionProblem(completedDate, answers.reportedDate)
-      : null;
+    const completion = isCompleted ? completionProblem(completedDate, answers.reportedDate) : null;
 
     setProblems(found);
     setCompletedProblem(completion);
@@ -128,11 +115,7 @@ function Form({
   };
 
   const remove = (): Promise<void> =>
-    deleteRecord(
-      state,
-      () => deleteMaintenance(accountId, record.id),
-      maintenanceFailure,
-    );
+    deleteRecord(state, () => deleteMaintenance(accountId, record.id), maintenanceFailure);
 
   if (deleted) {
     return (
@@ -151,11 +134,7 @@ function Form({
         description={MESSAGES.maintenanceMoveHelp}
         title={propertyName(properties, record.propertyId)}
       >
-        <form
-          className="form"
-          noValidate
-          onSubmit={(event) => void save(event)}
-        >
+        <form className="form" noValidate onSubmit={(event) => void save(event)}>
           <FormError message={confirming ? null : error} />
           <WhatFields answers={answers} onChange={change} problems={problems} />
           <WhenFields answers={answers} onChange={change} problems={problems} />

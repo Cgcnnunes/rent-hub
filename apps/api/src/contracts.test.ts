@@ -44,13 +44,12 @@ describe('contracts', () => {
   let houseId: string;
   let anaId: string;
 
-  const { code, created, data, fields, get, join, later, rows, send } =
-    createAccountApi({
-      database: () => database,
-      guest: () => guest,
-      harness: () => harness,
-      owner: () => owner,
-    });
+  const { code, created, data, fields, get, join, later, rows, send } = createAccountApi({
+    database: () => database,
+    guest: () => guest,
+    harness: () => harness,
+    owner: () => owner,
+  });
 
   function draft(overrides: Record<string, unknown> = {}): Promise<Data> {
     return created('/contracts', {
@@ -70,9 +69,7 @@ describe('contracts', () => {
     return send(method, `/contracts/${contractId}/${action}`, body);
   }
 
-  async function signed(
-    overrides: Record<string, unknown> = {},
-  ): Promise<Data> {
+  async function signed(overrides: Record<string, unknown> = {}): Promise<Data> {
     const contract = await draft(overrides);
 
     const response = await act(contract.id, 'sign');
@@ -96,10 +93,7 @@ describe('contracts', () => {
   beforeEach(async () => {
     database = createMemoryDatabase();
     harness = createHarness(database);
-    ({ guest, outsider, owner } = await createTestUsers(
-      harness,
-      EXAMPLE_TEST_USERS,
-    ));
+    ({ guest, outsider, owner } = await createTestUsers(harness, EXAMPLE_TEST_USERS));
     houseId = (await created('/properties', HOUSE)).id;
     anaId = (await created('/tenants', { name: 'Ana Silva' })).id;
   });
@@ -230,14 +224,10 @@ describe('contracts', () => {
       const base = { ...YEAR_2026, propertyId: houseId, tenantIds: [anaId] };
 
       expect(
-        await fields(
-          await send('POST', '/contracts', { ...base, endDate: '2025-12-31' }),
-        ),
+        await fields(await send('POST', '/contracts', { ...base, endDate: '2025-12-31' })),
       ).toEqual([{ code: 'INVALID', field: 'endDate' }]);
       expect(
-        await fields(
-          await send('POST', '/contracts', { ...base, rentAmount: 50_000 }),
-        ),
+        await fields(await send('POST', '/contracts', { ...base, rentAmount: 50_000 })),
       ).toEqual([{ code: 'INVALID', field: 'rentFrequency' }]);
       expect(
         await fields(
@@ -261,12 +251,7 @@ describe('contracts', () => {
     it('rejects a property, room, or signer that does not belong to the account', async () => {
       const other = await created('/properties', HOUSE, outsider, outsider);
 
-      const otherTenant = await created(
-        '/tenants',
-        { name: 'Eva Dias' },
-        outsider,
-        outsider,
-      );
+      const otherTenant = await created('/tenants', { name: 'Eva Dias' }, outsider, outsider);
 
       const secondHouse = await created('/properties', {
         ...HOUSE,
@@ -278,14 +263,10 @@ describe('contracts', () => {
       const base = { ...YEAR_2026, propertyId: houseId, tenantIds: [anaId] };
 
       expect(
-        await fields(
-          await send('POST', '/contracts', { ...base, propertyId: other.id }),
-        ),
+        await fields(await send('POST', '/contracts', { ...base, propertyId: other.id })),
       ).toEqual([{ code: 'INVALID', field: 'propertyId' }]);
       expect(
-        await fields(
-          await send('POST', '/contracts', { ...base, roomId: foreignRoom }),
-        ),
+        await fields(await send('POST', '/contracts', { ...base, roomId: foreignRoom })),
       ).toEqual([{ code: 'INVALID', field: 'roomId' }]);
       expect(
         await fields(
@@ -308,12 +289,10 @@ describe('contracts', () => {
 
       const base = { ...YEAR_2026, propertyId: houseId, tenantIds: [anaId] };
 
-      expect(
-        await code(send('POST', '/contracts', { ...base, roomId: blueId })),
-      ).toBe('ARCHIVED');
-      expect(
-        await code(send('POST', '/contracts', { ...base, tenantIds: [ruiId] })),
-      ).toBe('ARCHIVED');
+      expect(await code(send('POST', '/contracts', { ...base, roomId: blueId }))).toBe('ARCHIVED');
+      expect(await code(send('POST', '/contracts', { ...base, tenantIds: [ruiId] }))).toBe(
+        'ARCHIVED',
+      );
 
       await send('POST', `/properties/${houseId}/archive`, {});
 
@@ -379,9 +358,9 @@ describe('contracts', () => {
           }),
         ),
       ).toEqual([{ code: 'INVALID', field: 'endDate' }]);
-      expect(
-        await fields(await send('PATCH', `/contracts/${contract.id}`, {})),
-      ).toEqual([{ code: 'REQUIRED', field: 'body' }]);
+      expect(await fields(await send('PATCH', `/contracts/${contract.id}`, {}))).toEqual([
+        { code: 'REQUIRED', field: 'body' },
+      ]);
     });
   });
 
@@ -399,30 +378,22 @@ describe('contracts', () => {
       const third = await draft({ propertyId: secondHouse.id });
 
       async function ids(query: string): Promise<string[]> {
-        const json: { data: { id: string }[] } = await (
-          await get(`/contracts${query}`)
-        ).json();
+        const json: { data: { id: string }[] } = await (await get(`/contracts${query}`)).json();
 
         return json.data.map((entry) => entry.id).sort();
       }
 
       expect(await ids('')).toEqual([first.id, second.id, third.id].sort());
-      expect(await ids(`?propertyId=${houseId}`)).toEqual(
-        [first.id, second.id].sort(),
-      );
+      expect(await ids(`?propertyId=${houseId}`)).toEqual([first.id, second.id].sort());
       expect(await ids('?status=signed')).toEqual([first.id]);
-      expect(await ids(`?status=draft&propertyId=${secondHouse.id}`)).toEqual([
-        third.id,
-      ]);
+      expect(await ids(`?status=draft&propertyId=${secondHouse.id}`)).toEqual([third.id]);
       expect(await ids('?status=ended')).toEqual([]);
     });
 
     it('rejects an unknown filter or status', async () => {
       expect((await get('/contracts?status=open')).status).toBe(400);
       expect((await get('/contracts?tenant=1')).status).toBe(400);
-      expect((await get('/contracts?propertyId=a&propertyId=b')).status).toBe(
-        400,
-      );
+      expect((await get('/contracts?propertyId=a&propertyId=b')).status).toBe(400);
     });
   });
 
@@ -455,19 +426,10 @@ describe('contracts', () => {
         ['DELETE', '/early-end', undefined],
         ['POST', '/renewals', {}],
         ['DELETE', '/renewals/latest', undefined],
-        [
-          'PUT',
-          '/non-renewal',
-          { intendedEndDate: '2026-12-31', noticeSentDate: '2026-09-01' },
-        ],
+        ['PUT', '/non-renewal', { intendedEndDate: '2026-12-31', noticeSentDate: '2026-09-01' }],
         ['DELETE', '/non-renewal', undefined],
       ] as const) {
-        const response = await send(
-          method,
-          `/contracts/${contract.id}${suffix}`,
-          body,
-          guest,
-        );
+        const response = await send(method, `/contracts/${contract.id}${suffix}`, body, guest);
 
         expect(response.status, `${method} ${suffix}`).toBe(403);
       }
@@ -480,9 +442,7 @@ describe('contracts', () => {
 
       expect((await get(`/contracts/${contract.id}`, guest)).status).toBe(403);
       expect((await get('/contracts', guest)).status).toBe(403);
-      expect((await get(`/contracts/${contract.id}`, outsider)).status).toBe(
-        404,
-      );
+      expect((await get(`/contracts/${contract.id}`, outsider)).status).toBe(404);
     });
 
     it('hides property and signer names from a member who may not read those areas', async () => {
@@ -523,67 +483,27 @@ describe('contracts', () => {
         ),
       ).toBe('FORBIDDEN');
       expect(
-        await code(
-          send(
-            'PATCH',
-            `/contracts/${contract.id}`,
-            { tenantIds: [anaId] },
-            guest,
-          ),
-        ),
+        await code(send('PATCH', `/contracts/${contract.id}`, { tenantIds: [anaId] }, guest)),
       ).toBe('FORBIDDEN');
       expect(
-        await code(
-          send(
-            'PATCH',
-            `/contracts/${contract.id}`,
-            { propertyId: houseId },
-            guest,
-          ),
-        ),
+        await code(send('PATCH', `/contracts/${contract.id}`, { propertyId: houseId }, guest)),
       ).toBe('FORBIDDEN');
-      expect(
-        (
-          await send(
-            'PATCH',
-            `/contracts/${contract.id}`,
-            { pets: 'no' },
-            guest,
-          )
-        ).status,
-      ).toBe(200);
-      expect(
-        (await send('POST', `/contracts/${contract.id}/sign`, {}, guest))
-          .status,
-      ).toBe(200);
+      expect((await send('PATCH', `/contracts/${contract.id}`, { pets: 'no' }, guest)).status).toBe(
+        200,
+      );
+      expect((await send('POST', `/contracts/${contract.id}/sign`, {}, guest)).status).toBe(200);
     });
 
     it('does not reach a contract through another account', async () => {
       const contract = await draft();
 
       expect(
-        (
-          await send(
-            'GET',
-            `/contracts/${contract.id}`,
-            undefined,
-            outsider,
-            undefined,
-            outsider,
-          )
-        ).status,
+        (await send('GET', `/contracts/${contract.id}`, undefined, outsider, undefined, outsider))
+          .status,
       ).toBe(404);
       expect(
-        (
-          await send(
-            'POST',
-            `/contracts/${contract.id}/sign`,
-            {},
-            outsider,
-            undefined,
-            outsider,
-          )
-        ).status,
+        (await send('POST', `/contracts/${contract.id}/sign`, {}, outsider, undefined, outsider))
+          .status,
       ).toBe(404);
     });
   });
@@ -647,9 +567,7 @@ describe('contracts', () => {
       });
 
       expect(await code(act(sameLastDay.id, 'sign'))).toBe('CONTRACT_CONFLICT');
-      expect(await code(act(sameFirstDay.id, 'sign'))).toBe(
-        'CONTRACT_CONFLICT',
-      );
+      expect(await code(act(sameFirstDay.id, 'sign'))).toBe('CONTRACT_CONFLICT');
       expect((await act(dayAfter.id, 'sign')).status).toBe(200);
       expect((await act(dayBefore.id, 'sign')).status).toBe(200);
     });
@@ -713,17 +631,10 @@ describe('contracts', () => {
 
       const second = await draft();
 
-      const responses = await Promise.all([
-        act(first.id, 'sign'),
-        act(second.id, 'sign'),
-      ]);
+      const responses = await Promise.all([act(first.id, 'sign'), act(second.id, 'sign')]);
 
-      expect(responses.map((response) => response.status).sort()).toEqual([
-        200, 409,
-      ]);
-      expect(
-        await rows("SELECT id FROM contracts WHERE status = 'signed'"),
-      ).toHaveLength(1);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+      expect(await rows("SELECT id FROM contracts WHERE status = 'signed'")).toHaveLength(1);
     });
 
     it('refuses to sign after the property or a signer was archived', async () => {
@@ -775,9 +686,7 @@ describe('contracts', () => {
 
       expect(saved).toBe(false);
       expect((await fetched(contract.id)).pets).toBe('no');
-      expect(
-        await rows("SELECT id FROM activity_logs WHERE id = 'stale-activity'"),
-      ).toEqual([]);
+      expect(await rows("SELECT id FROM activity_logs WHERE id = 'stale-activity'")).toEqual([]);
     });
   });
 
@@ -794,9 +703,9 @@ describe('contracts', () => {
         { rentAmount: 80_000, rentFrequency: 'monthly' },
         { depositAmount: 100_000 },
       ]) {
-        expect(
-          await code(send('PATCH', `/contracts/${contract.id}`, change)),
-        ).toBe('CONTRACT_SIGNED');
+        expect(await code(send('PATCH', `/contracts/${contract.id}`, change))).toBe(
+          'CONTRACT_SIGNED',
+        );
       }
 
       const changed = await data(
@@ -858,12 +767,10 @@ describe('contracts', () => {
       expect(cancelledFuture.status).toBe('cancelled');
       expect((await act(first.id, 'cancel')).status).toBe(200);
       expect(await code(act(first.id, 'sign'))).toBe('CONTRACT_STATE');
-      expect(
-        await code(send('PATCH', `/contracts/${first.id}`, { pets: 'no' })),
-      ).toBe('CONTRACT_STATE');
-      expect(await code(act(first.id, 'return-to-draft'))).toBe(
+      expect(await code(send('PATCH', `/contracts/${first.id}`, { pets: 'no' }))).toBe(
         'CONTRACT_STATE',
       );
+      expect(await code(act(first.id, 'return-to-draft'))).toBe('CONTRACT_STATE');
       // The cancelled contract no longer holds 2027.
       expect((await signed({ ...YEAR_2027 })).status).toBe('signed');
     });
@@ -879,9 +786,7 @@ describe('contracts', () => {
         startDate: '2026-03-02',
       });
 
-      expect(await code(act(startsToday.id, 'cancel'))).toBe(
-        'CONTRACT_STARTED',
-      );
+      expect(await code(act(startsToday.id, 'cancel'))).toBe('CONTRACT_STARTED');
       expect((await act(startsTomorrow.id, 'cancel')).status).toBe(200);
     });
 
@@ -899,9 +804,7 @@ describe('contracts', () => {
 
       expect((await fetched(contract.id)).status).toBe('ended');
 
-      const ended: { data: { id: string }[] } = await (
-        await get('/contracts?status=ended')
-      ).json();
+      const ended: { data: { id: string }[] } = await (await get('/contracts?status=ended')).json();
 
       expect(ended.data.map((entry) => entry.id)).toEqual([contract.id]);
     });
@@ -919,9 +822,7 @@ describe('contracts', () => {
         startDate: '2026-06-30',
       });
 
-      const ended = await data(
-        act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT'),
-      );
+      const ended = await data(act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT'));
 
       expect(ended).toMatchObject({
         currentEndDate: '2026-12-31',
@@ -944,23 +845,18 @@ describe('contracts', () => {
       const unsigned = await draft({ ...YEAR_2027 });
 
       for (const date of ['2025-12-31', '2026-12-31', '2027-01-15']) {
-        expect(
-          await fields(await act(contract.id, 'early-end', { date }, 'PUT')),
-        ).toEqual([{ code: 'INVALID', field: 'date' }]);
+        expect(await fields(await act(contract.id, 'early-end', { date }, 'PUT'))).toEqual([
+          { code: 'INVALID', field: 'date' },
+        ]);
       }
 
-      expect(
-        await fields(await act(contract.id, 'early-end', {}, 'PUT')),
-      ).toEqual([{ code: 'REQUIRED', field: 'date' }]);
-      expect(
-        (await act(contract.id, 'early-end', { date: '2026-01-01' }, 'PUT'))
-          .status,
-      ).toBe(200);
-      expect(
-        await code(
-          act(unsigned.id, 'early-end', { date: '2027-06-30' }, 'PUT'),
-        ),
-      ).toBe('CONTRACT_STATE');
+      expect(await fields(await act(contract.id, 'early-end', {}, 'PUT'))).toEqual([
+        { code: 'REQUIRED', field: 'date' },
+      ]);
+      expect((await act(contract.id, 'early-end', { date: '2026-01-01' }, 'PUT')).status).toBe(200);
+      expect(await code(act(unsigned.id, 'early-end', { date: '2027-06-30' }, 'PUT'))).toBe(
+        'CONTRACT_STATE',
+      );
     });
 
     it('refuses to remove or move an early end onto days taken meanwhile', async () => {
@@ -969,18 +865,13 @@ describe('contracts', () => {
       await act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT');
       await signed({ endDate: '2026-12-31', startDate: '2026-09-01' });
 
-      expect(
-        await code(act(contract.id, 'early-end', undefined, 'DELETE')),
-      ).toBe('CONTRACT_CONFLICT');
-      expect(
-        await code(
-          act(contract.id, 'early-end', { date: '2026-09-01' }, 'PUT'),
-        ),
-      ).toBe('CONTRACT_CONFLICT');
-      expect(
-        (await act(contract.id, 'early-end', { date: '2026-08-31' }, 'PUT'))
-          .status,
-      ).toBe(200);
+      expect(await code(act(contract.id, 'early-end', undefined, 'DELETE'))).toBe(
+        'CONTRACT_CONFLICT',
+      );
+      expect(await code(act(contract.id, 'early-end', { date: '2026-09-01' }, 'PUT'))).toBe(
+        'CONTRACT_CONFLICT',
+      );
+      expect((await act(contract.id, 'early-end', { date: '2026-08-31' }, 'PUT')).status).toBe(200);
       expect((await fetched(contract.id)).earlyEndDate).toBe('2026-08-31');
     });
 
@@ -989,9 +880,7 @@ describe('contracts', () => {
 
       await act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT');
 
-      const restored = await data(
-        act(contract.id, 'early-end', undefined, 'DELETE'),
-      );
+      const restored = await data(act(contract.id, 'early-end', undefined, 'DELETE'));
 
       expect(restored).toMatchObject({
         earlyEndDate: null,
@@ -1004,16 +893,12 @@ describe('contracts', () => {
 
       await act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT');
 
-      expect(await code(act(contract.id, 'return-to-draft'))).toBe(
-        'CONTRACT_HAS_EVENTS',
-      );
+      expect(await code(act(contract.id, 'return-to-draft'))).toBe('CONTRACT_HAS_EVENTS');
 
       await act(contract.id, 'early-end', undefined, 'DELETE');
       await act(contract.id, 'renewals', {});
 
-      expect(await code(act(contract.id, 'return-to-draft'))).toBe(
-        'CONTRACT_HAS_EVENTS',
-      );
+      expect(await code(act(contract.id, 'return-to-draft'))).toBe('CONTRACT_HAS_EVENTS');
 
       await act(contract.id, 'renewals/latest', undefined, 'DELETE');
 
@@ -1050,10 +935,9 @@ describe('contracts', () => {
           startDate: '2026-01-01',
         },
       ]);
-      expect(
-        (await signed({ endDate: '2028-12-31', startDate: '2028-01-01' }))
-          .status,
-      ).toBe('signed');
+      expect((await signed({ endDate: '2028-12-31', startDate: '2028-01-01' })).status).toBe(
+        'signed',
+      );
     });
 
     it('confirms a renewal in the same contract and proposes the following one', async () => {
@@ -1108,18 +992,14 @@ describe('contracts', () => {
         renewalMonths: 6,
       });
 
-      const last = await data(
-        act(contract.id, 'renewals', { renewalMonths: null }),
-      );
+      const last = await data(act(contract.id, 'renewals', { renewalMonths: null }));
 
       expect(last).toMatchObject({
         currentEndDate: '2028-06-30',
         renewal: { proposed: null, state: 'none' },
         renewalMonths: null,
       });
-      expect(await code(act(contract.id, 'renewals', {}))).toBe(
-        'NO_PENDING_RENEWAL',
-      );
+      expect(await code(act(contract.id, 'renewals', {}))).toBe('NO_PENDING_RENEWAL');
     });
 
     it('checks the following period against signed contracts before confirming', async () => {
@@ -1127,14 +1007,10 @@ describe('contracts', () => {
 
       await signed({ endDate: '2028-12-31', startDate: '2028-01-01' });
 
-      expect(await code(act(contract.id, 'renewals', {}))).toBe(
-        'CONTRACT_CONFLICT',
-      );
+      expect(await code(act(contract.id, 'renewals', {}))).toBe('CONTRACT_CONFLICT');
       expect((await fetched(contract.id)).periods).toEqual([]);
 
-      const renewed = await data(
-        act(contract.id, 'renewals', { renewalMonths: null }),
-      );
+      const renewed = await data(act(contract.id, 'renewals', { renewalMonths: null }));
 
       expect(renewed.currentEndDate).toBe('2027-12-31');
     });
@@ -1144,9 +1020,7 @@ describe('contracts', () => {
 
       await act(contract.id, 'renewals', {});
 
-      const undone = await data(
-        act(contract.id, 'renewals/latest', undefined, 'DELETE'),
-      );
+      const undone = await data(act(contract.id, 'renewals/latest', undefined, 'DELETE'));
 
       expect(undone).toMatchObject({
         currentEndDate: '2026-12-31',
@@ -1155,9 +1029,9 @@ describe('contracts', () => {
           proposed: { endDate: '2027-12-31', startDate: '2027-01-01' },
         },
       });
-      expect(
-        await code(act(contract.id, 'renewals/latest', undefined, 'DELETE')),
-      ).toBe('NO_PENDING_RENEWAL');
+      expect(await code(act(contract.id, 'renewals/latest', undefined, 'DELETE'))).toBe(
+        'NO_PENDING_RENEWAL',
+      );
       expect(await rows('SELECT sequence FROM contract_periods')).toEqual([]);
     });
 
@@ -1183,14 +1057,12 @@ describe('contracts', () => {
         proposed: null,
         state: 'non_renewal_recorded',
       });
-      expect(await code(act(contract.id, 'renewals', {}))).toBe(
-        'NO_PENDING_RENEWAL',
-      );
+      expect(await code(act(contract.id, 'renewals', {}))).toBe('NO_PENDING_RENEWAL');
       expect((await act(next.id, 'sign')).status).toBe(200);
       // The proposed period is now taken, so the non-renewal cannot be withdrawn.
-      expect(
-        await code(act(contract.id, 'non-renewal', undefined, 'DELETE')),
-      ).toBe('CONTRACT_CONFLICT');
+      expect(await code(act(contract.id, 'non-renewal', undefined, 'DELETE'))).toBe(
+        'CONTRACT_CONFLICT',
+      );
     });
 
     it('corrects and withdraws a non-renewal', async () => {
@@ -1204,17 +1076,10 @@ describe('contracts', () => {
       await act(contract.id, 'non-renewal', body, 'PUT');
 
       const corrected = await data(
-        act(
-          contract.id,
-          'non-renewal',
-          { ...body, noticeSentDate: '2026-08-20' },
-          'PUT',
-        ),
+        act(contract.id, 'non-renewal', { ...body, noticeSentDate: '2026-08-20' }, 'PUT'),
       );
 
-      const withdrawn = await data(
-        act(contract.id, 'non-renewal', undefined, 'DELETE'),
-      );
+      const withdrawn = await data(act(contract.id, 'non-renewal', undefined, 'DELETE'));
 
       expect(corrected.renewal).toMatchObject({
         nonRenewal: { noticeSentDate: '2026-08-20' },
@@ -1239,14 +1104,7 @@ describe('contracts', () => {
         ),
       ).toEqual([{ code: 'INVALID', field: 'intendedEndDate' }]);
       expect(
-        await fields(
-          await act(
-            renewing.id,
-            'non-renewal',
-            { noticeSentDate: 'soon' },
-            'PUT',
-          ),
-        ),
+        await fields(await act(renewing.id, 'non-renewal', { noticeSentDate: 'soon' }, 'PUT')),
       ).toEqual([
         { code: 'REQUIRED', field: 'intendedEndDate' },
         { code: 'INVALID', field: 'noticeSentDate' },
@@ -1289,15 +1147,12 @@ describe('contracts', () => {
     it('stops proposing a renewal once the contract ends early', async () => {
       const contract = await signed({ renewalMonths: MONTHS_PER_YEAR });
 
-      const ended = await data(
-        act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT'),
-      );
+      const ended = await data(act(contract.id, 'early-end', { date: '2026-06-30' }, 'PUT'));
 
       expect(ended.renewal).toMatchObject({ proposed: null, state: 'none' });
-      expect(
-        (await signed({ endDate: '2027-12-31', startDate: '2026-07-01' }))
-          .status,
-      ).toBe('signed');
+      expect((await signed({ endDate: '2027-12-31', startDate: '2026-07-01' })).status).toBe(
+        'signed',
+      );
     });
   });
 
@@ -1305,9 +1160,7 @@ describe('contracts', () => {
     it('deletes a draft for 30 days and restores it', async () => {
       const contract = await draft();
 
-      expect((await send('DELETE', `/contracts/${contract.id}`)).status).toBe(
-        204,
-      );
+      expect((await send('DELETE', `/contracts/${contract.id}`)).status).toBe(204);
       expect((await get(`/contracts/${contract.id}`)).status).toBe(404);
 
       const deleted: { data: Record<string, unknown>[] } = await (
@@ -1324,11 +1177,7 @@ describe('contracts', () => {
         },
       ]);
 
-      const restored = await send(
-        'POST',
-        `/deleted-items/contract/${contract.id}/restore`,
-        {},
-      );
+      const restored = await send('POST', `/deleted-items/contract/${contract.id}/restore`, {});
 
       expect(restored.status).toBe(204);
       expect((await fetched(contract.id)).status).toBe('draft');
@@ -1337,15 +1186,11 @@ describe('contracts', () => {
     it('keeps signed contracts and deletes cancelled ones', async () => {
       const contract = await signed({ ...YEAR_2027 });
 
-      expect(await code(send('DELETE', `/contracts/${contract.id}`))).toBe(
-        'CONTRACT_RETAINED',
-      );
+      expect(await code(send('DELETE', `/contracts/${contract.id}`))).toBe('CONTRACT_RETAINED');
 
       await act(contract.id, 'cancel');
 
-      expect((await send('DELETE', `/contracts/${contract.id}`)).status).toBe(
-        204,
-      );
+      expect((await send('DELETE', `/contracts/${contract.id}`)).status).toBe(204);
     });
 
     it('purges a deleted contract with its signers after the recovery period', async () => {
@@ -1366,23 +1211,17 @@ describe('contracts', () => {
   describe('what contracts stop in the portfolio', () => {
     // The property keeps its contract history: it can be archived, not deleted.
     async function expectArchivedNotDeleted(): Promise<void> {
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
-      expect(
-        (await send('POST', `/properties/${houseId}/archive`, {})).status,
-      ).toBe(200);
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe('RETAINED_HISTORY');
+      expect((await send('POST', `/properties/${houseId}/archive`, {})).status).toBe(200);
     }
 
     it('stops archiving and deleting a property with a signed contract that has not ended', async () => {
       const future = await signed({ ...YEAR_2027 });
 
-      expect(
-        await code(send('POST', `/properties/${houseId}/archive`, {})),
-      ).toBe('ACTIVE_COMMITMENTS');
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
+      expect(await code(send('POST', `/properties/${houseId}/archive`, {}))).toBe(
         'ACTIVE_COMMITMENTS',
       );
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe('ACTIVE_COMMITMENTS');
 
       await act(future.id, 'cancel');
 
@@ -1392,9 +1231,9 @@ describe('contracts', () => {
     it('lets a property with only ended contracts be archived, not deleted', async () => {
       await signed({ endDate: '2026-03-01', startDate: '2026-01-01' });
 
-      expect(
-        await code(send('POST', `/properties/${houseId}/archive`, {})),
-      ).toBe('ACTIVE_COMMITMENTS');
+      expect(await code(send('POST', `/properties/${houseId}/archive`, {}))).toBe(
+        'ACTIVE_COMMITMENTS',
+      );
 
       await later(SecondsPerEnum.DAY);
 
@@ -1410,9 +1249,9 @@ describe('contracts', () => {
 
       await later(90 * SecondsPerEnum.DAY);
 
-      expect(
-        await code(send('POST', `/properties/${houseId}/archive`, {})),
-      ).toBe('ACTIVE_COMMITMENTS');
+      expect(await code(send('POST', `/properties/${houseId}/archive`, {}))).toBe(
+        'ACTIVE_COMMITMENTS',
+      );
 
       await act(
         contract.id,
@@ -1421,26 +1260,20 @@ describe('contracts', () => {
         'PUT',
       );
 
-      expect(
-        (await send('POST', `/properties/${houseId}/archive`, {})).status,
-      ).toBe(200);
+      expect((await send('POST', `/properties/${houseId}/archive`, {})).status).toBe(200);
     });
 
     it('lets a property be deleted once its contracts are deleted, and purges them together', async () => {
       const contract = await draft();
 
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe('RETAINED_HISTORY');
 
       await send('DELETE', `/contracts/${contract.id}`);
 
       expect((await send('DELETE', `/properties/${houseId}`)).status).toBe(204);
-      expect(
-        await code(
-          send('POST', `/deleted-items/contract/${contract.id}/restore`, {}),
-        ),
-      ).toBe('PARENT_DELETED');
+      expect(await code(send('POST', `/deleted-items/contract/${contract.id}/restore`, {}))).toBe(
+        'PARENT_DELETED',
+      );
 
       harness.advance(RECOVERY_SECONDS);
 
@@ -1460,59 +1293,42 @@ describe('contracts', () => {
 
       const contract = await signed({ roomId: blueId });
 
-      expect(
-        await code(send('POST', `${roomPath}/${blueId}/archive`, {})),
-      ).toBe('ACTIVE_COMMITMENTS');
-      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe(
+      expect(await code(send('POST', `${roomPath}/${blueId}/archive`, {}))).toBe(
         'ACTIVE_COMMITMENTS',
       );
-      expect(
-        (await send('POST', `${roomPath}/${greenId}/archive`, {})).status,
-      ).toBe(200);
+      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe('ACTIVE_COMMITMENTS');
+      expect((await send('POST', `${roomPath}/${greenId}/archive`, {})).status).toBe(200);
 
       await act(contract.id, 'return-to-draft');
 
-      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
+      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe('RETAINED_HISTORY');
 
       await send('DELETE', `/contracts/${contract.id}`);
 
       // A deleted contract can still be restored, so its room stays.
-      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
+      expect(await code(send('DELETE', `${roomPath}/${blueId}`))).toBe('RETAINED_HISTORY');
 
       await signed();
 
-      expect(
-        await code(send('POST', `${roomPath}/${blueId}/archive`, {})),
-      ).toBe('ACTIVE_COMMITMENTS');
+      expect(await code(send('POST', `${roomPath}/${blueId}/archive`, {}))).toBe(
+        'ACTIVE_COMMITMENTS',
+      );
     });
 
     it('keeps a signer while a contract names them, and allows archiving', async () => {
       const contract = await draft();
 
-      expect(await code(send('DELETE', `/tenants/${anaId}`))).toBe(
+      expect(await code(send('DELETE', `/tenants/${anaId}`))).toBe('RETAINED_HISTORY');
+      expect(await code(send('DELETE', `/properties/${houseId}/tenants/${anaId}`))).toBe(
         'RETAINED_HISTORY',
       );
-      expect(
-        await code(send('DELETE', `/properties/${houseId}/tenants/${anaId}`)),
-      ).toBe('RETAINED_HISTORY');
-      expect((await send('POST', `/tenants/${anaId}/archive`, {})).status).toBe(
-        200,
-      );
+      expect((await send('POST', `/tenants/${anaId}/archive`, {})).status).toBe(200);
 
       await send('POST', `/tenants/${anaId}/unarchive`, {});
       await send('DELETE', `/contracts/${contract.id}`);
 
-      expect(
-        (await send('DELETE', `/properties/${houseId}/tenants/${anaId}`))
-          .status,
-      ).toBe(204);
-      expect(await code(send('DELETE', `/tenants/${anaId}`))).toBe(
-        'RETAINED_HISTORY',
-      );
+      expect((await send('DELETE', `/properties/${houseId}/tenants/${anaId}`)).status).toBe(204);
+      expect(await code(send('DELETE', `/tenants/${anaId}`))).toBe('RETAINED_HISTORY');
     });
   });
 
@@ -1554,9 +1370,7 @@ describe('contracts', () => {
         'cancelled',
         'deleted',
       ]);
-      expect(new Set(logged.map((entry) => entry.area))).toEqual(
-        new Set(['contracts']),
-      );
+      expect(new Set(logged.map((entry) => entry.area))).toEqual(new Set(['contracts']));
     });
 
     it('records nothing for a refused signature', async () => {
@@ -1566,9 +1380,7 @@ describe('contracts', () => {
 
       await act(second.id, 'sign');
 
-      expect(
-        await rows("SELECT id FROM activity_logs WHERE action = 'signed'"),
-      ).toHaveLength(1);
+      expect(await rows("SELECT id FROM activity_logs WHERE action = 'signed'")).toHaveLength(1);
     });
   });
 });

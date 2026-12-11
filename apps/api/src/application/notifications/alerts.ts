@@ -5,11 +5,7 @@ import {
   NotificationKindEnum,
   RenewalStateEnum,
 } from '@rent-hub/contracts';
-import type {
-  AreaAccess,
-  Notification,
-  Preferences,
-} from '@rent-hub/contracts';
+import type { AreaAccess, Notification, Preferences } from '@rent-hub/contracts';
 
 import {
   allows,
@@ -38,11 +34,7 @@ const NO_DETAILS = {
   remainingAmount: null,
 };
 
-export function placeOf(
-  record: ContractRecord,
-  access: AreaAccess,
-  today: string,
-): RecordPlace {
+export function placeOf(record: ContractRecord, access: AreaAccess, today: string): RecordPlace {
   const { property, room } = contractParties(record, access, today);
 
   return { property, room };
@@ -77,25 +69,14 @@ function overdueRent(
     }));
 }
 
-function renewalReminder(
-  record: ContractRecord,
-  place: RecordPlace,
-  today: string,
-): Alert[] {
+function renewalReminder(record: ContractRecord, place: RecordPlace, today: string): Alert[] {
   const { noticeDeadline } = record;
 
-  if (
-    noticeDeadline === null ||
-    renewalState(record) !== RenewalStateEnum.UPCOMING
-  ) {
+  if (noticeDeadline === null || renewalState(record) !== RenewalStateEnum.UPCOMING) {
     return [];
   }
 
-  const reminder = currentReminder(
-    noticeDeadline,
-    record.noticeReminderDays,
-    today,
-  );
+  const reminder = currentReminder(noticeDeadline, record.noticeReminderDays, today);
 
   if (!reminder) return [];
 
@@ -108,11 +89,7 @@ function renewalReminder(
       currency: CURRENCY,
       date: reminder.date,
       daysBefore: reminder.daysBefore,
-      id: renewalReminderNotificationId(
-        record.id,
-        noticeDeadline,
-        reminder.daysBefore,
-      ),
+      id: renewalReminderNotificationId(record.id, noticeDeadline, reminder.daysBefore),
       kind: NotificationKindEnum.RENEWAL_REMINDER,
       noticeDeadline,
     },
@@ -134,12 +111,10 @@ export interface AlertInputs {
 export function currentAlerts(inputs: AlertInputs): Alert[] {
   const { access, ledgers, preferences, records, today } = inputs;
 
-  const tellsRent =
-    preferences.notifyOverdueRent && allows(access[AreaEnum.PAYMENTS], 'read');
+  const tellsRent = preferences.notifyOverdueRent && allows(access[AreaEnum.PAYMENTS], 'read');
 
   const tellsRenewals =
-    preferences.notifyRenewalReminders &&
-    allows(access[AreaEnum.CONTRACTS], 'read');
+    preferences.notifyRenewalReminders && allows(access[AreaEnum.CONTRACTS], 'read');
 
   return records
     .filter(isSigned)
@@ -149,15 +124,11 @@ export function currentAlerts(inputs: AlertInputs): Alert[] {
       const ledger = ledgers.get(record.id);
 
       return [
-        ...(tellsRent && ledger
-          ? overdueRent(record, ledger, place, today)
-          : []),
+        ...(tellsRent && ledger ? overdueRent(record, ledger, place, today) : []),
         ...(tellsRenewals ? renewalReminder(record, place, today) : []),
       ];
     })
     .sort(
-      (first, second) =>
-        second.date.localeCompare(first.date) ||
-        first.id.localeCompare(second.id),
+      (first, second) => second.date.localeCompare(first.date) || first.id.localeCompare(second.id),
     );
 }

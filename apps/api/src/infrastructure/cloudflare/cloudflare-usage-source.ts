@@ -1,8 +1,4 @@
-import {
-  HttpHeaderEnum,
-  HttpMethodEnum,
-  MediaTypeEnum,
-} from '@rent-hub/contracts';
+import { HttpHeaderEnum, HttpMethodEnum, MediaTypeEnum } from '@rent-hub/contracts';
 
 import type { UsageSource } from '../../application/usage/index.ts';
 import { UsageMeasureEnum } from '../../domain/index.ts';
@@ -87,8 +83,7 @@ function count(value: unknown): number {
 // Sums one field of a node's groups; a day without activity has no group.
 function total(node: unknown, field: string): number {
   return groups(node).reduce<number>(
-    (sum, group) =>
-      sum + count(property(property(group, FieldEnum.SUM), field)),
+    (sum, group) => sum + count(property(property(group, FieldEnum.SUM), field)),
     0,
   );
 }
@@ -108,10 +103,7 @@ function accountOf(body: unknown): unknown {
   if (Array.isArray(errors) && errors.length) throw failure();
 
   const [account] = groups(
-    property(
-      property(property(body, FieldEnum.DATA), FieldEnum.VIEWER),
-      FieldEnum.ACCOUNTS,
-    ),
+    property(property(property(body, FieldEnum.DATA), FieldEnum.VIEWER), FieldEnum.ACCOUNTS),
   );
 
   if (!isObject(account)) throw failure();
@@ -121,17 +113,12 @@ function accountOf(body: unknown): unknown {
 
 function readingsOf(account: unknown): UsageReading[] {
   const sizes = groups(property(account, FieldEnum.SIZES)).map((group) => {
-    const subject = property(
-      property(group, FieldEnum.DIMENSIONS),
-      FieldEnum.DATABASE_ID,
-    );
+    const subject = property(property(group, FieldEnum.DIMENSIONS), FieldEnum.DATABASE_ID);
 
     return {
       measure: UsageMeasureEnum.D1_DATABASE_SIZE,
       subject: typeof subject === 'string' ? subject : null,
-      used: count(
-        property(property(group, FieldEnum.MAX), FieldEnum.DATABASE_SIZE),
-      ),
+      used: count(property(property(group, FieldEnum.MAX), FieldEnum.DATABASE_SIZE)),
     };
   });
 

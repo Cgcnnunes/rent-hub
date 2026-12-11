@@ -1,9 +1,4 @@
-import {
-  ACCESS_LEVELS,
-  AREAS,
-  AccessLevelEnum,
-  AreaEnum,
-} from '@rent-hub/contracts';
+import { ACCESS_LEVELS, AREAS, AccessLevelEnum, AreaEnum } from '@rent-hub/contracts';
 import type { AccessLevel, Area, AreaAccess } from '@rent-hub/contracts';
 
 export { ACCESS_LEVELS, AREAS };

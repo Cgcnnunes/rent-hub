@@ -22,14 +22,8 @@ const SIGNED_OUT = '{"error":{"code":"UNAUTHENTICATED"}}';
 
 const UNAVAILABLE = '{"error":{"code":"SERVICE_UNAVAILABLE"}}';
 
-function respond(
-  status: number,
-  contentType: string,
-  body: string,
-): Promise<Response> {
-  return Promise.resolve(
-    new Response(body, { status, headers: { 'content-type': contentType } }),
-  );
+function respond(status: number, contentType: string, body: string): Promise<Response> {
+  return Promise.resolve(new Response(body, { status, headers: { 'content-type': contentType } }));
 }
 
 function healthyEnvironment(url: string): Promise<Response> {
@@ -69,9 +63,7 @@ test('retries until a new deployment starts answering', async () => {
     fetcher: (url) => {
       calls += 1;
 
-      return calls < 3
-        ? respond(404, 'text/plain', 'Not found')
-        : healthyEnvironment(url);
+      return calls < 3 ? respond(404, 'text/plain', 'Not found') : healthyEnvironment(url);
     },
     sleep: async () => {
       sleeps += 1;
@@ -86,9 +78,7 @@ test('retries until a new deployment starts answering', async () => {
 test('reports every check that keeps failing', async () => {
   const problems = await verify(smokeChecks(API, WEB), {
     fetcher: (url) =>
-      url.startsWith(API)
-        ? respond(500, 'application/json', '{}')
-        : healthyEnvironment(url),
+      url.startsWith(API) ? respond(500, 'application/json', '{}') : healthyEnvironment(url),
     sleep: noSleep,
     attempts: 2,
   });
@@ -130,9 +120,7 @@ test('explains each kind of mismatch', async () => {
   );
 
   assert.equal(
-    await runCheck(health, () =>
-      respond(200, 'application/json', '{"data":{"status":"down"}}'),
-    ),
+    await runCheck(health, () => respond(200, 'application/json', '{"data":{"status":"down"}}')),
     'API health: unexpected JSON body.',
   );
 
@@ -155,10 +143,7 @@ test('reads the commit of the live Worker version', () => {
 
   assert.equal(deployedCommit(status), 'abc123');
 
-  assert.equal(
-    deployedCommit({ ...status, versions: [{ percentage: 50 }] }),
-    null,
-  );
+  assert.equal(deployedCommit({ ...status, versions: [{ percentage: 50 }] }), null);
 
   assert.equal(deployedCommit({ ...status, annotations: {} }), null);
 

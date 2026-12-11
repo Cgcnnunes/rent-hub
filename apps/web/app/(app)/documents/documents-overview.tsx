@@ -8,12 +8,7 @@ import { AccessLevelEnum } from '@rent-hub/contracts';
 
 import { NextStep, PageHeader, Panel, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
-import {
-  PagePathEnum,
-  SeparatorEnum,
-  getDocumentStatus,
-  listDocuments,
-} from '../../_lib';
+import { PagePathEnum, SeparatorEnum, getDocumentStatus, listDocuments } from '../../_lib';
 import { useDay } from '../contracts';
 import { LoadPending, useLoad } from '../properties';
 
@@ -88,13 +83,7 @@ function groupsOf(overview: Overview): Group[] {
   return [...groups.values()];
 }
 
-function Next({
-  canUpload,
-  status,
-}: {
-  canUpload: boolean;
-  status: DocumentStatus;
-}): ReactNode {
+function Next({ canUpload, status }: { canUpload: boolean; status: DocumentStatus }): ReactNode {
   if (!status.uploadsAvailable) {
     return (
       <section className="next">
@@ -121,9 +110,7 @@ export function DocumentsOverview(): ReactNode {
 
   const day = useDay();
 
-  const { retry, state } = useLoad(account.id, () =>
-    loadOverview(account.id, account.access, day),
-  );
+  const { retry, state } = useLoad(account.id, () => loadOverview(account.id, account.access, day));
 
   const [message, setMessage] = useState<string | null>(null);
 
@@ -137,23 +124,14 @@ export function DocumentsOverview(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.documentListDescription}
-        title={MESSAGES.areaDocuments}
-      />
-      {overview ? (
-        <Next canUpload={canChange} status={overview.status} />
-      ) : null}
+      <PageHeader description={MESSAGES.documentListDescription} title={MESSAGES.areaDocuments} />
+      {overview ? <Next canUpload={canChange} status={overview.status} /> : null}
       <p className="form__status" role="status">
         {message}
       </p>
       <Panel title={MESSAGES.documentListTitle}>
         {state.status === 'ready' ? null : (
-          <LoadPending
-            failure={DocumentLoadFailure}
-            onRetry={retry}
-            state={state}
-          />
+          <LoadPending failure={DocumentLoadFailure} onRetry={retry} state={state} />
         )}
         {error ? (
           <p className="notice notice--danger" role="alert">

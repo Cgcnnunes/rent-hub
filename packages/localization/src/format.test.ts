@@ -6,12 +6,12 @@ describe('presentation formatting', () => {
   it('formats a date in the chosen pattern', () => {
     const date = new Date('2026-03-05T12:00:00.000Z');
 
-    expect(
-      formatDate(date, { dateFormat: 'DD/MM/YYYY', timeZone: 'Europe/Lisbon' }),
-    ).toBe('05/03/2026');
-    expect(
-      formatDate(date, { dateFormat: 'YYYY-MM-DD', timeZone: 'Europe/Lisbon' }),
-    ).toBe('2026-03-05');
+    expect(formatDate(date, { dateFormat: 'DD/MM/YYYY', timeZone: 'Europe/Lisbon' })).toBe(
+      '05/03/2026',
+    );
+    expect(formatDate(date, { dateFormat: 'YYYY-MM-DD', timeZone: 'Europe/Lisbon' })).toBe(
+      '2026-03-05',
+    );
   });
 
   it('uses the chosen time zone to decide the calendar day', () => {

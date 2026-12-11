@@ -96,12 +96,7 @@ export interface HistoryInput {
  * it with the caller's access, and saving one step against the version read.
  */
 export interface LedgerKit {
-  commit(
-    user: AuthenticatedUser,
-    context: Context,
-    now: string,
-    step: Commit,
-  ): Promise<RentLedger>;
+  commit(user: AuthenticatedUser, context: Context, now: string, step: Commit): Promise<RentLedger>;
 
   deletion(
     user: AuthenticatedUser,
@@ -111,11 +106,7 @@ export interface LedgerKit {
     label: string,
   ): Deletion;
 
-  entry(
-    actor: AuthenticatedUser,
-    occurredAt: string,
-    input: HistoryInput,
-  ): RentHistoryEntry;
+  entry(actor: AuthenticatedUser, occurredAt: string, input: HistoryInput): RentHistoryEntry;
 
   keyOperations(request: KeyedRequest | null, now: string): LedgerOperation[];
 

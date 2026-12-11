@@ -25,9 +25,7 @@ interface Json {
 }
 
 // Miniflare's responses give unknown JSON; the global Response types it like the other API tests.
-async function readJson<Data>(response: {
-  text(): Promise<string>;
-}): Promise<Data> {
+async function readJson<Data>(response: { text(): Promise<string> }): Promise<Data> {
   const data: Data = await new Response(await response.text()).json();
 
   return data;
@@ -78,9 +76,7 @@ describe('the deployed Worker entry in workerd with D1', () => {
   });
 
   it('registers, verifies the address from the outbox, and signs in', async () => {
-    expect((await send('POST', '/auth/register', CREDENTIALS)).status).toBe(
-      202,
-    );
+    expect((await send('POST', '/auth/register', CREDENTIALS)).status).toBe(202);
 
     const database = await worker.getD1Database('DB');
     const outbox = await database
@@ -90,10 +86,7 @@ describe('the deployed Worker entry in workerd with D1', () => {
 
     expect(outbox.results[0].recipient).toBe(CREDENTIALS.email);
     expect((await send('POST', '/auth/login', CREDENTIALS)).status).toBe(403);
-    expect(
-      (await send('POST', '/auth/email-verification/confirm', { token }))
-        .status,
-    ).toBe(204);
+    expect((await send('POST', '/auth/email-verification/confirm', { token })).status).toBe(204);
 
     const signedIn = await send('POST', '/auth/login', CREDENTIALS);
     const setCookie = signedIn.headers.getSetCookie()[0];
@@ -106,9 +99,7 @@ describe('the deployed Worker entry in workerd with D1', () => {
 
   it('adds a property, a tenant, a signed contract and its monthly rent', async () => {
     const profile = await send('GET', '/me');
-    const me = await readJson<{ data: { accounts: { id: string }[] } }>(
-      profile,
-    );
+    const me = await readJson<{ data: { accounts: { id: string }[] } }>(profile);
     const account = `/accounts/${me.data.accounts[0].id}`;
 
     const propertyId = await created(`${account}/properties`, TEST_HOUSE);
@@ -120,10 +111,7 @@ describe('the deployed Worker entry in workerd with D1', () => {
       tenantIds: [tenantId],
     });
 
-    expect(
-      (await send('POST', `${account}/contracts/${contractId}/sign`, {}))
-        .status,
-    ).toBe(200);
+    expect((await send('POST', `${account}/contracts/${contractId}/sign`, {})).status).toBe(200);
 
     const generated = await send(
       'POST',
@@ -183,14 +171,10 @@ describe('the deployed Worker entry in workerd with D1', () => {
   });
 
   it('checks time zones with the runtime’s own list', async () => {
-    expect(
-      (await send('PATCH', '/me/preferences', { timeZone: 'Atlantic/Madeira' }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await send('PATCH', '/me/preferences', { timeZone: 'Mars/Olympus' }))
-        .status,
-    ).toBe(422);
+    expect((await send('PATCH', '/me/preferences', { timeZone: 'Atlantic/Madeira' })).status).toBe(
+      200,
+    );
+    expect((await send('PATCH', '/me/preferences', { timeZone: 'Mars/Olympus' })).status).toBe(422);
   });
 
   it('signs out', async () => {

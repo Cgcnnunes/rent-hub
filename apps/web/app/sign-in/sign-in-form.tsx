@@ -98,8 +98,7 @@ export function SignInForm(): ReactNode {
 
       setError(signInMessage(result));
 
-      if (result.code === ErrorCodeEnum.EMAIL_NOT_VERIFIED)
-        setResend('offered');
+      if (result.code === ErrorCodeEnum.EMAIL_NOT_VERIFIED) setResend('offered');
     });
   };
 
@@ -182,19 +181,13 @@ export function SignInForm(): ReactNode {
           />
         </div>
         <div className="form__actions">
-          <button
-            className="button button--primary"
-            disabled={busy}
-            type="submit"
-          >
+          <button className="button button--primary" disabled={busy} type="submit">
             {MESSAGES.signInSubmit}
           </button>
         </div>
       </form>
       <p className="form__links">
-        <Link href={PagePathEnum.FORGOT_PASSWORD}>
-          {MESSAGES.signInForgotLink}
-        </Link>
+        <Link href={PagePathEnum.FORGOT_PASSWORD}>{MESSAGES.signInForgotLink}</Link>
         <Link href={PagePathEnum.REGISTER}>{MESSAGES.signInRegisterLink}</Link>
       </p>
     </>

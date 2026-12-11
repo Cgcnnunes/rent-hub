@@ -1,9 +1,5 @@
 import { AreaEnum } from '@rent-hub/contracts';
-import type {
-  AreaAccess,
-  CalendarEvent,
-  Notification,
-} from '@rent-hub/contracts';
+import type { AreaAccess, CalendarEvent, Notification } from '@rent-hub/contracts';
 
 import { allows, businessDate } from '../../domain/index.ts';
 import type { AuthenticatedUser } from '../auth/index.ts';
@@ -45,15 +41,11 @@ function withReadState(alert: Alert, reads: Map<string, string>): Notification {
 export function createNotificationService(
   dependencies: NotificationDependencies,
 ): NotificationService {
-  const { accounts, clock, contracts, maintenance, properties, rent } =
-    dependencies;
+  const { accounts, clock, contracts, maintenance, properties, rent } = dependencies;
 
   const { preferences, repository } = dependencies;
 
-  async function access(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<AreaAccess> {
+  async function access(user: AuthenticatedUser, accountId: string): Promise<AreaAccess> {
     const granted = (await accounts.getAccess(user, accountId)).access;
 
     if (!allows(granted[AreaEnum.NOTIFICATIONS], 'read')) {
@@ -63,10 +55,7 @@ export function createNotificationService(
     return granted;
   }
 
-  async function alerts(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<Alert[]> {
+  async function alerts(user: AuthenticatedUser, accountId: string): Promise<Alert[]> {
     const granted = await access(user, accountId);
 
     const [records, ledgers, chosen] = await Promise.all([
@@ -119,8 +108,7 @@ export function createNotificationService(
 
       return {
         notifications,
-        unreadCount: notifications.filter((entry) => entry.readAt === null)
-          .length,
+        unreadCount: notifications.filter((entry) => entry.readAt === null).length,
       };
     },
 
@@ -142,10 +130,7 @@ export function createNotificationService(
         await repository.markUnread(accountId, user.userId, notificationId);
       }
 
-      return withReadState(
-        alert,
-        await repository.listReads(accountId, user.userId),
-      );
+      return withReadState(alert, await repository.listReads(accountId, user.userId));
     },
   };
 }

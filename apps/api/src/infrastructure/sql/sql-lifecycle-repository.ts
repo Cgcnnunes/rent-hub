@@ -1,18 +1,10 @@
 import type { ActivityRecord } from '../../application/index.ts';
-import type {
-  DeletedItemRecord,
-  LifecycleRepository,
-} from '../../application/lifecycle/index.ts';
+import type { DeletedItemRecord, LifecycleRepository } from '../../application/lifecycle/index.ts';
 
 import { ALWAYS, activityInsert } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
 import { optionalTextColumn, textColumn } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from './sql-database.ts';
 import { SqlFragmentEnum } from './sql-text.ts';
 
 export const OBJECT_KEY_COLUMN = 'object_key';
@@ -72,8 +64,7 @@ const NO_DELETED_PARENT_SQL = `
   )
 `;
 
-const ITEM_MATCH_SQL =
-  'item.account_id = ? AND item.resource_type = ? AND item.resource_id = ?';
+const ITEM_MATCH_SQL = 'item.account_id = ? AND item.resource_type = ? AND item.resource_id = ?';
 
 const PURGEABLE_SQL = `${ITEM_MATCH_SQL} AND item.purge_after <= ? AND ${NO_DELETED_CHILD_SQL}`;
 
@@ -87,8 +78,7 @@ const ACTIVITY_COLUMNS = `
 
 const SELECT_ACTIVITY_SQL = `${ACTIVITY_COLUMNS} WHERE account_id = ? AND id = ?`;
 
-const ACTIVITY_BEFORE_SQL =
-  'AND (occurred_at < ? OR (occurred_at = ? AND id < ?))';
+const ACTIVITY_BEFORE_SQL = 'AND (occurred_at < ? OR (occurred_at = ? AND id < ?))';
 
 const ACTIVITY_ORDER_SQL = 'ORDER BY occurred_at DESC, id DESC LIMIT ?';
 
@@ -182,9 +172,7 @@ export function createSqlLifecycleRepository(
   resources: SqlResourceLifecycle[],
 ): LifecycleRepository {
   function resourceFor(item: DeletedItemRecord): SqlResourceLifecycle {
-    const resource = resources.find(
-      (candidate) => candidate.resourceType === item.resourceType,
-    );
+    const resource = resources.find((candidate) => candidate.resourceType === item.resourceType);
 
     if (!resource) throw new Error('Unknown deleted resource type');
 
@@ -196,17 +184,9 @@ export function createSqlLifecycleRepository(
     item: DeletedItemRecord,
     now: string,
     activity: ActivityRecord,
-    statements: (
-      resource: SqlResourceLifecycle,
-      condition: SqlCondition,
-    ) => SqlStatement[],
+    statements: (resource: SqlResourceLifecycle, condition: SqlCondition) => SqlStatement[],
   ): Promise<boolean> {
-    const values: SqlValue[] = [
-      item.accountId,
-      item.resourceType,
-      item.resourceId,
-      now,
-    ];
+    const values: SqlValue[] = [item.accountId, item.resourceType, item.resourceId, now];
 
     const condition: SqlCondition = { sql: exists(matchSql), values };
 
@@ -221,9 +201,7 @@ export function createSqlLifecycleRepository(
 
   return {
     async deleteActivityBefore(cutoff) {
-      const [removed] = await database.batch([
-        { sql: DELETE_ACTIVITY_SQL, values: [cutoff] },
-      ]);
+      const [removed] = await database.batch([{ sql: DELETE_ACTIVITY_SQL, values: [cutoff] }]);
 
       return removed;
     },
@@ -251,9 +229,7 @@ export function createSqlLifecycleRepository(
 
       const visible = [
         ...(query.areas.length > 0
-          ? [
-              `(area IN (${list}) AND (associated_area IS NULL OR associated_area IN (${list})))`,
-            ]
+          ? [`(area IN (${list}) AND (associated_area IS NULL OR associated_area IN (${list})))`]
           : []),
         ...(query.includeAccountEntries ? [ACCOUNT_ENTRY_SQL] : []),
       ];
@@ -315,12 +291,8 @@ export function createSqlLifecycleRepository(
     },
 
     restore(item, now, activity) {
-      return finish(
-        RESTORABLE_SQL,
-        item,
-        now,
-        activity,
-        (resource, condition) => resource.restore(item, condition),
+      return finish(RESTORABLE_SQL, item, now, activity, (resource, condition) =>
+        resource.restore(item, condition),
       );
     },
   };

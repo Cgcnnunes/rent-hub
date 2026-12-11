@@ -35,21 +35,19 @@ describe('local account migrations', () => {
 
     applyMigrations(database, migrations);
 
-    expect(database.prepare('SELECT id FROM accounts').all()).toEqual([
-      { id: 'account' },
-    ]);
-    expect(
-      database.prepare('SELECT name FROM schema_migrations').all(),
-    ).toHaveLength(migrations.length);
+    expect(database.prepare('SELECT id FROM accounts').all()).toEqual([{ id: 'account' }]);
+    expect(database.prepare('SELECT name FROM schema_migrations').all()).toHaveLength(
+      migrations.length,
+    );
   });
 
   it('rejects altered, removed, or out-of-order applied migrations', () => {
     const migrations = loadMigrations();
     applyMigrations(database, migrations);
 
-    expect(() =>
-      applyMigrations(database, [{ ...migrations[0], checksum: 'changed' }]),
-    ).toThrow('Applied migration is missing, reordered, or changed');
+    expect(() => applyMigrations(database, [{ ...migrations[0], checksum: 'changed' }])).toThrow(
+      'Applied migration is missing, reordered, or changed',
+    );
     expect(() => applyMigrations(database, [])).toThrow(
       'Applied migration is missing, reordered, or changed',
     );
@@ -69,9 +67,7 @@ describe('local account migrations', () => {
       ]),
     ).toThrow();
 
-    const tables = database
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .all();
+    const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
 
     expect(tables).toEqual([]);
   });
@@ -129,9 +125,7 @@ describe('local account migrations', () => {
   it('keeps the rent history when its table is rebuilt for deposit movements', () => {
     const migrations = loadMigrations();
 
-    const rebuild = migrations.findIndex((migration) =>
-      migration.name.startsWith('0010_'),
-    );
+    const rebuild = migrations.findIndex((migration) => migration.name.startsWith('0010_'));
 
     applyMigrations(database, migrations.slice(0, rebuild));
 
@@ -162,9 +156,7 @@ describe('local account migrations', () => {
 
     expect(
       database
-        .prepare(
-          'SELECT id, subject_type, amount_after FROM rent_history ORDER BY occurred_at',
-        )
+        .prepare('SELECT id, subject_type, amount_after FROM rent_history ORDER BY occurred_at')
         .all(),
     ).toEqual([
       { amount_after: 500, id: 'kept', subject_type: 'rent_receipt' },

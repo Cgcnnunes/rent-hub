@@ -76,9 +76,7 @@ export function Attention({
   overdue: readonly OverdueRentEntry[];
   properties: readonly DashboardProperty[];
 }): ReactNode {
-  const renewals = properties.filter(
-    (property) => property.renewalsPending > 0,
-  );
+  const renewals = properties.filter((property) => property.renewalsPending > 0);
 
   if (overdue.length === 0 && renewals.length === 0) {
     return (
@@ -161,9 +159,7 @@ function byMonth(entries: readonly ForecastEntry[]): MonthTotal[] {
 function sourceOf(total: MonthTotal): string {
   if (total.estimated && total.recorded) return MESSAGES.dashboardSourceBoth;
 
-  return total.estimated
-    ? MESSAGES.dashboardSourceEstimated
-    : MESSAGES.dashboardSourceRecorded;
+  return total.estimated ? MESSAGES.dashboardSourceEstimated : MESSAGES.dashboardSourceRecorded;
 }
 
 // The next 90 days of rent, labelled as a prediction.
@@ -205,9 +201,7 @@ export function Forecast({
         </>
       )}
       {forecast.incomplete ? (
-        <p className="notice notice--danger">
-          {MESSAGES.dashboardForecastIncomplete}
-        </p>
+        <p className="notice notice--danger">{MESSAGES.dashboardForecastIncomplete}</p>
       ) : null}
       {forecast.unscheduled.length > 0 ? (
         <ul className="records">
@@ -300,10 +294,7 @@ export function Dates({
   );
 }
 
-function plannedText(
-  work: DashboardMaintenance,
-  day: (date: string) => string,
-): string {
+function plannedText(work: DashboardMaintenance, day: (date: string) => string): string {
   const when = work.plannedDate
     ? `${MESSAGES.dashboardWorkPlanned} ${day(work.plannedDate)}`
     : MESSAGES.dashboardWorkUnplanned;

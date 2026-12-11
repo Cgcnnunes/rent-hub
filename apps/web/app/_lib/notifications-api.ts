@@ -10,13 +10,7 @@ import {
 } from '@rent-hub/contracts';
 import type { CalendarEvent, Notification } from '@rent-hub/contracts';
 
-import {
-  apiRequest,
-  dataOf,
-  isObject,
-  isOptionalNumber,
-  isOptionalText,
-} from './api';
+import { apiRequest, dataOf, isObject, isOptionalNumber, isOptionalText } from './api';
 import type { ApiResult } from './api';
 import { allOf, oneOf, partyOf } from './contracts-api';
 
@@ -154,9 +148,7 @@ function parseNotificationList(value: unknown): NotificationList | null {
 
   const { unreadCount } = value;
 
-  return notifications && typeof unreadCount === 'number'
-    ? { notifications, unreadCount }
-    : null;
+  return notifications && typeof unreadCount === 'number' ? { notifications, unreadCount } : null;
 }
 
 function parseNotification(value: unknown): Notification | null {
@@ -172,14 +164,8 @@ function notificationsPath(accountId: string): string {
 }
 
 // Lists the alerts that apply now, overdue rent first.
-export function listNotifications(
-  accountId: string,
-): Promise<ApiResult<NotificationList>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    notificationsPath(accountId),
-    parseNotificationList,
-  );
+export function listNotifications(accountId: string): Promise<ApiResult<NotificationList>> {
+  return apiRequest(HttpMethodEnum.GET, notificationsPath(accountId), parseNotificationList);
 }
 
 // Marks an alert as read, or as unread again.

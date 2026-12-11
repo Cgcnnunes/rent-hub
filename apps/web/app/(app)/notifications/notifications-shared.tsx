@@ -7,12 +7,7 @@ import type { ReactNode } from 'react';
 
 import { RetryNotice } from '../../_components';
 
-import {
-  MIDDAY_SUFFIX,
-  SeparatorEnum,
-  areaFailureMessage,
-  isSingular,
-} from '../../_lib';
+import { MIDDAY_SUFFIX, SeparatorEnum, areaFailureMessage, isSingular } from '../../_lib';
 import type { ApiFailure } from '../../_lib';
 import { viewContractPath } from '../contracts';
 import { money, viewRentPath } from '../payments';
@@ -29,22 +24,16 @@ const REMINDER_RANK = '1';
 // Whole days from one calendar day to a later one; negative when it is earlier.
 export function daysFrom(from: string, to: string): number {
   return Math.round(
-    (Date.parse(`${to}${MIDDAY_SUFFIX}`) -
-      Date.parse(`${from}${MIDDAY_SUFFIX}`)) /
+    (Date.parse(`${to}${MIDDAY_SUFFIX}`) - Date.parse(`${from}${MIDDAY_SUFFIX}`)) /
       MILLISECONDS_PER_DAY,
   );
 }
 
 // Names the rented space; a name the member cannot read shows as reserved.
-export function placeName(
-  property: ContractParty,
-  room: ContractParty | null,
-): string {
+export function placeName(property: ContractParty, room: ContractParty | null): string {
   const name = property.name ?? MESSAGES.contractHiddenName;
 
-  return room
-    ? `${name}${SeparatorEnum.LABEL}${room.name ?? MESSAGES.contractHiddenName}`
-    : name;
+  return room ? `${name}${SeparatorEnum.LABEL}${room.name ?? MESSAGES.contractHiddenName}` : name;
 }
 
 function renewalTitle(notification: Notification, today: string): string {
@@ -54,17 +43,13 @@ function renewalTitle(notification: Notification, today: string): string {
 
   if (left <= NO_DAYS) return `${MESSAGES.notificationsRenewalToday} ${place}.`;
 
-  if (isSingular(left))
-    return `${MESSAGES.notificationsRenewalOneDay} ${place}.`;
+  if (isSingular(left)) return `${MESSAGES.notificationsRenewalOneDay} ${place}.`;
 
   return `${MESSAGES.notificationsRenewalDaysStart} ${left} ${MESSAGES.notificationsRenewalDaysEnd} ${place}.`;
 }
 
 // The alert in one sentence: what happened and where.
-export function notificationTitle(
-  notification: Notification,
-  today: string,
-): string {
+export function notificationTitle(notification: Notification, today: string): string {
   if (notification.kind === NotificationKindEnum.RENEWAL_REMINDER) {
     return renewalTitle(notification, today);
   }
@@ -117,9 +102,7 @@ export function byUrgency(first: Notification, second: Notification): number {
 
 // Says how many alerts are unread: "Tem 3 avisos por ver."
 export function unreadSentence(count: number): string {
-  const noun = isSingular(count)
-    ? MESSAGES.notificationsCountOne
-    : MESSAGES.notificationsCountMany;
+  const noun = isSingular(count) ? MESSAGES.notificationsCountOne : MESSAGES.notificationsCountMany;
 
   return `${MESSAGES.notificationsCountStart} ${count} ${noun}.`;
 }
@@ -140,7 +123,5 @@ export function NotificationLoadFailure({
   failure: ApiFailure;
   onRetry: () => void;
 }): ReactNode {
-  return (
-    <RetryNotice message={notificationFailure(failure)} onRetry={onRetry} />
-  );
+  return <RetryNotice message={notificationFailure(failure)} onRetry={onRetry} />;
 }

@@ -18,10 +18,7 @@ interface Sent {
 }
 
 // A website whose API accepts only ACCOUNT, with the answers given replacing the normal ones.
-function website(
-  sent: Sent[],
-  overrides: Record<string, () => Response> = {},
-): Requester {
+function website(sent: Sent[], overrides: Record<string, () => Response> = {}): Requester {
   return (url, init = {}) => {
     const path = new URL(url).pathname;
     const headers = new Headers(init.headers);
@@ -112,9 +109,7 @@ test('reports another profile and a failed sign-out', async () => {
 
 test('reports a website that does not answer', async () => {
   assert.deepEqual(
-    await signedInProblems(WEB, ACCOUNT, () =>
-      Promise.reject(new Error('offline')),
-    ),
+    await signedInProblems(WEB, ACCOUNT, () => Promise.reject(new Error('offline'))),
     [`Signed-in check: no answer from ${WEB}.`],
   );
 });

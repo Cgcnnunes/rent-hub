@@ -1,8 +1,4 @@
-import type {
-  AcceptedResponse,
-  LoginResponse,
-  ProfileResponse,
-} from '@rent-hub/contracts';
+import type { AcceptedResponse, LoginResponse, ProfileResponse } from '@rent-hub/contracts';
 import {
   API_BASE_PATH,
   FieldErrorCodeEnum,
@@ -14,10 +10,7 @@ import {
   isEmailAddress,
 } from '@rent-hub/contracts';
 
-import {
-  PASSWORD_MAXIMUM_LENGTH,
-  PASSWORD_MINIMUM_LENGTH,
-} from './application/auth/index.ts';
+import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from './application/auth/index.ts';
 import type {
   AcceptedResult,
   AuthService,
@@ -38,11 +31,7 @@ import { NO_STORE } from './http.ts';
 import type { RequestContext } from './http.ts';
 import { readFields } from './request-body.ts';
 import type { FieldValidator } from './request-body.ts';
-import {
-  clearedSessionCookie,
-  readSessionToken,
-  sessionCookie,
-} from './session-cookie.ts';
+import { clearedSessionCookie, readSessionToken, sessionCookie } from './session-cookie.ts';
 
 const AUTH_PATH = `${API_BASE_PATH}/auth`;
 
@@ -85,9 +74,7 @@ const validateNewPassword: FieldValidator = (value) => {
 };
 
 const validateSubmittedPassword: FieldValidator = (value) =>
-  [...value].length > PASSWORD_MAXIMUM_LENGTH
-    ? FieldErrorCodeEnum.INVALID
-    : null;
+  [...value].length > PASSWORD_MAXIMUM_LENGTH ? FieldErrorCodeEnum.INVALID : null;
 
 const validateToken: FieldValidator = (value) =>
   TOKEN_PATTERN.test(value) ? null : FieldErrorCodeEnum.INVALID;
@@ -135,10 +122,7 @@ export function createRequireUser(auth: AuthService): RequireUser {
 export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
   const requireUser = createRequireUser(auth);
 
-  const posts: Record<
-    string,
-    (request: Request, context: RequestContext) => Promise<Response>
-  > = {
+  const posts: Record<string, (request: Request, context: RequestContext) => Promise<Response>> = {
     async [REGISTER_PATH](request, context) {
       const fields = await readFields(request, {
         email: validateEmail,
@@ -146,30 +130,21 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       });
 
       return accepted(
-        await auth.register(
-          normalizeEmail(fields.email),
-          fields.password,
-          context.clientAddress,
-        ),
+        await auth.register(normalizeEmail(fields.email), fields.password, context.clientAddress),
       );
     },
 
     async [VERIFICATION_CONFIRM_PATH](request, context) {
       const fields = await readFields(request, { token: validateToken });
 
-      return confirmed(
-        await auth.confirmEmail(fields.token, context.clientAddress),
-      );
+      return confirmed(await auth.confirmEmail(fields.token, context.clientAddress));
     },
 
     async [VERIFICATION_RESEND_PATH](request, context) {
       const fields = await readFields(request, { email: validateEmail });
 
       return accepted(
-        await auth.resendVerification(
-          normalizeEmail(fields.email),
-          context.clientAddress,
-        ),
+        await auth.resendVerification(normalizeEmail(fields.email), context.clientAddress),
       );
     },
 
@@ -198,10 +173,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       return Response.json(body, {
         headers: {
           ...NO_STORE_HEADERS,
-          [HttpHeaderEnum.SET_COOKIE]: sessionCookie(
-            result.token,
-            result.maxAgeSeconds,
-          ),
+          [HttpHeaderEnum.SET_COOKIE]: sessionCookie(result.token, result.maxAgeSeconds),
         },
       });
     },
@@ -232,11 +204,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
         newPassword: validateNewPassword,
       });
 
-      const result = await auth.changePassword(
-        user,
-        fields.currentPassword,
-        fields.newPassword,
-      );
+      const result = await auth.changePassword(user, fields.currentPassword, fields.newPassword);
 
       if (result.kind === 'invalid') {
         throw validationFailed([
@@ -257,10 +225,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       const fields = await readFields(request, { email: validateEmail });
 
       return accepted(
-        await auth.requestPasswordReset(
-          normalizeEmail(fields.email),
-          context.clientAddress,
-        ),
+        await auth.requestPasswordReset(normalizeEmail(fields.email), context.clientAddress),
       );
     },
 
@@ -271,20 +236,13 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       });
 
       return confirmed(
-        await auth.confirmPasswordReset(
-          fields.token,
-          fields.password,
-          context.clientAddress,
-        ),
+        await auth.confirmPasswordReset(fields.token, fields.password, context.clientAddress),
       );
     },
   };
 
   return async (request, url, context) => {
-    if (
-      request.method === HttpMethodEnum.GET &&
-      url.pathname === PROFILE_PATH
-    ) {
+    if (request.method === HttpMethodEnum.GET && url.pathname === PROFILE_PATH) {
       const profile = await auth.getProfile(await requireUser(request));
 
       const body: ProfileResponse = { data: profile };
@@ -292,10 +250,7 @@ export function createAuthRoutes(auth: AuthService, appOrigin: string): Route {
       return Response.json(body, { headers: NO_STORE_HEADERS });
     }
 
-    if (
-      request.method !== HttpMethodEnum.POST ||
-      !Object.hasOwn(posts, url.pathname)
-    ) {
+    if (request.method !== HttpMethodEnum.POST || !Object.hasOwn(posts, url.pathname)) {
       return null;
     }
 

@@ -124,9 +124,8 @@ function Steps({
     return (
       <Panel title={MESSAGES.expenseSaved}>
         <p>
-          <strong>{expenseTitle(saved)}</strong>.{' '}
-          {propertyName(properties, saved.propertyId)}. {day(saved.expenseDate)}
-          .
+          <strong>{expenseTitle(saved)}</strong>. {propertyName(properties, saved.propertyId)}.{' '}
+          {day(saved.expenseDate)}.
         </p>
         <div className="form__actions">
           <Link className="button button--primary" href={PagePathEnum.EXPENSES}>
@@ -160,11 +159,7 @@ function Steps({
         title={MESSAGES.expenseStepProperty}
         total={STEP_COUNT}
       >
-        <PropertySelect
-          onChange={setPropertyId}
-          properties={properties}
-          value={propertyId}
-        />
+        <PropertySelect onChange={setPropertyId} properties={properties} value={propertyId} />
       </QuestionPanel>
     );
   }
@@ -217,11 +212,9 @@ function Steps({
         problems={problems}
       />
       <p>
-        {MESSAGES.expenseSummaryProperty}{' '}
-        <strong>{propertyName(properties, propertyId)}</strong>
+        {MESSAGES.expenseSummaryProperty} <strong>{propertyName(properties, propertyId)}</strong>
         <br />
-        {MESSAGES.expenseSummaryCategory}{' '}
-        <strong>{CATEGORY_LABELS[category]}</strong>
+        {MESSAGES.expenseSummaryCategory} <strong>{CATEGORY_LABELS[category]}</strong>
       </p>
     </QuestionPanel>
   );
@@ -236,10 +229,7 @@ export function ExpenseSteps(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.expenseNewDescription}
-        title={MESSAGES.expenseAdd}
-      />
+      <PageHeader description={MESSAGES.expenseNewDescription} title={MESSAGES.expenseAdd} />
       {canRecord ? (
         <NewRecordLoader
           accountId={account.id}

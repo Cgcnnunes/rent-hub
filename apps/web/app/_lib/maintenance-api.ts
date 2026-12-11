@@ -64,8 +64,7 @@ function maintenanceOf(value: unknown): Maintenance | null {
 
   const expenses = expensesOf(value.expenses);
 
-  const { actualAmount, completedDate, createdAt, currency, description } =
-    value;
+  const { actualAmount, completedDate, createdAt, currency, description } = value;
 
   const { estimatedAmount, id, plannedDate, propertyId, reportedDate } = value;
 
@@ -138,11 +137,7 @@ function recordPath(accountId: string, maintenanceId: string): string {
   return `${listPath(accountId)}/${maintenanceId}`;
 }
 
-function linkPath(
-  accountId: string,
-  maintenanceId: string,
-  expenseId: string,
-): string {
+function linkPath(accountId: string, maintenanceId: string, expenseId: string): string {
   return `${recordPath(accountId, maintenanceId)}/expenses/${expenseId}`;
 }
 
@@ -151,8 +146,7 @@ function queryOf(filters: MaintenanceFilters): string {
 
   if (filters.status) query.set(QueryParameterEnum.STATUS, filters.status);
 
-  if (filters.propertyId)
-    query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
+  if (filters.propertyId) query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
 
   const text = query.toString();
 
@@ -164,22 +158,14 @@ export function listMaintenance(
   accountId: string,
   filters: MaintenanceFilters = NO_MAINTENANCE_FILTERS,
 ): Promise<ApiResult<Maintenance[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${listPath(accountId)}${queryOf(filters)}`,
-    parseList,
-  );
+  return apiRequest(HttpMethodEnum.GET, `${listPath(accountId)}${queryOf(filters)}`, parseList);
 }
 
 export function getMaintenance(
   accountId: string,
   maintenanceId: string,
 ): Promise<ApiResult<Maintenance>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    recordPath(accountId, maintenanceId),
-    parseMaintenance,
-  );
+  return apiRequest(HttpMethodEnum.GET, recordPath(accountId, maintenanceId), parseMaintenance);
 }
 
 // A new record is open until someone says otherwise.
@@ -213,11 +199,7 @@ export function deleteMaintenance(
   accountId: string,
   maintenanceId: string,
 ): Promise<ApiResult<true>> {
-  return apiRequest(
-    HttpMethodEnum.DELETE,
-    recordPath(accountId, maintenanceId),
-    parseNothing,
-  );
+  return apiRequest(HttpMethodEnum.DELETE, recordPath(accountId, maintenanceId), parseNothing);
 }
 
 // Makes an expense an actual cost of the record; the answer is the record with it.

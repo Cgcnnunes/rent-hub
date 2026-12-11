@@ -64,21 +64,19 @@ function TenantForm({
 
     setError(null);
 
-    void updateTenant(accountId, tenant.id, toTenantFields(draft)).then(
-      (result) => {
-        if (result.ok) {
-          router.push(returnHref);
+    void updateTenant(accountId, tenant.id, toTenantFields(draft)).then((result) => {
+      if (result.ok) {
+        router.push(returnHref);
 
-          return;
-        }
+        return;
+      }
 
-        setBusy(false);
+      setBusy(false);
 
-        setError(portfolioFailure(result));
+      setError(portfolioFailure(result));
 
-        setProblems(serverTenantProblems(result.fields));
-      },
-    );
+      setProblems(serverTenantProblems(result.fields));
+    });
   };
 
   if (tenant.archivedAt !== null) {
@@ -90,11 +88,7 @@ function TenantForm({
       <FormError message={error} />
       <TenantInputs draft={draft} onChange={setDraft} problems={problems} />
       <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={busy}
-          type="submit"
-        >
+        <button className="button button--primary" disabled={busy} type="submit">
           {MESSAGES.save}
         </button>
         <Link className="button" href={returnHref}>
@@ -105,13 +99,7 @@ function TenantForm({
   );
 }
 
-function Loaded({
-  returnHref,
-  tenantId,
-}: {
-  returnHref: string;
-  tenantId: string;
-}): ReactNode {
+function Loaded({ returnHref, tenantId }: { returnHref: string; tenantId: string }): ReactNode {
   const { account } = useSession();
 
   const { retry, state } = useLoad(`${account.id}:${tenantId}`, () =>
@@ -122,13 +110,7 @@ function Loaded({
     return <LoadPending failure={LoadFailure} onRetry={retry} state={state} />;
   }
 
-  return (
-    <TenantForm
-      accountId={account.id}
-      returnHref={returnHref}
-      tenant={state.data}
-    />
-  );
+  return <TenantForm accountId={account.id} returnHref={returnHref} tenant={state.data} />;
 }
 
 export function EditTenant(): ReactNode {
@@ -136,9 +118,7 @@ export function EditTenant(): ReactNode {
 
   const propertyId = usePropertyId();
 
-  const returnHref = propertyId
-    ? viewPropertyPath(propertyId)
-    : PagePathEnum.PROPERTIES;
+  const returnHref = propertyId ? viewPropertyPath(propertyId) : PagePathEnum.PROPERTIES;
 
   return (
     <>
@@ -155,9 +135,7 @@ export function EditTenant(): ReactNode {
       </Panel>
       <p>
         <Link className="link" href={returnHref}>
-          {propertyId
-            ? MESSAGES.portfolioBackToProperty
-            : MESSAGES.portfolioBackToList}
+          {propertyId ? MESSAGES.portfolioBackToProperty : MESSAGES.portfolioBackToList}
         </Link>
       </p>
     </>

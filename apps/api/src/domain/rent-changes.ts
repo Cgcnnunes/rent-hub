@@ -20,10 +20,7 @@ export function amountOn(
   for (const change of changes) {
     const isInEffect = change.effectiveDate <= date;
 
-    if (
-      isInEffect &&
-      (latest === null || change.effectiveDate > latest.effectiveDate)
-    ) {
+    if (isInEffect && (latest === null || change.effectiveDate > latest.effectiveDate)) {
       latest = change;
     }
   }

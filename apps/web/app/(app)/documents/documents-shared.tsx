@@ -201,10 +201,7 @@ export interface RecordOption {
 
 export type Records = Record<DocumentRecordType, RecordOption[]>;
 
-export function canSee(
-  access: AreaAccess,
-  recordType: DocumentRecordType,
-): boolean {
+export function canSee(access: AreaAccess, recordType: DocumentRecordType): boolean {
   return access[RECORD_AREAS[recordType]] !== AccessLevelEnum.NO_ACCESS;
 }
 
@@ -295,8 +292,8 @@ export async function loadRecords(
 
 export function recordLabel(records: Records, record: RecordReference): string {
   return (
-    records[record.recordType].find((option) => option.id === record.recordId)
-      ?.label ?? MESSAGES.documentRecordOther
+    records[record.recordType].find((option) => option.id === record.recordId)?.label ??
+    MESSAGES.documentRecordOther
   );
 }
 

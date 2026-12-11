@@ -1,8 +1,13 @@
 # Rent Hub
 
-Rent Hub is a property-management web application for landlords, initially focused on Portugal. It is intended to bring property, tenant, contract, payment, expense, maintenance, document, notification, and reporting workflows into one place.
+Rent Hub is a property-management web application for landlords, initially focused on Portugal. It
+is intended to bring property, tenant, contract, payment, expense, maintenance, document,
+notification, and reporting workflows into one place.
 
-> **Project status:** foundation in progress. A minimal workspace, health handler, account schema, and local development environment exist; business features have not been implemented yet, and TEST and PROD run only the API health endpoint and the website's static pages. Merges to `main` deploy to TEST; a verified version reaches PROD through a manually started and approved workflow.
+> **Project status:** foundation in progress. A minimal workspace, health handler, account schema,
+> and local development environment exist; business features have not been implemented yet, and TEST
+> and PROD run only the API health endpoint and the website's static pages. Merges to `main` deploy
+> to TEST; a verified version reaches PROD through a manually started and approved workflow.
 
 ## Initial product defaults
 
@@ -40,8 +45,12 @@ Rent Hub is a property-management web application for landlords, initially focus
 
 ## Repository status
 
-The [public GitHub repository](https://github.com/Cgcnnunes/rent-hub) uses an npm/Nx workspace with an initial Next.js page, API health handler, and shared packages. See [Development workflow](docs/DEVELOPMENT.md) for verified commands and remaining foundation work.
+The [public GitHub repository](https://github.com/Cgcnnunes/rent-hub) uses an npm/Nx workspace with
+an initial Next.js page, API health handler, and shared packages. See
+[Development workflow](docs/DEVELOPMENT.md) for verified commands and remaining foundation work.
 
 ## Source use
 
-This repository is public for viewing and intentionally has no license file. No permission to reuse, distribute, or create derivative works is granted by this repository. Public visibility is not the same as an open-source license.
+This repository is public for viewing and intentionally has no license file. No permission to reuse,
+distribute, or create derivative works is granted by this repository. Public visibility is not the
+same as an open-source license.

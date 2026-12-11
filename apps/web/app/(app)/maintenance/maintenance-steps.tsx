@@ -101,11 +101,7 @@ function Steps({
     setError(null);
     setProblems({});
 
-    const result = await createMaintenance(
-      accountId,
-      propertyId,
-      fieldsOf(answers),
-    );
+    const result = await createMaintenance(accountId, propertyId, fieldsOf(answers));
 
     setBusy(false);
 
@@ -117,15 +113,11 @@ function Steps({
     return (
       <Panel title={MESSAGES.maintenanceSaved}>
         <p>
-          <strong>{saved.title}</strong>.{' '}
-          {propertyName(properties, saved.propertyId)}.{' '}
+          <strong>{saved.title}</strong>. {propertyName(properties, saved.propertyId)}.{' '}
           {statusSentence(saved, day)}
         </p>
         <div className="form__actions">
-          <Link
-            className="button button--primary"
-            href={viewMaintenancePath(saved.id)}
-          >
+          <Link className="button button--primary" href={viewMaintenancePath(saved.id)}>
             {MESSAGES.maintenanceSeeRecord}
           </Link>
           <Link className="button" href={PagePathEnum.MAINTENANCE}>
@@ -148,11 +140,7 @@ function Steps({
         title={MESSAGES.maintenanceStepProperty}
         total={STEP_COUNT}
       >
-        <PropertySelect
-          onChange={setPropertyId}
-          properties={properties}
-          value={propertyId}
-        />
+        <PropertySelect onChange={setPropertyId} properties={properties} value={propertyId} />
       </QuestionPanel>
     );
   }
@@ -191,11 +179,9 @@ function Steps({
     >
       <WhenFields answers={answers} onChange={change} problems={problems} />
       <p>
-        {MESSAGES.expenseSummaryProperty}{' '}
-        <strong>{propertyName(properties, propertyId)}</strong>
+        {MESSAGES.expenseSummaryProperty} <strong>{propertyName(properties, propertyId)}</strong>
         <br />
-        {MESSAGES.maintenanceSummaryTitle}{' '}
-        <strong>{answers.title.trim()}</strong>
+        {MESSAGES.maintenanceSummaryTitle} <strong>{answers.title.trim()}</strong>
       </p>
     </QuestionPanel>
   );
@@ -210,10 +196,7 @@ export function MaintenanceSteps(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.expenseNewDescription}
-        title={MESSAGES.maintenanceAdd}
-      />
+      <PageHeader description={MESSAGES.expenseNewDescription} title={MESSAGES.maintenanceAdd} />
       {canRecord ? (
         <NewRecordLoader
           accountId={account.id}

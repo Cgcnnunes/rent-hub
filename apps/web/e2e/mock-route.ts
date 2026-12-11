@@ -28,10 +28,7 @@ export interface Failure {
 }
 
 /** Answers the request, or returns null to let the next handler try. */
-export type MockHandler<Context> = (
-  context: Context,
-  request: MockRequest,
-) => Promise<void> | null;
+export type MockHandler<Context> = (context: Context, request: MockRequest) => Promise<void> | null;
 
 function jsonBody(request: Request): Fields | null {
   try {
@@ -152,12 +149,7 @@ export interface RecordedRequest {
   query: string;
 }
 
-export function recordOf({
-  method,
-  path,
-  rawBody,
-  url,
-}: MockRequest): RecordedRequest {
+export function recordOf({ method, path, rawBody, url }: MockRequest): RecordedRequest {
   return { body: rawBody, method, path, query: url.search };
 }
 

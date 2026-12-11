@@ -11,10 +11,7 @@ const MONTH_TOKEN = 'MM';
 
 const YEAR_TOKEN = 'YYYY';
 
-function part(
-  parts: Intl.DateTimeFormatPart[],
-  type: Intl.DateTimeFormatPartTypes,
-): string {
+function part(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes): string {
   return parts.find((candidate) => candidate.type === type)?.value ?? '';
 }
 

@@ -1,5 +1,8 @@
 name: Set up workspace
-description: Sets up Node.js and the installed dependencies, reusing them from a cache when the lockfile has not changed. Optionally sets up the Playwright browser the same way. The repository must already be checked out.
+description:
+  Sets up Node.js and the installed dependencies, reusing them from a cache when the lockfile has
+  not changed. Optionally sets up the Playwright browser the same way. The repository must already
+  be checked out.
 
 inputs:
   node-version:
@@ -23,7 +26,9 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: node_modules
-        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node-${{ inputs.node-version }}-${{ hashFiles('package-lock.json') }}
+        key:
+          node-modules-${{ runner.os }}-${{ runner.arch }}-node-${{ inputs.node-version }}-${{
+          hashFiles('package-lock.json') }}
 
     - name: Restore the npm download cache
       if: steps.modules.outputs.cache-hit != 'true'
@@ -49,7 +54,9 @@ runs:
       id: playwright
       if: inputs.browser == 'true'
       shell: bash
-      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      run:
+        echo "version=$(node -p "require('@playwright/test/package.json').version")" >>
+        "$GITHUB_OUTPUT"
 
     - name: Restore Chromium
       id: chromium
@@ -57,7 +64,9 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+        key:
+          playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{
+          steps.playwright.outputs.version }}
 
     - name: Install Chromium
       if: inputs.browser == 'true' && steps.chromium.outputs.cache-hit != 'true'

@@ -1,8 +1,4 @@
-import {
-  HttpHeaderEnum,
-  HttpMethodEnum,
-  HttpStatusEnum,
-} from '@rent-hub/contracts';
+import { HttpHeaderEnum, HttpMethodEnum, HttpStatusEnum } from '@rent-hub/contracts';
 
 import type { AuthenticatedUser } from './application/auth/index.ts';
 import type { RequireUser } from './auth-routes.ts';

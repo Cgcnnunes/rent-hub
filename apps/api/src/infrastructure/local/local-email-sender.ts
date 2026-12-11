@@ -17,15 +17,10 @@ export function createLocalEmailSender(directory: string): EmailSender {
     send(message) {
       mkdirSync(directory, { mode: PRIVATE_DIRECTORY_MODE, recursive: true });
 
-      const stamp = new Date()
-        .toISOString()
-        .replace(UNSAFE_NAME_PATTERN, NAME_SEPARATOR);
+      const stamp = new Date().toISOString().replace(UNSAFE_NAME_PATTERN, NAME_SEPARATOR);
 
       writeFileSync(
-        path.join(
-          directory,
-          `${stamp}${NAME_SEPARATOR}${randomUUID()}${FILE_EXTENSION}`,
-        ),
+        path.join(directory, `${stamp}${NAME_SEPARATOR}${randomUUID()}${FILE_EXTENSION}`),
         `To: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
         { flag: 'wx', mode: PRIVATE_FILE_MODE },
       );

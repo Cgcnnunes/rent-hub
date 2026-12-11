@@ -8,11 +8,7 @@ import {
   QueryParameterEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
-import type {
-  ExpenseFields,
-  ExpenseListResponse,
-  ExpenseResponse,
-} from '@rent-hub/contracts';
+import type { ExpenseFields, ExpenseListResponse, ExpenseResponse } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
 import { ExpenseError } from './application/expenses/index.ts';
@@ -23,26 +19,10 @@ import type {
   ExpenseService,
 } from './application/expenses/index.ts';
 import type { RequireUser } from './auth-routes.ts';
-import {
-  isDate,
-  isExpenseAmount,
-  isExpenseCategory,
-  isExpenseCurrency,
-} from './domain/index.ts';
-import {
-  apiNotFound,
-  conflict,
-  forbidden,
-  malformedRequest,
-} from './errors.ts';
+import { isDate, isExpenseAmount, isExpenseCategory, isExpenseCurrency } from './domain/index.ts';
+import { apiNotFound, conflict, forbidden, malformedRequest } from './errors.ts';
 import type { ApiError } from './errors.ts';
-import {
-  createReader,
-  defined,
-  finish,
-  optionalText,
-  requiredText,
-} from './field-reader.ts';
+import { createReader, defined, finish, optionalText, requiredText } from './field-reader.ts';
 import type { Input, Reader } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
@@ -73,10 +53,7 @@ const PERIOD_PARAMETERS = [
   QueryParameterEnum.FROM,
   QueryParameterEnum.TO,
 ];
-const ACCOUNT_PARAMETERS = [
-  ...PERIOD_PARAMETERS,
-  QueryParameterEnum.PROPERTY_ID,
-];
+const ACCOUNT_PARAMETERS = [...PERIOD_PARAMETERS, QueryParameterEnum.PROPERTY_ID];
 
 const CATEGORY_MAXIMUM_LENGTH = 20;
 const LAST_PAGE = { nextCursor: null };
@@ -145,12 +122,7 @@ function readFields(input: Input, partial: boolean): ExpenseChanges {
     isExpenseCategory,
   );
 
-  const expenseDate = requiredText(
-    reader,
-    RequestFieldEnum.EXPENSE_DATE,
-    DATE_LENGTH,
-    isDate,
-  );
+  const expenseDate = requiredText(reader, RequestFieldEnum.EXPENSE_DATE, DATE_LENGTH, isDate);
 
   const description = optionalText(
     reader,
@@ -179,16 +151,9 @@ function readFields(input: Input, partial: boolean): ExpenseChanges {
 }
 
 function parseNew(input: Input): ExpenseFields {
-  const { amount, category, description, expenseDate } = readFields(
-    input,
-    false,
-  );
+  const { amount, category, description, expenseDate } = readFields(input, false);
 
-  if (
-    amount === undefined ||
-    category === undefined ||
-    expenseDate === undefined
-  ) {
+  if (amount === undefined || category === undefined || expenseDate === undefined) {
     throw malformedRequest();
   }
 
@@ -266,10 +231,7 @@ export function createExpenseRoutes(
           listBody(
             await expenses.list(user, parameters.accountId, {
               ...period,
-              propertyId: identifierParameter(
-                url,
-                QueryParameterEnum.PROPERTY_ID,
-              ),
+              propertyId: identifierParameter(url, QueryParameterEnum.PROPERTY_ID),
             }),
           ),
         );
@@ -280,11 +242,7 @@ export function createExpenseRoutes(
     {
       async handle({ parameters, user }) {
         const body: ExpenseResponse = {
-          data: await expenses.get(
-            user,
-            parameters.accountId,
-            parameters.expenseId,
-          ),
+          data: await expenses.get(user, parameters.accountId, parameters.expenseId),
         };
 
         return json(body);

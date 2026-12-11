@@ -28,8 +28,7 @@ function resolveModule(importer, specifier) {
 const folderImports = {
   meta: {
     messages: {
-      ownIndex:
-        'Import "{{specifier}}" directly: a folder must not import its own index.',
+      ownIndex: 'Import "{{specifier}}" directly: a folder must not import its own index.',
       throughIndex:
         'Import from the folder of "{{specifier}}" through its index.ts, adding one if the folder has none.',
     },
@@ -45,8 +44,7 @@ const folderImports = {
 
       if (target === null) return;
 
-      const sameFolder =
-        path.dirname(target) === path.dirname(context.filename);
+      const sameFolder = path.dirname(target) === path.dirname(context.filename);
       const isIndex = INDEX_FILE.test(path.basename(target));
 
       if (sameFolder && isIndex) {
@@ -97,11 +95,7 @@ export default [
     },
   },
   {
-    files: [
-      'apps/api/src/**/*.ts',
-      'apps/web/app/**/*.{ts,tsx}',
-      'apps/web/e2e/**/*.ts',
-    ],
+    files: ['apps/api/src/**/*.ts', 'apps/web/app/**/*.{ts,tsx}', 'apps/web/e2e/**/*.ts'],
     plugins: { 'rent-hub': { rules: { 'folder-imports': folderImports } } },
     rules: { 'rent-hub/folder-imports': 'error' },
   },

@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  monthOf,
-  monthsOf,
-  overlap,
-  reportYear,
-  uncoveredSpans,
-  yearPeriod,
-} from './reports.ts';
+import { monthOf, monthsOf, overlap, reportYear, uncoveredSpans, yearPeriod } from './reports.ts';
 
 const YEAR = { endDate: '2026-12-31', startDate: '2026-01-01' };
 
@@ -54,10 +47,7 @@ describe('uncovered spans', () => {
         period('2026-03-01', '2026-03-31'),
         period('2026-01-01', '2026-01-31'),
       ]),
-    ).toEqual([
-      period('2026-02-01', '2026-02-28'),
-      period('2026-04-01', '2026-12-31'),
-    ]);
+    ).toEqual([period('2026-02-01', '2026-02-28'), period('2026-04-01', '2026-12-31')]);
   });
 
   it('ignores overlapping covers and covers outside the range', () => {

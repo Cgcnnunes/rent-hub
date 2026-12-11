@@ -21,10 +21,7 @@ const BODY = `## Release type
 `;
 
 test('finds the highest version among release tags', () => {
-  assert.equal(
-    latestTag(['v0.9.0', 'v0.10.1', 'v0.10.0', 'draft', '']),
-    'v0.10.1',
-  );
+  assert.equal(latestTag(['v0.9.0', 'v0.10.1', 'v0.10.0', 'draft', '']), 'v0.10.1');
 
   assert.equal(latestTag(['v1.2', 'release-1.0.0']), null);
 
@@ -36,10 +33,7 @@ test('reads exactly one selected release type', () => {
 
   assert.equal(selectedReleaseType('- [X] patch'), 'Patch');
 
-  assert.equal(
-    selectedReleaseType(BODY.replace('[ ] Major', '[x] Major')),
-    null,
-  );
+  assert.equal(selectedReleaseType(BODY.replace('[ ] Major', '[x] Major')), null);
 
   assert.equal(selectedReleaseType('No selection'), null);
 
@@ -107,10 +101,7 @@ test('lists every change with its release type', () => {
     ],
   });
 
-  assert.match(
-    notes,
-    /^TEST pre-release v0\.2\.0 of commit `abcdef1234567890`\./u,
-  );
+  assert.match(notes, /^TEST pre-release v0\.2\.0 of commit `abcdef1234567890`\./u);
 
   assert.match(notes, /- Previous version: v0\.1\.0\./u);
 
@@ -118,10 +109,7 @@ test('lists every change with its release type', () => {
 
   assert.match(notes, /- #70 feat\(RENT-00030\): add something — Minor\n/u);
 
-  assert.match(
-    notes,
-    /- `2222222` direct change — Patch \(no single release type found\)\n/u,
-  );
+  assert.match(notes, /- `2222222` direct change — Patch \(no single release type found\)\n/u);
 });
 
 test('states when there is no previous version and no app changed', () => {
@@ -163,10 +151,7 @@ test('detects a commit that a release tag already contains', () => {
 
     assert.equal(isIncluded(third, 'v0.1.0', repository), false);
 
-    assert.throws(
-      () => isIncluded(third, 'v9.9.9', repository),
-      /Cannot compare/u,
-    );
+    assert.throws(() => isIncluded(third, 'v9.9.9', repository), /Cannot compare/u);
   } finally {
     rmSync(repository, { recursive: true, force: true });
   }

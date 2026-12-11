@@ -2,10 +2,7 @@ import { MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
 export type SaveState =
-  | { kind: 'failed'; message: string }
-  | { kind: 'idle' }
-  | { kind: 'saved' }
-  | { kind: 'saving' };
+  { kind: 'failed'; message: string } | { kind: 'idle' } | { kind: 'saved' } | { kind: 'saving' };
 
 export const IDLE: SaveState = { kind: 'idle' };
 

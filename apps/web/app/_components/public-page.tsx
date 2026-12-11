@@ -4,13 +4,7 @@ import type { ReactNode } from 'react';
 
 import { PagePathEnum } from '../_lib';
 
-export function PublicPage({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  title: string;
-}): ReactNode {
+export function PublicPage({ children, title }: { children: ReactNode; title: string }): ReactNode {
   return (
     <main className="centered">
       <div className="panel panel--narrow">

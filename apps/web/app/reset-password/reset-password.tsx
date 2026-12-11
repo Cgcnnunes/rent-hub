@@ -41,9 +41,7 @@ export function ResetPassword(): ReactNode {
           {MESSAGES.resetInvalid}
         </p>
         <p className="form__links">
-          <Link href={PagePathEnum.FORGOT_PASSWORD}>
-            {MESSAGES.resetRequestLink}
-          </Link>
+          <Link href={PagePathEnum.FORGOT_PASSWORD}>{MESSAGES.resetRequestLink}</Link>
         </p>
       </>
     );
@@ -87,11 +85,7 @@ export function ResetPassword(): ReactNode {
         value={password}
       />
       <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={busy}
-          type="submit"
-        >
+        <button className="button button--primary" disabled={busy} type="submit">
           {MESSAGES.resetSubmit}
         </button>
       </div>

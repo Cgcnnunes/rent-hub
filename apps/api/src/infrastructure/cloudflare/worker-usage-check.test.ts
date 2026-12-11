@@ -37,9 +37,7 @@ function configured(
 const BUSY_ANSWER = {
   data: {
     viewer: {
-      accounts: [
-        { rows: [], sizes: [], workers: [{ sum: { requests: 95_000 } }] },
-      ],
+      accounts: [{ rows: [], sizes: [], workers: [{ sum: { requests: 95_000 } }] }],
     },
   },
 };
@@ -53,10 +51,7 @@ describe('the Worker usage check', () => {
     const send = vi.fn(() => Promise.resolve({}));
     const fetcher = vi.fn(() => Promise.resolve(Response.json(BUSY_ANSWER)));
 
-    const check = createWorkerUsageCheck(
-      configured({ ...SETTINGS, ...USAGE }, send),
-      fetcher,
-    );
+    const check = createWorkerUsageCheck(configured({ ...SETTINGS, ...USAGE }, send), fetcher);
 
     await check?.();
 

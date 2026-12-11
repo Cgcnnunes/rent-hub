@@ -45,17 +45,11 @@ const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key-of-32-characters';
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 
-const WEBSITE_DIRECTORY = fileURLToPath(
-  new URL('../../../web/out/', import.meta.url),
-);
+const WEBSITE_DIRECTORY = fileURLToPath(new URL('../../../web/out/', import.meta.url));
 
-const API_ENTRY = fileURLToPath(
-  new URL('./journey-worker.ts', import.meta.url),
-);
+const API_ENTRY = fileURLToPath(new URL('./journey-worker.ts', import.meta.url));
 
-const WEBSITE_ENTRY = fileURLToPath(
-  new URL('../../../web/worker.ts', import.meta.url),
-);
+const WEBSITE_ENTRY = fileURLToPath(new URL('../../../web/worker.ts', import.meta.url));
 
 assertLocalEnvironment(process.env);
 

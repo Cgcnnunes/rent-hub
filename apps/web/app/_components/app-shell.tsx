@@ -116,11 +116,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactNode {
             <span className="visually-hidden">{`${MESSAGES.userMenuLabel} `}</span>
             {user.email}
           </p>
-          <button
-            className="button button--quiet"
-            onClick={() => void signOut()}
-            type="button"
-          >
+          <button className="button button--quiet" onClick={() => void signOut()} type="button">
             {MESSAGES.signOut}
           </button>
         </div>
@@ -156,22 +152,14 @@ export function AppShell({ children }: { children: ReactNode }): ReactNode {
           <h2 className="sheet__title" id={moreTitleId}>
             {MESSAGES.navMoreTitle}
           </h2>
-          <button
-            className="button button--quiet"
-            onClick={closeMore}
-            type="button"
-          >
+          <button className="button button--quiet" onClick={closeMore} type="button">
             {MESSAGES.navMoreClose}
           </button>
         </div>
         <ul className="nav nav--sheet">
           {secondary.map((item) => (
             <li key={item.key}>
-              <NavigationEntry
-                item={item}
-                onNavigate={closeMore}
-                pathname={pathname}
-              />
+              <NavigationEntry item={item} onNavigate={closeMore} pathname={pathname} />
             </li>
           ))}
         </ul>

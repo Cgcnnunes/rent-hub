@@ -21,21 +21,12 @@ import {
 } from '../../domain/index.ts';
 import type { AreaAccess, DocumentOperation } from '../../domain/index.ts';
 import type { AccountService } from '../accounts/index.ts';
-import type {
-  ActivityRecord,
-  FileStorage,
-  MalwareScanner,
-  ScanVerdict,
-} from '../index.ts';
+import type { ActivityRecord, FileStorage, MalwareScanner, ScanVerdict } from '../index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
 import { CLEAN_VERDICT } from '../index.ts';
 import type { PortfolioGuards } from '../portfolio/index.ts';
-import type {
-  DocumentAttachments,
-  DocumentRecord,
-  DocumentRepository,
-} from './ports.ts';
+import type { DocumentAttachments, DocumentRecord, DocumentRepository } from './ports.ts';
 
 export type DocumentErrorReason =
   | 'file_rejected'
@@ -94,17 +85,9 @@ export interface DocumentDependencies {
 }
 
 export interface DocumentService {
-  content(
-    user: AuthenticatedUser,
-    accountId: string,
-    documentId: string,
-  ): Promise<DocumentContent>;
+  content(user: AuthenticatedUser, accountId: string, documentId: string): Promise<DocumentContent>;
 
-  get(
-    user: AuthenticatedUser,
-    accountId: string,
-    documentId: string,
-  ): Promise<DocumentFile>;
+  get(user: AuthenticatedUser, accountId: string, documentId: string): Promise<DocumentFile>;
 
   list(
     user: AuthenticatedUser,
@@ -112,11 +95,7 @@ export interface DocumentService {
     filter: DocumentListFilter,
   ): Promise<DocumentFile[]>;
 
-  remove(
-    user: AuthenticatedUser,
-    accountId: string,
-    documentId: string,
-  ): Promise<void>;
+  remove(user: AuthenticatedUser, accountId: string, documentId: string): Promise<void>;
 
   status(user: AuthenticatedUser, accountId: string): Promise<DocumentStatus>;
 
@@ -127,11 +106,7 @@ export interface DocumentService {
     changes: DocumentChanges,
   ): Promise<DocumentFile>;
 
-  upload(
-    user: AuthenticatedUser,
-    accountId: string,
-    document: NewDocument,
-  ): Promise<DocumentFile>;
+  upload(user: AuthenticatedUser, accountId: string, document: NewDocument): Promise<DocumentFile>;
 }
 
 function toDocument(record: DocumentRecord): DocumentFile {
@@ -197,16 +172,10 @@ export function withDocumentBlocks(
   };
 }
 
-export function createDocumentService(
-  dependencies: DocumentDependencies,
-): DocumentService {
-  const { accounts, clock, fileStorage, repository, scanner, secrets } =
-    dependencies;
+export function createDocumentService(dependencies: DocumentDependencies): DocumentService {
+  const { accounts, clock, fileStorage, repository, scanner, secrets } = dependencies;
 
-  async function accessOf(
-    user: AuthenticatedUser,
-    accountId: string,
-  ): Promise<AreaAccess> {
+  async function accessOf(user: AuthenticatedUser, accountId: string): Promise<AreaAccess> {
     const { access } = await accounts.getAccess(user, accountId);
 
     if (!allows(access[AreaEnum.DOCUMENTS], 'read')) {
@@ -240,10 +209,7 @@ export function createDocumentService(
 
     const record = await repository.find(accountId, documentId);
 
-    if (
-      !record ||
-      !allowsDocument(access, RECORD_AREAS[record.recordType], 'read')
-    ) {
+    if (!record || !allowsDocument(access, RECORD_AREAS[record.recordType], 'read')) {
       throw new DocumentError('not_found');
     }
 
@@ -252,10 +218,7 @@ export function createDocumentService(
     return { access, record };
   }
 
-  async function scan(
-    activeScanner: MalwareScanner,
-    content: Uint8Array,
-  ): Promise<ScanVerdict> {
+  async function scan(activeScanner: MalwareScanner, content: Uint8Array): Promise<ScanVerdict> {
     try {
       return await activeScanner.scan(content);
     } catch {
@@ -338,12 +301,7 @@ export function createDocumentService(
     },
 
     async update(user, accountId, documentId, changes) {
-      const { access, record } = await visible(
-        user,
-        accountId,
-        documentId,
-        'change',
-      );
+      const { access, record } = await visible(user, accountId, documentId, 'change');
 
       const target = changes.record ?? record;
 
@@ -351,11 +309,7 @@ export function createDocumentService(
 
       if (
         changes.record &&
-        !(await repository.recordExists(
-          accountId,
-          target.recordType,
-          target.recordId,
-        ))
+        !(await repository.recordExists(accountId, target.recordType, target.recordId))
       ) {
         throw new DocumentError('record_not_found');
       }
@@ -372,19 +326,11 @@ export function createDocumentService(
 
       const updated = await repository.update(
         next,
-        activity(
-          next,
-          ActivityActionEnum.UPDATED,
-          user.userId,
-          secrets.createId(),
-          now,
-        ),
+        activity(next, ActivityActionEnum.UPDATED, user.userId, secrets.createId(), now),
       );
 
       if (!updated) {
-        throw new DocumentError(
-          changes.record ? 'record_not_found' : 'not_found',
-        );
+        throw new DocumentError(changes.record ? 'record_not_found' : 'not_found');
       }
 
       return toDocument(next);
@@ -448,13 +394,7 @@ export function createDocumentService(
       try {
         inserted = await repository.insert(
           record,
-          activity(
-            record,
-            ActivityActionEnum.CREATED,
-            user.userId,
-            secrets.createId(),
-            now,
-          ),
+          activity(record, ActivityActionEnum.CREATED, user.userId, secrets.createId(), now),
         );
       } finally {
         if (!inserted) await fileStorage.delete(record.storageKey);

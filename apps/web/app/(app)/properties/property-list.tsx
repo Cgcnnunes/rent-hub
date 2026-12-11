@@ -55,14 +55,10 @@ function Rows({ properties }: { properties: Property[] }): ReactNode {
             </th>
             <td>{property.locality}</td>
             <td className="table__wide">
-              {property.type
-                ? TYPE_LABELS[property.type]
-                : MESSAGES.portfolioNotIndicated}
+              {property.type ? TYPE_LABELS[property.type] : MESSAGES.portfolioNotIndicated}
             </td>
             <td className="table__wide">
-              {property.roomCount > 0
-                ? property.roomCount
-                : MESSAGES.portfolioWholeProperty}
+              {property.roomCount > 0 ? property.roomCount : MESSAGES.portfolioWholeProperty}
             </td>
           </tr>
         ))}
@@ -85,10 +81,7 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
       <PageHeader
         actions={
           canEdit ? (
-            <Link
-              className="button button--primary"
-              href={PagePathEnum.NEW_PROPERTY}
-            >
+            <Link className="button button--primary" href={PagePathEnum.NEW_PROPERTY}>
               {MESSAGES.portfolioAddProperty}
             </Link>
           ) : undefined
@@ -103,21 +96,13 @@ export function PropertyList({ archived }: { archived: boolean }): ReactNode {
           current: tab.archived === archived,
         }))}
       />
-      <Panel
-        title={
-          archived
-            ? MESSAGES.portfolioListArchived
-            : MESSAGES.portfolioListActive
-        }
-      >
+      <Panel title={archived ? MESSAGES.portfolioListArchived : MESSAGES.portfolioListActive}>
         {state.status === 'ready' ? null : (
           <LoadPending failure={LoadFailure} onRetry={retry} state={state} />
         )}
         {state.status === 'ready' && state.data.length === 0 ? (
           <p className="notice">
-            {archived
-              ? MESSAGES.portfolioArchivedEmpty
-              : MESSAGES.portfolioEmpty}
+            {archived ? MESSAGES.portfolioArchivedEmpty : MESSAGES.portfolioEmpty}
           </p>
         ) : null}
         {state.status === 'ready' && state.data.length > 0 ? (

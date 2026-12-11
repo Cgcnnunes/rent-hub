@@ -35,11 +35,7 @@ async function load(accountId: string): Promise<ApiResult<Data>> {
   };
 }
 
-export function MembersManager({
-  accountId,
-}: {
-  accountId: string;
-}): ReactNode {
+export function MembersManager({ accountId }: { accountId: string }): ReactNode {
   const { retry, setData, state } = useLoad(accountId, () => load(accountId));
 
   const [announcement, setAnnouncement] = useState('');
@@ -67,10 +63,7 @@ export function MembersManager({
       <p className="form__status" role="status">
         {announcement}
       </p>
-      <Panel
-        description={MESSAGES.membersDescription}
-        title={MESSAGES.membersTitle}
-      >
+      <Panel description={MESSAGES.membersDescription} title={MESSAGES.membersTitle}>
         <MemberList
           accountId={accountId}
           announce={setAnnouncement}
@@ -78,10 +71,7 @@ export function MembersManager({
           onMembers={(members) => update({ members })}
         />
       </Panel>
-      <Panel
-        description={MESSAGES.invitationsDescription}
-        title={MESSAGES.invitationsTitle}
-      >
+      <Panel description={MESSAGES.invitationsDescription} title={MESSAGES.invitationsTitle}>
         <InvitationSection
           accountId={accountId}
           announce={setAnnouncement}

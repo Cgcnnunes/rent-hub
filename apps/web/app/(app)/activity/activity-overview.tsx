@@ -5,13 +5,7 @@ import type { ActivityEntry } from '@rent-hub/contracts';
 import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
-import {
-  FormError,
-  PageHeader,
-  Panel,
-  useActionStatus,
-  useSession,
-} from '../../_components';
+import { FormError, PageHeader, Panel, useActionStatus, useSession } from '../../_components';
 import { listActivity } from '../../_lib';
 import { useDay } from '../contracts';
 import { daysFrom } from '../notifications';
@@ -35,10 +29,7 @@ function dayIn(timeZone: string, moment: Date): string {
 }
 
 // The entries of each day, newest day first, keeping the order of the list.
-function byDay(
-  entries: readonly ActivityEntry[],
-  timeZone: string,
-): [string, ActivityEntry[]][] {
+function byDay(entries: readonly ActivityEntry[], timeZone: string): [string, ActivityEntry[]][] {
   const days = new Map<string, ActivityEntry[]>();
 
   for (const entry of entries) {
@@ -65,9 +56,7 @@ function DayEntries({
         <li className="records__item" key={entry.id}>
           <div className="records__row records__row--wrap">
             <p className="records__title">
-              <time dateTime={entry.occurredAt}>
-                {time.format(new Date(entry.occurredAt))}
-              </time>{' '}
+              <time dateTime={entry.occurredAt}>{time.format(new Date(entry.occurredAt))}</time>{' '}
               {activitySentence(entry, userId)}
             </p>
             <p className="records__text">{activityArea(entry)}</p>
@@ -85,9 +74,7 @@ export function ActivityOverview(): ReactNode {
 
   const { busy, error, setBusy, setError } = useActionStatus();
 
-  const { retry, setData, state } = useLoad(account.id, () =>
-    listActivity(account.id, null),
-  );
+  const { retry, setData, state } = useLoad(account.id, () => listActivity(account.id, null));
 
   const { timeZone } = preferences;
 
@@ -135,16 +122,9 @@ export function ActivityOverview(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.activityDescription}
-        title={MESSAGES.areaActivity}
-      />
+      <PageHeader description={MESSAGES.activityDescription} title={MESSAGES.areaActivity} />
       {state.status === 'ready' ? null : (
-        <LoadPending
-          failure={ReportLoadFailure}
-          onRetry={retry}
-          state={state}
-        />
+        <LoadPending failure={ReportLoadFailure} onRetry={retry} state={state} />
       )}
       {loaded?.entries.length === 0 ? (
         <p className="notice" role="status">

@@ -1,9 +1,4 @@
-import {
-  AREAS,
-  CURRENCY,
-  HttpMethodEnum,
-  QueryParameterEnum,
-} from '@rent-hub/contracts';
+import { AREAS, CURRENCY, HttpMethodEnum, QueryParameterEnum } from '@rent-hub/contracts';
 import type {
   ActivityEntry,
   ExpenseCategoryTotal,
@@ -66,9 +61,7 @@ function rentGapOf(value: unknown): RentGap | null {
 
   const room = roomOf(value.room);
 
-  return property &&
-    (room !== null || value.room === null) &&
-    typeof value.contractId === 'string'
+  return property && (room !== null || value.room === null) && typeof value.contractId === 'string'
     ? { ...period, contractId: value.contractId, property, room }
     : null;
 }
@@ -123,9 +116,7 @@ function expenseMonthOf(value: unknown): ExpenseMonthTotal | null {
 
   const { month, total } = value;
 
-  return typeof month === 'string' && typeof total === 'number'
-    ? { month, total }
-    : null;
+  return typeof month === 'string' && typeof total === 'number' ? { month, total } : null;
 }
 
 function categoryTotalOf(value: unknown): ExpenseCategoryTotal | null {
@@ -161,17 +152,11 @@ export function expenseReportOf(value: unknown): ExpenseReport | null {
 function reportPropertyOf(value: unknown): PortfolioReportProperty | null {
   if (!isObject(value)) return null;
 
-  const { activeContracts, archived, contractsEnding, contractsStarting } =
-    value;
+  const { activeContracts, archived, contractsEnding, contractsStarting } = value;
 
   const { id, name, roomCount } = value;
 
-  return areNumbers(
-    activeContracts,
-    contractsEnding,
-    contractsStarting,
-    roomCount,
-  ) &&
+  return areNumbers(activeContracts, contractsEnding, contractsStarting, roomCount) &&
     typeof archived === 'boolean' &&
     typeof id === 'string' &&
     typeof name === 'string'
@@ -192,9 +177,7 @@ export function portfolioReportOf(value: unknown): PortfolioReport | null {
 
   const properties = allOf(value.properties, reportPropertyOf);
 
-  return properties && typeof value.year === 'number'
-    ? { properties, year: value.year }
-    : null;
+  return properties && typeof value.year === 'number' ? { properties, year: value.year } : null;
 }
 
 export function activityEntryOf(value: unknown): ActivityEntry | null {
@@ -202,8 +185,7 @@ export function activityEntryOf(value: unknown): ActivityEntry | null {
 
   const area = value.area === null ? null : oneOf(AREAS, value.area);
 
-  const { action, actorUserId, id, occurredAt, resourceId, resourceType } =
-    value;
+  const { action, actorUserId, id, occurredAt, resourceId, resourceType } = value;
 
   return area !== undefined &&
     typeof action === 'string' &&
@@ -245,10 +227,8 @@ export function getPaymentReport(
   accountId: string,
   year: number,
 ): Promise<ApiResult<PaymentReport>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    reportPath(accountId, ReportEnum.PAYMENTS, year),
-    (value) => paymentReportOf(dataOf(value)),
+  return apiRequest(HttpMethodEnum.GET, reportPath(accountId, ReportEnum.PAYMENTS, year), (value) =>
+    paymentReportOf(dataOf(value)),
   );
 }
 
@@ -256,10 +236,8 @@ export function getExpenseReport(
   accountId: string,
   year: number,
 ): Promise<ApiResult<ExpenseReport>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    reportPath(accountId, ReportEnum.EXPENSES, year),
-    (value) => expenseReportOf(dataOf(value)),
+  return apiRequest(HttpMethodEnum.GET, reportPath(accountId, ReportEnum.EXPENSES, year), (value) =>
+    expenseReportOf(dataOf(value)),
   );
 }
 

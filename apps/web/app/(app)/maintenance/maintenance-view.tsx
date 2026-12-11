@@ -59,8 +59,7 @@ type Send = (
 
 function canLink(access: AreaAccess): boolean {
   return (
-    access.maintenance === AccessLevelEnum.EDITOR &&
-    access.expenses !== AccessLevelEnum.NO_ACCESS
+    access.maintenance === AccessLevelEnum.EDITOR && access.expenses !== AccessLevelEnum.NO_ACCESS
   );
 }
 
@@ -95,9 +94,7 @@ function expenseLabel(expense: Expense, day: Day): string {
 
 // Says what the linked expenses add up to: "Custou até agora 420,00 €, em 2 despesas."
 function actualSentence(amount: number, count: number): string {
-  const noun = isSingular(count)
-    ? MESSAGES.expenseCountOne
-    : MESSAGES.expenseCountMany;
+  const noun = isSingular(count) ? MESSAGES.expenseCountOne : MESSAGES.expenseCountMany;
 
   return `${MESSAGES.maintenanceActualStart} ${money(amount)}, ${MESSAGES.maintenanceActualIn} ${count} ${noun}.`;
 }
@@ -123,10 +120,7 @@ function NextStep({
 
   const [problem, setProblem] = useState<string | null>(null);
 
-  const change = (
-    changes: MaintenanceRequest,
-    message: string,
-  ): Promise<Maintenance | null> =>
+  const change = (changes: MaintenanceRequest, message: string): Promise<Maintenance | null> =>
     send(updateMaintenance(accountId, record.id, changes), message);
 
   const complete = async (): Promise<void> => {
@@ -214,10 +208,7 @@ function NextStep({
             className="button"
             disabled={busy}
             onClick={() =>
-              void change(
-                { status: MaintenanceStatusEnum.OPEN },
-                MESSAGES.maintenanceStopped,
-              )
+              void change({ status: MaintenanceStatusEnum.OPEN }, MESSAGES.maintenanceStopped)
             }
             type="button"
           >
@@ -243,10 +234,7 @@ function NextStep({
             className="button button--primary"
             disabled={busy}
             onClick={() =>
-              void change(
-                { status: MaintenanceStatusEnum.OPEN },
-                MESSAGES.maintenanceReopened,
-              )
+              void change({ status: MaintenanceStatusEnum.OPEN }, MESSAGES.maintenanceReopened)
             }
             type="button"
           >
@@ -269,19 +257,11 @@ interface CostProps {
 }
 
 // Chooses one of the property's expenses as an actual cost of the work.
-function LinkExpense({
-  accountId,
-  busy,
-  candidates,
-  day,
-  record,
-  send,
-}: CostProps): ReactNode {
+function LinkExpense({ accountId, busy, candidates, day, record, send }: CostProps): ReactNode {
   const [choice, setChoice] = useState('');
 
   // The choice is kept only while that expense can still be chosen.
-  const chosen =
-    candidates.find((expense) => expense.id === choice) ?? candidates.at(0);
+  const chosen = candidates.find((expense) => expense.id === choice) ?? candidates.at(0);
 
   if (!chosen) return <p>{MESSAGES.maintenanceLinkNone}</p>;
 
@@ -304,10 +284,7 @@ function LinkExpense({
           className="button"
           disabled={busy}
           onClick={() =>
-            void send(
-              linkExpense(accountId, record.id, chosen.id),
-              MESSAGES.maintenanceLinked,
-            )
+            void send(linkExpense(accountId, record.id, chosen.id), MESSAGES.maintenanceLinked)
           }
           type="button"
         >
@@ -322,14 +299,7 @@ function LinkExpense({
  * The estimate and the actual costs, kept apart. The actual cost is the sum of
  * the linked expenses, which a member without access to expenses does not see.
  */
-function Costs({
-  accountId,
-  busy,
-  candidates,
-  day,
-  record,
-  send,
-}: CostProps): ReactNode {
+function Costs({ accountId, busy, candidates, day, record, send }: CostProps): ReactNode {
   const { account } = useSession();
 
   const { expenses } = record;
@@ -347,9 +317,7 @@ function Costs({
           ? MESSAGES.maintenanceEstimateNone
           : `${MESSAGES.maintenanceEstimateStart} ${money(record.estimatedAmount)}.`}
       </p>
-      {expenses === null ? (
-        <p className="notice">{MESSAGES.maintenanceCostsHidden}</p>
-      ) : null}
+      {expenses === null ? <p className="notice">{MESSAGES.maintenanceCostsHidden}</p> : null}
       {expenses?.length === 0 ? <p>{MESSAGES.maintenanceActualNone}</p> : null}
       {expenses && expenses.length > 0 ? (
         <>
@@ -394,8 +362,7 @@ function Costs({
           accountId={accountId}
           busy={busy}
           candidates={candidates.filter(
-            (candidate) =>
-              !expenses.some((expense) => expense.id === candidate.id),
+            (candidate) => !expenses.some((expense) => expense.id === candidate.id),
           )}
           day={day}
           record={record}
@@ -465,8 +432,7 @@ function Record({
       <FormError message={error} />
       <Panel title={record.title}>
         <p>
-          {propertyName(properties, record.propertyId)}.{' '}
-          {statusSentence(record, day)}
+          {propertyName(properties, record.propertyId)}. {statusSentence(record, day)}
         </p>
         {record.description ? <p>{record.description}</p> : null}
         {isEditor ? (
@@ -477,14 +443,7 @@ function Record({
           </div>
         ) : null}
       </Panel>
-      {isEditor ? (
-        <NextStep
-          accountId={accountId}
-          busy={busy}
-          record={record}
-          send={send}
-        />
-      ) : null}
+      {isEditor ? <NextStep accountId={accountId} busy={busy} record={record} send={send} /> : null}
       <Costs
         accountId={accountId}
         busy={busy}
@@ -493,18 +452,12 @@ function Record({
         record={record}
         send={send}
       />
-      <RecordDocuments
-        record={{ recordId: record.id, recordType: 'maintenance' }}
-      />
+      <RecordDocuments record={{ recordId: record.id, recordType: 'maintenance' }} />
     </>
   );
 }
 
-function Viewer({
-  accountId,
-  data,
-  setData,
-}: RecordContentProps<Viewing>): ReactNode {
+function Viewer({ accountId, data, setData }: RecordContentProps<Viewing>): ReactNode {
   return (
     <Record
       accountId={accountId}

@@ -1,15 +1,6 @@
-import {
-  ActivityActionEnum,
-  ActivityResourceEnum,
-  AreaEnum,
-  CURRENCY,
-} from '@rent-hub/contracts';
+import { ActivityActionEnum, ActivityResourceEnum, AreaEnum, CURRENCY } from '@rent-hub/contracts';
 import { REQUEST_KEY_RETENTION_MILLISECONDS } from '../index.ts';
-import type {
-  Expense,
-  ExpenseFields,
-  ExpenseTotals,
-} from '@rent-hub/contracts';
+import type { Expense, ExpenseFields, ExpenseTotals } from '@rent-hub/contracts';
 
 import { allows, expenseTotals } from '../../domain/index.ts';
 import type { Operation } from '../../domain/index.ts';
@@ -18,10 +9,7 @@ import type { ActivityRecord } from '../index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 import type { DocumentAttachments } from '../documents/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
-import type {
-  PortfolioGuards,
-  PortfolioRepository,
-} from '../portfolio/index.ts';
+import type { PortfolioGuards, PortfolioRepository } from '../portfolio/index.ts';
 import type {
   ExpenseFilter,
   ExpenseRecord,
@@ -73,17 +61,9 @@ export interface ExpenseService {
     requestKey: string | null,
   ): Promise<Expense>;
 
-  get(
-    user: AuthenticatedUser,
-    accountId: string,
-    expenseId: string,
-  ): Promise<Expense>;
+  get(user: AuthenticatedUser, accountId: string, expenseId: string): Promise<Expense>;
 
-  list(
-    user: AuthenticatedUser,
-    accountId: string,
-    filter: ExpenseFilter,
-  ): Promise<ExpenseList>;
+  list(user: AuthenticatedUser, accountId: string, filter: ExpenseFilter): Promise<ExpenseList>;
 
   // Fails when the property does not exist, where list would find nothing.
   listForProperty(
@@ -93,11 +73,7 @@ export interface ExpenseService {
     period: ExpensePeriod,
   ): Promise<ExpenseList>;
 
-  remove(
-    user: AuthenticatedUser,
-    accountId: string,
-    expenseId: string,
-  ): Promise<void>;
+  remove(user: AuthenticatedUser, accountId: string, expenseId: string): Promise<void>;
 
   update(
     user: AuthenticatedUser,
@@ -144,8 +120,7 @@ export function withExpenseBlocks(
 
       return {
         ...blocks,
-        history:
-          blocks.history || (await expenses.hasActive(accountId, propertyId)),
+        history: blocks.history || (await expenses.hasActive(accountId, propertyId)),
       };
     },
 
@@ -155,11 +130,8 @@ export function withExpenseBlocks(
   };
 }
 
-export function createExpenseService(
-  dependencies: ExpenseDependencies,
-): ExpenseService {
-  const { accounts, clock, documents, properties, repository, secrets } =
-    dependencies;
+export function createExpenseService(dependencies: ExpenseDependencies): ExpenseService {
+  const { accounts, clock, documents, properties, repository, secrets } = dependencies;
 
   async function authorize(
     user: AuthenticatedUser,
@@ -173,10 +145,7 @@ export function createExpenseService(
     }
   }
 
-  async function existing(
-    accountId: string,
-    expenseId: string,
-  ): Promise<ExpenseRecord> {
+  async function existing(accountId: string, expenseId: string): Promise<ExpenseRecord> {
     const record = await repository.find(accountId, expenseId);
 
     if (!record) throw new ExpenseError('not_found');
@@ -236,10 +205,7 @@ export function createExpenseService(
     return toExpense(known.record);
   }
 
-  async function requireOpenProperty(
-    accountId: string,
-    propertyId: string,
-  ): Promise<void> {
+  async function requireOpenProperty(accountId: string, propertyId: string): Promise<void> {
     const property = await properties.findProperty(accountId, propertyId);
 
     if (!property) throw new ExpenseError('not_found');
@@ -253,9 +219,7 @@ export function createExpenseService(
 
       const request = await requestOf(requestKey, propertyId, fields);
 
-      const known = request
-        ? await repository.findByRequestKey(accountId, request)
-        : null;
+      const known = request ? await repository.findByRequestKey(accountId, request) : null;
 
       if (request && known) return replayed(known, request);
 
@@ -281,9 +245,7 @@ export function createExpenseService(
       if (inserted) return toExpense(record);
 
       // Either the same request arrived twice at once, or the property changed meanwhile.
-      const taken = request
-        ? await repository.findByRequestKey(accountId, request)
-        : null;
+      const taken = request ? await repository.findByRequestKey(accountId, request) : null;
 
       if (request && taken) return replayed(taken, request);
 
@@ -311,9 +273,7 @@ export function createExpenseService(
 
       if (!property) throw new ExpenseError('not_found');
 
-      return toList(
-        await repository.list(accountId, { ...period, propertyId }),
-      );
+      return toList(await repository.list(accountId, { ...period, propertyId }));
     },
 
     async remove(user, accountId, expenseId) {
@@ -348,9 +308,7 @@ export function createExpenseService(
 
       if (deleted) return;
 
-      throw new ExpenseError(
-        (await hasDocuments()) ? 'documents' : 'not_found',
-      );
+      throw new ExpenseError((await hasDocuments()) ? 'documents' : 'not_found');
     },
 
     async update(user, accountId, expenseId, changes) {

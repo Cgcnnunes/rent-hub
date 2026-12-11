@@ -106,15 +106,11 @@ describe('the Worker configuration', () => {
     ['EMAIL_FROM', undefined],
     ['EMAIL_FROM', 'Rent Hub <noreply@rent-hub.example>'],
   ])('needs a valid %s to send through Cloudflare (%j)', (name, value) => {
-    expect(
-      invalidNames({ ...VALID, ...CLOUDFLARE_EMAIL, [name]: value }),
-    ).toEqual([name]);
+    expect(invalidNames({ ...VALID, ...CLOUDFLARE_EMAIL, [name]: value })).toEqual([name]);
   });
 
   it('never records emails in PROD', () => {
-    expect(invalidNames({ ...VALID, RENT_HUB_ENV: 'prod' })).toEqual([
-      'EMAIL_DELIVERY',
-    ]);
+    expect(invalidNames({ ...VALID, RENT_HUB_ENV: 'prod' })).toEqual(['EMAIL_DELIVERY']);
   });
 
   it('turns the usage check on with its account, and ignores its secrets alone', () => {
@@ -139,9 +135,10 @@ describe('the Worker configuration', () => {
   });
 
   it('refuses a partial or invalid usage configuration by name', () => {
-    expect(
-      invalidNames({ ...VALID, USAGE_ACCOUNT_ID: USAGE.USAGE_ACCOUNT_ID }),
-    ).toEqual(['USAGE_ALERT_TO', 'USAGE_API_TOKEN']);
+    expect(invalidNames({ ...VALID, USAGE_ACCOUNT_ID: USAGE.USAGE_ACCOUNT_ID })).toEqual([
+      'USAGE_ALERT_TO',
+      'USAGE_API_TOKEN',
+    ]);
 
     expect(
       invalidNames({

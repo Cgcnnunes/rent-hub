@@ -1,19 +1,9 @@
 import { createAccountService } from './application/accounts/index.ts';
 import { createAuthService } from './application/auth/index.ts';
 import type { Clock, EmailSender } from './application/auth/index.ts';
-import {
-  createDocumentService,
-  withDocumentBlocks,
-} from './application/documents/index.ts';
-import {
-  createExpenseService,
-  withExpenseBlocks,
-} from './application/expenses/index.ts';
-import type {
-  FileStorage,
-  Logger,
-  MalwareScanner,
-} from './application/index.ts';
+import { createDocumentService, withDocumentBlocks } from './application/documents/index.ts';
+import { createExpenseService, withExpenseBlocks } from './application/expenses/index.ts';
+import type { FileStorage, Logger, MalwareScanner } from './application/index.ts';
 import { getHealth } from './application/index.ts';
 import { createDashboardService } from './application/dashboard/index.ts';
 import { createLifecycleService } from './application/lifecycle/index.ts';
@@ -25,10 +15,7 @@ import {
 import { createNotificationService } from './application/notifications/index.ts';
 import { createReportService } from './application/reports/index.ts';
 import type { PortfolioGuards } from './application/portfolio/index.ts';
-import {
-  createContractGuards,
-  createContractService,
-} from './application/contracts/index.ts';
+import { createContractGuards, createContractService } from './application/contracts/index.ts';
 import { createPortfolioService } from './application/portfolio/index.ts';
 import { createPreferencesService } from './application/preferences/index.ts';
 import { createRentService } from './application/rent/index.ts';
@@ -40,10 +27,7 @@ import { createDocumentRoutes } from './document-routes.ts';
 import { createExpenseRoutes } from './expense-routes.ts';
 import { createHandler } from './handler.ts';
 import type { RequestHandler } from './handler.ts';
-import {
-  createPbkdf2PasswordHasher,
-  createWebSecrets,
-} from './infrastructure/crypto/index.ts';
+import { createPbkdf2PasswordHasher, createWebSecrets } from './infrastructure/crypto/index.ts';
 import {
   CONTRACT_LIFECYCLES,
   DOCUMENT_LIFECYCLES,
@@ -64,10 +48,7 @@ import {
   createSqlRateLimiter,
   createSqlRentRepository,
 } from './infrastructure/sql/index.ts';
-import type {
-  SqlDatabase,
-  SqlResourceLifecycle,
-} from './infrastructure/sql/index.ts';
+import type { SqlDatabase, SqlResourceLifecycle } from './infrastructure/sql/index.ts';
 import { systemClock } from './infrastructure/index.ts';
 import { createLifecycleRoutes } from './lifecycle-routes.ts';
 import { createMaintenanceRoutes } from './maintenance-routes.ts';
@@ -147,9 +128,7 @@ export function createApplication(options: ApiOptions): Application {
 
   const expenseRepository = createSqlExpenseRepository(options.database);
 
-  const maintenanceRepository = createSqlMaintenanceRepository(
-    options.database,
-  );
+  const maintenanceRepository = createSqlMaintenanceRepository(options.database);
 
   const portfolio = createPortfolioService({
     accounts,
@@ -158,10 +137,7 @@ export function createApplication(options: ApiOptions): Application {
       options.portfolioGuards ??
       withMaintenanceBlocks(
         withExpenseBlocks(
-          withDocumentBlocks(
-            createContractGuards(contractRepository, clock),
-            documentRepository,
-          ),
+          withDocumentBlocks(createContractGuards(contractRepository, clock), documentRepository),
           expenseRepository,
         ),
         maintenanceRepository,

@@ -12,9 +12,7 @@ export function createSqliteDatabase(database: DatabaseSync): SqlDatabase {
 
         runInTransaction(database, () => {
           for (const statement of statements) {
-            const result = database
-              .prepare(statement.sql)
-              .run(...statement.values);
+            const result = database.prepare(statement.sql).run(...statement.values);
 
             changes.push(Number(result.changes));
           }
@@ -28,9 +26,7 @@ export function createSqliteDatabase(database: DatabaseSync): SqlDatabase {
 
     query(statement) {
       try {
-        return Promise.resolve(
-          database.prepare(statement.sql).all(...statement.values),
-        );
+        return Promise.resolve(database.prepare(statement.sql).all(...statement.values));
       } catch (error) {
         return Promise.reject(error);
       }

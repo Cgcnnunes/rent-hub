@@ -7,13 +7,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ErrorCodeEnum, IDENTIFIER_PATTERN } from '@rent-hub/contracts';
 
-import {
-  FieldNotes,
-  PageHeader,
-  Panel,
-  RetryNotice,
-  useFieldIds,
-} from '../../_components';
+import { FieldNotes, PageHeader, Panel, RetryNotice, useFieldIds } from '../../_components';
 import type { ApiFailure, ApiResult } from '../../_lib';
 import { areaFailureMessage } from '../../_lib';
 import { PageParameterEnum, PagePathEnum } from '../../_lib';
@@ -80,10 +74,7 @@ export interface Loaded<Data> {
 }
 
 // Loads once for each key and again after retry(); a late answer for an old key is ignored.
-export function useLoad<Data>(
-  key: string,
-  load: () => Promise<ApiResult<Data>>,
-): Loaded<Data> {
+export function useLoad<Data>(key: string, load: () => Promise<ApiResult<Data>>): Loaded<Data> {
   const [state, setState] = useState<Load<Data>>({ status: 'loading' });
 
   const [attempt, setAttempt] = useState(0);
@@ -95,9 +86,7 @@ export function useLoad<Data>(
       if (!current) return;
 
       setState(
-        result.ok
-          ? { data: result.data, status: 'ready' }
-          : { failure: result, status: 'failed' },
+        result.ok ? { data: result.data, status: 'ready' } : { failure: result, status: 'failed' },
       );
     });
 
@@ -122,10 +111,7 @@ export function useLoad<Data>(
 }
 
 // Shows why loading failed, with a button that tries again.
-export type FailureView = (props: {
-  failure: ApiFailure;
-  onRetry: () => void;
-}) => ReactNode;
+export type FailureView = (props: { failure: ApiFailure; onRetry: () => void }) => ReactNode;
 
 // The loading notice, or the failure with a retry button, while the data is not ready.
 export function LoadPending({

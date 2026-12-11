@@ -2,19 +2,11 @@ import type { Page } from '@playwright/test';
 
 import { SIGNED_CONTRACT_ID } from './contracts-backend';
 import { NOW } from './fixtures';
-import {
-  data,
-  listPage,
-  notFound,
-  queuedFailure,
-  readRequest,
-  recordOf,
-} from './mock-route';
+import { data, listPage, notFound, queuedFailure, readRequest, recordOf } from './mock-route';
 import type { Failure, RecordedRequest } from './mock-route';
 import { PROPERTY_ID, PROPERTY_NAME } from './portfolio-backend';
 
-const NOTIFICATIONS_ROUTE =
-  /\/api\/v1\/accounts\/[^/]+\/(?:notifications|calendar)/;
+const NOTIFICATIONS_ROUTE = /\/api\/v1\/accounts\/[^/]+\/(?:notifications|calendar)/;
 const NOTIFICATION_PATH = /^\/accounts\/[^/]+\/notifications\/([^/]+)$/;
 const CALENDAR_PATH = /^\/accounts\/[^/]+\/calendar$/;
 
@@ -177,9 +169,7 @@ export async function mockAlerts(page: Page, alerts: Alerts): Promise<void> {
 
       return data(
         route,
-        alerts.events.filter(
-          (entry) => String(entry.date) >= from && String(entry.date) <= to,
-        ),
+        alerts.events.filter((entry) => String(entry.date) >= from && String(entry.date) <= to),
       );
     }
 
@@ -191,9 +181,7 @@ export async function mockAlerts(page: Page, alerts: Alerts): Promise<void> {
       });
     }
 
-    const found = alerts.notifications.find(
-      (entry) => entry.id === notificationId,
-    );
+    const found = alerts.notifications.find((entry) => entry.id === notificationId);
 
     if (!found) return notFound(route);
 

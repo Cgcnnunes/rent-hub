@@ -57,9 +57,7 @@ function sum(items: Record<string, unknown>[], key: string): number {
 }
 
 function paymentReport(reports: Reports, year: number) {
-  const months = Array.from({ length: MONTHS }, (_, index) =>
-    rentMonth(year, index + 1),
-  );
+  const months = Array.from({ length: MONTHS }, (_, index) => rentMonth(year, index + 1));
 
   return {
     currency: 'EUR',
@@ -176,15 +174,9 @@ export function createReports(): Reports {
       entry('a5', 'signed', 'contract', '2026-11-20T15:30:00.000Z', {
         area: 'contracts',
       }),
-      entry(
-        'a6',
-        'account_settings_changed',
-        'account',
-        '2026-11-20T09:00:00.000Z',
-        {
-          area: null,
-        },
-      ),
+      entry('a6', 'account_settings_changed', 'account', '2026-11-20T09:00:00.000Z', {
+        area: null,
+      }),
       entry('a7', 'something_new', 'gadget', '2026-11-19T09:00:00.000Z', {
         actorUserId: 'user-2',
         area: 'documents',

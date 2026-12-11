@@ -20,11 +20,9 @@ const CREATE_LEDGER_SQL = `
   )
 `;
 
-const SELECT_APPLIED_SQL =
-  'SELECT name, checksum FROM schema_migrations ORDER BY name';
+const SELECT_APPLIED_SQL = 'SELECT name, checksum FROM schema_migrations ORDER BY name';
 
-const INSERT_APPLIED_SQL =
-  'INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)';
+const INSERT_APPLIED_SQL = 'INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)';
 
 export interface Migration {
   name: string;
@@ -49,19 +47,14 @@ export function loadMigrations(): Migration[] {
     const sql = readSqlFile(new URL(name, MIGRATIONS_DIRECTORY));
 
     return {
-      checksum: createHash(CHECKSUM_ALGORITHM)
-        .update(sql)
-        .digest(CHECKSUM_ENCODING),
+      checksum: createHash(CHECKSUM_ALGORITHM).update(sql).digest(CHECKSUM_ENCODING),
       name,
       sql,
     };
   });
 }
 
-export function applyMigrations(
-  database: DatabaseSync,
-  migrations: Migration[],
-): void {
+export function applyMigrations(database: DatabaseSync, migrations: Migration[]): void {
   runInTransaction(database, () => {
     database.exec(CREATE_LEDGER_SQL);
 
@@ -70,14 +63,8 @@ export function applyMigrations(
     for (const [index, row] of applied.entries()) {
       const migration = migrations[index];
 
-      if (
-        !migration ||
-        row.name !== migration.name ||
-        row.checksum !== migration.checksum
-      ) {
-        throw new Error(
-          `Applied migration is missing, reordered, or changed: ${String(row.name)}`,
-        );
+      if (!migration || row.name !== migration.name || row.checksum !== migration.checksum) {
+        throw new Error(`Applied migration is missing, reordered, or changed: ${String(row.name)}`);
       }
     }
 

@@ -15,12 +15,7 @@ import {
   useEditState,
 } from '../../_components';
 import type { ApiResult } from '../../_lib';
-import {
-  categoryOf,
-  deleteExpense,
-  getExpense,
-  updateExpense,
-} from '../../_lib';
+import { categoryOf, deleteExpense, getExpense, updateExpense } from '../../_lib';
 import { fromCents, toCents } from '../contracts';
 import { RecordDocuments } from '../documents';
 import { SelectField } from '../payments';
@@ -65,11 +60,7 @@ async function loadEditing(
   };
 }
 
-function Form({
-  accountId,
-  data: editing,
-  setData,
-}: RecordContentProps<Editing>): ReactNode {
+function Form({ accountId, data: editing, setData }: RecordContentProps<Editing>): ReactNode {
   const { expense, properties } = editing;
 
   const [category, setCategory] = useState(expense.category);
@@ -84,16 +75,7 @@ function Form({
 
   const state = useEditState();
 
-  const {
-    busy,
-    confirming,
-    deleted,
-    error,
-    message,
-    setBusy,
-    setError,
-    setMessage,
-  } = state;
+  const { busy, confirming, deleted, error, message, setBusy, setError, setMessage } = state;
 
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -132,11 +114,7 @@ function Form({
   };
 
   const remove = (): Promise<void> =>
-    deleteRecord(
-      state,
-      () => deleteExpense(accountId, expense.id),
-      expenseFailure,
-    );
+    deleteRecord(state, () => deleteExpense(accountId, expense.id), expenseFailure);
 
   if (deleted) {
     return (
@@ -155,11 +133,7 @@ function Form({
         description={MESSAGES.expenseMoveHelp}
         title={propertyName(properties, expense.propertyId)}
       >
-        <form
-          className="form"
-          noValidate
-          onSubmit={(event) => void save(event)}
-        >
+        <form className="form" noValidate onSubmit={(event) => void save(event)}>
           <FormError message={confirming ? null : error} />
           <SelectField
             label={MESSAGES.expenseCategoryLabel}
@@ -184,9 +158,7 @@ function Form({
           <SaveActions busy={busy} />
         </form>
       </Panel>
-      <RecordDocuments
-        record={{ recordId: expense.id, recordType: 'expense' }}
-      />
+      <RecordDocuments record={{ recordId: expense.id, recordType: 'expense' }} />
       <DeletePanel
         confirmDescription={MESSAGES.expenseDeleteConfirm}
         description={MESSAGES.expenseDeleteDescription}
@@ -206,9 +178,7 @@ export function ExpenseEdit(): ReactNode {
       description={MESSAGES.expenseChangeDescription}
       editorOf={AreaEnum.EXPENSES}
       failure={ExpenseLoadFailure}
-      load={(expenseId, account) =>
-        loadEditing(account.id, expenseId, account.access)
-      }
+      load={(expenseId, account) => loadEditing(account.id, expenseId, account.access)}
       title={MESSAGES.expenseChangeTitle}
     />
   );

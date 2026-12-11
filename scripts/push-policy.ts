@@ -20,11 +20,7 @@ export function validatePushDestination(remoteRef: string): void {
   }
 }
 
-export function validatePushRef(
-  localRef: string,
-  remoteRef: string,
-  current: string,
-): void {
+export function validatePushRef(localRef: string, remoteRef: string, current: string): void {
   validatePushDestination(remoteRef);
 
   if (!BRANCH_PATTERN.test(localRef) || localRef !== current) {
@@ -32,10 +28,7 @@ export function validatePushRef(
   }
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const refs = readFileSync(0, 'utf8').trim().split('\n').filter(Boolean);
 
   let hasBranch = false;
@@ -43,8 +36,7 @@ if (
   for (const ref of refs) {
     const [localRef, localSha, remoteRef] = ref.trim().split(/\s+/u);
 
-    if (!localRef || !localSha || !remoteRef)
-      throw new Error('Invalid push ref input.');
+    if (!localRef || !localSha || !remoteRef) throw new Error('Invalid push ref input.');
 
     if (!remoteRef.startsWith(BRANCH_REF_PREFIX)) continue;
 

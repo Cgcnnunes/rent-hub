@@ -12,13 +12,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum, RentStatusEnum } from '@rent-hub/contracts';
 
-import {
-  ConfirmDialog,
-  NextSection,
-  PageHeader,
-  Panel,
-  useSession,
-} from '../../_components';
+import { ConfirmDialog, NextSection, PageHeader, Panel, useSession } from '../../_components';
 import type { ApiFailure, ApiResult } from '../../_lib';
 import {
   cancelRentChange,
@@ -135,58 +129,24 @@ interface FormBase {
 type Done = (updated: RentLedger, message: string) => void;
 
 // The form for the open mode.
-function ModeForm({
-  form,
-  mode,
-  onDone,
-}: {
-  form: FormBase;
-  mode: Mode;
-  onDone: Done;
-}): ReactNode {
+function ModeForm({ form, mode, onDone }: { form: FormBase; mode: Mode; onDone: Done }): ReactNode {
   switch (mode.kind) {
     case 'receipt':
       return (
-        <ReceiptSteps
-          {...form}
-          key={mode.receipt?.id}
-          onDone={onDone}
-          receipt={mode.receipt}
-        />
+        <ReceiptSteps {...form} key={mode.receipt?.id} onDone={onDone} receipt={mode.receipt} />
       );
     case 'schedule':
       return <ScheduleSteps {...form} onDone={onDone} />;
     case 'entry':
-      return (
-        <EntryForm
-          {...form}
-          key={mode.rent?.id}
-          onDone={onDone}
-          rent={mode.rent}
-        />
-      );
+      return <EntryForm {...form} key={mode.rent?.id} onDone={onDone} rent={mode.rent} />;
     case 'reduction':
-      return (
-        <ReductionForm
-          {...form}
-          key={mode.rent.id}
-          onDone={onDone}
-          rent={mode.rent}
-        />
-      );
+      return <ReductionForm {...form} key={mode.rent.id} onDone={onDone} rent={mode.rent} />;
     case 'deposit':
       return <DepositForm {...form} onDone={onDone} />;
     case 'change':
       return <ChangeForm {...form} onDone={onDone} />;
     case 'apply':
-      return (
-        <ChangeApply
-          {...form}
-          change={mode.change}
-          key={mode.change.id}
-          onDone={onDone}
-        />
-      );
+      return <ChangeApply {...form} change={mode.change} key={mode.change.id} onDone={onDone} />;
   }
 }
 
@@ -212,12 +172,7 @@ function CreateRentButtons({
       >
         {MESSAGES.rentScheduleOpen}
       </button>
-      <button
-        className="button"
-        disabled={busy}
-        onClick={onAddEntry}
-        type="button"
-      >
+      <button className="button" disabled={busy} onClick={onAddEntry} type="button">
         {MESSAGES.rentEntryAdd}
       </button>
     </>
@@ -305,10 +260,7 @@ function OtherActions({
   const { schedule } = ledger;
 
   return (
-    <Panel
-      description={MESSAGES.rentOtherDescription}
-      title={MESSAGES.contractOtherActionsTitle}
-    >
+    <Panel description={MESSAGES.rentOtherDescription} title={MESSAGES.contractOtherActionsTitle}>
       <div className="form__actions">
         {canEdit ? (
           <CreateRentButtons
@@ -325,26 +277,15 @@ function OtherActions({
             onClick={() => onAutomatic(!schedule.automatic)}
             type="button"
           >
-            {schedule.automatic
-              ? MESSAGES.rentAutomaticStop
-              : MESSAGES.rentAutomaticStart}
+            {schedule.automatic ? MESSAGES.rentAutomaticStop : MESSAGES.rentAutomaticStart}
           </button>
         ) : null}
-        <button
-          aria-expanded={isHistoryShown}
-          className="button"
-          onClick={onHistory}
-          type="button"
-        >
+        <button aria-expanded={isHistoryShown} className="button" onClick={onHistory} type="button">
           {isHistoryShown ? MESSAGES.rentHistoryHide : MESSAGES.rentHistoryShow}
         </button>
       </div>
       {isHistoryShown ? (
-        <RentHistory
-          accountId={accountId}
-          contractId={contractId}
-          version={version}
-        />
+        <RentHistory accountId={accountId} contractId={contractId} version={version} />
       ) : null}
     </Panel>
   );
@@ -378,10 +319,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
   if (state.status !== 'ready') {
     return (
       <>
-        <PageHeader
-          description={MESSAGES.rentViewDescription}
-          title={MESSAGES.areaPayments}
-        />
+        <PageHeader description={MESSAGES.rentViewDescription} title={MESSAGES.areaPayments} />
         <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />
         {state.status === 'failed' ? <BackToPayments /> : null}
       </>
@@ -455,15 +393,10 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
   ): Promise<ApiFailure | null> => {
     const result = await request;
 
-    return result.ok
-      ? settled(getRentLedger(account.id, contractId), message)
-      : result;
+    return result.ok ? settled(getRentLedger(account.id, contractId), message) : result;
   };
 
-  const direct = (
-    request: () => Promise<ApiResult<RentLedger>>,
-    message: string,
-  ): void => {
+  const direct = (request: () => Promise<ApiResult<RentLedger>>, message: string): void => {
     begin();
 
     setBusy(true);
@@ -504,11 +437,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       ask({
         confirmLabel: MESSAGES.rentChangeCancel,
         description: MESSAGES.rentChangeCancelConfirm,
-        run: () =>
-          settled(
-            cancelRentChange(account.id, change.id),
-            MESSAGES.rentChangeCancelled,
-          ),
+        run: () => settled(cancelRentChange(account.id, change.id), MESSAGES.rentChangeCancelled),
         title: MESSAGES.rentChangeCancel,
       }),
     changeEntry: (rent) => open({ kind: 'entry', rent })(),
@@ -528,11 +457,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       ask({
         confirmLabel: MESSAGES.rentEntryDelete,
         description: MESSAGES.rentEntryDeleteConfirm,
-        run: () =>
-          removed(
-            deleteExpectedRent(account.id, rent.id),
-            MESSAGES.rentEntryDeleted,
-          ),
+        run: () => removed(deleteExpectedRent(account.id, rent.id), MESSAGES.rentEntryDeleted),
         title: `${MESSAGES.rentEntryDelete}: ${rentLabel(rent, day)}`,
       }),
     deleteMovement: (movement) =>
@@ -550,11 +475,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       ask({
         confirmLabel: MESSAGES.rentReceiptDelete,
         description: MESSAGES.rentReceiptDeleteConfirm,
-        run: () =>
-          removed(
-            deleteRentReceipt(account.id, receipt.id),
-            MESSAGES.rentReceiptDeleted,
-          ),
+        run: () => removed(deleteRentReceipt(account.id, receipt.id), MESSAGES.rentReceiptDeleted),
         title: `${MESSAGES.rentReceiptDelete}: ${money(receipt.amount)}`,
       }),
     deleteReduction: (reduction) =>
@@ -562,10 +483,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         confirmLabel: MESSAGES.rentReductionRemove,
         description: MESSAGES.rentReductionRemoveConfirm,
         run: () =>
-          settled(
-            deleteRentReduction(account.id, reduction.id),
-            MESSAGES.rentReductionRemoved,
-          ),
+          settled(deleteRentReduction(account.id, reduction.id), MESSAGES.rentReductionRemoved),
         title: `${MESSAGES.rentReductionRemove}: ${money(reduction.amount)}`,
       }),
     proposeChange: open({ kind: 'change' }),
@@ -574,10 +492,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         confirmLabel: MESSAGES.rentHeldReenable,
         description: MESSAGES.rentHeldReenableConfirm,
         run: () =>
-          settled(
-            reenableRentPeriod(account.id, contractId, period),
-            MESSAGES.rentHeldReenabled,
-          ),
+          settled(reenableRentPeriod(account.id, contractId, period), MESSAGES.rentHeldReenabled),
         title: MESSAGES.rentHeldReenable,
       }),
   };
@@ -611,9 +526,7 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         onSchedule={schedule}
         showActions={canEdit && mode === null}
       />
-      {mode === null ? null : (
-        <ModeForm form={form} mode={mode} onDone={done} />
-      )}
+      {mode === null ? null : <ModeForm form={form} mode={mode} onDone={done} />}
       {mode === null ? (
         <>
           <RentEntries {...sections} />
@@ -631,11 +544,8 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
             onAddEntry={actions.addEntry}
             onAutomatic={(automatic) =>
               direct(
-                () =>
-                  setRentScheduleAutomatic(account.id, contractId, automatic),
-                automatic
-                  ? MESSAGES.rentAutomaticOn
-                  : MESSAGES.rentAutomaticOff,
+                () => setRentScheduleAutomatic(account.id, contractId, automatic),
+                automatic ? MESSAGES.rentAutomaticOn : MESSAGES.rentAutomaticOff,
               )
             }
             onHistory={() => setIsHistoryShown((previous) => !previous)}
@@ -647,16 +557,8 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       <BackToPayments />
       <ConfirmDialog
         busy={busy}
-        confirmLabel={
-          warning
-            ? MESSAGES.rentDepositDeleteAnyway
-            : (question?.confirmLabel ?? '')
-        }
-        description={
-          warning
-            ? negativeDepositWarning(warning)
-            : (question?.description ?? '')
-        }
+        confirmLabel={warning ? MESSAGES.rentDepositDeleteAnyway : (question?.confirmLabel ?? '')}
+        description={warning ? negativeDepositWarning(warning) : (question?.description ?? '')}
         error={question === null ? null : error}
         onCancel={() => {
           setQuestion(null);
@@ -679,10 +581,7 @@ export function RentView(): ReactNode {
   if (!contractId) {
     return (
       <>
-        <PageHeader
-          description={MESSAGES.rentViewDescription}
-          title={MESSAGES.areaPayments}
-        />
+        <PageHeader description={MESSAGES.rentViewDescription} title={MESSAGES.areaPayments} />
         <p className="notice">{MESSAGES.portfolioMissingRecord}</p>
         <BackToPayments />
       </>

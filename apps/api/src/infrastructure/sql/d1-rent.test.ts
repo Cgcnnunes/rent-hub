@@ -25,22 +25,17 @@ describe('rent records in local D1', () => {
   it('generates a schedule in one batch and records a keyed receipt once', async () => {
     const harness = createHarness(database());
 
-    const owner = await createUser(
-      harness,
-      'owner@example.test',
-      '198.51.100.1',
-    );
+    const owner = await createUser(harness, 'owner@example.test', '198.51.100.1');
 
     async function post<Data>(
       suffix: string,
       body: unknown,
       idempotencyKey?: string,
     ): Promise<Data> {
-      const response = await harness.post(
-        `/accounts/${owner.accountId}${suffix}`,
-        body,
-        { cookie: owner.cookie, idempotencyKey },
-      );
+      const response = await harness.post(`/accounts/${owner.accountId}${suffix}`, body, {
+        cookie: owner.cookie,
+        idempotencyKey,
+      });
 
       expect(response.ok).toBe(true);
 
@@ -69,26 +64,21 @@ describe('rent records in local D1', () => {
 
     await post(`/contracts/${contract.id}/sign`, {});
 
-    const generated = await post<{ ledger: Ledger }>(
-      `/contracts/${contract.id}/rent/schedule`,
-      { amount: RENT, dueDay: 8, frequency: 'monthly' },
-    );
+    const generated = await post<{ ledger: Ledger }>(`/contracts/${contract.id}/rent/schedule`, {
+      amount: RENT,
+      dueDay: 8,
+      frequency: 'monthly',
+    });
 
     expect(generated.ledger.expectedRents).toHaveLength(MONTHS_PER_YEAR);
 
     const receipt = {
-      allocations: [
-        { amount: RENT, expectedRentId: generated.ledger.expectedRents[0].id },
-      ],
+      allocations: [{ amount: RENT, expectedRentId: generated.ledger.expectedRents[0].id }],
       amount: RENT + 1,
       receivedDate: '2026-01-08',
     };
 
-    await post(
-      `/contracts/${contract.id}/rent-receipts`,
-      receipt,
-      RENT_REQUEST_KEY,
-    );
+    await post(`/contracts/${contract.id}/rent-receipts`, receipt, RENT_REQUEST_KEY);
 
     const ledger = await post<Ledger>(
       `/contracts/${contract.id}/rent-receipts`,

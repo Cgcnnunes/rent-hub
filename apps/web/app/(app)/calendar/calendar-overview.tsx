@@ -75,8 +75,7 @@ function rentSentence(event: CalendarEvent): string {
 const SENTENCES: Record<CalendarEventKind, (event: CalendarEvent) => string> = {
   contract_end: () => MESSAGES.calendarContractEnd,
   contract_start: () => MESSAGES.calendarContractStart,
-  maintenance_planned: (event) =>
-    `${MESSAGES.calendarMaintenancePlanned} ${event.title ?? ''}.`,
+  maintenance_planned: (event) => `${MESSAGES.calendarMaintenancePlanned} ${event.title ?? ''}.`,
   notice_deadline: () => MESSAGES.calendarNoticeDeadline,
   notice_reminder: (event) =>
     `${MESSAGES.calendarNoticeReminderStart} ${event.daysBefore ?? ''} ${MESSAGES.calendarNoticeReminderEnd}`,
@@ -91,9 +90,7 @@ export function calendarSentence(event: CalendarEvent): string {
 // The page that shows the record behind the event.
 function eventPath(event: CalendarEvent): string | null {
   if (event.kind === CalendarEventKindEnum.MAINTENANCE_PLANNED) {
-    return event.maintenanceId
-      ? viewMaintenancePath(event.maintenanceId)
-      : null;
+    return event.maintenanceId ? viewMaintenancePath(event.maintenanceId) : null;
   }
 
   if (!event.contractId) return null;
@@ -111,16 +108,10 @@ function byDay(events: readonly CalendarEvent[]): [string, CalendarEvent[]][] {
     days.set(event.date, [...(days.get(event.date) ?? []), event]);
   }
 
-  return [...days.entries()].sort(([first], [second]) =>
-    first.localeCompare(second),
-  );
+  return [...days.entries()].sort(([first], [second]) => first.localeCompare(second));
 }
 
-function EventRows({
-  events,
-}: {
-  events: readonly CalendarEvent[];
-}): ReactNode {
+function EventRows({ events }: { events: readonly CalendarEvent[] }): ReactNode {
   return (
     <ul className="records">
       {events.map((event) => {
@@ -165,9 +156,8 @@ export function CalendarOverview(): ReactNode {
 
   const range = monthRange(month);
 
-  const { retry, state } = useLoad(
-    [account.id, month].join(SeparatorEnum.KEY),
-    () => listCalendar(account.id, range),
+  const { retry, state } = useLoad([account.id, month].join(SeparatorEnum.KEY), () =>
+    listCalendar(account.id, range),
   );
 
   const monthName = MONTH_NAME.format(new Date(`${month}${MIDDAY_SUFFIX}`));
@@ -176,10 +166,7 @@ export function CalendarOverview(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.calendarDescription}
-        title={MESSAGES.calendarTitle}
-      />
+      <PageHeader description={MESSAGES.calendarDescription} title={MESSAGES.calendarTitle} />
       <Panel title={monthName}>
         <div className="form__actions">
           <button
@@ -201,24 +188,16 @@ export function CalendarOverview(): ReactNode {
           {`${MESSAGES.calendarShowing} ${monthName}.`}
         </p>
         {state.status === 'ready' ? null : (
-          <LoadPending
-            failure={NotificationLoadFailure}
-            onRetry={retry}
-            state={state}
-          />
+          <LoadPending failure={NotificationLoadFailure} onRetry={retry} state={state} />
         )}
-        {days?.length === 0 ? (
-          <p className="notice">{MESSAGES.calendarEmpty}</p>
-        ) : null}
+        {days?.length === 0 ? <p className="notice">{MESSAGES.calendarEmpty}</p> : null}
       </Panel>
       {days?.map(([date, events]) => (
         <section className="panel" key={date}>
           <h2 className="calendar-day__title">
             {day(date)}
             {daysFrom(now, date) === TODAY ? (
-              <span className="calendar-day__today">
-                {` · ${MESSAGES.calendarToday}`}
-              </span>
+              <span className="calendar-day__today">{` · ${MESSAGES.calendarToday}`}</span>
             ) : null}
           </h2>
           <EventRows events={events} />

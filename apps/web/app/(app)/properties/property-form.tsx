@@ -13,11 +13,7 @@ import {
   PROPERTY_TYPES,
   isPostalCode,
 } from '@rent-hub/contracts';
-import type {
-  PropertyDetail,
-  PropertyFields,
-  PropertyType,
-} from '@rent-hub/contracts';
+import type { PropertyDetail, PropertyFields, PropertyType } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -78,10 +74,7 @@ function toDraft(property: PropertyFields): Draft {
     areaSquareMeters:
       property.areaSquareMeters === null
         ? ''
-        : String(property.areaSquareMeters).replace(
-            DecimalMarkEnum.POINT,
-            DecimalMarkEnum.COMMA,
-          ),
+        : String(property.areaSquareMeters).replace(DecimalMarkEnum.POINT, DecimalMarkEnum.COMMA),
     bedrooms: property.bedrooms === null ? '' : String(property.bedrooms),
     buildingNumber: property.buildingNumber ?? '',
     floorDoor: property.floorDoor ?? '',
@@ -127,15 +120,9 @@ function check(draft: Draft): Problems {
   const area = draft.areaSquareMeters.trim();
 
   if (area.length > 0) {
-    const value = Number(
-      area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT),
-    );
+    const value = Number(area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT));
 
-    if (
-      !DECIMAL_PATTERN.test(area) ||
-      value <= 0 ||
-      value > AREA_MAXIMUM_SQUARE_METERS
-    ) {
+    if (!DECIMAL_PATTERN.test(area) || value <= 0 || value > AREA_MAXIMUM_SQUARE_METERS) {
       problems.areaSquareMeters = MESSAGES.portfolioInvalidArea;
     }
   }
@@ -151,9 +138,7 @@ function toFields(draft: Draft): PropertyFields {
   return {
     address: draft.address.trim(),
     areaSquareMeters:
-      area.length > 0
-        ? Number(area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT))
-        : null,
+      area.length > 0 ? Number(area.replace(DecimalMarkEnum.COMMA, DecimalMarkEnum.POINT)) : null,
     bedrooms: bedrooms.length > 0 ? Number(bedrooms) : null,
     buildingNumber: optional(draft.buildingNumber),
     floorDoor: optional(draft.floorDoor),
@@ -224,9 +209,7 @@ function PropertyForm({
 
       setProblems(
         Object.fromEntries(
-          result.fields
-            .filter(isField)
-            .map((field) => [field, MESSAGES.portfolioInvalidValue]),
+          result.fields.filter(isField).map((field) => [field, MESSAGES.portfolioInvalidValue]),
         ),
       );
     });
@@ -326,11 +309,7 @@ function PropertyForm({
         value={draft.notes}
       />
       <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={busy}
-          type="submit"
-        >
+        <button className="button button--primary" disabled={busy} type="submit">
           {MESSAGES.save}
         </button>
         <Link className="button" href={cancelHref}>

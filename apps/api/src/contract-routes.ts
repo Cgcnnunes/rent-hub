@@ -24,10 +24,7 @@ import type {
 
 import { accountApiError } from './account-routes.ts';
 import { ContractError } from './application/contracts/index.ts';
-import type {
-  ContractFilter,
-  ContractService,
-} from './application/contracts/index.ts';
+import type { ContractFilter, ContractService } from './application/contracts/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
   isContractStatus,
@@ -128,9 +125,7 @@ function toApiError(error: unknown): ApiError | null {
     case 'forbidden':
       return forbidden();
     case 'invalid_field':
-      return validationFailed([
-        { code: FieldErrorCodeEnum.INVALID, field: error.field ?? '' },
-      ]);
+      return validationFailed([{ code: FieldErrorCodeEnum.INVALID, field: error.field ?? '' }]);
     case 'no_renewal':
       return conflict(
         ErrorCodeEnum.NO_PENDING_RENEWAL,
@@ -175,33 +170,25 @@ function isCount(value: number): boolean {
 }
 
 function isAmount(value: number): boolean {
-  return (
-    Number.isInteger(value) && value > 0 && value <= CONTRACT_AMOUNT_MAXIMUM
-  );
+  return Number.isInteger(value) && value > 0 && value <= CONTRACT_AMOUNT_MAXIMUM;
 }
 
 function isRenewalMonths(value: number): boolean {
-  return (
-    Number.isInteger(value) && value > 0 && value <= RENEWAL_MONTHS_MAXIMUM
-  );
+  return Number.isInteger(value) && value > 0 && value <= RENEWAL_MONTHS_MAXIMUM;
 }
 
 function requiredDate(reader: Reader, field: string): string | undefined {
   return requiredText(reader, field, DATE_LENGTH, isDate);
 }
 
-function optionalDate(
-  reader: Reader,
-  field: string,
-): string | null | undefined {
+function optionalDate(reader: Reader, field: string): string | null | undefined {
   return optionalText(reader, field, DATE_LENGTH, isDate);
 }
 
 function readPets(reader: Reader): ContractFields['pets'] | undefined {
   const value = reader.input.pets;
 
-  if (value === undefined)
-    return reader.partial ? undefined : PetAnswerEnum.UNKNOWN;
+  if (value === undefined) return reader.partial ? undefined : PetAnswerEnum.UNKNOWN;
 
   if (value === null) return PetAnswerEnum.UNKNOWN;
 
@@ -214,9 +201,7 @@ function readPets(reader: Reader): ContractFields['pets'] | undefined {
   return value;
 }
 
-function readFrequency(
-  reader: Reader,
-): ContractFields['rentFrequency'] | undefined {
+function readFrequency(reader: Reader): ContractFields['rentFrequency'] | undefined {
   const value = reader.input.rentFrequency;
 
   if (value === undefined) return reader.partial ? undefined : null;
@@ -258,17 +243,13 @@ function readTenantIds(reader: Reader): string[] | undefined {
   const value = reader.input[field];
 
   if (value === undefined) {
-    if (!reader.partial)
-      reader.problems.push({ code: FieldErrorCodeEnum.REQUIRED, field });
+    if (!reader.partial) reader.problems.push({ code: FieldErrorCodeEnum.REQUIRED, field });
 
     return undefined;
   }
 
   const ids = Array.isArray(value)
-    ? value.filter(
-        (entry): entry is string =>
-          typeof entry === 'string' && isIdentifier(entry),
-      )
+    ? value.filter((entry): entry is string => typeof entry === 'string' && isIdentifier(entry))
     : [];
 
   const isValid =
@@ -287,10 +268,7 @@ function readTenantIds(reader: Reader): string[] | undefined {
   return ids;
 }
 
-function parseContract(
-  input: Input,
-  partial: boolean,
-): Partial<ContractFields> {
+function parseContract(input: Input, partial: boolean): Partial<ContractFields> {
   const reader = createReader(input, CONTRACT_FIELDS, partial);
 
   const changes = defined({
@@ -301,21 +279,11 @@ function parseContract(
     noticeReminderDays: readReminderDays(reader),
     otherAdults: optionalNumber(reader, 'otherAdults', isCount),
     pets: readPets(reader),
-    propertyId: requiredText(
-      reader,
-      'propertyId',
-      IDENTIFIER_MAXIMUM_LENGTH,
-      isIdentifier,
-    ),
+    propertyId: requiredText(reader, 'propertyId', IDENTIFIER_MAXIMUM_LENGTH, isIdentifier),
     renewalMonths: optionalNumber(reader, 'renewalMonths', isRenewalMonths),
     rentAmount: optionalNumber(reader, 'rentAmount', isAmount),
     rentFrequency: readFrequency(reader),
-    roomId: optionalText(
-      reader,
-      'roomId',
-      IDENTIFIER_MAXIMUM_LENGTH,
-      isIdentifier,
-    ),
+    roomId: optionalText(reader, 'roomId', IDENTIFIER_MAXIMUM_LENGTH, isIdentifier),
     startDate: requiredDate(reader, 'startDate'),
     tenantIds: readTenantIds(reader),
   });
@@ -325,9 +293,7 @@ function parseContract(
   return changes;
 }
 
-function isContractFields(
-  value: Partial<ContractFields>,
-): value is ContractFields {
+function isContractFields(value: Partial<ContractFields>): value is ContractFields {
   return CONTRACT_FIELDS.every((field) => value[field] !== undefined);
 }
 
@@ -352,11 +318,7 @@ function parseEarlyEnd(input: Input): string {
 }
 
 function parseNonRenewal(input: Input): NonRenewal {
-  const reader = createReader(
-    input,
-    ['intendedEndDate', 'noticeSentDate'],
-    false,
-  );
+  const reader = createReader(input, ['intendedEndDate', 'noticeSentDate'], false);
 
   const intendedEndDate = requiredDate(reader, 'intendedEndDate');
 
@@ -373,22 +335,14 @@ function parseNonRenewal(input: Input): NonRenewal {
 
 // Both fields are optional: without them the contract keeps its renewal length and has no deadline yet.
 function parseConfirmation(input: Input): RenewalConfirmationRequest {
-  const reader = createReader(
-    input,
-    ['noticeDeadline', 'renewalMonths'],
-    false,
-  );
+  const reader = createReader(input, ['noticeDeadline', 'renewalMonths'], false);
 
   const terms: RenewalConfirmationRequest = {
     noticeDeadline: optionalDate(reader, 'noticeDeadline'),
   };
 
   if (Object.hasOwn(input, 'renewalMonths')) {
-    terms.renewalMonths = optionalNumber(
-      reader,
-      'renewalMonths',
-      isRenewalMonths,
-    );
+    terms.renewalMonths = optionalNumber(reader, 'renewalMonths', isRenewalMonths);
   }
 
   finish(reader);
@@ -398,9 +352,7 @@ function parseConfirmation(input: Input): RenewalConfirmationRequest {
 
 function readFilter(url: URL): ContractFilter {
   for (const name of url.searchParams.keys()) {
-    const isKnown =
-      name === QueryParameterEnum.PROPERTY_ID ||
-      name === QueryParameterEnum.STATUS;
+    const isKnown = name === QueryParameterEnum.PROPERTY_ID || name === QueryParameterEnum.STATUS;
 
     if (!isKnown || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
@@ -430,18 +382,10 @@ export function createContractRoutes(
   requireUser: RequireUser,
   appOrigin: string,
 ): Route {
-  function action(
-    method: string,
-    pattern: string,
-    run: Service,
-  ): RouteDefinition {
+  function action(method: string, pattern: string, run: Service): RouteDefinition {
     return {
       async handle({ parameters, user }) {
-        const data = await run(
-          user,
-          parameters.accountId,
-          parameters.contractId,
-        );
+        const data = await run(user, parameters.accountId, parameters.contractId);
 
         return json({ data });
       },
@@ -454,11 +398,7 @@ export function createContractRoutes(
     {
       async handle({ parameters, url, user }) {
         const body: ContractListResponse = {
-          data: await contracts.list(
-            user,
-            parameters.accountId,
-            readFilter(url),
-          ),
+          data: await contracts.list(user, parameters.accountId, readFilter(url)),
           page: LAST_PAGE,
         };
 
@@ -501,11 +441,7 @@ export function createContractRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await contracts.remove(
-          user,
-          parameters.accountId,
-          parameters.contractId,
-        );
+        await contracts.remove(user, parameters.accountId, parameters.contractId);
 
         return noContent();
       },
@@ -513,11 +449,7 @@ export function createContractRoutes(
       pattern: CONTRACT_PATH,
     },
     action(HttpMethodEnum.POST, `${CONTRACT_PATH}/sign`, contracts.sign),
-    action(
-      HttpMethodEnum.POST,
-      `${CONTRACT_PATH}/return-to-draft`,
-      contracts.returnToDraft,
-    ),
+    action(HttpMethodEnum.POST, `${CONTRACT_PATH}/return-to-draft`, contracts.returnToDraft),
     action(HttpMethodEnum.POST, `${CONTRACT_PATH}/cancel`, contracts.cancel),
     {
       async handle({ parameters, request, user }) {

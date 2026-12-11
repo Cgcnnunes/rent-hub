@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  AREAS,
-  allows,
-  allowsDocument,
-  effectiveAccess,
-  uniformAccess,
-} from './access.ts';
+import { AREAS, allows, allowsDocument, effectiveAccess, uniformAccess } from './access.ts';
 
 describe('access rules', () => {
   it('lets a Viewer read, an Editor read and write, and No access do neither', () => {
@@ -19,9 +13,7 @@ describe('access rules', () => {
   });
 
   it('gives the owner Editor everywhere and a member only what is recorded', () => {
-    const owner = effectiveAccess(true, [
-      { area: 'payments', level: 'no_access' },
-    ]);
+    const owner = effectiveAccess(true, [{ area: 'payments', level: 'no_access' }]);
     const member = effectiveAccess(false, [
       { area: 'payments', level: 'editor' },
       { area: 'documents', level: 'viewer' },
@@ -56,11 +48,7 @@ describe('access rules', () => {
     expect(allowsDocument(editor, 'contracts', 'change')).toBe(true);
     expect(allowsDocument(editor, 'payments', 'delete')).toBe(false);
     expect(
-      allowsDocument(
-        { ...uniformAccess('editor'), documents: 'no_access' },
-        'contracts',
-        'read',
-      ),
+      allowsDocument({ ...uniformAccess('editor'), documents: 'no_access' }, 'contracts', 'read'),
     ).toBe(false);
   });
 });

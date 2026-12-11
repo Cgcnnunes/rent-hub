@@ -221,9 +221,7 @@ function depositBalance(movements: StoredMovement[]): number {
 }
 
 function contractOf(portfolio: Portfolio) {
-  const property = portfolio.properties.find(
-    (candidate) => candidate.id === PROPERTY_ID,
-  );
+  const property = portfolio.properties.find((candidate) => candidate.id === PROPERTY_ID);
 
   return {
     endDate: CONTRACT_END,
@@ -233,16 +231,12 @@ function contractOf(portfolio: Portfolio) {
     rentFrequency: 'monthly',
     room: {
       id: ROOM_ID,
-      name:
-        property?.rooms.find((candidate) => candidate.id === ROOM_ID)?.name ??
-        null,
+      name: property?.rooms.find((candidate) => candidate.id === ROOM_ID)?.name ?? null,
     },
     signers: [
       {
         id: TENANT_ID,
-        name:
-          portfolio.tenants.find((tenant) => tenant.id === TENANT_ID)?.fields
-            .name ?? null,
+        name: portfolio.tenants.find((tenant) => tenant.id === TENANT_ID)?.fields.name ?? null,
       },
     ],
     startDate: CONTRACT_START,
@@ -251,9 +245,7 @@ function contractOf(portfolio: Portfolio) {
 }
 
 function summaryOf(rent: Rent) {
-  const allocatedAmount = sum(
-    rent.rents.map((entry) => allocatedTo(rent, entry.id)),
-  );
+  const allocatedAmount = sum(rent.rents.map((entry) => allocatedTo(rent, entry.id)));
   const receivedAmount = sum(rent.receipts.map((receipt) => receipt.amount));
 
   return {
@@ -314,9 +306,7 @@ function ledgerOf(rent: Rent, portfolio: Portfolio) {
       status: statusOf(rent, entry),
     })),
     receipts: rent.receipts.map((receipt) => {
-      const allocatedAmount = sum(
-        receipt.allocations.map((allocation) => allocation.amount),
-      );
+      const allocatedAmount = sum(receipt.allocations.map((allocation) => allocation.amount));
 
       return {
         ...receipt,
@@ -364,12 +354,8 @@ function generationOf(rent: Rent, body: Fields) {
   for (let month = 1; month <= MONTHS_PER_YEAR; month += 1) {
     const periodStart = monthStart(2026, month);
     const periodEnd = monthEnd(2026, month);
-    const existing = rent.rents.find(
-      (entry) => entry.periodStart === periodStart,
-    );
-    const isSuppressed = rent.suppressedPeriods.some(
-      (period) => period.startDate === periodStart,
-    );
+    const existing = rent.rents.find((entry) => entry.periodStart === periodStart);
+    const isSuppressed = rent.suppressedPeriods.some((period) => period.startDate === periodStart);
     const isPartial = rent.partialFirst && month === 1;
 
     if (existing || isSuppressed) {
@@ -397,11 +383,8 @@ function generationOf(rent: Rent, body: Fields) {
 }
 
 function changePreview(rent: Rent, change: StoredChange) {
-  const affected = rent.rents.filter(
-    (entry) => entry.periodStart >= change.effectiveDate,
-  );
-  const hasActivity = (entry: StoredRent) =>
-    remainingOf(rent, entry) !== entry.amount;
+  const affected = rent.rents.filter((entry) => entry.periodStart >= change.effectiveDate);
+  const hasActivity = (entry: StoredRent) => remainingOf(rent, entry) !== entry.amount;
   const period = ({ amount, id, periodEnd, periodStart }: StoredRent) => ({
     amount,
     expectedRentId: id,
@@ -449,18 +432,11 @@ type RentHandler = (
   parts: readonly string[],
 ) => Promise<void> | null;
 
-function ledger(
-  { portfolio, rent }: RentContext,
-  route: Route,
-  status = 200,
-): Promise<void> {
+function ledger({ portfolio, rent }: RentContext, route: Route, status = 200): Promise<void> {
   return data(route, ledgerOf(rent, portfolio), status);
 }
 
-function generateSchedule(
-  context: RentContext,
-  { body, route }: MockRequest,
-): Promise<void> {
+function generateSchedule(context: RentContext, { body, route }: MockRequest): Promise<void> {
   const { nextId, portfolio, rent } = context;
   const generation = generationOf(rent, body);
   const schedule = Object.fromEntries(
@@ -478,9 +454,7 @@ function generateSchedule(
     });
   }
 
-  rent.rents.sort((first, second) =>
-    first.periodStart.localeCompare(second.periodStart),
-  );
+  rent.rents.sort((first, second) => first.periodStart.localeCompare(second.periodStart));
   rent.schedule = { ...schedule, updatedAt: NOW };
 
   return data(route, { generation, ledger: ledgerOf(rent, portfolio) });
@@ -533,10 +507,7 @@ function contractRent(
   }
 }
 
-type ContractCollection = (
-  context: RentContext,
-  request: MockRequest,
-) => Promise<void>;
+type ContractCollection = (context: RentContext, request: MockRequest) => Promise<void>;
 
 const addExpectedRent: ContractCollection = (context, { body, route }) => {
   const { nextId, rent } = context;
@@ -622,8 +593,7 @@ const contractScoped: RentHandler = (context, request, parts) => {
     return contractRent(context, request, action, extra);
   }
 
-  const collection =
-    resource === undefined ? undefined : CONTRACT_COLLECTIONS[resource];
+  const collection = resource === undefined ? undefined : CONTRACT_COLLECTIONS[resource];
 
   return collection ? collection(context, request) : null;
 };
@@ -678,9 +648,7 @@ const removeReduction: RentHandler = (context, { route }, parts) => {
 
   if (resource !== 'rent-reductions') return null;
 
-  context.rent.reductions = context.rent.reductions.filter(
-    (entry) => entry.id !== id,
-  );
+  context.rent.reductions = context.rent.reductions.filter((entry) => entry.id !== id);
 
   return ledger(context, route);
 };
@@ -783,11 +751,7 @@ function answerRent(context: RentContext, request: MockRequest): Promise<void> {
 }
 
 // Answers the rent endpoints of contract-1. Register it after mockContracts so that it takes these paths.
-export async function mockRent(
-  page: Page,
-  rent: Rent,
-  portfolio: Portfolio,
-): Promise<void> {
+export async function mockRent(page: Page, rent: Rent, portfolio: Portfolio): Promise<void> {
   const context = { nextId: idSequence(), portfolio, rent };
 
   await page.route(RENT_ROUTE, (route) => {

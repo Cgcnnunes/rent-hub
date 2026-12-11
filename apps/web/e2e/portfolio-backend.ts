@@ -1,15 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LABEL_SEPARATOR } from '@rent-hub/contracts';
 
-import {
-  data,
-  error,
-  idSequence,
-  listPage,
-  noContent,
-  notFound,
-  readRequest,
-} from './mock-route';
+import { data, error, idSequence, listPage, noContent, notFound, readRequest } from './mock-route';
 import type { Fields, MockRequest } from './mock-route';
 
 const CREATED_AT = '2026-12-01T12:00:00.000Z';
@@ -160,17 +152,12 @@ function tenants(
   return data(route, tenant(found));
 }
 
-function propertyList(
-  { portfolio }: PortfolioContext,
-  { route, url }: MockRequest,
-): Promise<void> {
+function propertyList({ portfolio }: PortfolioContext, { route, url }: MockRequest): Promise<void> {
   const archived = url.searchParams.get('archived') === 'true';
 
   return listPage(
     route,
-    portfolio.properties
-      .filter((entry) => (entry.archivedAt !== null) === archived)
-      .map(property),
+    portfolio.properties.filter((entry) => (entry.archivedAt !== null) === archived).map(property),
   );
 }
 
@@ -198,9 +185,7 @@ function rooms(
   { childAction, childId, found }: PropertyTarget,
 ): Promise<void> {
   const room = found.rooms.find((entry) => entry.id === childId);
-  const isTaken = found.rooms.some(
-    (entry) => entry !== room && entry.name === body.name,
-  );
+  const isTaken = found.rooms.some((entry) => entry !== room && entry.name === body.name);
 
   if (method !== 'DELETE' && !childAction && isTaken) {
     return error(route, 409, 'ROOM_NAME_TAKEN');
@@ -239,9 +224,7 @@ function propertyTenants(
   if (method === 'GET') {
     return listPage(
       route,
-      portfolio.tenants
-        .filter((entry) => found.tenantIds.includes(entry.id))
-        .map(tenant),
+      portfolio.tenants.filter((entry) => found.tenantIds.includes(entry.id)).map(tenant),
     );
   }
 
@@ -288,9 +271,7 @@ function propertyItem(
   }
 
   if (method === 'DELETE') {
-    portfolio.properties = portfolio.properties.filter(
-      (entry) => entry !== found,
-    );
+    portfolio.properties = portfolio.properties.filter((entry) => entry !== found);
 
     return noContent(route);
   }
@@ -300,10 +281,7 @@ function propertyItem(
   return data(route, property(found));
 }
 
-function answerPortfolio(
-  context: PortfolioContext,
-  request: MockRequest,
-): Promise<void> {
+function answerPortfolio(context: PortfolioContext, request: MockRequest): Promise<void> {
   const [, collection, itemId, child, childId, childAction] =
     PORTFOLIO_PATH.exec(request.path) ?? [];
 
@@ -315,9 +293,7 @@ function answerPortfolio(
       : createProperty(context, request);
   }
 
-  const found = context.portfolio.properties.find(
-    (entry) => entry.id === itemId,
-  );
+  const found = context.portfolio.properties.find((entry) => entry.id === itemId);
 
   if (!found) return notFound(request.route);
 
@@ -330,24 +306,18 @@ function answerPortfolio(
 }
 
 // Answers the property, room and tenant endpoints. Register it after mockApi so that it takes these paths.
-export async function mockPortfolio(
-  page: Page,
-  portfolio: Portfolio,
-): Promise<void> {
+export async function mockPortfolio(page: Page, portfolio: Portfolio): Promise<void> {
   const context = { nextId: idSequence(), portfolio };
 
-  await page.route(
-    /\/api\/v1\/accounts\/[^/]+\/(properties|tenants)/,
-    (route) => {
-      const request = readRequest(route);
+  await page.route(/\/api\/v1\/accounts\/[^/]+\/(properties|tenants)/, (route) => {
+    const request = readRequest(route);
 
-      portfolio.requests.push({
-        body: request.body,
-        method: request.method,
-        path: request.path,
-      });
+    portfolio.requests.push({
+      body: request.body,
+      method: request.method,
+      path: request.path,
+    });
 
-      return answerPortfolio(context, request);
-    },
-  );
+    return answerPortfolio(context, request);
+  });
 }

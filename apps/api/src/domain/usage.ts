@@ -6,8 +6,7 @@ export const UsageMeasureEnum = {
   WORKER_REQUESTS: 'workerRequests',
 } as const;
 
-export type UsageMeasure =
-  (typeof UsageMeasureEnum)[keyof typeof UsageMeasureEnum];
+export type UsageMeasure = (typeof UsageMeasureEnum)[keyof typeof UsageMeasureEnum];
 
 /** How close a measure is to its allowance. */
 export const UsageLevelEnum = {
@@ -58,9 +57,7 @@ export function usageLevel(used: number, allowance: number): UsageLevel | null {
 }
 
 /** The readings at or above the warning share of their allowance, in the order given. */
-export function usageWarnings(
-  readings: readonly UsageReading[],
-): UsageWarning[] {
+export function usageWarnings(readings: readonly UsageReading[]): UsageWarning[] {
   return readings.flatMap((reading) => {
     const allowance = FREE_ALLOWANCES[reading.measure];
 

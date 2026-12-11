@@ -4,12 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { PRIVATE_DIRECTORY_MODE } from './file-modes.ts';
-import {
-  applyMigrations,
-  applySeed,
-  loadMigrations,
-  loadSeed,
-} from '../sqlite/index.ts';
+import { applyMigrations, applySeed, loadMigrations, loadSeed } from '../sqlite/index.ts';
 
 const DATABASE_FILE_NAME = 'rent-hub.sqlite';
 
@@ -28,9 +23,7 @@ export interface LocalDataPaths {
   storage: string;
 }
 
-export type LocalRow = ReturnType<
-  ReturnType<DatabaseSync['prepare']>['all']
->[number];
+export type LocalRow = ReturnType<ReturnType<DatabaseSync['prepare']>['all']>[number];
 
 export function localDataPaths(
   directory: string = fileURLToPath(DEFAULT_DIRECTORY),

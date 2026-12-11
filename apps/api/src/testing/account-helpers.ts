@@ -34,8 +34,7 @@ export async function signIn(
     { clientAddress: user.clientAddress },
   );
 
-  if (signedIn.status !== HttpStatusEnum.OK)
-    throw new Error('Test sign-in failed');
+  if (signedIn.status !== HttpStatusEnum.OK) throw new Error('Test sign-in failed');
 
   return sessionCookieFrom(signedIn);
 }
@@ -59,8 +58,7 @@ export async function createUser(
     clientAddress,
   });
 
-  if (signedIn.status !== HttpStatusEnum.OK)
-    throw new Error('Test sign-in failed');
+  if (signedIn.status !== HttpStatusEnum.OK) throw new Error('Test sign-in failed');
 
   const cookie = sessionCookieFrom(signedIn);
 
@@ -79,10 +77,7 @@ export async function createUser(
     clientAddress,
     cookie,
     email,
-    userId: text(
-      isRecord(login) && isRecord(login.data) ? login.data.user : null,
-      'id',
-    ),
+    userId: text(isRecord(login) && isRecord(login.data) ? login.data.user : null, 'id'),
   };
 }
 
@@ -114,10 +109,7 @@ export async function createTestUsers(
 }
 
 // Accepts the invitation the harness sent last, as the user.
-export function acceptInvitation(
-  harness: Harness,
-  user: TestUser,
-): Promise<Response> {
+export function acceptInvitation(harness: Harness, user: TestUser): Promise<Response> {
   return harness.post(
     '/invitations/accept',
     { token: harness.lastToken() },

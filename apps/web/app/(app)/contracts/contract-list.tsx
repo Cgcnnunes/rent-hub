@@ -4,11 +4,7 @@ import type { Contract } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import {
-  AccessLevelEnum,
-  ContractStatusEnum,
-  RenewalStateEnum,
-} from '@rent-hub/contracts';
+import { AccessLevelEnum, ContractStatusEnum, RenewalStateEnum } from '@rent-hub/contracts';
 
 import { ListTabs, PageHeader, Panel, useSession } from '../../_components';
 import { PagePathEnum, listContracts } from '../../_lib';
@@ -69,15 +65,12 @@ function Rows({ contracts }: { contracts: Contract[] }): ReactNode {
             </th>
             <td className="table__wide">{signerNames(contract)}</td>
             <td className="table__wide">
-              {day(contract.startDate)} {MESSAGES.contractDateTo}{' '}
-              {day(contract.effectiveEndDate)}
+              {day(contract.startDate)} {MESSAGES.contractDateTo} {day(contract.effectiveEndDate)}
             </td>
             <td>
               <span className="badge">{STATUS_LABELS[contract.status]}</span>
               {contract.renewal.state === RenewalStateEnum.UPCOMING ? (
-                <p className="table__note">
-                  {MESSAGES.contractRenewalToDecide}
-                </p>
+                <p className="table__note">{MESSAGES.contractRenewalToDecide}</p>
               ) : null}
             </td>
           </tr>
@@ -95,19 +88,14 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
   const canEdit = account.access.contracts === AccessLevelEnum.EDITOR;
 
   const shown =
-    state.status === 'ready'
-      ? state.data.filter((contract) => isCurrent(contract) !== past)
-      : [];
+    state.status === 'ready' ? state.data.filter((contract) => isCurrent(contract) !== past) : [];
 
   return (
     <>
       <PageHeader
         actions={
           canEdit ? (
-            <Link
-              className="button button--primary"
-              href={PagePathEnum.NEW_CONTRACT}
-            >
+            <Link className="button button--primary" href={PagePathEnum.NEW_CONTRACT}>
               {MESSAGES.contractAdd}
             </Link>
           ) : undefined
@@ -119,20 +107,12 @@ export function ContractList({ past }: { past: boolean }): ReactNode {
         label={MESSAGES.contractListTabsLabel}
         tabs={TABS.map((tab) => ({ ...tab, current: tab.past === past }))}
       />
-      <Panel
-        title={past ? MESSAGES.contractListPast : MESSAGES.contractListCurrent}
-      >
+      <Panel title={past ? MESSAGES.contractListPast : MESSAGES.contractListCurrent}>
         {state.status === 'ready' ? null : (
-          <LoadPending
-            failure={ContractLoadFailure}
-            onRetry={retry}
-            state={state}
-          />
+          <LoadPending failure={ContractLoadFailure} onRetry={retry} state={state} />
         )}
         {state.status === 'ready' && shown.length === 0 ? (
-          <p className="notice">
-            {past ? MESSAGES.contractPastEmpty : MESSAGES.contractEmpty}
-          </p>
+          <p className="notice">{past ? MESSAGES.contractPastEmpty : MESSAGES.contractEmpty}</p>
         ) : null}
         {shown.length > 0 ? <Rows contracts={shown} /> : null}
       </Panel>

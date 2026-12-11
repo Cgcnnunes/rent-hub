@@ -28,5 +28,4 @@ export const MillisecondsPerEnum = {
   DAY: MILLISECONDS_PER_SECOND * SecondsPerEnum.DAY,
 } as const;
 
-export type MillisecondsPer =
-  (typeof MillisecondsPerEnum)[keyof typeof MillisecondsPerEnum];
+export type MillisecondsPer = (typeof MillisecondsPerEnum)[keyof typeof MillisecondsPerEnum];

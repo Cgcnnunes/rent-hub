@@ -1,10 +1,7 @@
 import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { workerEntry } from '../infrastructure/cloudflare/index.ts';
-import {
-  createD1Database,
-  latestOutboxEmail,
-} from '../infrastructure/sql/index.ts';
+import { createD1Database, latestOutboxEmail } from '../infrastructure/sql/index.ts';
 import type { D1DatabaseLike } from '../infrastructure/sql/index.ts';
 
 // Where the browser journeys read the latest email sent to an address, on the website's origin.
@@ -38,10 +35,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === JOURNEY_OUTBOX_PATH) {
-      return latestEmail(
-        environment,
-        url.searchParams.get(JOURNEY_OUTBOX_RECIPIENT),
-      );
+      return latestEmail(environment, url.searchParams.get(JOURNEY_OUTBOX_RECIPIENT));
     }
 
     return workerEntry.fetch(request, environment);

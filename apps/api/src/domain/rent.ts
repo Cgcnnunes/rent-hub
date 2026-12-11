@@ -37,23 +37,15 @@ export function rentStatus(balance: RentBalance, today: string): RentStatus {
 
   if (isOverdue(balance, today)) return 'overdue';
 
-  return balance.allocatedAmount + balance.reducedAmount > 0
-    ? 'partial'
-    : 'open';
+  return balance.allocatedAmount + balance.reducedAmount > 0 ? 'partial' : 'open';
 }
 
 function oldestFirst(first: RentBalance, second: RentBalance): number {
-  return (
-    first.dueDate.localeCompare(second.dueDate) ||
-    first.id.localeCompare(second.id)
-  );
+  return first.dueDate.localeCompare(second.dueDate) || first.id.localeCompare(second.id);
 }
 
 // Proposes where an amount goes: the oldest rent with something left to pay first.
-export function suggestAllocations(
-  balances: RentBalance[],
-  amount: number,
-): AllocationRequest[] {
+export function suggestAllocations(balances: RentBalance[], amount: number): AllocationRequest[] {
   const suggestions: AllocationRequest[] = [];
 
   let left = amount;
@@ -77,9 +69,7 @@ export function summarize(
   receiptAmounts: number[],
   today: string,
 ): RentSummary {
-  const allocatedAmount = sum(
-    balances.map((balance) => balance.allocatedAmount),
-  );
+  const allocatedAmount = sum(balances.map((balance) => balance.allocatedAmount));
 
   const receivedAmount = sum(receiptAmounts);
 
@@ -88,9 +78,7 @@ export function summarize(
     creditAmount: receivedAmount - allocatedAmount,
     expectedAmount: sum(balances.map((balance) => balance.amount)),
     outstandingAmount: sum(balances.map(remaining)),
-    overdueAmount: sum(
-      balances.filter((balance) => isOverdue(balance, today)).map(remaining),
-    ),
+    overdueAmount: sum(balances.filter((balance) => isOverdue(balance, today)).map(remaining)),
     receivedAmount,
     reducedAmount: sum(balances.map((balance) => balance.reducedAmount)),
   };

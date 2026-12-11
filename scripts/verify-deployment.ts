@@ -174,9 +174,7 @@ export async function verify(
   let pending = checks;
 
   return retry(async () => {
-    const results = await Promise.all(
-      pending.map((check) => runCheck(check, fetcher)),
-    );
+    const results = await Promise.all(pending.map((check) => runCheck(check, fetcher)));
 
     pending = pending.filter((_, index) => results[index] !== null);
 
@@ -188,11 +186,7 @@ export async function verify(
 // Cloudflare location, and Wrangler to report it.
 export async function retry(
   task: () => Promise<string[]> | string[],
-  {
-    sleep,
-    attempts = DEFAULT_ATTEMPTS,
-    intervalMs = DEFAULT_INTERVAL_MS,
-  }: RetryOptions,
+  { sleep, attempts = DEFAULT_ATTEMPTS, intervalMs = DEFAULT_INTERVAL_MS }: RetryOptions,
 ): Promise<string[]> {
   let problems: string[] = [];
 
@@ -226,13 +220,10 @@ export function deployedCommit(status: unknown): string | null {
   if (!isObject(status) || !Array.isArray(status.versions)) return null;
 
   const live = status.versions.some(
-    (version: unknown) =>
-      isObject(version) && version.percentage === FULL_PERCENTAGE,
+    (version: unknown) => isObject(version) && version.percentage === FULL_PERCENTAGE,
   );
 
-  const message = isObject(status.annotations)
-    ? status.annotations[MESSAGE_ANNOTATION]
-    : undefined;
+  const message = isObject(status.annotations) ? status.annotations[MESSAGE_ANNOTATION] : undefined;
 
   return live && typeof message === 'string' ? message : null;
 }
@@ -268,19 +259,14 @@ export function deploymentStatus(app: string, environment: string): unknown {
   );
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const options = readOptions();
 
   const apps = options.deployed.split(LIST_SEPARATOR).filter(Boolean);
 
   const problems = await retry(
     () =>
-      versionProblems(apps, options.commit, (app) =>
-        deploymentStatus(app, options.environment),
-      ),
+      versionProblems(apps, options.commit, (app) => deploymentStatus(app, options.environment)),
     { sleep: sleepFor },
   );
 
@@ -300,10 +286,8 @@ if (
     problems.push(
       ...(await retry(
         () =>
-          signedInProblems(
-            options['web-url'],
-            credentialsFrom(process.env),
-            (url, init) => fetch(url, { ...init, redirect: 'manual' }),
+          signedInProblems(options['web-url'], credentialsFrom(process.env), (url, init) =>
+            fetch(url, { ...init, redirect: 'manual' }),
           ),
         { attempts: SIGN_IN_ATTEMPTS, sleep: sleepFor },
       )),

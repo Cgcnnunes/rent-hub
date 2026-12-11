@@ -25,17 +25,9 @@ describe('notifications in local D1', () => {
     async () => {
       const harness = createHarness(database());
 
-      const owner = await createUser(
-        harness,
-        'd1-alerts@example.com',
-        '203.0.113.50',
-      );
+      const owner = await createUser(harness, 'd1-alerts@example.com', '203.0.113.50');
 
-      const guest = await createUser(
-        harness,
-        'd1-guest@example.com',
-        '203.0.113.51',
-      );
+      const guest = await createUser(harness, 'd1-guest@example.com', '203.0.113.51');
 
       const ids = { house: '', tenant: '' };
 
@@ -65,24 +57,17 @@ describe('notifications in local D1', () => {
       });
 
       expect(
-        await api.data<{ noticeReminderDays: number[] }>(
-          api.get(`/contracts/${contractId}`),
-        ),
+        await api.data<{ noticeReminderDays: number[] }>(api.get(`/contracts/${contractId}`)),
       ).toMatchObject({ noticeReminderDays: [60, 7] });
 
       const list = await api.data<Alert[]>(api.get('/notifications'));
 
-      expect(list.map((alert) => alert.kind)).toEqual([
-        'renewal_reminder',
-        'overdue_rent',
-      ]);
+      expect(list.map((alert) => alert.kind)).toEqual(['renewal_reminder', 'overdue_rent']);
 
       const [reminder] = list;
 
       const read = async (): Promise<Alert> =>
-        api.data<Alert>(
-          api.send('PATCH', `/notifications/${reminder.id}`, { read: true }),
-        );
+        api.data<Alert>(api.send('PATCH', `/notifications/${reminder.id}`, { read: true }));
 
       const first = await read();
 
@@ -105,16 +90,9 @@ describe('notifications in local D1', () => {
 
       await api.join({ notifications: 'viewer' });
 
-      const [theirs] = await api.data<Alert[]>(
-        api.get('/notifications', guest),
-      );
+      const [theirs] = await api.data<Alert[]>(api.get('/notifications', guest));
 
-      await api.send(
-        'PATCH',
-        `/notifications/${theirs.id}`,
-        { read: true },
-        guest,
-      );
+      await api.send('PATCH', `/notifications/${theirs.id}`, { read: true }, guest);
 
       const readers = 'SELECT user_id FROM notification_reads ORDER BY user_id';
 

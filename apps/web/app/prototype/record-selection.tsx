@@ -23,13 +23,9 @@ export function RecordSelection(): ReactNode {
   return (
     <>
       <p data-testid="record">
-        {record
-          ? `${MESSAGES.prototypeRecordLabel}: ${record}`
-          : MESSAGES.prototypeMissingRecord}
+        {record ? `${MESSAGES.prototypeRecordLabel}: ${record}` : MESSAGES.prototypeMissingRecord}
       </p>
-      {hydrated ? (
-        <p data-testid="hydrated">{MESSAGES.prototypeHydrated}</p>
-      ) : null}
+      {hydrated ? <p data-testid="hydrated">{MESSAGES.prototypeHydrated}</p> : null}
     </>
   );
 }

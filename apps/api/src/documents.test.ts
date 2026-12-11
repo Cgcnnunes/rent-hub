@@ -60,23 +60,14 @@ describe('documents', () => {
   let scanned: number;
   let verdict: ScanVerdict | 'unavailable';
 
-  const {
-    activity,
-    code,
-    created,
-    data,
-    fields,
-    get,
-    join,
-    path,
-    remove,
-    send,
-  } = createAccountApi({
-    database: () => database,
-    guest: () => guest,
-    harness: () => harness,
-    owner: () => owner,
-  });
+  const { activity, code, created, data, fields, get, join, path, remove, send } = createAccountApi(
+    {
+      database: () => database,
+      guest: () => guest,
+      harness: () => harness,
+      owner: () => owner,
+    },
+  );
 
   const malwareScanner: MalwareScanner = {
     scan() {
@@ -88,16 +79,12 @@ describe('documents', () => {
     },
   };
 
-  function upload(
-    options: Upload = {},
-    target: Harness = harness,
-  ): Promise<Response> {
+  function upload(options: Upload = {}, target: Harness = harness): Promise<Response> {
     const user = options.user ?? owner;
 
     const headers = new Headers();
 
-    const origin =
-      options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
+    const origin = options.origin === undefined ? TEST_APP_ORIGIN : options.origin;
 
     const mediaType = options.mediaType === undefined ? PDF : options.mediaType;
 
@@ -239,10 +226,7 @@ describe('documents', () => {
       expect(await code(response)).toBe('UPLOADS_UNAVAILABLE');
       expect(fileStorage.files.size).toBe(0);
 
-      const status = await unscanned.get(
-        path('/documents/status'),
-        owner.cookie,
-      );
+      const status = await unscanned.get(path('/documents/status'), owner.cookie);
 
       expect(await data(status)).toMatchObject({ uploadsAvailable: false });
     });
@@ -294,9 +278,7 @@ describe('documents', () => {
 
       expect(await fields(await upload({ body: null }))).toEqual(required);
 
-      expect(await fields(await upload({ body: new Uint8Array(0) }))).toEqual(
-        required,
-      );
+      expect(await fields(await upload({ body: new Uint8Array(0) }))).toEqual(required);
     });
 
     it('accepts a file at the size limit and refuses one byte more', async () => {
@@ -328,9 +310,7 @@ describe('documents', () => {
         'a'.repeat(DOCUMENT_NAME_MAXIMUM_LENGTH + 1),
         'x\r\ny.pdf',
       ]) {
-        expect(await fields(await upload({ name }))).toEqual([
-          { code: 'INVALID', field: 'name' },
-        ]);
+        expect(await fields(await upload({ name }))).toEqual([{ code: 'INVALID', field: 'name' }]);
       }
     });
 
@@ -346,27 +326,23 @@ describe('documents', () => {
 
       expect(await remove(`/tenants/${anaId}`)).toBe(204);
 
-      expect(
-        await fields(await upload({ recordId: anaId, recordType: 'tenant' })),
-      ).toEqual(missing);
+      expect(await fields(await upload({ recordId: anaId, recordType: 'tenant' }))).toEqual(
+        missing,
+      );
 
-      expect(
-        await fields(await upload({ recordType: 'notification' })),
-      ).toEqual([{ code: 'INVALID', field: 'recordType' }]);
+      expect(await fields(await upload({ recordType: 'notification' }))).toEqual([
+        { code: 'INVALID', field: 'recordType' },
+      ]);
 
       expect(fileStorage.files.size).toBe(0);
     });
 
     it('needs a session, the application origin, and membership', async () => {
-      expect((await upload({ origin: 'https://evil.example' })).status).toBe(
-        403,
-      );
+      expect((await upload({ origin: 'https://evil.example' })).status).toBe(403);
 
       expect((await upload({ origin: null })).status).toBe(403);
       expect((await upload({ user: outsider })).status).toBe(404);
-      expect((await upload({ user: { ...owner, cookie: '' } })).status).toBe(
-        401,
-      );
+      expect((await upload({ user: { ...owner, cookie: '' } })).status).toBe(401);
 
       expect(fileStorage.files.size).toBe(0);
     });
@@ -384,13 +360,9 @@ describe('documents', () => {
       expect(response.headers.get('x-content-type-options')).toBe('nosniff');
       expect(response.headers.get('cache-control')).toBe('no-store');
 
-      expect(response.headers.get('content-length')).toBe(
-        String(pdf().byteLength),
-      );
+      expect(response.headers.get('content-length')).toBe(String(pdf().byteLength));
 
-      expect(response.headers.get('content-security-policy')).toBe(
-        "default-src 'none'; sandbox",
-      );
+      expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
 
       expect(response.headers.get('content-disposition')).toBe(
         "attachment; filename*=UTF-8''Contrato%20%28c%C3%B3pia%29.pdf",
@@ -408,16 +380,11 @@ describe('documents', () => {
         recordType: 'tenant',
       });
 
-      expect((await list()).map((document) => document.id)).toEqual([
-        second.id,
-        first.id,
-      ]);
+      expect((await list()).map((document) => document.id)).toEqual([second.id, first.id]);
 
       expect(await list('?recordType=tenant')).toEqual([second]);
 
-      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual([
-        first,
-      ]);
+      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual([first]);
 
       expect(await list(`?recordType=tenant&recordId=${houseId}`)).toEqual([]);
     });
@@ -447,10 +414,7 @@ describe('documents', () => {
         usedBytes: Number(kept.sizeBytes) + Number(removed.sizeBytes),
       });
 
-      const elsewhere = await harness.get(
-        path('/documents/status', outsider),
-        outsider.cookie,
-      );
+      const elsewhere = await harness.get(path('/documents/status', outsider), outsider.cookie);
 
       expect(await data(elsewhere)).toEqual({
         documentCount: 0,
@@ -518,15 +482,11 @@ describe('documents', () => {
       expect(await list('', guest)).toEqual([ofHouse]);
       expect(await list('?recordType=tenant', guest)).toEqual([]);
 
-      expect(
-        (await get(`/documents/${ofHouse.id}/content`, guest)).status,
-      ).toBe(200);
+      expect((await get(`/documents/${ofHouse.id}/content`, guest)).status).toBe(200);
 
       // Reported as missing, not as forbidden, so its existence is not revealed.
       for (const suffix of ['', '/content']) {
-        expect(
-          (await get(`/documents/${ofTenant.id}${suffix}`, guest)).status,
-        ).toBe(404);
+        expect((await get(`/documents/${ofTenant.id}${suffix}`, guest)).status).toBe(404);
       }
 
       expect(await remove(`/documents/${ofTenant.id}`, guest)).toBe(404);
@@ -539,12 +499,7 @@ describe('documents', () => {
 
       expect((await upload({ user: guest })).status).toBe(403);
 
-      const renamed = await send(
-        'PATCH',
-        `/documents/${document.id}`,
-        { name: 'x.pdf' },
-        guest,
-      );
+      const renamed = await send('PATCH', `/documents/${document.id}`, { name: 'x.pdf' }, guest);
 
       expect(renamed.status).toBe(403);
       expect(await remove(`/documents/${document.id}`, guest)).toBe(403);
@@ -607,9 +562,7 @@ describe('documents', () => {
         recordType: 'tenant',
       });
 
-      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual(
-        [],
-      );
+      expect(await list(`?recordType=property&recordId=${houseId}`)).toEqual([]);
     });
 
     it('validates what is changed', async () => {
@@ -622,10 +575,7 @@ describe('documents', () => {
         [{ recordId: anaId }, [{ code: 'INVALID', field: 'recordType' }]],
         [{ recordType: 'tenant' }, [{ code: 'INVALID', field: 'recordId' }]],
         [{ size: 1 }, [{ code: 'UNKNOWN_FIELD', field: 'size' }]],
-        [
-          { recordId: 'unknown', recordType: 'tenant' },
-          [{ code: 'NOT_FOUND', field: 'recordId' }],
-        ],
+        [{ recordId: 'unknown', recordType: 'tenant' }, [{ code: 'NOT_FOUND', field: 'recordId' }]],
       ];
 
       for (const [body, expected] of cases) {
@@ -670,22 +620,12 @@ describe('documents', () => {
   });
 
   describe('deleting and restoring', () => {
-    async function restore(
-      documentId: string,
-      user: TestUser = owner,
-    ): Promise<Response> {
-      return send(
-        'POST',
-        `/deleted-items/document/${documentId}/restore`,
-        undefined,
-        user,
-      );
+    async function restore(documentId: string, user: TestUser = owner): Promise<Response> {
+      return send('POST', `/deleted-items/document/${documentId}/restore`, undefined, user);
     }
 
     async function deletedItems(user: TestUser = owner): Promise<unknown[]> {
-      const json: { data: unknown[] } = await (
-        await get('/deleted-items', user)
-      ).json();
+      const json: { data: unknown[] } = await (await get('/deleted-items', user)).json();
 
       return json.data;
     }
@@ -802,14 +742,10 @@ describe('documents', () => {
     it('stops a property from being deleted, but not from being archived', async () => {
       const document = await uploaded();
 
-      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe(
-        'DOCUMENTS_ATTACHED',
-      );
+      expect(await code(send('DELETE', `/properties/${houseId}`))).toBe('DOCUMENTS_ATTACHED');
 
       for (const action of ['archive', 'unarchive']) {
-        expect(
-          (await send('POST', `/properties/${houseId}/${action}`)).status,
-        ).toBe(200);
+        expect((await send('POST', `/properties/${houseId}/${action}`)).status).toBe(200);
       }
 
       // Moving the document away frees the property as well.
@@ -840,10 +776,7 @@ describe('documents', () => {
       expect(early.status).toBe(409);
       expect(await code(early)).toBe('PARENT_DELETED');
 
-      const tenant = await send(
-        'POST',
-        `/deleted-items/tenant/${anaId}/restore`,
-      );
+      const tenant = await send('POST', `/deleted-items/tenant/${anaId}/restore`);
 
       expect(tenant.status).toBe(204);
       expect(await list()).toEqual([]);

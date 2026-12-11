@@ -5,11 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { affectedProjects, allProjects } from './ci-projects.ts';
 import { githubJson, isObject, requiredEnvironment } from './github-api.ts';
-import {
-  LIST_SEPARATOR,
-  compareVersions,
-  parseVersion,
-} from './release-plan.ts';
+import { LIST_SEPARATOR, compareVersions, parseVersion } from './release-plan.ts';
 import { deployedCommit, deploymentStatus } from './verify-deployment.ts';
 
 export type Operation = 'release' | 'rollback';
@@ -54,12 +50,7 @@ const CHECK_COMMAND = 'check';
 
 const PLAN_COMMAND = 'plan';
 
-export function checkSelection({
-  operation,
-  refType,
-  refName,
-  releases,
-}: Selection): string[] {
+export function checkSelection({ operation, refType, refName, releases }: Selection): string[] {
   if (operation !== RELEASE && operation !== ROLLBACK) {
     return [`Unknown operation "${operation}"; use ${RELEASE} or ${ROLLBACK}.`];
   }
@@ -72,9 +63,7 @@ export function checkSelection({
     ];
   }
 
-  const release = releases.find(
-    (candidate) => candidate.tag === refName && !candidate.draft,
-  );
+  const release = releases.find((candidate) => candidate.tag === refName && !candidate.draft);
 
   if (!release) {
     return [
@@ -153,12 +142,7 @@ export function migrationsCompatibility(
   return status === 1 ? 'different' : 'unknown';
 }
 
-export function appsToDeploy({
-  apps,
-  live,
-  target,
-  affectedSince,
-}: DeploymentChoice): string[] {
+export function appsToDeploy({ apps, live, target, affectedSince }: DeploymentChoice): string[] {
   return apps.filter((app) => {
     const commit = live[app] ?? null;
 
@@ -207,10 +191,7 @@ function liveCommit(app: string, environment: string): string | null {
   }
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [, , command] = process.argv;
 
   const operation = requiredEnvironment('OPERATION');
@@ -225,9 +206,7 @@ if (
 
     if (problems.length) fail(problems);
 
-    console.log(
-      `${process.env.GITHUB_REF_NAME} may be deployed (${operation}).`,
-    );
+    console.log(`${process.env.GITHUB_REF_NAME} may be deployed (${operation}).`);
   } else if (command === PLAN_COMMAND) {
     const target = requiredEnvironment('GITHUB_SHA');
 
@@ -244,9 +223,7 @@ if (
     for (const app of apps) {
       live[app] = liveCommit(app, environment);
 
-      console.log(
-        `${app}: ${environment} runs ${live[app] ?? 'no known version'}.`,
-      );
+      console.log(`${app}: ${environment} runs ${live[app] ?? 'no known version'}.`);
     }
 
     if (operation === ROLLBACK) {
@@ -265,10 +242,9 @@ if (
       target,
       affectedSince: (commit) => {
         try {
-          return affectedProjects([
-            `--base=${commit}`,
-            `--head=${target}`,
-          ]).apps.map((app) => app.name);
+          return affectedProjects([`--base=${commit}`, `--head=${target}`]).apps.map(
+            (app) => app.name,
+          );
         } catch {
           return apps;
         }

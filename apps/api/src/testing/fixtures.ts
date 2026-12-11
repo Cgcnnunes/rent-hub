@@ -54,9 +54,7 @@ export const RECOVERY_SECONDS = RECOVERY_DAYS * SecondsPerEnum.DAY;
 export const LOCAL_D1_TIMEOUT = 30_000;
 
 // The body of the error answer for an unknown path, which names the request.
-export function notFoundBody(response: {
-  headers: { get(name: string): string | null };
-}): unknown {
+export function notFoundBody(response: { headers: { get(name: string): string | null } }): unknown {
   return {
     error: {
       code: 'NOT_FOUND',

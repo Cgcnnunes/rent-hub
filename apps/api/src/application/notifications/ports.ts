@@ -21,11 +21,7 @@ export interface NotificationRepository {
     readAt: string,
   ): Promise<void>;
 
-  markUnread(
-    accountId: string,
-    userId: string,
-    notificationId: string,
-  ): Promise<void>;
+  markUnread(accountId: string, userId: string, notificationId: string): Promise<void>;
 }
 
 // The records that alerts and calendar events are read from.

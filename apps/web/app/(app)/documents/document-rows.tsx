@@ -63,9 +63,7 @@ export function DocumentRows({
           <div className="records__row records__row--wrap">
             <div>
               <p className="records__title">{document.name}</p>
-              <p className="records__text">
-                {documentSentence(document, moment)}
-              </p>
+              <p className="records__text">{documentSentence(document, moment)}</p>
             </div>
             <div className="records__actions">
               <button

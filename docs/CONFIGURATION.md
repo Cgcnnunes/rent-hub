@@ -2,7 +2,16 @@
 
 ## Status
 
-The API Worker reads its configuration from its Worker variables, secrets, and bindings, and checks every value before it serves anything but the health check. The TEST and PROD sections of the API's `wrangler.json` set every variable below except the secret `IDENTIFIER_KEY`, which the owner sets once per environment with Wrangler; see the [runbook](RUNBOOKS.md#set-the-api-workers-secret). The `test` GitHub environment holds the deployment token and the account identifier. Each environment's addresses are the `API_URL` and `WEB_URL` values at the top of its workflow file, [`deploy-to-test.yml`](../.github/workflows/deploy-to-test.yml) and [`deploy-to-prod.yml`](../.github/workflows/deploy-to-prod.yml). The `prod` GitHub environment requires the owner's approval. Extend the inventory with each application and infrastructure adapter; do not guess variable names in active setup instructions.
+The API Worker reads its configuration from its Worker variables, secrets, and bindings, and checks
+every value before it serves anything but the health check. The TEST and PROD sections of the API's
+`wrangler.json` set every variable below except the secret `IDENTIFIER_KEY`, which the owner sets
+once per environment with Wrangler; see the [runbook](RUNBOOKS.md#set-the-api-workers-secret). The
+`test` GitHub environment holds the deployment token and the account identifier. Each environment's
+addresses are the `API_URL` and `WEB_URL` values at the top of its workflow file,
+[`deploy-to-test.yml`](../.github/workflows/deploy-to-test.yml) and
+[`deploy-to-prod.yml`](../.github/workflows/deploy-to-prod.yml). The `prod` GitHub environment
+requires the owner's approval. Extend the inventory with each application and infrastructure
+adapter; do not guess variable names in active setup instructions.
 
 ## Local inventory
 
@@ -10,11 +19,21 @@ The API Worker reads its configuration from its Worker variables, secrets, and b
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------- | ------------ | ----------------------------- |
 | `RENT_HUB_ENV` | Safeguard for local work: the local data commands, the local Node API server, and the API tests stop when it is set to any value except `local`. | No       | Local development and CI only | `local`      | The developer's shell, if set |
 
-Locally, `RENT_HUB_ENV` does not select resources. Local data locations are fixed inside `apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The local Node server takes no configuration: its application origin (`http://localhost:3000`), port, password cost, and development-only hashing key are constants in [`node-main.ts`](../apps/api/src/node-main.ts).
+Locally, `RENT_HUB_ENV` does not select resources. Local data locations are fixed inside
+`apps/api/.local/`, and the local commands accept no paths, credentials, or provider bindings. The
+local Node server takes no configuration: its application origin (`http://localhost:3000`), port,
+password cost, and development-only hashing key are constants in
+[`node-main.ts`](../apps/api/src/node-main.ts).
 
 ## TEST and PROD inventory
 
-The API Worker's settings are read by [`worker-configuration.ts`](../apps/api/src/infrastructure/cloudflare/worker-configuration.ts). A missing or invalid setting is never replaced by a default: the Worker logs `api.worker.configuration.invalid` with the names of the settings, never their values, answers `503 SERVICE_UNAVAILABLE` on every route except the health check, and fails its scheduled run. The [environment check](../scripts/README.md#check-environmentsts) also rejects a secret declared as a plain variable and `EMAIL_DELIVERY` `outbox` in PROD. Secret values are never recorded here.
+The API Worker's settings are read by
+[`worker-configuration.ts`](../apps/api/src/infrastructure/cloudflare/worker-configuration.ts). A
+missing or invalid setting is never replaced by a default: the Worker logs
+`api.worker.configuration.invalid` with the names of the settings, never their values, answers
+`503 SERVICE_UNAVAILABLE` on every route except the health check, and fails its scheduled run. The
+[environment check](../scripts/README.md#check-environmentsts) also rejects a secret declared as a
+plain variable and `EMAIL_DELIVERY` `outbox` in PROD. Secret values are never recorded here.
 
 | Name                        | Purpose                                                                                                                                                            | Required                          | Environment scope             | Safe example                    | Configured in                                                          |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
@@ -36,9 +55,14 @@ The API Worker's settings are read by [`worker-configuration.ts`](../apps/api/sr
 | `CLOUDFLARE_ACCOUNT_ID`     | Tells Wrangler which Cloudflare account a deployment targets.                                                                                                      | Yes, for deployment               | TEST and PROD, the same value | Not applicable                  | Variable in the matching GitHub environment                            |
 | `CLOUDFLARE_API_TOKEN`      | Secret credential Wrangler uses to deploy to that account and apply its D1 migrations.                                                                             | Yes, for deployment               | TEST and PROD, one value each | Never recorded                  | Secret in the matching GitHub environment                              |
 
-`CLOUDFLARE_API_TOKEN` is configured for TEST; the PROD token is the owner's step and is not confirmed here. Email-provider and malware-scanning settings are not named yet; add them with their decisions. Database and bucket identifiers are configuration, not secrets, and appear in `wrangler.json` once the resources exist: they name a resource but give no access to it without a deployment token.
+`CLOUDFLARE_API_TOKEN` is configured for TEST; the PROD token is the owner's step and is not
+confirmed here. Email-provider and malware-scanning settings are not named yet; add them with their
+decisions. Database and bucket identifiers are configuration, not secrets, and appear in
+`wrangler.json` once the resources exist: they name a resource but give no access to it without a
+deployment token.
 
-The Worker cannot check that a database binding belongs to its environment; the environment check covers that in committed configuration only.
+The Worker cannot check that a database binding belongs to its environment; the environment check
+covers that in committed configuration only.
 
 ## Separation
 
@@ -52,7 +76,9 @@ TEST and PROD must use separate configuration and credentials, including:
 
 Local development must use local/test resources and must not require PROD credentials.
 
-`node scripts/check-environments.ts` enforces the separation it can see in committed Cloudflare configuration; the [deployment guide](DEPLOYMENT.md#cross-environment-safeguards) lists what it covers and what it cannot.
+`node scripts/check-environments.ts` enforces the separation it can see in committed Cloudflare
+configuration; the [deployment guide](DEPLOYMENT.md#cross-environment-safeguards) lists what it
+covers and what it cannot.
 
 ## Secret handling
 
@@ -63,4 +89,6 @@ Local development must use local/test resources and must not require PROD creden
 
 ## Documentation requirement
 
-When configuration is implemented, maintain a table for each variable containing its name, purpose, required/optional status, environment scope, safe example (if applicable), and the place where its value is configured. Keep values out of the documentation.
+When configuration is implemented, maintain a table for each variable containing its name, purpose,
+required/optional status, environment scope, safe example (if applicable), and the place where its
+value is configured. Keep values out of the documentation.

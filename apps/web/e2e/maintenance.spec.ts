@@ -16,11 +16,7 @@ import {
 import type { MaintenanceRecords } from './maintenance-backend';
 import { ARCHIVED_PROPERTY_ID, PROPERTY_ID } from './portfolio-backend';
 import { ALERT } from './fixtures';
-import {
-  expectNotice,
-  mockPropertyRecords,
-  openNewRecord,
-} from './property-records';
+import { expectNotice, mockPropertyRecords, openNewRecord } from './property-records';
 import { fitsAPhone, next, panel, press, proceed } from './page-helpers';
 
 const LIST_URL = /\/maintenance\/?$/;
@@ -34,8 +30,7 @@ const WHEN_QUESTION = 'Quando foi comunicado?';
 const COMPLETE_QUESTION = 'Em que dia ficou concluído?';
 const RECORD = 'Registar um trabalho';
 const LIST_PATH = '/accounts/own/maintenance';
-const EARLY_DATE =
-  'Esta data não pode ser anterior à data em que foi comunicado.';
+const EARLY_DATE = 'Esta data não pode ser anterior à data em que foi comunicado.';
 const INVALID_FIELDS = 'Verifique os campos assinalados e tente novamente.';
 
 function status(page: Page): Locator {
@@ -61,9 +56,7 @@ test.describe('maintenance', () => {
     await mockMaintenance(page, maintenance, records.expenses);
   });
 
-  test('reaches the list from the navigation and shows what is pending first', async ({
-    page,
-  }) => {
+  test('reaches the list from the navigation and shows what is pending first', async ({ page }) => {
     await page.goto('/dashboard');
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
@@ -81,9 +74,7 @@ test.describe('maintenance', () => {
       /Pintar a sala.*Apartamento da Baixa\. Em curso\. Comunicado a 20\/11\/2026\. Previsto para 15\/12\/2026\./,
     ]);
 
-    await expect(
-      panel(page, 'Já fechados').locator('.records__item'),
-    ).toHaveText([
+    await expect(panel(page, 'Já fechados').locator('.records__item')).toHaveText([
       /Esquentador novo.*Apartamento da Baixa\. Concluído a 10\/10\/2026\. Custou 480,00\s€\./,
       /Trocar o portão.*Garagem antiga\. Cancelado\./,
     ]);
@@ -98,18 +89,12 @@ test.describe('maintenance', () => {
     await page.goto('/maintenance');
     await page.getByLabel('Imóvel').selectOption({ label: 'Garagem antiga' });
 
-    await expect(page.locator('.records__item')).toHaveText([
-      /Trocar o portão/,
-    ]);
+    await expect(page.locator('.records__item')).toHaveText([/Trocar o portão/]);
     await expect(panel(page, 'Por tratar')).toHaveCount(0);
 
-    await page
-      .getByLabel('Estado', { exact: true })
-      .selectOption({ label: 'Por fazer' });
+    await page.getByLabel('Estado', { exact: true }).selectOption({ label: 'Por fazer' });
 
-    await expect(page.locator('.notice')).toHaveText(
-      'Não há trabalhos com estas escolhas.',
-    );
+    await expect(page.locator('.notice')).toHaveText('Não há trabalhos com estas escolhas.');
 
     expect(maintenance.requests.at(-1)).toMatchObject({
       path: LIST_PATH,
@@ -118,9 +103,7 @@ test.describe('maintenance', () => {
 
     await page.getByLabel('Imóvel').selectOption({ label: 'Todos os imóveis' });
 
-    await expect(page.locator('.records__item')).toHaveText([
-      /Torneira da cozinha a pingar/,
-    ]);
+    await expect(page.locator('.records__item')).toHaveText([/Torneira da cozinha a pingar/]);
   });
 
   test('records a piece of work in three steps', async ({ page }) => {
@@ -140,15 +123,11 @@ test.describe('maintenance', () => {
       'true',
     );
 
-    await page
-      .getByLabel('Trabalho', { exact: true })
-      .fill('  Fechadura da porta ');
+    await page.getByLabel('Trabalho', { exact: true }).fill('  Fechadura da porta ');
     await page.getByLabel('Descrição (opcional)').fill('Não tranca bem');
     await proceed(page, WHEN_QUESTION);
 
-    await expect(page.getByLabel('Data em que foi comunicado')).toHaveValue(
-      '2026-12-08',
-    );
+    await expect(page.getByLabel('Data em que foi comunicado')).toHaveValue('2026-12-08');
 
     await page.getByLabel('Data prevista (opcional)').fill('2026-12-01');
     await press(page, RECORD);
@@ -160,9 +139,7 @@ test.describe('maintenance', () => {
     await page.getByLabel('Estimativa do custo (opcional)').fill('150');
     await press(page, RECORD);
 
-    await expect(
-      page.getByRole('heading', { name: 'O trabalho foi registado.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'O trabalho foi registado.' })).toBeVisible();
     await expect(page.locator('.panel').first()).toContainText(
       'Fechadura da porta. Apartamento da Baixa. Por fazer. Comunicado a 08/12/2026. Previsto para 20/12/2026.',
     );
@@ -183,17 +160,11 @@ test.describe('maintenance', () => {
     await page.getByRole('link', { name: 'Abrir o trabalho' }).click();
     await page.waitForURL(VIEW_URL);
 
-    await expect(
-      page.getByRole('heading', { name: 'Fechadura da porta' }),
-    ).toBeVisible();
-    await expect(panel(page, 'Custos')).toContainText(
-      /Estimativa: 150,00\s€\./,
-    );
+    await expect(page.getByRole('heading', { name: 'Fechadura da porta' })).toBeVisible();
+    await expect(panel(page, 'Custos')).toContainText(/Estimativa: 150,00\s€\./);
   });
 
-  test('keeps the answers when going back and after a failed save', async ({
-    page,
-  }) => {
+  test('keeps the answers when going back and after a failed save', async ({ page }) => {
     await page.goto('/maintenance/new');
     await proceed(page, WHAT_QUESTION);
     await page.getByLabel('Trabalho', { exact: true }).fill('Limpar o algeroz');
@@ -207,9 +178,7 @@ test.describe('maintenance', () => {
 
     await press(page, 'Voltar atrás');
 
-    await expect(page.getByLabel('Trabalho', { exact: true })).toHaveValue(
-      'Limpar o algeroz',
-    );
+    await expect(page.getByLabel('Trabalho', { exact: true })).toHaveValue('Limpar o algeroz');
     await expect(page.locator(ALERT)).toHaveCount(0);
 
     await proceed(page, WHEN_QUESTION);
@@ -224,26 +193,18 @@ test.describe('maintenance', () => {
 
     await press(page, RECORD);
 
-    await expect(
-      page.getByRole('heading', { name: 'O trabalho foi registado.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'O trabalho foi registado.' })).toBeVisible();
     expect(maintenance.records).toHaveLength(5);
   });
 
-  test('starts, completes with its date, and reopens a piece of work', async ({
-    page,
-  }) => {
+  test('starts, completes with its date, and reopens a piece of work', async ({ page }) => {
     await page.goto('/maintenance');
-    await page
-      .getByRole('link', { name: 'Abrir Torneira da cozinha a pingar' })
-      .click();
+    await page.getByRole('link', { name: 'Abrir Torneira da cozinha a pingar' }).click();
     await page.waitForURL(VIEW_URL);
 
     const record = panel(page, 'Torneira da cozinha a pingar');
 
-    await expect(record).toContainText(
-      'Apartamento da Baixa. Por fazer. Comunicado a 02/12/2026.',
-    );
+    await expect(record).toContainText('Apartamento da Baixa. Por fazer. Comunicado a 02/12/2026.');
     await expect(record).toContainText('O inquilino avisou por telefone.');
 
     await press(page, 'Começar o trabalho');
@@ -253,12 +214,8 @@ test.describe('maintenance', () => {
 
     await press(page, 'Marcar como concluído');
 
-    await expect(
-      page.getByRole('heading', { name: COMPLETE_QUESTION }),
-    ).toBeFocused();
-    await expect(page.getByLabel('Data de conclusão')).toHaveValue(
-      '2026-12-08',
-    );
+    await expect(page.getByRole('heading', { name: COMPLETE_QUESTION })).toBeFocused();
+    await expect(page.getByLabel('Data de conclusão')).toHaveValue('2026-12-08');
 
     await page.getByLabel('Data de conclusão').fill('2026-12-01');
     await press(page, 'Concluir');
@@ -270,9 +227,7 @@ test.describe('maintenance', () => {
 
     await expect(status(page)).toHaveText('O trabalho ficou concluído.');
     await expect(record).toContainText('Concluído a 05/12/2026.');
-    await expect(next(page).getByRole('button')).toHaveText([
-      'Reabrir o trabalho',
-    ]);
+    await expect(next(page).getByRole('button')).toHaveText(['Reabrir o trabalho']);
 
     await press(page, 'Reabrir o trabalho');
 
@@ -286,9 +241,7 @@ test.describe('maintenance', () => {
     ]);
   });
 
-  test('puts work back to do, cancels it, and reports a refused change', async ({
-    page,
-  }) => {
+  test('puts work back to do, cancels it, and reports a refused change', async ({ page }) => {
     await page.goto(`/maintenance/view?id=${PAINT_ID}`);
 
     await expect(next(page).getByRole('button')).toHaveText([
@@ -306,36 +259,24 @@ test.describe('maintenance', () => {
 
     await press(page, 'Voltar a por fazer');
 
-    await expect(status(page)).toHaveText(
-      'O trabalho voltou a ficar por fazer.',
-    );
+    await expect(status(page)).toHaveText('O trabalho voltou a ficar por fazer.');
     await expect(page.locator(ALERT)).toHaveCount(0);
 
     await press(page, 'Cancelar o trabalho');
 
     await expect(status(page)).toHaveText('O trabalho foi cancelado.');
-    await expect(panel(page, 'Pintar a sala')).toContainText(
-      'Apartamento da Baixa. Cancelado.',
-    );
-    await expect(next(page).getByRole('button')).toHaveText([
-      'Reabrir o trabalho',
-    ]);
+    await expect(panel(page, 'Pintar a sala')).toContainText('Apartamento da Baixa. Cancelado.');
+    await expect(next(page).getByRole('button')).toHaveText(['Reabrir o trabalho']);
   });
 
-  test('keeps the estimate apart and adds up the linked expenses', async ({
-    page,
-  }) => {
+  test('keeps the estimate apart and adds up the linked expenses', async ({ page }) => {
     await page.goto(`/maintenance/view?id=${PAINT_ID}`);
 
     const costs = panel(page, 'Custos');
 
     await expect(costs).toContainText(/Estimativa: 200,00\s€\./);
-    await expect(costs).toContainText(
-      'Ainda não há despesas juntas a este trabalho.',
-    );
-    await expect(
-      costs.getByLabel('Despesa já registada').locator('option'),
-    ).toHaveText([
+    await expect(costs).toContainText('Ainda não há despesas juntas a este trabalho.');
+    await expect(costs.getByLabel('Despesa já registada').locator('option')).toHaveText([
       /Manutenção e reparações · 480,00\s€ · 02\/12\/2026/,
       /Condomínio · 62,60\s€ · 15\/11\/2026/,
       /Impostos e taxas · 890,00\s€ · 31\/05\/2025/,
@@ -343,19 +284,13 @@ test.describe('maintenance', () => {
 
     await press(page, 'Juntar esta despesa');
 
-    await expect(status(page)).toHaveText(
-      'A despesa foi junta a este trabalho.',
-    );
-    await expect(costs).toContainText(
-      /Custou até agora 480,00\s€, em 1 despesa\./,
-    );
+    await expect(status(page)).toHaveText('A despesa foi junta a este trabalho.');
+    await expect(costs).toContainText(/Custou até agora 480,00\s€, em 1 despesa\./);
 
     await costs.getByLabel('Despesa já registada').selectOption('expense-4');
     await press(page, 'Juntar esta despesa');
 
-    await expect(costs).toContainText(
-      /Custou até agora 1\s?370,00\s€, em 2 despesas\./,
-    );
+    await expect(costs).toContainText(/Custou até agora 1\s?370,00\s€, em 2 despesas\./);
     await expect(costs.locator('.records__item')).toHaveText([
       /Manutenção e reparações · 480,00\s€.*02\/12\/2026\. Canalizador, fuga na cozinha/,
       /Impostos e taxas · 890,00\s€.*31\/05\/2025\. IMI/,
@@ -364,9 +299,7 @@ test.describe('maintenance', () => {
 
     await costs.getByRole('button', { name: /^Desligar Impostos/ }).click();
 
-    await expect(status(page)).toHaveText(
-      'A despesa foi desligada deste trabalho.',
-    );
+    await expect(status(page)).toHaveText('A despesa foi desligada deste trabalho.');
     await expect(costs.locator('.records__item')).toHaveCount(1);
 
     expect(
@@ -380,28 +313,21 @@ test.describe('maintenance', () => {
     ]);
   });
 
-  test('says when an expense already belongs to another piece of work', async ({
-    page,
-  }) => {
+  test('says when an expense already belongs to another piece of work', async ({ page }) => {
     await page.goto(`/maintenance/view?id=${TAP_ID}`);
 
     maintenance.failNext = { code: 'EXPENSE_ALREADY_LINKED', status: 409 };
     await press(page, 'Juntar esta despesa');
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Esta despesa já está junta a outro trabalho.',
+    await expect(page.locator(ALERT)).toHaveText('Esta despesa já está junta a outro trabalho.');
+    await expect(page.getByRole('link', { name: 'Registar uma despesa nova' })).toHaveAttribute(
+      'href',
+      new RegExp(`property=${PROPERTY_ID}`),
     );
-    await expect(
-      page.getByRole('link', { name: 'Registar uma despesa nova' }),
-    ).toHaveAttribute('href', new RegExp(`property=${PROPERTY_ID}`));
   });
 
-  test('hides the costs from a member without access to expenses', async ({
-    page,
-  }) => {
-    backend.accounts = [
-      memberAccount(access('editor', { expenses: 'no_access' })),
-    ];
+  test('hides the costs from a member without access to expenses', async ({ page }) => {
+    backend.accounts = [memberAccount(access('editor', { expenses: 'no_access' }))];
     maintenance.hideCosts = true;
 
     await page.goto(`/maintenance/view?id=${HEATER_ID}`);
@@ -413,12 +339,8 @@ test.describe('maintenance', () => {
       'Não tem acesso às despesas, por isso os custos reais não são mostrados.',
     );
     await expect(costs.getByRole('button')).toHaveCount(0);
-    await expect(panel(page, 'Esquentador novo')).toContainText(
-      'Concluído a 10/10/2026.',
-    );
-    await expect(
-      page.getByRole('button', { name: 'Reabrir o trabalho' }),
-    ).toBeVisible();
+    await expect(panel(page, 'Esquentador novo')).toContainText('Concluído a 10/10/2026.');
+    await expect(page.getByRole('button', { name: 'Reabrir o trabalho' })).toBeVisible();
   });
 
   test('corrects a piece of work and its completion date', async ({ page }) => {
@@ -426,12 +348,8 @@ test.describe('maintenance', () => {
     await page.getByRole('link', { name: 'Alterar os dados' }).click();
     await page.waitForURL(EDIT_URL);
 
-    await expect(
-      page.getByRole('heading', { name: 'Apartamento da Baixa' }),
-    ).toBeVisible();
-    await expect(page.getByLabel('Trabalho', { exact: true })).toHaveValue(
-      'Esquentador novo',
-    );
+    await expect(page.getByRole('heading', { name: 'Apartamento da Baixa' })).toBeVisible();
+    await expect(page.getByLabel('Trabalho', { exact: true })).toHaveValue('Esquentador novo');
 
     await page.getByLabel('Trabalho', { exact: true }).fill('');
     await page.getByLabel('Data de conclusão').fill('2026-10-01');
@@ -444,9 +362,7 @@ test.describe('maintenance', () => {
     ]);
     expect(changes(maintenance, 'PATCH')).toHaveLength(0);
 
-    await page
-      .getByLabel('Trabalho', { exact: true })
-      .fill('Esquentador substituído');
+    await page.getByLabel('Trabalho', { exact: true }).fill('Esquentador substituído');
     await page.getByLabel('Data de conclusão').fill('2026-10-12');
     await page.getByLabel('Estimativa do custo (opcional)').fill('450,5');
     await press(page, 'Guardar');
@@ -470,19 +386,13 @@ test.describe('maintenance', () => {
     await page.getByRole('link', { name: 'Voltar ao trabalho' }).click();
     await page.waitForURL(VIEW_URL);
 
-    await expect(panel(page, 'Esquentador substituído')).toContainText(
-      'Concluído a 12/10/2026.',
-    );
+    await expect(panel(page, 'Esquentador substituído')).toContainText('Concluído a 12/10/2026.');
   });
 
-  test('asks for no completion date while the work is not completed', async ({
-    page,
-  }) => {
+  test('asks for no completion date while the work is not completed', async ({ page }) => {
     await page.goto(`/maintenance/edit?id=${TAP_ID}`);
 
-    await expect(page.getByLabel('Data em que foi comunicado')).toHaveValue(
-      '2026-12-02',
-    );
+    await expect(page.getByLabel('Data em que foi comunicado')).toHaveValue('2026-12-02');
     await expect(page.getByLabel('Data de conclusão')).toHaveCount(0);
 
     maintenance.failNext = {
@@ -522,9 +432,7 @@ test.describe('maintenance', () => {
     await expect(page.locator('.records__item')).toHaveCount(3);
   });
 
-  test('shows the documents of a piece of work and saves one for it', async ({
-    page,
-  }) => {
+  test('shows the documents of a piece of work and saves one for it', async ({ page }) => {
     documents.documents.push({
       createdAt: '2026-12-03T10:00:00.000Z',
       id: 'document-5',
@@ -551,13 +459,9 @@ test.describe('maintenance', () => {
 
     const shown = panel(page, 'Documentos');
 
-    await expect(shown.locator('.records__item')).toHaveText([
-      /Fotografia da torneira\.jpg/,
-    ]);
+    await expect(shown.locator('.records__item')).toHaveText([/Fotografia da torneira\.jpg/]);
 
-    await shown
-      .getByRole('link', { name: 'Guardar um documento aqui' })
-      .click();
+    await shown.getByRole('link', { name: 'Guardar um documento aqui' }).click();
     await page.waitForURL(NEW_DOCUMENT_URL);
     await page.getByLabel('Ficheiro').setInputFiles({
       buffer: Buffer.from('%PDF-1.7 orçamento'),
@@ -567,14 +471,12 @@ test.describe('maintenance', () => {
     await press(page, 'Continuar');
 
     await expect(page.getByLabel('A uma manutenção')).toBeChecked();
-    await expect(
-      page.getByLabel('Qual manutenção?').locator('option:checked'),
-    ).toHaveText(/Torneira da cozinha a pingar · 02\/12\/2026/);
+    await expect(page.getByLabel('Qual manutenção?').locator('option:checked')).toHaveText(
+      /Torneira da cozinha a pingar · 02\/12\/2026/,
+    );
   });
 
-  test('shows the work of a property on its page and records one there', async ({
-    page,
-  }) => {
+  test('shows the work of a property on its page and records one there', async ({ page }) => {
     await page.goto(`/properties/view?id=${PROPERTY_ID}`);
 
     const shown = panel(page, 'Manutenção');
@@ -586,9 +488,7 @@ test.describe('maintenance', () => {
     ]);
     await expect(shown).not.toContainText('Apartamento da Baixa');
 
-    await shown
-      .getByRole('link', { name: 'Registar um trabalho aqui' })
-      .click();
+    await shown.getByRole('link', { name: 'Registar um trabalho aqui' }).click();
     await page.waitForURL(NEW_URL);
 
     await expect(page.getByLabel('Imóvel')).toHaveValue(PROPERTY_ID);
@@ -599,12 +499,8 @@ test.describe('maintenance', () => {
 
     const shown = panel(page, 'Manutenção');
 
-    await expect(shown.locator('.records__item')).toHaveText([
-      /Trocar o portão.*Cancelado\./,
-    ]);
-    await expect(
-      shown.getByRole('link', { name: 'Registar um trabalho aqui' }),
-    ).toHaveCount(0);
+    await expect(shown.locator('.records__item')).toHaveText([/Trocar o portão.*Cancelado\./]);
+    await expect(shown.getByRole('link', { name: 'Registar um trabalho aqui' })).toHaveCount(0);
   });
 
   test('lets a viewer read, but not record or change', async ({ page }) => {
@@ -618,14 +514,10 @@ test.describe('maintenance', () => {
     await page.getByRole('link', { name: 'Abrir Esquentador novo' }).click();
     await page.waitForURL(VIEW_URL);
 
-    await expect(panel(page, 'Custos')).toContainText(
-      /Custou até agora 480,00\s€, em 1 despesa\./,
-    );
+    await expect(panel(page, 'Custos')).toContainText(/Custou até agora 480,00\s€, em 1 despesa\./);
     await expect(next(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Desligar/ })).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: 'Alterar os dados' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Alterar os dados' })).toHaveCount(0);
     await expect(page.getByLabel('Despesa já registada')).toHaveCount(0);
 
     await expectNotice(
@@ -644,9 +536,7 @@ test.describe('maintenance', () => {
   test('reserves the property names for a member without access to properties', async ({
     page,
   }) => {
-    backend.accounts = [
-      memberAccount(access('editor', { properties: 'no_access' })),
-    ];
+    backend.accounts = [memberAccount(access('editor', { properties: 'no_access' }))];
 
     await page.goto('/maintenance');
 
@@ -664,11 +554,7 @@ test.describe('maintenance', () => {
       'Este trabalho já não existe ou não tem acesso a ele.',
     );
 
-    await expectNotice(
-      page,
-      '/maintenance/view',
-      'Não foi indicado nenhum registo.',
-    );
+    await expectNotice(page, '/maintenance/view', 'Não foi indicado nenhum registo.');
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {

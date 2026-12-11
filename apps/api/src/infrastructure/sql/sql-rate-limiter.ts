@@ -15,8 +15,7 @@ const INCREMENT_SQL = `
   RETURNING count
 `;
 
-const COUNT_SQL =
-  'SELECT count FROM rate_limits WHERE key = ? AND window_start = ?';
+const COUNT_SQL = 'SELECT count FROM rate_limits WHERE key = ? AND window_start = ?';
 
 const COUNT_COLUMN = 'count';
 
@@ -40,9 +39,7 @@ export function createSqlRateLimiter(database: SqlDatabase): RateLimiter {
     async increment(key, windowSeconds, now) {
       const start = windowStart(now, windowSeconds);
 
-      await database.batch([
-        { sql: DELETE_OLD_SQL, values: [start - RETENTION_SECONDS] },
-      ]);
+      await database.batch([{ sql: DELETE_OLD_SQL, values: [start - RETENTION_SECONDS] }]);
 
       const rows = await database.query({
         sql: INCREMENT_SQL,

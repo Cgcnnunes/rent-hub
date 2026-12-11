@@ -35,11 +35,7 @@ describe('expenses in local D1', () => {
     async () => {
       const harness = createHarness(database());
 
-      const owner = await createUser(
-        harness,
-        'd1-expenses@example.com',
-        '203.0.113.40',
-      );
+      const owner = await createUser(harness, 'd1-expenses@example.com', '203.0.113.40');
 
       const account = `/accounts/${owner.accountId}`;
 
@@ -76,12 +72,7 @@ describe('expenses in local D1', () => {
       expect(again.data.id).toBe(first.data.id);
 
       const reused: Json<Stored> = await (
-        await send(
-          'POST',
-          expensesPath,
-          { ...EXPENSE, amount: 1 },
-          EXPENSE_REQUEST_KEY,
-        )
+        await send('POST', expensesPath, { ...EXPENSE, amount: 1 }, EXPENSE_REQUEST_KEY)
       ).json();
 
       expect(reused.error?.code).toBe('IDEMPOTENCY_KEY_REUSED');
@@ -113,10 +104,7 @@ describe('expenses in local D1', () => {
 
       expect((await send('DELETE', expensePath)).status).toBe(204);
 
-      const restored = await send(
-        'POST',
-        `/deleted-items/expense/${first.data.id}/restore`,
-      );
+      const restored = await send('POST', `/deleted-items/expense/${first.data.id}/restore`);
 
       expect(restored.status).toBe(204);
       expect((await send('DELETE', expensePath)).status).toBe(204);

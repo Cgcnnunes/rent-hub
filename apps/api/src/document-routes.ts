@@ -131,10 +131,7 @@ function isIdentifier(value: string): boolean {
 
 function requireKnownParameters(url: URL): void {
   for (const name of url.searchParams.keys()) {
-    if (
-      !FILTER_PARAMETERS.includes(name) ||
-      url.searchParams.getAll(name).length > 1
-    ) {
+    if (!FILTER_PARAMETERS.includes(name) || url.searchParams.getAll(name).length > 1) {
       throw malformedRequest();
     }
   }
@@ -166,11 +163,7 @@ function readTarget(url: URL): RecordReference {
 
   const recordId = url.searchParams.get(QueryParameterEnum.RECORD_ID);
 
-  if (
-    !isDocumentRecordType(recordType) ||
-    recordId === null ||
-    !isIdentifier(recordId)
-  ) {
+  if (!isDocumentRecordType(recordType) || recordId === null || !isIdentifier(recordId)) {
     throw validationFailed([
       ...(isDocumentRecordType(recordType)
         ? []
@@ -210,9 +203,7 @@ function readName(request: Request): string {
   const encoded = request.headers.get(HttpHeaderEnum.DOCUMENT_NAME);
 
   if (encoded === null || encoded.trim().length === 0) {
-    throw validationFailed([
-      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.NAME },
-    ]);
+    throw validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.NAME }]);
   }
 
   let name: string;
@@ -220,15 +211,11 @@ function readName(request: Request): string {
   try {
     name = decodeURIComponent(encoded).trim();
   } catch {
-    throw validationFailed([
-      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME },
-    ]);
+    throw validationFailed([{ code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME }]);
   }
 
   if (!isDocumentName(name)) {
-    throw validationFailed([
-      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME },
-    ]);
+    throw validationFailed([{ code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.NAME }]);
   }
 
   return name;
@@ -236,17 +223,12 @@ function readName(request: Request): string {
 
 /** Reads the file without ever holding more than the limit in memory. */
 async function readFile(request: Request): Promise<Uint8Array> {
-  if (
-    Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) >
-    DOCUMENT_MAXIMUM_BYTES
-  ) {
+  if (Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) > DOCUMENT_MAXIMUM_BYTES) {
     throw fileTooLarge();
   }
 
   if (!request.body) {
-    throw validationFailed([
-      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE },
-    ]);
+    throw validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE }]);
   }
 
   const reader = request.body.getReader();
@@ -272,9 +254,7 @@ async function readFile(request: Request): Promise<Uint8Array> {
   }
 
   if (size === 0) {
-    throw validationFailed([
-      { code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE },
-    ]);
+    throw validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE }]);
   }
 
   const content = new Uint8Array(size);
@@ -336,8 +316,7 @@ function parseChanges(input: Record<string, unknown>): DocumentChanges {
 function encodeFileName(name: string): string {
   return encodeURIComponent(name).replace(
     UNESCAPED_PATTERN,
-    (character) =>
-      `%${character.charCodeAt(0).toString(HEXADECIMAL).toUpperCase()}`,
+    (character) => `%${character.charCodeAt(0).toString(HEXADECIMAL).toUpperCase()}`,
   );
 }
 
@@ -349,9 +328,7 @@ function responseBody(content: Uint8Array): Uint8Array<ArrayBuffer> {
 }
 
 function download(document: DocumentFile, content: Uint8Array): Response {
-  const fileName = encodeFileName(
-    downloadName(document.name, document.mediaType),
-  );
+  const fileName = encodeFileName(downloadName(document.name, document.mediaType));
 
   return new Response(responseBody(content), {
     headers: {
@@ -385,11 +362,7 @@ export function createDocumentRoutes(
     {
       async handle({ parameters, url, user }) {
         const body: DocumentListResponse = {
-          data: await documents.list(
-            user,
-            parameters.accountId,
-            readFilter(url),
-          ),
+          data: await documents.list(user, parameters.accountId, readFilter(url)),
           page: LAST_PAGE,
         };
 
@@ -423,11 +396,7 @@ export function createDocumentRoutes(
     {
       async handle({ parameters, user }) {
         const body: DocumentResponse = {
-          data: await documents.get(
-            user,
-            parameters.accountId,
-            parameters.documentId,
-          ),
+          data: await documents.get(user, parameters.accountId, parameters.documentId),
         };
 
         return json(body);
@@ -466,11 +435,7 @@ export function createDocumentRoutes(
     },
     {
       async handle({ parameters, user }) {
-        await documents.remove(
-          user,
-          parameters.accountId,
-          parameters.documentId,
-        );
+        await documents.remove(user, parameters.accountId, parameters.documentId);
 
         return noContent();
       },

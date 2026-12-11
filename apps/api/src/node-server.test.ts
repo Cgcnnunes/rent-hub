@@ -72,10 +72,7 @@ describe('Node HTTP adapter', () => {
         headers: { cookie: 'session=abc', 'x-forwarded-for': '198.51.100.1' },
       });
 
-      expect(response.headers.getSetCookie()).toEqual([
-        'first=1; Path=/',
-        'second=2; Path=/',
-      ]);
+      expect(response.headers.getSetCookie()).toEqual(['first=1; Path=/', 'second=2; Path=/']);
       expect(seen).toEqual(['127.0.0.1', 'session=abc']);
     } finally {
       await new Promise<void>((resolve) => cookies.close(() => resolve()));
@@ -104,9 +101,7 @@ describe('Node HTTP adapter', () => {
       expect(await response.json()).toEqual({
         error: { code: 'INTERNAL_ERROR', message: 'Internal server error.' },
       });
-      expect(logger.error).toHaveBeenCalledExactlyOnceWith(
-        'api.node.request.failed',
-      );
+      expect(logger.error).toHaveBeenCalledExactlyOnceWith('api.node.request.failed');
     } finally {
       await new Promise<void>((resolve, reject) => {
         failing.close((error) => (error ? reject(error) : resolve()));

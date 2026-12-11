@@ -25,16 +25,12 @@ function item(scope: Locator, name: string): Locator {
 }
 
 function sent(portfolio: Portfolio, method: string, path: string) {
-  return portfolio.requests.filter(
-    (request) => request.method === method && request.path === path,
-  );
+  return portfolio.requests.filter((request) => request.method === method && request.path === path);
 }
 
 async function openProperty(page: Page, id = PROPERTY_ID): Promise<void> {
   await page.goto(`/properties/view?id=${id}`);
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(
-    'Imóveis',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Imóveis');
 }
 
 test.describe('properties, rooms and tenants', () => {
@@ -49,9 +45,7 @@ test.describe('properties, rooms and tenants', () => {
     await mockPortfolio(page, portfolio);
   });
 
-  test('reaches the list from the navigation and opens a property', async ({
-    page,
-  }) => {
+  test('reaches the list from the navigation and opens a property', async ({ page }) => {
     await page.goto('/dashboard');
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
@@ -59,17 +53,13 @@ test.describe('properties, rooms and tenants', () => {
       .click();
     await page.waitForURL(/\/properties\/?$/);
 
-    await expect(page.getByRole('row', { name: PROPERTY_NAME })).toContainText(
-      'Lisboa',
-    );
+    await expect(page.getByRole('row', { name: PROPERTY_NAME })).toContainText('Lisboa');
     await expect(page.getByText(ARCHIVED_NAME)).toHaveCount(0);
 
     await page.getByRole('link', { name: PROPERTY_NAME }).click();
     await page.waitForURL(VIEW_URL);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      PROPERTY_NAME,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(PROPERTY_NAME);
 
     const details = panel(page, 'Dados do imóvel');
 
@@ -80,9 +70,7 @@ test.describe('properties, rooms and tenants', () => {
     await expect(details).toContainText('Não indicado');
     await expect(panel(page, 'Quartos para arrendar')).toContainText(ROOM_NAME);
     await expect(panel(page, 'Inquilinos')).toContainText(TENANT_NAME);
-    await expect(panel(page, 'Inquilinos')).toContainText(
-      'maria@example.test · 912345678',
-    );
+    await expect(panel(page, 'Inquilinos')).toContainText('maria@example.test · 912345678');
   });
 
   test('keeps the list readable on a phone', async ({ page }) => {
@@ -90,9 +78,7 @@ test.describe('properties, rooms and tenants', () => {
     await page.goto('/properties');
 
     await expect(page.getByRole('link', { name: PROPERTY_NAME })).toBeVisible();
-    await expect(
-      page.getByRole('columnheader', { name: 'Localidade' }),
-    ).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Localidade' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Tipo' })).toBeHidden();
     expect(await fitsTheScreen(page)).toBe(true);
   });
@@ -104,14 +90,13 @@ test.describe('properties, rooms and tenants', () => {
 
     await expect(page.getByRole('link', { name: ARCHIVED_NAME })).toBeVisible();
     await expect(page.getByText(PROPERTY_NAME)).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { name: 'Arquivados' }),
-    ).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: 'Arquivados' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
-  test('adds a property after pointing at the fields to correct', async ({
-    page,
-  }) => {
+  test('adds a property after pointing at the fields to correct', async ({ page }) => {
     await page.goto('/properties');
     await page.getByRole('link', { name: 'Adicionar imóvel' }).click();
     await page.waitForURL(/\/properties\/new\/?$/);
@@ -123,15 +108,10 @@ test.describe('properties, rooms and tenants', () => {
     await expect(page.locator(ALERT)).toHaveText(
       'Verifique os campos assinalados e tente novamente.',
     );
-    await expect(page.getByLabel('Nome do imóvel')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
+    await expect(page.getByLabel('Nome do imóvel')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('Use o formato 1234-567.')).toBeVisible();
     await expect(page.getByText('Este campo é obrigatório.')).toHaveCount(3);
-    expect(
-      portfolio.requests.some((request) => request.method === 'POST'),
-    ).toBe(false);
+    expect(portfolio.requests.some((request) => request.method === 'POST')).toBe(false);
 
     await page.getByLabel('Nome do imóvel').fill('Casa da Praia');
     await page.getByLabel('Morada (rua ou avenida)').fill('Avenida do Mar');
@@ -141,12 +121,8 @@ test.describe('properties, rooms and tenants', () => {
     await page.getByLabel('Área (opcional)').fill('120,5');
     await page.getByRole('button', { name: 'Guardar' }).click();
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Casa da Praia',
-    );
-    expect(
-      sent(portfolio, 'POST', '/accounts/own/properties')[0]?.body,
-    ).toEqual({
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Casa da Praia');
+    expect(sent(portfolio, 'POST', '/accounts/own/properties')[0]?.body).toEqual({
       address: 'Avenida do Mar',
       areaSquareMeters: 120.5,
       bedrooms: null,
@@ -171,19 +147,12 @@ test.describe('properties, rooms and tenants', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
     await page.waitForURL(VIEW_URL);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Apartamento do Chiado',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apartamento do Chiado');
   });
 
-  test('archives a property after confirmation and restores it', async ({
-    page,
-  }) => {
+  test('archives a property after confirmation and restores it', async ({ page }) => {
     await openProperty(page);
-    await page
-      .getByRole('button', { exact: true, name: 'Arquivar' })
-      .first()
-      .click();
+    await page.getByRole('button', { exact: true, name: 'Arquivar' }).first().click();
 
     const dialog = page.getByRole('dialog', { name: 'Arquivar imóvel' });
 
@@ -192,52 +161,32 @@ test.describe('properties, rooms and tenants', () => {
     await dialog.getByRole('button', { name: 'Cancelar' }).click();
 
     await expect(dialog).toBeHidden();
-    expect(
-      sent(
-        portfolio,
-        'POST',
-        `/accounts/own/properties/${PROPERTY_ID}/archive`,
-      ),
-    ).toHaveLength(0);
+    expect(sent(portfolio, 'POST', `/accounts/own/properties/${PROPERTY_ID}/archive`)).toHaveLength(
+      0,
+    );
 
-    await page
-      .getByRole('button', { exact: true, name: 'Arquivar' })
-      .first()
-      .click();
+    await page.getByRole('button', { exact: true, name: 'Arquivar' }).first().click();
     await dialog.getByRole('button', { name: 'Arquivar imóvel' }).click();
 
     await expect(page.getByText('Imóvel arquivado.')).toBeVisible();
     await expect(
       page.getByText('Este imóvel está arquivado e não pode ser alterado.'),
     ).toBeVisible();
-    await expect(
-      page.getByRole('link', { exact: true, name: 'Alterar' }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Adicionar quarto' }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Adicionar inquilino' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('link', { exact: true, name: 'Alterar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Adicionar quarto' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Adicionar inquilino' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Restaurar do arquivo' }).click();
 
     await expect(page.getByText('Imóvel restaurado.')).toBeVisible();
-    await expect(
-      page.getByRole('link', { exact: true, name: 'Alterar' }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { exact: true, name: 'Alterar' })).toBeVisible();
   });
 
-  test('explains why a property cannot be deleted, then deletes it', async ({
-    page,
-  }) => {
+  test('explains why a property cannot be deleted, then deletes it', async ({ page }) => {
     portfolio.deletionBlock = 'ACTIVE_COMMITMENTS';
 
     await openProperty(page);
-    await page
-      .getByRole('button', { exact: true, name: 'Eliminar' })
-      .first()
-      .click();
+    await page.getByRole('button', { exact: true, name: 'Eliminar' }).first().click();
 
     const dialog = page.getByRole('dialog', { name: 'Eliminar imóvel' });
 
@@ -262,9 +211,7 @@ test.describe('properties, rooms and tenants', () => {
     await rooms.getByLabel('Nome do quarto').fill(ROOM_NAME);
     await rooms.getByRole('button', { name: 'Adicionar quarto' }).click();
 
-    await expect(rooms.locator(ALERT)).toHaveText(
-      'Este imóvel já tem um quarto com esse nome.',
-    );
+    await expect(rooms.locator(ALERT)).toHaveText('Este imóvel já tem um quarto com esse nome.');
 
     await rooms.getByLabel('Nome do quarto').fill('Quarto verde');
     await rooms.getByRole('button', { name: 'Adicionar quarto' }).click();
@@ -273,15 +220,9 @@ test.describe('properties, rooms and tenants', () => {
     await expect(page.getByText('Quarto guardado.')).toBeVisible();
     await expect(rooms.getByLabel('Nome do quarto')).toHaveValue('');
 
-    await rooms
-      .getByRole('button', { name: 'Mudar o nome: Quarto verde' })
-      .click();
-    await item(rooms, 'Quarto verde')
-      .getByLabel('Nome do quarto')
-      .fill('Suite');
-    await item(rooms, 'Quarto verde')
-      .getByRole('button', { name: 'Guardar' })
-      .click();
+    await rooms.getByRole('button', { name: 'Mudar o nome: Quarto verde' }).click();
+    await item(rooms, 'Quarto verde').getByLabel('Nome do quarto').fill('Suite');
+    await item(rooms, 'Quarto verde').getByRole('button', { name: 'Guardar' }).click();
 
     await expect(item(rooms, 'Suite')).toBeVisible();
 
@@ -303,26 +244,18 @@ test.describe('properties, rooms and tenants', () => {
     await expect(item(rooms, ROOM_NAME)).toBeVisible();
   });
 
-  test('adds an existing tenant and a new tenant, then removes one', async ({
-    page,
-  }) => {
+  test('adds an existing tenant and a new tenant, then removes one', async ({ page }) => {
     await openProperty(page);
 
     const tenants = panel(page, 'Inquilinos');
 
-    await expect(tenants.getByLabel('Inquilino', { exact: true })).toHaveValue(
-      'tenant-2',
-    );
+    await expect(tenants.getByLabel('Inquilino', { exact: true })).toHaveValue('tenant-2');
 
     await tenants.getByRole('button', { name: 'Adicionar inquilino' }).click();
 
     await expect(item(tenants, OTHER_TENANT_NAME)).toBeVisible();
-    await expect(
-      page.getByText('Inquilino adicionado ao imóvel.'),
-    ).toBeVisible();
-    await expect(
-      tenants.getByText('Não há outros inquilinos na conta.'),
-    ).toBeHidden();
+    await expect(page.getByText('Inquilino adicionado ao imóvel.')).toBeVisible();
+    await expect(tenants.getByText('Não há outros inquilinos na conta.')).toBeHidden();
 
     await tenants.getByLabel('Criar um inquilino novo').check();
     await tenants.getByLabel('NIF (opcional)').fill('123456780');
@@ -339,19 +272,15 @@ test.describe('properties, rooms and tenants', () => {
 
     await expect(item(tenants, 'Carla Dias')).toBeVisible();
     expect(
-      sent(
-        portfolio,
-        'POST',
-        `/accounts/own/properties/${PROPERTY_ID}/tenants`,
-      ).map((request) => request.body),
+      sent(portfolio, 'POST', `/accounts/own/properties/${PROPERTY_ID}/tenants`).map(
+        (request) => request.body,
+      ),
     ).toEqual([
       { tenantId: 'tenant-2' },
       { email: null, name: 'Carla Dias', nif: '123456789', phone: null },
     ]);
 
-    await tenants
-      .getByRole('button', { name: `Retirar do imóvel: ${TENANT_NAME}` })
-      .click();
+    await tenants.getByRole('button', { name: `Retirar do imóvel: ${TENANT_NAME}` }).click();
     await page
       .getByRole('dialog', { name: 'Retirar inquilino do imóvel' })
       .getByRole('button', { name: 'Retirar inquilino do imóvel' })
@@ -359,9 +288,7 @@ test.describe('properties, rooms and tenants', () => {
 
     await expect(item(tenants, TENANT_NAME)).toHaveCount(0);
     await expect(page.getByText('Inquilino retirado do imóvel.')).toBeVisible();
-    await expect(tenants.getByLabel('Inquilino', { exact: true })).toHaveValue(
-      'tenant-1',
-    );
+    await expect(tenants.getByLabel('Inquilino', { exact: true })).toHaveValue('tenant-1');
   });
 
   test('changes a tenant and returns to the property', async ({ page }) => {
@@ -372,9 +299,7 @@ test.describe('properties, rooms and tenants', () => {
     await page.getByLabel('Email (opcional)').fill('not an email');
     await page.getByRole('button', { name: 'Guardar' }).click();
 
-    await expect(
-      page.getByText('Indique um endereço de email válido.'),
-    ).toBeVisible();
+    await expect(page.getByText('Indique um endereço de email válido.')).toBeVisible();
 
     await page.getByLabel('Email (opcional)').fill('');
     await page.getByLabel('Nome do inquilino').fill('Maria Santos Silva');
@@ -385,54 +310,34 @@ test.describe('properties, rooms and tenants', () => {
   });
 
   test('lets a viewer read without offering changes', async ({ page }) => {
-    backend.accounts = [
-      memberAccount(access('viewer', { tenants: 'no_access' })),
-    ];
+    backend.accounts = [memberAccount(access('viewer', { tenants: 'no_access' }))];
 
     await page.goto('/properties');
 
     await expect(page.getByRole('link', { name: PROPERTY_NAME })).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Adicionar imóvel' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Adicionar imóvel' })).toHaveCount(0);
 
     await openProperty(page);
 
     await expect(panel(page, 'Dados do imóvel')).toContainText('Lisboa');
     await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
-    await expect(
-      page.getByRole('link', { exact: true, name: 'Alterar' }),
-    ).toHaveCount(0);
-    await expect(panel(page, 'Inquilinos')).toContainText(
-      'Não tem acesso à área de inquilinos',
-    );
-    expect(
-      portfolio.requests.some((request) => request.path.endsWith('/tenants')),
-    ).toBe(false);
+    await expect(page.getByRole('link', { exact: true, name: 'Alterar' })).toHaveCount(0);
+    await expect(panel(page, 'Inquilinos')).toContainText('Não tem acesso à área de inquilinos');
+    expect(portfolio.requests.some((request) => request.path.endsWith('/tenants'))).toBe(false);
   });
 
   test('says when a property does not exist', async ({ page }) => {
     await page.goto('/properties/view?id=missing');
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Este registo não existe ou foi eliminado.',
-    );
-    await expect(
-      page.getByRole('link', { name: 'Voltar à lista de imóveis' }),
-    ).toBeVisible();
+    await expect(page.locator(ALERT)).toHaveText('Este registo não existe ou foi eliminado.');
+    await expect(page.getByRole('link', { name: 'Voltar à lista de imóveis' })).toBeVisible();
   });
 
   test('keeps an archived property read-only', async ({ page }) => {
     await openProperty(page, ARCHIVED_PROPERTY_ID);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      ARCHIVED_NAME,
-    );
-    await expect(
-      page.getByRole('button', { name: 'Restaurar do arquivo' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { exact: true, name: 'Eliminar' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ARCHIVED_NAME);
+    await expect(page.getByRole('button', { name: 'Restaurar do arquivo' })).toBeVisible();
+    await expect(page.getByRole('button', { exact: true, name: 'Eliminar' })).toHaveCount(0);
   });
 });

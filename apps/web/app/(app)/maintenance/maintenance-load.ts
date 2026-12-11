@@ -1,8 +1,4 @@
-import type {
-  AccountSummary,
-  Maintenance,
-  Property,
-} from '@rent-hub/contracts';
+import type { AccountSummary, Maintenance, Property } from '@rent-hub/contracts';
 
 import { getMaintenance } from '../../_lib';
 import type { ApiResult } from '../../_lib';

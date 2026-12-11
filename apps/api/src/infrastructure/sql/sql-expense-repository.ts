@@ -1,9 +1,6 @@
 import { ActivityResourceEnum } from '@rent-hub/contracts';
 
-import type {
-  ExpenseRecord,
-  ExpenseRepository,
-} from '../../application/expenses/index.ts';
+import type { ExpenseRecord, ExpenseRepository } from '../../application/expenses/index.ts';
 import { isExpenseCategory } from '../../domain/index.ts';
 import {
   activeListQuery,
@@ -13,11 +10,7 @@ import {
   lastStatementChanged,
 } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
-import {
-  numberColumn,
-  optionalTextColumn,
-  textColumn,
-} from './sql-database.ts';
+import { numberColumn, optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 import { noAttachedDocuments } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
@@ -54,8 +47,7 @@ const FROM_FILTER_SQL = 'expense_date >= ?';
 
 const TO_FILTER_SQL = 'expense_date <= ?';
 
-const PROPERTY_EXPENSES_SQL =
-  'account_id = ? AND property_id = ? AND deleted_at IS NULL';
+const PROPERTY_EXPENSES_SQL = 'account_id = ? AND property_id = ? AND deleted_at IS NULL';
 
 const SELECT_PROPERTY_EXPENSES_SQL = `SELECT EXISTS (SELECT 1 FROM expenses WHERE ${PROPERTY_EXPENSES_SQL}) AS found`;
 
@@ -93,10 +85,7 @@ const PURGE_EXPENSE_SQL = `DELETE FROM expenses WHERE ${SqlFragmentEnum.RECORD_M
  * deletion of a property includes it so that an expense recorded at the same
  * moment still stops the deletion.
  */
-export function noActiveExpenses(
-  accountId: string,
-  propertyId: string,
-): SqlCondition {
+export function noActiveExpenses(accountId: string, propertyId: string): SqlCondition {
   return {
     sql: `NOT EXISTS (SELECT 1 FROM expenses WHERE ${PROPERTY_EXPENSES_SQL})`,
     values: [accountId, propertyId],
@@ -133,26 +122,16 @@ export function toExpenseRecord(row: SqlRow): ExpenseRecord {
 export const EXPENSE_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) => [
-      conditionalStatement(
-        PURGE_EXPENSE_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditionalStatement(PURGE_EXPENSE_SQL, [item.accountId, item.resourceId], condition),
     ],
     resourceType: ActivityResourceEnum.EXPENSE,
     restore: (item, condition) => [
-      conditionalStatement(
-        RESTORE_EXPENSE_SQL,
-        [item.accountId, item.resourceId],
-        condition,
-      ),
+      conditionalStatement(RESTORE_EXPENSE_SQL, [item.accountId, item.resourceId], condition),
     ],
   },
 ];
 
-export function createSqlExpenseRepository(
-  database: SqlDatabase,
-): ExpenseRepository {
+export function createSqlExpenseRepository(database: SqlDatabase): ExpenseRepository {
   const changedLast = (statements: SqlStatement[]): Promise<boolean> =>
     lastStatementChanged(database, statements);
 
@@ -252,20 +231,13 @@ export function createSqlExpenseRepository(
     softDelete(deletion) {
       const { activity, item } = deletion;
 
-      const noDocuments = noAttachedDocuments(
-        item.accountId,
-        EXPENSE_RECORD_TYPE,
-        item.resourceId,
-      );
+      const noDocuments = noAttachedDocuments(item.accountId, EXPENSE_RECORD_TYPE, item.resourceId);
 
       return changedLast([
         ...softDeleteStatements(
           item,
           activity,
-          allConditions([
-            expenseActive(item.accountId, item.resourceId),
-            noDocuments,
-          ]),
+          allConditions([expenseActive(item.accountId, item.resourceId), noDocuments]),
         ),
         conditionalStatement(
           DELETE_EXPENSE_SQL,

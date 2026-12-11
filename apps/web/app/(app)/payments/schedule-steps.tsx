@@ -28,13 +28,7 @@ import { generateRent, previewRentSchedule } from '../../_lib';
 import { fromCents, isMoney, toCents, useDay } from '../contracts';
 import { TextField } from '../properties';
 
-import {
-  QuestionPanel,
-  SelectField,
-  money,
-  periodLabel,
-  rentFailure,
-} from './rent-shared';
+import { QuestionPanel, SelectField, money, periodLabel, rentFailure } from './rent-shared';
 import type { Day, Done } from './rent-shared';
 
 const TERMS_STEP = 1;
@@ -84,9 +78,7 @@ function weekdayName(weekday: number): string {
 }
 
 function monthsOf(frequency: RentFrequency): number {
-  return frequency === RentFrequencyEnum.WEEKLY
-    ? FIRST_DUE_MONTH
-    : RENT_PERIOD_MONTHS[frequency];
+  return frequency === RentFrequencyEnum.WEEKLY ? FIRST_DUE_MONTH : RENT_PERIOD_MONTHS[frequency];
 }
 
 function Entries({
@@ -113,11 +105,8 @@ function Entries({
     <ul>
       {entries.map((entry) => (
         <li key={entry.periodStart}>
-          <strong>
-            {periodLabel(entry.periodStart, entry.periodEnd, day)}
-          </strong>
-          : {money(amountOf(entry))}. {MESSAGES.rentEntryDueOn}{' '}
-          {day(entry.dueDate)}.
+          <strong>{periodLabel(entry.periodStart, entry.periodEnd, day)}</strong>:{' '}
+          {money(amountOf(entry))}. {MESSAGES.rentEntryDueOn} {day(entry.dueDate)}.
           {entry.isPartial ? ` ${MESSAGES.rentSchedulePartial}` : ''}
         </li>
       ))}
@@ -149,25 +138,17 @@ export function ScheduleSteps({
 
   const [step, setStep] = useState(TERMS_STEP);
 
-  const [amount, setAmount] = useState(
-    fromCents(schedule?.amount ?? contract.rentAmount),
-  );
+  const [amount, setAmount] = useState(fromCents(schedule?.amount ?? contract.rentAmount));
 
   const [frequency, setFrequency] = useState<RentFrequency>(
     schedule?.frequency ?? contract.rentFrequency ?? RentFrequencyEnum.MONTHLY,
   );
 
-  const [dueDay, setDueDay] = useState(
-    String(schedule?.dueDay ?? DUE_DAY_MINIMUM),
-  );
+  const [dueDay, setDueDay] = useState(String(schedule?.dueDay ?? DUE_DAY_MINIMUM));
 
-  const [dueWeekday, setDueWeekday] = useState(
-    String(schedule?.dueWeekday ?? WEEKDAY_MINIMUM),
-  );
+  const [dueWeekday, setDueWeekday] = useState(String(schedule?.dueWeekday ?? WEEKDAY_MINIMUM));
 
-  const [dueMonth, setDueMonth] = useState(
-    String(schedule?.dueMonth ?? FIRST_DUE_MONTH),
-  );
+  const [dueMonth, setDueMonth] = useState(String(schedule?.dueMonth ?? FIRST_DUE_MONTH));
 
   const [automatic, setAutomatic] = useState(schedule?.automatic ?? true);
 
@@ -187,10 +168,7 @@ export function ScheduleSteps({
 
   const months = monthsOf(frequency);
 
-  const request = (
-    firstAmount: number | null,
-    lastAmount: number | null,
-  ): RentScheduleRequest => ({
+  const request = (firstAmount: number | null, lastAmount: number | null): RentScheduleRequest => ({
     amount: toCents(amount),
     automatic,
     dueDay: isWeekly ? null : Number(dueDay),
@@ -241,25 +219,23 @@ export function ScheduleSteps({
 
     setError(null);
 
-    void previewRentSchedule(accountId, contract.id, request(null, null)).then(
-      (result) => {
-        setBusy(false);
+    void previewRentSchedule(accountId, contract.id, request(null, null)).then((result) => {
+      setBusy(false);
 
-        if (!result.ok) {
-          setError(rentFailure(result));
+      if (!result.ok) {
+        setError(rentFailure(result));
 
-          return;
-        }
+        return;
+      }
 
-        setGeneration(result.data);
+      setGeneration(result.data);
 
-        setFirst('');
+      setFirst('');
 
-        setLast('');
+      setLast('');
 
-        go(PREVIEW_STEP);
-      },
-    );
+      go(PREVIEW_STEP);
+    });
   };
 
   const create = (): void => {
@@ -284,10 +260,7 @@ export function ScheduleSteps({
     void generateRent(
       accountId,
       contract.id,
-      request(
-        first === '' ? null : toCents(first),
-        last === '' ? null : toCents(last),
-      ),
+      request(first === '' ? null : toCents(first), last === '' ? null : toCents(last)),
     ).then((result) => {
       if (!result.ok) {
         setBusy(false);
@@ -463,10 +436,8 @@ export function ScheduleSteps({
           <ul>
             {skipped.map((period) => (
               <li key={period.periodStart}>
-                <strong>
-                  {periodLabel(period.periodStart, period.periodEnd, day)}
-                </strong>
-                : {SKIP_LABELS[period.reason]}
+                <strong>{periodLabel(period.periodStart, period.periodEnd, day)}</strong>:{' '}
+                {SKIP_LABELS[period.reason]}
               </li>
             ))}
           </ul>

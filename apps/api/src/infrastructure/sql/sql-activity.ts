@@ -13,9 +13,7 @@ export const ALWAYS: SqlCondition = { sql: '1 = 1', values: [] };
 // A condition that holds when every one of the conditions holds.
 export function allConditions(conditions: SqlCondition[]): SqlCondition {
   return {
-    sql: conditions
-      .map((condition) => `(${condition.sql})`)
-      .join(SqlFragmentEnum.AND_SEPARATOR),
+    sql: conditions.map((condition) => `(${condition.sql})`).join(SqlFragmentEnum.AND_SEPARATOR),
     values: conditions.flatMap((condition) => condition.values),
   };
 }
@@ -29,9 +27,7 @@ export function activeListQuery(
   accountId: string,
   filters: [string, string | null][],
 ): SqlStatement {
-  const applied = filters.flatMap(([sql, value]) =>
-    value === null ? [] : [{ sql, value }],
-  );
+  const applied = filters.flatMap(([sql, value]) => (value === null ? [] : [{ sql, value }]));
 
   const conditions = [ACTIVE_IN_ACCOUNT_SQL, ...applied.map(({ sql }) => sql)];
 

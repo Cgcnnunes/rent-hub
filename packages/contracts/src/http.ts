@@ -145,8 +145,7 @@ export const FieldErrorCodeEnum = {
   UNKNOWN_FIELD: 'UNKNOWN_FIELD',
 } as const;
 
-export type FieldErrorCode =
-  (typeof FieldErrorCodeEnum)[keyof typeof FieldErrorCodeEnum];
+export type FieldErrorCode = (typeof FieldErrorCodeEnum)[keyof typeof FieldErrorCodeEnum];
 
 // Names of the query parameters that the API reads.
 export const QueryParameterEnum = {
@@ -164,8 +163,7 @@ export const QueryParameterEnum = {
   YEAR: 'year',
 } as const;
 
-export type QueryParameter =
-  (typeof QueryParameterEnum)[keyof typeof QueryParameterEnum];
+export type QueryParameter = (typeof QueryParameterEnum)[keyof typeof QueryParameterEnum];
 
 // Names of the request body fields that a validation failure can name.
 export const RequestFieldEnum = {
@@ -197,8 +195,7 @@ export const RequestFieldEnum = {
   TOKEN: 'token',
 } as const;
 
-export type RequestField =
-  (typeof RequestFieldEnum)[keyof typeof RequestFieldEnum];
+export type RequestField = (typeof RequestFieldEnum)[keyof typeof RequestFieldEnum];
 
 // Website pages that the API links to from the emails it sends.
 /** Email links carry their token in the fragment, which browsers never send to a server. */
@@ -210,5 +207,4 @@ export const EmailLinkPathEnum = {
   VERIFY_EMAIL: '/verify-email',
 } as const;
 
-export type EmailLinkPath =
-  (typeof EmailLinkPathEnum)[keyof typeof EmailLinkPathEnum];
+export type EmailLinkPath = (typeof EmailLinkPathEnum)[keyof typeof EmailLinkPathEnum];

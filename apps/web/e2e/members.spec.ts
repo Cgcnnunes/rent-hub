@@ -29,9 +29,7 @@ function area(scope: Locator | Page, name: string): Locator {
 }
 
 function sent(backend: Backend, method: string, path: string) {
-  return backend.requests.filter(
-    (request) => request.method === method && request.path === path,
-  );
+  return backend.requests.filter((request) => request.method === method && request.path === path);
 }
 
 async function openMembers(page: Page): Promise<void> {
@@ -63,67 +61,51 @@ test.describe('members and invitations for the owner', () => {
     await member.getByText('Acesso por área').click();
 
     await expect(member.locator('.access-list__row')).toHaveCount(9);
-    await expect(
-      member.locator('.access-list__row', { hasText: 'Pagamentos' }),
-    ).toContainText('Sem acesso');
-    await expect(
-      member.locator('.access-list__row', { hasText: 'Inquilinos' }),
-    ).toContainText('Editor');
+    await expect(member.locator('.access-list__row', { hasText: 'Pagamentos' })).toContainText(
+      'Sem acesso',
+    );
+    await expect(member.locator('.access-list__row', { hasText: 'Inquilinos' })).toContainText(
+      'Editor',
+    );
   });
 
   test('changes a member access and can cancel', async ({ page }) => {
     const member = person(page, MEMBER_EMAIL);
 
-    await page
-      .getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` })
-      .click();
+    await page.getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` }).click();
     await area(member, 'Pagamentos').getByLabel('Editor').check();
     await member.getByRole('button', { name: 'Cancelar' }).click();
 
     await expect(member).toContainText('Sem acesso: 1');
-    expect(sent(backend, 'PATCH', '/accounts/own/members/user-2')).toHaveLength(
-      0,
-    );
+    expect(sent(backend, 'PATCH', '/accounts/own/members/user-2')).toHaveLength(0);
 
-    await page
-      .getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` })
-      .click();
+    await page.getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` }).click();
 
-    await expect(
-      area(member, 'Pagamentos').getByLabel('Sem acesso'),
-    ).toBeChecked();
+    await expect(area(member, 'Pagamentos').getByLabel('Sem acesso')).toBeChecked();
 
     await area(member, 'Pagamentos').getByLabel('Editor').check();
     await member.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(page.getByRole('status')).toHaveText('Acesso atualizado.');
     await expect(member).toContainText('Editor: 2 · Leitor: 7');
-    expect(
-      sent(backend, 'PATCH', '/accounts/own/members/user-2')[0].body,
-    ).toEqual({
+    expect(sent(backend, 'PATCH', '/accounts/own/members/user-2')[0].body).toEqual({
       access: access('viewer', { payments: 'editor', tenants: 'editor' }),
     });
   });
 
-  test('reports a failed access change and keeps the choice', async ({
-    page,
-  }) => {
+  test('reports a failed access change and keeps the choice', async ({ page }) => {
     const member = person(page, MEMBER_EMAIL);
 
     backend.failures['/accounts/own/members/user-2'] = RATE_LIMITED;
 
-    await page
-      .getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` })
-      .click();
+    await page.getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` }).click();
     await area(member, 'Documentos').getByLabel('Sem acesso').check();
     await member.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(member.locator(ALERT)).toHaveText(
       'Demasiados pedidos. Aguarde um pouco e tente novamente.',
     );
-    await expect(
-      area(member, 'Documentos').getByLabel('Sem acesso'),
-    ).toBeChecked();
+    await expect(area(member, 'Documentos').getByLabel('Sem acesso')).toBeChecked();
   });
 
   test('removes a member only after confirmation', async ({ page }) => {
@@ -135,9 +117,7 @@ test.describe('members and invitations for the owner', () => {
     await remove.focus();
     await page.keyboard.press('Enter');
 
-    await expect(dialog).toContainText(
-      `${MEMBER_EMAIL} perde de imediato o acesso a esta conta.`,
-    );
+    await expect(dialog).toContainText(`${MEMBER_EMAIL} perde de imediato o acesso a esta conta.`);
 
     await page.keyboard.press('Escape');
 
@@ -148,23 +128,17 @@ test.describe('members and invitations for the owner', () => {
     await dialog.getByRole('button', { name: 'Cancelar' }).click();
 
     await expect(dialog).toBeHidden();
-    expect(
-      sent(backend, 'DELETE', '/accounts/own/members/user-2'),
-    ).toHaveLength(0);
+    expect(sent(backend, 'DELETE', '/accounts/own/members/user-2')).toHaveLength(0);
 
     await remove.click();
     await dialog.getByRole('button', { name: 'Remover membro' }).click();
 
     await expect(page.getByRole('status')).toHaveText('Membro removido.');
     await expect(person(page, MEMBER_EMAIL)).toHaveCount(0);
-    expect(
-      sent(backend, 'DELETE', '/accounts/own/members/user-2'),
-    ).toHaveLength(1);
+    expect(sent(backend, 'DELETE', '/accounts/own/members/user-2')).toHaveLength(1);
   });
 
-  test('states the Viewer default and shows the access before inviting', async ({
-    page,
-  }) => {
+  test('states the Viewer default and shows the access before inviting', async ({ page }) => {
     const form = page.locator('form', { hasText: 'Convidar uma pessoa' });
 
     await expect(form.getByText(VIEWER_NOTICE)).toBeVisible();
@@ -174,15 +148,11 @@ test.describe('members and invitations for the owner', () => {
       await expect(choice).toBeChecked();
     }
 
-    await expect(form).toContainText(
-      'Acesso que vai ser concedido: Leitor em todas as áreas',
-    );
+    await expect(form).toContainText('Acesso que vai ser concedido: Leitor em todas as áreas');
 
     await form.getByRole('button', { name: 'Enviar convite' }).click();
 
-    await expect(form.locator(ALERT)).toHaveText(
-      'Indique o seu endereço de email.',
-    );
+    await expect(form.locator(ALERT)).toHaveText('Indique o seu endereço de email.');
 
     await form.getByLabel('Email').fill(NEW_EMAIL);
     await area(form, 'Pagamentos').getByLabel('Sem acesso').check();
@@ -203,9 +173,7 @@ test.describe('members and invitations for the owner', () => {
     const invitation = person(page, NEW_EMAIL);
 
     await expect(invitation).toContainText('Expira a 20/12/2026');
-    await expect(invitation).toContainText(
-      'Editor: 1 · Leitor: 7 · Sem acesso: 1',
-    );
+    await expect(invitation).toContainText('Editor: 1 · Leitor: 7 · Sem acesso: 1');
     await expect(form.getByLabel('Email')).toHaveValue('');
   });
 
@@ -216,9 +184,7 @@ test.describe('members and invitations for the owner', () => {
     await form.getByLabel('Email').fill(MEMBER_EMAIL);
     await send.click();
 
-    await expect(form.locator(ALERT)).toHaveText(
-      'Esta pessoa já é membro da conta.',
-    );
+    await expect(form.locator(ALERT)).toHaveText('Esta pessoa já é membro da conta.');
 
     await form.getByLabel('Email').fill(USER_EMAIL);
     await send.click();
@@ -248,46 +214,34 @@ test.describe('members and invitations for the owner', () => {
     await expect(form.getByLabel('Email')).toHaveValue('another@example.test');
   });
 
-  test('resends an expired invitation and revokes after confirmation', async ({
-    page,
-  }) => {
+  test('resends an expired invitation and revokes after confirmation', async ({ page }) => {
     const invitation = person(page, 'old@example.test');
     const dialog = page.getByRole('dialog', { name: 'Revogar convite' });
 
     await expect(invitation).toContainText('Expirado');
 
-    await page
-      .getByRole('button', { name: 'Reenviar: old@example.test' })
-      .click();
+    await page.getByRole('button', { name: 'Reenviar: old@example.test' }).click();
 
     await expect(page.getByRole('status')).toHaveText('Convite reenviado.');
     await expect(invitation).toContainText('Expira a 20/12/2026');
 
-    await page
-      .getByRole('button', { name: 'Revogar: old@example.test' })
-      .click();
+    await page.getByRole('button', { name: 'Revogar: old@example.test' }).click();
     await dialog.getByRole('button', { name: 'Cancelar' }).click();
 
     await expect(invitation).toBeVisible();
 
-    await page
-      .getByRole('button', { name: 'Revogar: old@example.test' })
-      .click();
+    await page.getByRole('button', { name: 'Revogar: old@example.test' }).click();
     await dialog.getByRole('button', { name: 'Revogar convite' }).click();
 
     await expect(page.getByRole('status')).toHaveText('Convite revogado.');
     await expect(page.getByText('Não há convites pendentes.')).toBeVisible();
-    expect(
-      sent(backend, 'DELETE', '/accounts/own/invitations/inv-old'),
-    ).toHaveLength(1);
+    expect(sent(backend, 'DELETE', '/accounts/own/invitations/inv-old')).toHaveLength(1);
   });
 
   test('chooses a level with the keyboard', async ({ page }) => {
     const member = person(page, MEMBER_EMAIL);
 
-    await page
-      .getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` })
-      .click();
+    await page.getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` }).click();
     await area(member, 'Imóveis').getByLabel('Leitor').focus();
     await page.keyboard.press('ArrowRight');
 
@@ -297,17 +251,13 @@ test.describe('members and invitations for the owner', () => {
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
     await page.setViewportSize({ height: 800, width: 360 });
-    await page
-      .getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` })
-      .click();
+    await page.getByRole('button', { name: `Alterar acesso: ${MEMBER_EMAIL}` }).click();
 
     await expect(
       area(person(page, MEMBER_EMAIL), 'Notificações').getByLabel('Editor'),
     ).toBeVisible();
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth,
-      ),
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
     ).toBe(false);
   });
 
@@ -342,57 +292,37 @@ test.describe('a member who is not the owner', () => {
     await page.getByRole('link', { name: 'Membros' }).click();
   });
 
-  test('is told why members are unavailable and requests nothing', async ({
-    page,
-  }) => {
+  test('is told why members are unavailable and requests nothing', async ({ page }) => {
     await expect(
-      page.getByText(
-        'Apenas o proprietário pode gerir os membros e os convites desta conta.',
-      ),
+      page.getByText('Apenas o proprietário pode gerir os membros e os convites desta conta.'),
     ).toBeVisible();
     await expect(page.locator('.people__item')).toHaveCount(0);
     expect(
       backend.requests.filter(
-        (request) =>
-          request.path.includes('/shared/') &&
-          !request.path.endsWith('/dashboard'),
+        (request) => request.path.includes('/shared/') && !request.path.endsWith('/dashboard'),
       ),
     ).toHaveLength(0);
   });
 
-  test('leaves the account after confirmation and loses it at once', async ({
-    page,
-  }) => {
+  test('leaves the account after confirmation and loses it at once', async ({ page }) => {
     const dialog = page.getByRole('dialog', { name: 'Sair da conta' });
 
     await page.getByRole('button', { name: 'Sair da conta' }).click();
     await dialog.getByRole('button', { name: 'Cancelar' }).click();
 
-    expect(
-      sent(backend, 'DELETE', `/accounts/shared/members/${USER_ID}`),
-    ).toHaveLength(0);
+    expect(sent(backend, 'DELETE', `/accounts/shared/members/${USER_ID}`)).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Sair da conta' }).click();
     await dialog.getByRole('button', { name: 'Sair da conta' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(
-      page.getByLabel('Conta', { exact: true }).locator('option'),
-    ).toHaveCount(1);
+    await expect(page.getByLabel('Conta', { exact: true }).locator('option')).toHaveCount(1);
     await expect(page.getByLabel('Conta', { exact: true })).toHaveValue('own');
-    expect(
-      await page.evaluate(() =>
-        window.localStorage.getItem('rent-hub.account'),
-      ),
-    ).toBe('own');
-    expect(
-      sent(backend, 'DELETE', `/accounts/shared/members/${USER_ID}`),
-    ).toHaveLength(1);
+    expect(await page.evaluate(() => window.localStorage.getItem('rent-hub.account'))).toBe('own');
+    expect(sent(backend, 'DELETE', `/accounts/shared/members/${USER_ID}`)).toHaveLength(1);
   });
 
-  test('reports a failure to leave inside the confirmation', async ({
-    page,
-  }) => {
+  test('reports a failure to leave inside the confirmation', async ({ page }) => {
     const dialog = page.getByRole('dialog', { name: 'Sair da conta' });
 
     backend.failures[`/accounts/shared/members/${USER_ID}`] = RATE_LIMITED;
@@ -432,24 +362,16 @@ test.describe('an invited person', () => {
 
     await page.getByRole('link', { name: 'Abrir a conta' }).click();
 
-    await expect(page.getByLabel('Conta', { exact: true })).toHaveValue(
-      'invited',
-    );
-    await expect(
-      page.getByLabel('Conta', { exact: true }).locator('option'),
-    ).toHaveCount(3);
+    await expect(page.getByLabel('Conta', { exact: true })).toHaveValue('invited');
+    await expect(page.getByLabel('Conta', { exact: true }).locator('option')).toHaveCount(3);
   });
 
-  test('is asked to sign in first and returns to the invitation', async ({
-    page,
-  }) => {
+  test('is asked to sign in first and returns to the invitation', async ({ page }) => {
     backend.signedIn = false;
 
     await page.goto(`/accept-invitation#token=${GOOD_TOKEN}`);
 
-    await expect(
-      page.getByText(/Para aceitar o convite, inicie sessão/),
-    ).toBeVisible();
+    await expect(page.getByText(/Para aceitar o convite, inicie sessão/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Criar conta' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Iniciar sessão' }).click();
@@ -460,14 +382,10 @@ test.describe('an invited person', () => {
     await expect(page.locator('.notice[role=status]')).toHaveText(
       'Convite aceite. Já tem acesso à conta.',
     );
-    expect(
-      await page.evaluate(() => Object.keys(window.sessionStorage)),
-    ).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(window.sessionStorage))).toEqual([]);
   });
 
-  test('is told about an address mismatch without seeing the invited address', async ({
-    page,
-  }) => {
+  test('is told about an address mismatch without seeing the invited address', async ({ page }) => {
     await page.goto(`/accept-invitation#token=${OTHER_ADDRESS_TOKEN}`);
 
     await expect(page.locator(ALERT)).toHaveText(
@@ -475,20 +393,14 @@ test.describe('an invited person', () => {
     );
     await expect(page.locator('body')).not.toContainText('@');
 
-    await page
-      .getByRole('button', { name: 'Terminar sessão e mudar de utilizador' })
-      .click();
+    await page.getByRole('button', { name: 'Terminar sessão e mudar de utilizador' }).click();
 
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(sent(backend, 'POST', '/auth/logout')).toHaveLength(1);
-    expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(
-      [],
-    );
+    expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual([]);
   });
 
-  test('is told when the invitation is invalid, revoked, expired or missing', async ({
-    page,
-  }) => {
+  test('is told when the invitation is invalid, revoked, expired or missing', async ({ page }) => {
     await page.goto('/accept-invitation#token=revoked-invitation-token');
 
     await expect(page.locator(ALERT)).toContainText(
@@ -500,9 +412,7 @@ test.describe('an invited person', () => {
     await expect(page.locator(ALERT)).toContainText('Este convite é inválido');
   });
 
-  test('can retry after a failure that is not about the invitation', async ({
-    page,
-  }) => {
+  test('can retry after a failure that is not about the invitation', async ({ page }) => {
     backend.failures['/invitations/accept'] = RATE_LIMITED;
 
     await page.goto(`/accept-invitation#token=${GOOD_TOKEN}`);

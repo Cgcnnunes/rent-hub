@@ -16,16 +16,12 @@ const NEW_PASSWORD = 'a brand new passphrase';
 const SHORT_PASSWORD = 'too short';
 const STATUS = '.notice[role=status]';
 const RATE_LIMITED = { code: 'RATE_LIMITED', status: 429 };
-const RATE_LIMITED_TEXT =
-  'Demasiados pedidos. Aguarde um pouco e tente novamente.';
-const NETWORK_TEXT =
-  'Sem ligação ao servidor. Verifique a rede e tente novamente.';
+const RATE_LIMITED_TEXT = 'Demasiados pedidos. Aguarde um pouco e tente novamente.';
+const NETWORK_TEXT = 'Sem ligação ao servidor. Verifique a rede e tente novamente.';
 const INVALID_LINK_TEXT = 'Esta ligação é inválida ou já expirou.';
-const PASSWORD_RULE_TEXT =
-  'A palavra-passe tem de ter entre 12 e 128 caracteres.';
+const PASSWORD_RULE_TEXT = 'A palavra-passe tem de ter entre 12 e 128 caracteres.';
 const RESEND = 'Enviar nova ligação de confirmação';
-const RESENT_TEXT =
-  'Se o endereço ainda precisar de confirmação, enviámos uma nova ligação.';
+const RESENT_TEXT = 'Se o endereço ainda precisar de confirmação, enviámos uma nova ligação.';
 
 function password(page: Page, name = 'Palavra-passe') {
   return page.getByLabel(name, { exact: true });
@@ -55,20 +51,14 @@ test.describe('registration, verification and password pages', () => {
     await mockApi(page, backend);
   });
 
-  test('links the sign-in page to registration and recovery', async ({
-    page,
-  }) => {
+  test('links the sign-in page to registration and recovery', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByRole('link', { name: 'Criar conta' }).click();
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Criar conta' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Criar conta' })).toBeVisible();
 
     await page.getByRole('link', { name: /Iniciar sessão/ }).click();
-    await page
-      .getByRole('link', { name: 'Esqueceu-se da palavra-passe?' })
-      .click();
+    await page.getByRole('link', { name: 'Esqueceu-se da palavra-passe?' }).click();
 
     await expect(
       page.getByRole('heading', {
@@ -82,9 +72,7 @@ test.describe('registration, verification and password pages', () => {
     await page.goto('/register');
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Indique o seu endereço de email.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('Indique o seu endereço de email.');
 
     await page.getByLabel('Email').fill(` ${USER_EMAIL} `);
     await password(page).fill(SHORT_PASSWORD);
@@ -150,9 +138,7 @@ test.describe('registration, verification and password pages', () => {
     await page.keyboard.press('Space');
 
     await expect(password(page)).toHaveAttribute('type', 'text');
-    await expect(password(page)).toHaveAccessibleDescription(
-      'Entre 12 e 128 caracteres.',
-    );
+    await expect(password(page)).toHaveAccessibleDescription('Entre 12 e 128 caracteres.');
   });
 
   test('confirms an email address from the link and sends the token only there', async ({
@@ -176,9 +162,7 @@ test.describe('registration, verification and password pages', () => {
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
-  test('reports an invalid or expired verification link and sends a new one', async ({
-    page,
-  }) => {
+  test('reports an invalid or expired verification link and sends a new one', async ({ page }) => {
     await page.goto('/verify-email#token=used-token');
 
     await expect(page.locator(ALERT)).toHaveText(INVALID_LINK_TEXT);
@@ -187,18 +171,14 @@ test.describe('registration, verification and password pages', () => {
     await resendVerification(page, backend);
   });
 
-  test('treats a verification link without a token as invalid', async ({
-    page,
-  }) => {
+  test('treats a verification link without a token as invalid', async ({ page }) => {
     await page.goto('/verify-email');
 
     await expect(page.locator(ALERT)).toHaveText(INVALID_LINK_TEXT);
     expect(backend.requests).toHaveLength(0);
   });
 
-  test('offers a retry when verification cannot reach the server', async ({
-    page,
-  }) => {
+  test('offers a retry when verification cannot reach the server', async ({ page }) => {
     backend.failures['/auth/email-verification/confirm'] = RATE_LIMITED;
 
     await page.goto(`/verify-email#token=${GOOD_TOKEN}`);
@@ -214,17 +194,13 @@ test.describe('registration, verification and password pages', () => {
     );
   });
 
-  test('offers to resend the verification email at sign-in', async ({
-    page,
-  }) => {
+  test('offers to resend the verification email at sign-in', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Email').fill(USER_EMAIL);
     await password(page).fill(UNVERIFIED_PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    await expect(page.locator(ALERT)).toContainText(
-      'Confirme o seu endereço de email',
-    );
+    await expect(page.locator(ALERT)).toContainText('Confirme o seu endereço de email');
 
     await resendVerification(page, backend);
     await expect(page.getByRole('button', { name: RESEND })).toHaveCount(0);
@@ -236,21 +212,15 @@ test.describe('registration, verification and password pages', () => {
     await password(page).fill('wrong password here');
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'O email ou a palavra-passe estão incorretos.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('O email ou a palavra-passe estão incorretos.');
     await expect(page.getByRole('button', { name: RESEND })).toHaveCount(0);
   });
 
-  test('requests a password reset with the same result for any address', async ({
-    page,
-  }) => {
+  test('requests a password reset with the same result for any address', async ({ page }) => {
     await page.goto('/forgot-password');
     await page.getByRole('button', { name: 'Enviar ligação' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Indique o seu endereço de email.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('Indique o seu endereço de email.');
 
     backend.failures['/auth/password-reset/request'] = RATE_LIMITED;
 
@@ -294,9 +264,7 @@ test.describe('registration, verification and password pages', () => {
     ]);
   });
 
-  test('reports an invalid, expired or missing reset link', async ({
-    page,
-  }) => {
+  test('reports an invalid, expired or missing reset link', async ({ page }) => {
     await page.goto('/reset-password#token=expired-token');
     await password(page, 'Nova palavra-passe').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: 'Guardar palavra-passe' }).click();
@@ -313,9 +281,7 @@ test.describe('registration, verification and password pages', () => {
     await expect(page.locator(ALERT)).toHaveText(INVALID_LINK_TEXT);
   });
 
-  test('keeps the form after a failure that is not about the link', async ({
-    page,
-  }) => {
+  test('keeps the form after a failure that is not about the link', async ({ page }) => {
     backend.failures['/auth/password-reset/confirm'] = RATE_LIMITED;
 
     await page.goto(`/reset-password#token=${GOOD_TOKEN}`);
@@ -323,9 +289,7 @@ test.describe('registration, verification and password pages', () => {
     await page.getByRole('button', { name: 'Guardar palavra-passe' }).click();
 
     await expect(page.locator(ALERT)).toHaveText(RATE_LIMITED_TEXT);
-    await expect(password(page, 'Nova palavra-passe')).toHaveValue(
-      NEW_PASSWORD,
-    );
+    await expect(password(page, 'Nova palavra-passe')).toHaveValue(NEW_PASSWORD);
   });
 });
 
@@ -341,12 +305,8 @@ test.describe('password change', () => {
     await page.waitForURL(/\/settings\/security$/);
   });
 
-  test('explains that every session ends and rejects bad input', async ({
-    page,
-  }) => {
-    await expect(
-      page.getByText(/Alterar a palavra-passe termina todas as sessões/),
-    ).toBeVisible();
+  test('explains that every session ends and rejects bad input', async ({ page }) => {
+    await expect(page.getByText(/Alterar a palavra-passe termina todas as sessões/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Segurança' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -354,9 +314,7 @@ test.describe('password change', () => {
 
     await page.getByRole('button', { name: 'Alterar palavra-passe' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'Indique a palavra-passe atual.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('Indique a palavra-passe atual.');
 
     await password(page, 'Palavra-passe atual').fill('wrong password here');
     await password(page, 'Nova palavra-passe').fill(SHORT_PASSWORD);
@@ -368,15 +326,11 @@ test.describe('password change', () => {
     await password(page, 'Nova palavra-passe').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: 'Alterar palavra-passe' }).click();
 
-    await expect(page.locator(ALERT)).toHaveText(
-      'A palavra-passe atual está incorreta.',
-    );
+    await expect(page.locator(ALERT)).toHaveText('A palavra-passe atual está incorreta.');
     await expect(page).toHaveURL(/\/settings\/security$/);
   });
 
-  test('changes the password, ends the session and asks to sign in again', async ({
-    page,
-  }) => {
+  test('changes the password, ends the session and asks to sign in again', async ({ page }) => {
     backend.preferences.theme = 'dark';
 
     await page.reload();
@@ -395,9 +349,7 @@ test.describe('password change', () => {
       newPassword: NEW_PASSWORD,
     });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'ledger');
-    expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(
-      [],
-    );
+    expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual([]);
   });
 
   test('reports a failed change and stays signed in', async ({ page }) => {

@@ -11,11 +11,7 @@ import { useDay } from '../contracts';
 import type { PropertySectionProps } from '../expenses';
 import { LoadPending, useLoad } from '../properties';
 
-import {
-  MaintenanceLoadFailure,
-  MaintenanceRows,
-  newMaintenancePath,
-} from './maintenance-shared';
+import { MaintenanceLoadFailure, MaintenanceRows, newMaintenancePath } from './maintenance-shared';
 
 function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
   const { account } = useSession();
@@ -27,13 +23,7 @@ function List({ canAdd, propertyId }: PropertySectionProps): ReactNode {
   );
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending
-        failure={MaintenanceLoadFailure}
-        onRetry={retry}
-        state={state}
-      />
-    );
+    return <LoadPending failure={MaintenanceLoadFailure} onRetry={retry} state={state} />;
   }
 
   return (

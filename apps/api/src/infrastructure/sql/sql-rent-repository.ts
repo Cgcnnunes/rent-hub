@@ -34,12 +34,7 @@ import {
   optionalTextColumn,
   textColumn,
 } from './sql-database.ts';
-import type {
-  SqlDatabase,
-  SqlRow,
-  SqlStatement,
-  SqlValue,
-} from './sql-database.ts';
+import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from './sql-database.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 
@@ -51,8 +46,7 @@ const ONE_EXPECTED_CONTRACT_SQL = 'AND e.contract_id = ?';
 
 const ONE_RECEIPT_CONTRACT_SQL = 'AND r.contract_id = ?';
 
-const SELECT_VERSIONS_SQL =
-  'SELECT contract_id, version FROM rent_ledgers WHERE account_id = ?';
+const SELECT_VERSIONS_SQL = 'SELECT contract_id, version FROM rent_ledgers WHERE account_id = ?';
 
 const SELECT_EXPECTED_SQL = `
   SELECT id, contract_id, period_start, period_end, due_date, amount, note, created_at,
@@ -146,8 +140,7 @@ const CONTRACT_OF_SQL: Record<RentResource, string> = {
     'SELECT contract_id FROM rent_receipts WHERE account_id = ? AND id = ? AND deleted_at IS NULL',
   deposit:
     'SELECT contract_id FROM deposit_movements WHERE account_id = ? AND id = ? AND deleted_at IS NULL',
-  rent_change:
-    'SELECT contract_id FROM rent_changes WHERE account_id = ? AND id = ?',
+  rent_change: 'SELECT contract_id FROM rent_changes WHERE account_id = ? AND id = ?',
   reduction: `
     SELECT e.contract_id
     FROM rent_reductions d
@@ -226,8 +219,7 @@ const UPDATE_REDUCTION_SQL = `
   WHERE account_id = ? AND id = ? AND
 `;
 
-const DELETE_REDUCTION_SQL =
-  'DELETE FROM rent_reductions WHERE account_id = ? AND id = ? AND';
+const DELETE_REDUCTION_SQL = 'DELETE FROM rent_reductions WHERE account_id = ? AND id = ? AND';
 
 const DELETE_SUPPRESSION_SQL = `
   DELETE FROM rent_period_suppressions
@@ -321,10 +313,7 @@ const INSERT_REQUEST_KEY_SQL = `
   WHERE
 `;
 
-const SOFT_DELETE_SQL: Record<
-  'delete_deposit' | 'delete_expected' | 'delete_receipt',
-  string
-> = {
+const SOFT_DELETE_SQL: Record<'delete_deposit' | 'delete_expected' | 'delete_receipt', string> = {
   delete_deposit:
     'UPDATE deposit_movements SET deleted_at = ? WHERE account_id = ? AND id = ? AND deleted_at IS NULL AND',
   delete_expected:
@@ -347,11 +336,7 @@ const PURGE_HISTORY_SQL = `
   WHERE account_id = ? AND (subject_id = ? OR related_id = ?) AND
 `;
 
-function conditional(
-  sql: string,
-  values: SqlValue[],
-  condition: SqlCondition,
-): SqlStatement {
+function conditional(sql: string, values: SqlValue[], condition: SqlCondition): SqlStatement {
   return {
     sql: `${sql} ${condition.sql}`,
     values: [...values, ...condition.values],
@@ -375,9 +360,7 @@ function toSchedule(row: SqlRow): RentSchedule | null {
 }
 
 function toDeposit(row: SqlRow): DepositMovement[] {
-  const kind = DEPOSIT_MOVEMENT_KINDS.find(
-    (candidate) => candidate === row.kind,
-  );
+  const kind = DEPOSIT_MOVEMENT_KINDS.find((candidate) => candidate === row.kind);
 
   if (!kind) return [];
 
@@ -395,9 +378,7 @@ function toDeposit(row: SqlRow): DepositMovement[] {
 }
 
 function toRentChange(row: SqlRow): RentChange[] {
-  const status = RENT_CHANGE_STATUSES.find(
-    (candidate) => candidate === row.status,
-  );
+  const status = RENT_CHANGE_STATUSES.find((candidate) => candidate === row.status);
 
   if (!status) return [];
 
@@ -471,13 +452,9 @@ function toReduction(row: SqlRow): ReductionRecord {
 }
 
 function toHistory(row: SqlRow): RentHistoryEntry[] {
-  const action = RENT_HISTORY_ACTIONS.find(
-    (candidate) => candidate === row.action,
-  );
+  const action = RENT_HISTORY_ACTIONS.find((candidate) => candidate === row.action);
 
-  const subjectType = RENT_HISTORY_SUBJECTS.find(
-    (candidate) => candidate === row.subject_type,
-  );
+  const subjectType = RENT_HISTORY_SUBJECTS.find((candidate) => candidate === row.subject_type);
 
   if (!action || !subjectType) return [];
 
@@ -532,9 +509,7 @@ function operationStatements(
         ),
       ];
     case 'delete_reduction':
-      return [
-        conditional(DELETE_REDUCTION_SQL, [accountId, operation.id], condition),
-      ];
+      return [conditional(DELETE_REDUCTION_SQL, [accountId, operation.id], condition)];
     case 'insert_deposit': {
       const { record } = operation;
 
@@ -587,14 +562,7 @@ function operationStatements(
       return [
         conditional(
           UPDATE_DEPOSIT_SQL,
-          [
-            record.date,
-            record.amount,
-            record.explanation,
-            record.updatedAt,
-            accountId,
-            record.id,
-          ],
+          [record.date, record.amount, record.explanation, record.updatedAt, accountId, record.id],
           condition,
         ),
       ];
@@ -668,20 +636,10 @@ function operationStatements(
       ];
     case 'insert_request_key':
       return [
-        conditional(
-          DELETE_EXPIRED_KEYS_SQL,
-          [accountId, operation.expiredBefore],
-          condition,
-        ),
+        conditional(DELETE_EXPIRED_KEYS_SQL, [accountId, operation.expiredBefore], condition),
         conditional(
           INSERT_REQUEST_KEY_SQL,
-          [
-            accountId,
-            operation.key,
-            contractId,
-            operation.fingerprint,
-            operation.createdAt,
-          ],
+          [accountId, operation.key, contractId, operation.fingerprint, operation.createdAt],
           condition,
         ),
       ];
@@ -729,12 +687,7 @@ function operationStatements(
       return [
         conditional(
           DELETE_SUPPRESSION_SQL,
-          [
-            accountId,
-            contractId,
-            operation.period.startDate,
-            operation.period.endDate,
-          ],
+          [accountId, contractId, operation.period.startDate, operation.period.endDate],
           condition,
         ),
       ];
@@ -764,22 +717,13 @@ function operationStatements(
       return [
         conditional(
           SET_AUTOMATIC_SQL,
-          [
-            operation.automatic ? AUTOMATIC : MANUAL,
-            operation.updatedAt,
-            accountId,
-            contractId,
-          ],
+          [operation.automatic ? AUTOMATIC : MANUAL, operation.updatedAt, accountId, contractId],
           condition,
         ),
       ];
     case 'replace_allocations':
       return [
-        conditional(
-          DELETE_ALLOCATIONS_SQL,
-          [accountId, operation.receiptId],
-          condition,
-        ),
+        conditional(DELETE_ALLOCATIONS_SQL, [accountId, operation.receiptId], condition),
         ...operation.allocations.map((allocation) =>
           conditional(
             INSERT_ALLOCATION_SQL,
@@ -839,13 +783,7 @@ function operationStatements(
       return [
         conditional(
           UPDATE_REDUCTION_SQL,
-          [
-            record.amount,
-            record.explanation,
-            record.updatedAt,
-            accountId,
-            record.id,
-          ],
+          [record.amount, record.explanation, record.updatedAt, accountId, record.id],
           condition,
         ),
       ];
@@ -863,11 +801,7 @@ function restoreStatement(table: string): SqlResourceLifecycle['restore'] {
   ];
 }
 
-function purgeHistory(
-  accountId: string,
-  id: string,
-  condition: SqlCondition,
-): SqlStatement {
+function purgeHistory(accountId: string, id: string, condition: SqlCondition): SqlStatement {
   return conditional(PURGE_HISTORY_SQL, [accountId, id, id], condition);
 }
 
@@ -1016,20 +950,10 @@ export function createSqlRentRepository(database: SqlDatabase): RentRepository {
           values: [...key, change.contractId, ...key],
         },
         ...(change.deletion
-          ? softDeleteStatements(
-              change.deletion.item,
-              change.deletion.activity,
-              condition,
-            )
+          ? softDeleteStatements(change.deletion.item, change.deletion.activity, condition)
           : [activityInsert(change.activity, condition)]),
         ...(change.history.length > 0
-          ? [
-              conditional(
-                INSERT_HISTORY_SQL,
-                [...key, JSON.stringify(change.history)],
-                condition,
-              ),
-            ]
+          ? [conditional(INSERT_HISTORY_SQL, [...key, JSON.stringify(change.history)], condition)]
           : []),
         ...change.operations.flatMap((operation) =>
           operationStatements(change, operation, condition),

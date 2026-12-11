@@ -1,20 +1,7 @@
-import type {
-  AccessLevel,
-  AccountRole,
-  AreaAccess,
-  Invitation,
-  Member,
-} from '@rent-hub/contracts';
+import type { AccessLevel, AccountRole, AreaAccess, Invitation, Member } from '@rent-hub/contracts';
 import { AccessLevelEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
-import {
-  apiRequest,
-  dataOf,
-  isObject,
-  listOf,
-  parseAccess,
-  parseNothing,
-} from './api';
+import { apiRequest, dataOf, isObject, listOf, parseAccess, parseNothing } from './api';
 import type { ApiResult } from './api';
 
 const OWNER_ROLE: AccountRole = 'owner';
@@ -83,17 +70,11 @@ function parseInvitation(value: unknown): Invitation | null {
 function parseAccepted(value: unknown): string | null {
   const data = dataOf(value);
 
-  return isObject(data) && typeof data.accountId === 'string'
-    ? data.accountId
-    : null;
+  return isObject(data) && typeof data.accountId === 'string' ? data.accountId : null;
 }
 
 export function listMembers(accountId: string): Promise<ApiResult<Member[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `/accounts/${accountId}/members`,
-    listOf(memberOf),
-  );
+  return apiRequest(HttpMethodEnum.GET, `/accounts/${accountId}/members`, listOf(memberOf));
 }
 
 export function changeAccess(
@@ -101,18 +82,12 @@ export function changeAccess(
   userId: string,
   access: AreaAccess,
 ): Promise<ApiResult<Member>> {
-  return apiRequest(
-    HttpMethodEnum.PATCH,
-    `/accounts/${accountId}/members/${userId}`,
-    parseMember,
-    { access },
-  );
+  return apiRequest(HttpMethodEnum.PATCH, `/accounts/${accountId}/members/${userId}`, parseMember, {
+    access,
+  });
 }
 
-export function removeMember(
-  accountId: string,
-  userId: string,
-): Promise<ApiResult<true>> {
+export function removeMember(accountId: string, userId: string): Promise<ApiResult<true>> {
   return apiRequest(
     HttpMethodEnum.DELETE,
     `/accounts/${accountId}/members/${userId}`,
@@ -121,14 +96,8 @@ export function removeMember(
   );
 }
 
-export function listInvitations(
-  accountId: string,
-): Promise<ApiResult<Invitation[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `/accounts/${accountId}/invitations`,
-    listOf(invitationOf),
-  );
+export function listInvitations(accountId: string): Promise<ApiResult<Invitation[]>> {
+  return apiRequest(HttpMethodEnum.GET, `/accounts/${accountId}/invitations`, listOf(invitationOf));
 }
 
 export function invite(
@@ -136,12 +105,10 @@ export function invite(
   email: string,
   access: AreaAccess,
 ): Promise<ApiResult<Invitation>> {
-  return apiRequest(
-    HttpMethodEnum.POST,
-    `/accounts/${accountId}/invitations`,
-    parseInvitation,
-    { access, email },
-  );
+  return apiRequest(HttpMethodEnum.POST, `/accounts/${accountId}/invitations`, parseInvitation, {
+    access,
+    email,
+  });
 }
 
 export function resendInvitation(

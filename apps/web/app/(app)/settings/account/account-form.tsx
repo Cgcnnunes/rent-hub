@@ -32,10 +32,7 @@ function OwnerForm({
 
     const trimmed = name.trim();
 
-    if (
-      trimmed.length === 0 ||
-      [...trimmed].length > ACCOUNT_NAME_MAXIMUM_LENGTH
-    ) {
+    if (trimmed.length === 0 || [...trimmed].length > ACCOUNT_NAME_MAXIMUM_LENGTH) {
       setState({ kind: 'failed', message: MESSAGES.accountNameInvalid });
 
       return;
@@ -44,9 +41,7 @@ function OwnerForm({
     setState(SAVING);
 
     void renameAccount(trimmed).then((result) => {
-      setState(
-        result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) },
-      );
+      setState(result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) });
     });
   };
 
@@ -75,11 +70,7 @@ function OwnerForm({
         </p>
       </div>
       <div className="form__actions">
-        <button
-          className="button button--primary"
-          disabled={state.kind === 'saving'}
-          type="submit"
-        >
+        <button className="button button--primary" disabled={state.kind === 'saving'} type="submit">
           {MESSAGES.save}
         </button>
         <SaveStatus state={state} />
@@ -92,16 +83,9 @@ export function AccountForm(): ReactNode {
   const { account } = useSession();
 
   return (
-    <Panel
-      description={MESSAGES.accountSettingsDescription}
-      title={MESSAGES.accountSettingsTitle}
-    >
+    <Panel description={MESSAGES.accountSettingsDescription} title={MESSAGES.accountSettingsTitle}>
       {account.role === 'owner' ? (
-        <OwnerForm
-          accountId={account.id}
-          initialName={account.name ?? ''}
-          key={account.id}
-        />
+        <OwnerForm accountId={account.id} initialName={account.name ?? ''} key={account.id} />
       ) : (
         <p className="notice">{MESSAGES.accountOwnerOnly}</p>
       )}

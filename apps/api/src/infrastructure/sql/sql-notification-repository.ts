@@ -19,9 +19,7 @@ const DELETE_READ_SQL = `
   WHERE account_id = ? AND user_id = ? AND notification_id = ?
 `;
 
-export function createSqlNotificationRepository(
-  database: SqlDatabase,
-): NotificationRepository {
+export function createSqlNotificationRepository(database: SqlDatabase): NotificationRepository {
   return {
     async listReads(accountId, userId) {
       const rows = await database.query({
@@ -30,10 +28,7 @@ export function createSqlNotificationRepository(
       });
 
       return new Map(
-        rows.map((row) => [
-          textColumn(row, 'notification_id'),
-          textColumn(row, 'read_at'),
-        ]),
+        rows.map((row) => [textColumn(row, 'notification_id'), textColumn(row, 'read_at')]),
       );
     },
 

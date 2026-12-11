@@ -23,8 +23,7 @@ export const MESSAGES = {
   accountNameHelp: 'Nome mostrado no seletor de contas. Até 100 caracteres.',
   accountNameInvalid: 'Indique um nome com 1 a 100 caracteres.',
   accountNameLabel: 'Nome da conta',
-  accountOwnerOnly:
-    'Apenas o proprietário pode ver e alterar as definições da conta.',
+  accountOwnerOnly: 'Apenas o proprietário pode ver e alterar as definições da conta.',
   accountSelectorLabel: 'Conta',
   accountSettingsDescription: 'Definições partilhadas por todos os membros.',
   accountSettingsTitle: 'Conta',
@@ -61,13 +60,10 @@ export const MESSAGES = {
   contractConfirmRenewalText: 'O contrato passa a incluir o período de',
   contractContinue: 'Continuar',
   contractDateTo: 'a',
-  contractDatesTaken:
-    'Atenção: este espaço já tem um contrato assinado nestas datas:',
-  contractDatesTakenHelp:
-    'Pode guardar o rascunho, mas só o poderá assinar com datas livres.',
+  contractDatesTaken: 'Atenção: este espaço já tem um contrato assinado nestas datas:',
+  contractDatesTakenHelp: 'Pode guardar o rascunho, mas só o poderá assinar com datas livres.',
   contractDelete: 'Apagar contrato',
-  contractDeleteConfirm:
-    'O contrato vai para os itens eliminados e deixa de aparecer na lista.',
+  contractDeleteConfirm: 'O contrato vai para os itens eliminados e deixa de aparecer na lista.',
   contractDeleteDraft: 'Apagar rascunho',
   contractDepositLabel: 'Caução',
   contractDetailCurrentEnd: 'Fim depois das renovações',
@@ -87,35 +83,28 @@ export const MESSAGES = {
   contractEditDescription: 'Responda a uma pergunta de cada vez.',
   contractEditOpen: 'Alterar ocupantes e renovação',
   contractEditTitle: 'Alterar contrato',
-  contractEmpty:
-    'Ainda não há contratos em curso. Escolha «Novo contrato» para criar o primeiro.',
-  contractEndBeforeStart:
-    'A data de fim tem de ser igual ou posterior à de início.',
+  contractEmpty: 'Ainda não há contratos em curso. Escolha «Novo contrato» para criar o primeiro.',
+  contractEndBeforeStart: 'A data de fim tem de ser igual ou posterior à de início.',
   contractEndHelp: 'O último dia do contrato.',
   contractEndLabel: 'Data de fim',
   contractEndedOn: 'O contrato terminou a',
   contractEndsOn: 'O contrato termina a',
-  contractErrorArchived:
-    'O imóvel, o quarto ou um dos inquilinos está arquivado ou já não existe.',
-  contractErrorChanged:
-    'O contrato foi alterado entretanto. Atualize a página e tente novamente.',
+  contractErrorArchived: 'O imóvel, o quarto ou um dos inquilinos está arquivado ou já não existe.',
+  contractErrorChanged: 'O contrato foi alterado entretanto. Atualize a página e tente novamente.',
   contractErrorConflict:
     'Não é possível: este espaço já está reservado por outro contrato assinado nessas datas.',
   contractErrorConflictPeriods: 'Datas ocupadas:',
   contractErrorEvents:
     'Primeiro anule o fim antecipado, a não renovação e as renovações confirmadas.',
-  contractErrorNoRenewal:
-    'Este contrato não tem nenhuma renovação por decidir.',
+  contractErrorNoRenewal: 'Este contrato não tem nenhuma renovação por decidir.',
   contractErrorPayments:
     'Este contrato já tem rendas, recebimentos ou caução registados. Enquanto os tiver, não pode voltar a rascunho nem ser cancelado.',
-  contractErrorRetained:
-    'Só é possível apagar rascunhos e contratos cancelados.',
+  contractErrorRetained: 'Só é possível apagar rascunhos e contratos cancelados.',
   contractErrorSigned:
     'Um contrato assinado não pode mudar estes dados. Volte a rascunho para os corrigir.',
   contractErrorStarted:
     'Um contrato que já começou não pode ser cancelado. Registe um fim antecipado.',
-  contractErrorState:
-    'Esta ação não está disponível no estado atual do contrato.',
+  contractErrorState: 'Esta ação não está disponível no estado atual do contrato.',
   contractFrequencyLabel: 'De quanto em quanto tempo se paga a renda',
   contractFrequencyMonthly: 'por mês',
   contractFrequencyQuarterly: 'por trimestre',
@@ -125,13 +114,11 @@ export const MESSAGES = {
   contractHiddenName: 'Nome reservado',
   contractIntendedEndHelp: 'Normalmente é o fim previsto do contrato.',
   contractIntendedEndLabel: 'Último dia do contrato',
-  contractInvalidAmount:
-    'Indique um valor em euros, por exemplo 450 ou 450,50.',
+  contractInvalidAmount: 'Indique um valor em euros, por exemplo 450 ou 450,50.',
   contractInvalidCount: 'Indique um número entre 0 e 99.',
   contractInvalidMonths: 'Indique um número de meses entre 1 e 120.',
   contractListCurrent: 'Em curso',
-  contractListDescription:
-    'Contratos de arrendamento de imóveis inteiros e de quartos.',
+  contractListDescription: 'Contratos de arrendamento de imóveis inteiros e de quartos.',
   contractListPast: 'Terminados',
   contractListTabsLabel: 'Contratos a mostrar',
   contractMonths: 'meses',
@@ -157,8 +144,7 @@ export const MESSAGES = {
   contractNextSignText:
     'Este contrato ainda é um rascunho e não reserva o espaço. Confirme os dados abaixo e assine quando estiverem certos.',
   contractNextSignTitle: 'A seguir: rever e assinar',
-  contractNoProperties:
-    'Ainda não há imóveis. Adicione primeiro o imóvel que vai arrendar.',
+  contractNoProperties: 'Ainda não há imóveis. Adicione primeiro o imóvel que vai arrendar.',
   contractNoRooms:
     'Este imóvel não tem quartos para arrendar, por isso o contrato é do imóvel inteiro.',
   contractNoTenants: 'Ainda não há inquilinos nesta conta.',
@@ -167,16 +153,14 @@ export const MESSAGES = {
   contractNonRenewalText:
     'Use quando o contrato não vai ser renovado. O espaço fica livre depois do último dia.',
   contractNoticeBy: 'Prazo para avisar:',
-  contractNoticeDeadlineHelp:
-    'Opcional. Data limite para avisar que o contrato não se renova.',
+  contractNoticeDeadlineHelp: 'Opcional. Data limite para avisar que o contrato não se renova.',
   contractNoticeDeadlineLabel: 'Prazo de aviso',
   contractNoticeSentLabel: 'Data em que o aviso foi enviado',
   contractNoticeSentOn: 'Aviso enviado a',
   contractOptionalHelp: 'Pode deixar em branco e preencher mais tarde.',
   contractOtherActionsDescription: 'Para corrigir ou terminar o contrato.',
   contractOtherActionsTitle: 'Outras ações',
-  contractOtherAdultsHelp:
-    'Adultos que vivem no espaço mas não assinam o contrato.',
+  contractOtherAdultsHelp: 'Adultos que vivem no espaço mas não assinam o contrato.',
   contractOtherAdultsLabel: 'Outros adultos',
   contractPastEmpty: 'Não há contratos terminados nem cancelados.',
   contractPeriodsTitle: 'Renovações confirmadas',
@@ -201,8 +185,7 @@ export const MESSAGES = {
   contractRenewsYes: 'Sim, renova-se',
   contractRentLabel: 'Renda',
   contractReturnToDraft: 'Voltar a rascunho para corrigir',
-  contractReturnedToDraft:
-    'O contrato voltou a rascunho. Corrija os dados e assine de novo.',
+  contractReturnedToDraft: 'O contrato voltou a rascunho. Corrija os dados e assine de novo.',
   contractRoomLabel: 'Quarto',
   contractRunsUntil: 'O contrato está em curso até',
   contractSaveDraft: 'Guardar rascunho',
@@ -255,8 +238,7 @@ export const MESSAGES = {
   documentDelete: 'Apagar documento',
   documentDeleteConfirm:
     'O documento deixa de aparecer. Tem 30 dias para o recuperar; depois é apagado definitivamente.',
-  documentDeleteDescription:
-    'Se este documento já não é preciso, pode apagá-lo.',
+  documentDeleteDescription: 'Se este documento já não é preciso, pode apagá-lo.',
   documentDeleted: 'O documento foi apagado.',
   documentDownload: 'Descarregar',
   documentDownloaded: 'O documento foi descarregado para o seu dispositivo.',
@@ -264,14 +246,11 @@ export const MESSAGES = {
   documentErrorContent:
     'O ficheiro não é um PDF nem uma fotografia JPEG ou PNG válida. Escolha outro ficheiro.',
   documentErrorMissing: 'Este documento já não existe ou não tem acesso a ele.',
-  documentErrorRecord:
-    'O registo escolhido já não existe. Escolha outro e tente novamente.',
-  documentErrorRejected:
-    'O ficheiro não passou na verificação de segurança e não foi guardado.',
+  documentErrorRecord: 'O registo escolhido já não existe. Escolha outro e tente novamente.',
+  documentErrorRejected: 'O ficheiro não passou na verificação de segurança e não foi guardado.',
   documentErrorScan:
     'Não foi possível verificar o ficheiro agora. Nada foi guardado. Tente mais tarde.',
-  documentErrorTooLarge:
-    'O ficheiro tem mais de 20 MB. Escolha um mais pequeno.',
+  documentErrorTooLarge: 'O ficheiro tem mais de 20 MB. Escolha um mais pequeno.',
   documentErrorType:
     'Só pode guardar um PDF ou uma fotografia JPEG ou PNG. Escolha outro ficheiro.',
   documentErrorUnavailable: 'Ainda não é possível guardar documentos.',
@@ -291,13 +270,10 @@ export const MESSAGES = {
   documentNameInvalid: 'Escreva um nome sem as barras / e \\.',
   documentNameLabel: 'Nome do documento',
   documentNew: 'Guardar um documento',
-  documentNewDescription:
-    'Responda a três perguntas. Nada fica guardado antes do último passo.',
-  documentNextText:
-    'Pode guardar um PDF ou uma fotografia (JPEG ou PNG) até 20 MB.',
+  documentNewDescription: 'Responda a três perguntas. Nada fica guardado antes do último passo.',
+  documentNextText: 'Pode guardar um PDF ou uma fotografia (JPEG ou PNG) até 20 MB.',
   documentNextTitle: 'Tem um papel para guardar?',
-  documentNoRecords:
-    'Não há nenhum registo deste tipo a que tenha acesso. Escolha outra opção.',
+  documentNoRecords: 'Não há nenhum registo deste tipo a que tenha acesso. Escolha outra opção.',
   documentRecordAdd: 'Guardar um documento aqui',
   documentRecordContract: 'Qual contrato?',
   documentRecordEmpty: 'Ainda não há documentos guardados aqui.',
@@ -354,8 +330,7 @@ export const MESSAGES = {
   expenseCategoryTaxes: 'Impostos e taxas',
   expenseCategoryUtilities: 'Água, luz, gás e comunicações',
   expenseChange: 'Alterar',
-  expenseChangeDescription:
-    'Corrija o tipo, o valor, a data ou a descrição da despesa.',
+  expenseChangeDescription: 'Corrija o tipo, o valor, a data ou a descrição da despesa.',
   expenseChangeTitle: 'Alterar despesa',
   expenseChanged: 'A despesa foi alterada.',
   expenseCountMany: 'despesas',
@@ -366,25 +341,20 @@ export const MESSAGES = {
   expenseDelete: 'Apagar despesa',
   expenseDeleteConfirm:
     'A despesa deixa de aparecer e de contar para os totais. Tem 30 dias para a recuperar; depois é apagada definitivamente.',
-  expenseDeleteDescription:
-    'Se esta despesa foi registada por engano, pode apagá-la.',
+  expenseDeleteDescription: 'Se esta despesa foi registada por engano, pode apagá-la.',
   expenseDeleted: 'A despesa foi apagada.',
-  expenseDescriptionHelp:
-    'Por exemplo, o que foi feito ou quem passou a fatura.',
+  expenseDescriptionHelp: 'Por exemplo, o que foi feito ou quem passou a fatura.',
   expenseDescriptionLabel: 'Descrição (opcional)',
   expenseEmpty: 'Ainda não há despesas registadas.',
-  expenseEmptyFiltered:
-    'Não há despesas com estas escolhas. Experimente outro período.',
-  expenseErrorArchived:
-    'Este imóvel está arquivado e não aceita novas despesas.',
+  expenseEmptyFiltered: 'Não há despesas com estas escolhas. Experimente outro período.',
+  expenseErrorArchived: 'Este imóvel está arquivado e não aceita novas despesas.',
   expenseErrorDocuments:
     'Não é possível apagar: esta despesa tem documentos guardados. Apague-os ou mude-os para outro registo primeiro.',
   expenseErrorMissing: 'Esta despesa já não existe ou não tem acesso a ela.',
   expenseErrorRepeated:
     'Este pedido já tinha sido enviado com outros valores. Carregue a página de novo e repita.',
   expenseFilterTitle: 'O que quer ver?',
-  expenseListDescription:
-    'O que gastou com os seus imóveis, pela data que deu a cada despesa.',
+  expenseListDescription: 'O que gastou com os seus imóveis, pela data que deu a cada despesa.',
   expenseListTitle: 'Despesas registadas',
   expenseMoveHelp:
     'Uma despesa não muda de imóvel. Se o imóvel está errado, apague-a e registe-a de novo.',
@@ -421,8 +391,7 @@ export const MESSAGES = {
   invitationResend: 'Reenviar',
   invitationResent: 'Convite reenviado.',
   invitationRevoke: 'Revogar',
-  invitationRevokeConfirm:
-    'deixa de poder aceitar este convite. Pode enviar um novo mais tarde.',
+  invitationRevokeConfirm: 'deixa de poder aceitar este convite. Pode enviar um novo mais tarde.',
   invitationRevokeTitle: 'Revogar convite',
   invitationRevoked: 'Convite revogado.',
   invitationsDescription:
@@ -435,8 +404,7 @@ export const MESSAGES = {
   inviteDefaultNotice:
     'A pessoa convidada fica com acesso de Leitor em todas as áreas que não alterar aqui, o que lhe permite ver os dados dessas áreas. Escolha «Sem acesso» nas áreas que não deve ver.',
   inviteEmailInvalid: 'Indique um endereço de email válido que não seja o seu.',
-  invitePending:
-    'Já existe um convite pendente para este endereço. Reenvie-o na lista abaixo.',
+  invitePending: 'Já existe um convite pendente para este endereço. Reenvie-o na lista abaixo.',
   inviteSent: 'Convite enviado.',
   inviteSubmit: 'Enviar convite',
   inviteTitle: 'Convidar uma pessoa',
@@ -457,8 +425,7 @@ export const MESSAGES = {
   maintenanceCancel: 'Cancelar o trabalho',
   maintenanceCancelled: 'O trabalho foi cancelado.',
   maintenanceChange: 'Alterar os dados',
-  maintenanceChangeDescription:
-    'Corrija o que foi apontado sobre este trabalho.',
+  maintenanceChangeDescription: 'Corrija o que foi apontado sobre este trabalho.',
   maintenanceChangeTitle: 'Alterar o trabalho',
   maintenanceChanged: 'As alterações foram guardadas.',
   maintenanceClosedTitle: 'Já fechados',
@@ -469,38 +436,32 @@ export const MESSAGES = {
   maintenanceCompletedDateLabel: 'Data de conclusão',
   maintenanceCompletedOn: 'Concluído a',
   maintenanceCost: 'Custou',
-  maintenanceCostsHidden:
-    'Não tem acesso às despesas, por isso os custos reais não são mostrados.',
+  maintenanceCostsHidden: 'Não tem acesso às despesas, por isso os custos reais não são mostrados.',
   maintenanceCostsTitle: 'Custos',
   maintenanceCountMany: 'trabalhos por tratar',
   maintenanceCountOne: 'trabalho por tratar',
   maintenanceCountStart: 'Há',
-  maintenanceDateEarly:
-    'Esta data não pode ser anterior à data em que foi comunicado.',
+  maintenanceDateEarly: 'Esta data não pode ser anterior à data em que foi comunicado.',
   maintenanceDelete: 'Apagar trabalho',
   maintenanceDeleteConfirm:
     'O trabalho deixa de aparecer. As despesas juntas ficam como estão. Tem 30 dias para o recuperar; depois é apagado definitivamente.',
   maintenanceDeleteDescription:
     'Use apenas se o trabalho foi registado por engano. Se desistiu do trabalho, cancele-o.',
   maintenanceDeleted: 'O trabalho foi apagado.',
-  maintenanceDescriptionHelp:
-    'O que é preciso fazer, quem avisou, ou outra nota.',
+  maintenanceDescriptionHelp: 'O que é preciso fazer, quem avisou, ou outra nota.',
   maintenanceDetailsTitle: 'Dados do trabalho',
   maintenanceEmpty: 'Ainda não há trabalhos registados.',
   maintenanceEmptyFiltered: 'Não há trabalhos com estas escolhas.',
-  maintenanceErrorArchived:
-    'Este imóvel está arquivado e não aceita novos trabalhos.',
+  maintenanceErrorArchived: 'Este imóvel está arquivado e não aceita novos trabalhos.',
   maintenanceErrorChanged:
     'Este trabalho foi alterado entretanto. Tente novamente para ver como ficou.',
   maintenanceErrorDocuments:
     'Não é possível apagar: este trabalho tem documentos guardados. Apague-os ou mude-os para outro registo primeiro.',
   maintenanceErrorExpenseLinked: 'Esta despesa já está junta a outro trabalho.',
   maintenanceErrorExpenseProperty: 'Esta despesa é de outro imóvel.',
-  maintenanceErrorMissing:
-    'Este trabalho já não existe ou não tem acesso a ele.',
+  maintenanceErrorMissing: 'Este trabalho já não existe ou não tem acesso a ele.',
   maintenanceErrorStatus: 'Este trabalho está fechado. Reabra-o primeiro.',
-  maintenanceEstimateHelp:
-    'Quanto pensa que vai custar, em euros. Não conta como despesa.',
+  maintenanceEstimateHelp: 'Quanto pensa que vai custar, em euros. Não conta como despesa.',
   maintenanceEstimateLabel: 'Estimativa do custo (opcional)',
   maintenanceEstimateNone: 'Sem estimativa.',
   maintenanceEstimateStart: 'Estimativa:',
@@ -517,8 +478,7 @@ export const MESSAGES = {
   maintenanceNeedsProperties:
     'Para registar um trabalho precisa de ser editor em Manutenção e de ter acesso a Imóveis.',
   maintenanceNewExpense: 'Registar uma despesa nova',
-  maintenanceNextText:
-    'Aponte aqui o pedido. Depois diz quando ficou feito e quanto custou.',
+  maintenanceNextText: 'Aponte aqui o pedido. Depois diz quando ficou feito e quanto custou.',
   maintenanceNextTitle: 'Há alguma coisa para arranjar?',
   maintenanceNoProperties:
     'Ainda não tem imóveis ativos. Adicione um imóvel antes de registar trabalhos.',
@@ -530,8 +490,7 @@ export const MESSAGES = {
   maintenanceRecordEmpty: 'Ainda não há trabalhos registados neste imóvel.',
   maintenanceReopen: 'Reabrir o trabalho',
   maintenanceReopened: 'O trabalho foi reaberto.',
-  maintenanceReportedDateHelp:
-    'O dia em que soube do problema ou em que o inquilino avisou.',
+  maintenanceReportedDateHelp: 'O dia em que soube do problema ou em que o inquilino avisou.',
   maintenanceReportedDateLabel: 'Data em que foi comunicado',
   maintenanceReportedOn: 'Comunicado a',
   maintenanceSaved: 'O trabalho foi registado.',
@@ -549,30 +508,25 @@ export const MESSAGES = {
   maintenanceStop: 'Voltar a por fazer',
   maintenanceStopped: 'O trabalho voltou a ficar por fazer.',
   maintenanceSummaryTitle: 'Trabalho:',
-  maintenanceTitleHelp:
-    'Poucas palavras. Exemplo: Torneira da cozinha a pingar.',
+  maintenanceTitleHelp: 'Poucas palavras. Exemplo: Torneira da cozinha a pingar.',
   maintenanceTitleLabel: 'Trabalho',
   maintenanceTitleRequired: 'Diga em poucas palavras qual é o trabalho.',
   maintenanceUnlink: 'Desligar',
   maintenanceUnlinked: 'A despesa foi desligada deste trabalho.',
-  maintenanceViewDescription:
-    'O estado, os custos e os documentos deste trabalho.',
+  maintenanceViewDescription: 'O estado, os custos e os documentos deste trabalho.',
   maintenanceViewTitle: 'Trabalho de manutenção',
   maintenanceWhatNext: 'O que quer fazer a seguir?',
   memberAccessSaved: 'Acesso atualizado.',
   memberAccessTitle: 'Acesso de',
   memberEditAccess: 'Alterar acesso',
-  memberOwnerFixed:
-    'O proprietário não pode ser removido nem ter o acesso alterado.',
+  memberOwnerFixed: 'O proprietário não pode ser removido nem ter o acesso alterado.',
   memberRemove: 'Remover',
   memberRemoveConfirm: 'perde de imediato o acesso a esta conta.',
   memberRemoveTitle: 'Remover membro',
   memberRemoved: 'Membro removido.',
   memberUnknownEmail: 'Utilizador sem email',
-  membersDescription:
-    'Pessoas com acesso a esta conta e o que podem ver e alterar em cada área.',
-  membersOwnerOnly:
-    'Apenas o proprietário pode gerir os membros e os convites desta conta.',
+  membersDescription: 'Pessoas com acesso a esta conta e o que podem ver e alterar em cada área.',
+  membersOwnerOnly: 'Apenas o proprietário pode gerir os membros e os convites desta conta.',
   membersTitle: 'Membros',
   navDeletedItems: 'Itens eliminados',
   navMain: 'Navegação principal',
@@ -606,8 +560,7 @@ export const MESSAGES = {
   portfolioArchivedEmpty: 'Não tem imóveis arquivados.',
   portfolioArchivedNotice:
     'Este imóvel está arquivado e não pode ser alterado. Para o alterar, restaure-o primeiro.',
-  portfolioAreaHelp:
-    'Em metros quadrados. Pode usar vírgula, por exemplo 82,5.',
+  portfolioAreaHelp: 'Em metros quadrados. Pode usar vírgula, por exemplo 82,5.',
   portfolioAreaLabel: 'Área (opcional)',
   portfolioAreaUnit: 'm²',
   portfolioBackToList: 'Voltar à lista de imóveis',
@@ -635,8 +588,7 @@ export const MESSAGES = {
   portfolioEditTenantTitle: 'Alterar inquilino',
   portfolioEmailLabel: 'Email (opcional)',
   portfolioEmpty: 'Ainda não tem imóveis. Comece por adicionar o primeiro.',
-  portfolioErrorArchived:
-    'Este registo está arquivado. Restaure-o antes de o alterar.',
+  portfolioErrorArchived: 'Este registo está arquivado. Restaure-o antes de o alterar.',
   portfolioErrorCommitments:
     'Não é possível: existe um contrato ativo ou futuro, ou uma renovação por resolver.',
   portfolioErrorDocuments:
@@ -662,25 +614,21 @@ export const MESSAGES = {
   portfolioListTabsLabel: 'Imóveis ativos ou arquivados',
   portfolioLocalityLabel: 'Localidade',
   portfolioMissingRecord: 'Não foi indicado nenhum registo.',
-  portfolioNameHelp:
-    'Um nome à sua escolha para reconhecer o imóvel, por exemplo "Casa Alfama".',
+  portfolioNameHelp: 'Um nome à sua escolha para reconhecer o imóvel, por exemplo "Casa Alfama".',
   portfolioNameLabel: 'Nome do imóvel',
   portfolioNewPropertyTitle: 'Adicionar imóvel',
   portfolioNifLabel: 'NIF (opcional)',
   portfolioNoRooms:
     'Este imóvel não tem quartos para arrendar em separado. É arrendado por inteiro.',
   portfolioNoTenants: 'Este imóvel ainda não tem inquilinos.',
-  portfolioNoTenantsToChoose:
-    'Não há outros inquilinos na conta. Crie um inquilino novo.',
+  portfolioNoTenantsToChoose: 'Não há outros inquilinos na conta. Crie um inquilino novo.',
   portfolioNotIndicated: 'Não indicado',
   portfolioNotesLabel: 'Notas (opcional)',
   portfolioPhoneLabel: 'Telefone (opcional)',
   portfolioPostalCodeHelp: 'Formato 1234-567.',
   portfolioPostalCodeLabel: 'Código postal',
-  portfolioPropertyDescription:
-    'Dados, quartos para arrendar e inquilinos deste imóvel.',
-  portfolioPropertyFormDescription:
-    'Os campos marcados como opcionais podem ficar em branco.',
+  portfolioPropertyDescription: 'Dados, quartos para arrendar e inquilinos deste imóvel.',
+  portfolioPropertyFormDescription: 'Os campos marcados como opcionais podem ficar em branco.',
   portfolioRemoveTenant: 'Retirar do imóvel',
   portfolioRemoveTenantConfirm:
     'deixa de estar ligado a este imóvel. Os dados do inquilino são mantidos na conta.',
@@ -689,8 +637,7 @@ export const MESSAGES = {
   portfolioRequired: 'Este campo é obrigatório.',
   portfolioRoomArchive: 'Arquivar',
   portfolioRoomDelete: 'Eliminar',
-  portfolioRoomDeleteConfirm:
-    'deixa de aparecer neste imóvel. Tem 30 dias para o recuperar.',
+  portfolioRoomDeleteConfirm: 'deixa de aparecer neste imóvel. Tem 30 dias para o recuperar.',
   portfolioRoomDeleteTitle: 'Eliminar quarto',
   portfolioRoomNameHelp: 'Um nome à sua escolha, por exemplo "Quarto azul".',
   portfolioRoomNameLabel: 'Nome do quarto',
@@ -722,8 +669,7 @@ export const MESSAGES = {
   portfolioUnarchivedDone: 'Imóvel restaurado.',
   portfolioWholeProperty: 'Imóvel inteiro',
   preferencesDateFormatLabel: 'Formato de data',
-  preferencesDescription:
-    'Aplicam-se apenas a si, em todas as contas e dispositivos.',
+  preferencesDescription: 'Aplicam-se apenas a si, em todas as contas e dispositivos.',
   preferencesLocaleLabel: 'Idioma',
   preferencesLocalePortuguese: 'Português (Portugal)',
   preferencesPreviewCurrency: 'Exemplo de valor',
@@ -738,8 +684,7 @@ export const MESSAGES = {
   prototypeTitle: 'Protótipo de compatibilidade',
   registerDone:
     'Enviámos uma mensagem para o endereço indicado. Siga as instruções que ela contém para continuar.',
-  registerInvalid:
-    'Verifique o endereço de email e a palavra-passe e tente novamente.',
+  registerInvalid: 'Verifique o endereço de email e a palavra-passe e tente novamente.',
   registerSignInLink: 'Já tem conta? Iniciar sessão',
   registerSubmit: CREATE_ACCOUNT,
   registerTitle: CREATE_ACCOUNT,
@@ -755,8 +700,7 @@ export const MESSAGES = {
   rentChangeApplyTitle: 'Confira o que muda antes de aplicar',
   rentChangeBecomes: 'A renda passa a ser de',
   rentChangeCancel: 'Cancelar proposta',
-  rentChangeCancelConfirm:
-    'A proposta fica guardada como cancelada e nenhuma renda é alterada.',
+  rentChangeCancelConfirm: 'A proposta fica guardada como cancelada e nenhuma renda é alterada.',
   rentChangeCancelled: 'Proposta cancelada.',
   rentChangeDateLabel: 'Primeiro dia com a nova renda',
   rentChangeFrom: 'A renda passa de',
@@ -768,14 +712,11 @@ export const MESSAGES = {
   rentChangeNoticeLabel: 'Dia em que avisou o inquilino',
   rentChangeNoticeSent: 'Aviso enviado a',
   rentChangePropose: 'Propor nova renda',
-  rentChangeProposed:
-    'Proposta guardada. Nenhuma renda mudou. Veja o que muda antes de aplicar.',
+  rentChangeProposed: 'Proposta guardada. Nenhuma renda mudou. Veja o que muda antes de aplicar.',
   rentChangeReview: 'Ver o que muda e aplicar',
   rentChangeSave: 'Guardar proposta',
-  rentChangeSkipDifferentAmount:
-    'Tem um valor diferente do habitual. Fica como está.',
-  rentChangeSkipHasActivity:
-    'Já tem recebimentos ou descontos. Fica como está.',
+  rentChangeSkipDifferentAmount: 'Tem um valor diferente do habitual. Fica como está.',
+  rentChangeSkipHasActivity: 'Já tem recebimentos ou descontos. Fica como está.',
   rentChangeSkipped: 'Rendas que ficam como estão, para rever:',
   rentChangeStarting: 'a partir de',
   rentChangeStatusApplied: 'Aplicada',
@@ -836,18 +777,15 @@ export const MESSAGES = {
   rentEntryDeleteConfirm:
     'A renda deixa de contar para o que está por receber. Só pode ser apagada se não tiver recebimentos nem descontos. Enquanto puder ser recuperada, não é possível criar outra renda para o mesmo período.',
   rentEntryDeleted: 'Renda apagada.',
-  rentEntryDueHelp:
-    'O dia até ao qual a renda deve ser paga. Pode ficar fora do período.',
+  rentEntryDueHelp: 'O dia até ao qual a renda deve ser paga. Pode ficar fora do período.',
   rentEntryDueLabel: 'Dia em que vence',
   rentEntryDueOn: 'Vence a',
   rentEntryHide: 'Fechar',
   rentEntryLateSince: 'Em atraso. Venceu a',
   rentEntryPaid: 'Paga.',
-  rentEntryPeriodEndInvalid:
-    'Indique o último dia, igual ou posterior ao primeiro.',
+  rentEntryPeriodEndInvalid: 'Indique o último dia, igual ou posterior ao primeiro.',
   rentEntryPeriodEndLabel: 'Último dia a que a renda diz respeito',
-  rentEntryPeriodHelp:
-    'O período é o tempo que a renda cobre, por exemplo um mês.',
+  rentEntryPeriodHelp: 'O período é o tempo que a renda cobre, por exemplo um mês.',
   rentEntryPeriodLabel: 'Período',
   rentEntryPeriodStartLabel: 'Primeiro dia a que a renda diz respeito',
   rentEntryReceivedOn: 'Recebido a',
@@ -859,16 +797,14 @@ export const MESSAGES = {
     'Os valores atribuídos às rendas somam mais do que o recebimento. Reveja os valores atribuídos antes de guardar.',
   rentErrorAmountBelowSettled:
     'O valor não pode ser menor do que o que já está pago ou descontado nesta renda.',
-  rentErrorChangeDateTaken:
-    'Este contrato já tem uma alteração de renda para esse dia.',
+  rentErrorChangeDateTaken: 'Este contrato já tem uma alteração de renda para esse dia.',
   rentErrorChangeNotProposed:
     'Só uma proposta pode ser aplicada ou cancelada. Esta já não é uma proposta.',
   rentErrorChanged:
     'Os registos deste contrato mudaram entretanto. Carregue a página de novo e repita.',
   rentErrorDepositNegative:
     'Esta alteração deixa o saldo da caução negativo e precisa de ser confirmada.',
-  rentErrorHasActivity:
-    'Esta renda tem recebimentos ou descontos. Retire-os primeiro.',
+  rentErrorHasActivity: 'Esta renda tem recebimentos ou descontos. Retire-os primeiro.',
   rentErrorNotSigned: 'Só um contrato assinado tem rendas e caução.',
   rentErrorPeriodDeleted:
     'Uma renda apagada deste período ainda pode ser recuperada. Não é possível criar outra para o mesmo período.',
@@ -879,8 +815,7 @@ export const MESSAGES = {
     'As rendas mudaram entretanto. A lista foi carregada de novo: confira e aplique outra vez.',
   rentErrorReceiptAllocated:
     'Este recebimento está atribuído a rendas. Retire-o das rendas antes de o apagar.',
-  rentErrorReductionTooLarge:
-    'O desconto não pode ser maior do que o que falta pagar desta renda.',
+  rentErrorReductionTooLarge: 'O desconto não pode ser maior do que o que falta pagar desta renda.',
   rentErrorScheduleTooLong:
     'São rendas a mais para criar de uma vez. Escolha uma periodicidade maior ou crie as rendas à mão.',
   rentExplanationRequired: 'Escreva uma explicação.',
@@ -926,8 +861,7 @@ export const MESSAGES = {
   rentNextLateOldest: 'A mais antiga é a de',
   rentNextLateSince: 'que venceu a',
   rentNextLateTitle: 'Há renda em atraso',
-  rentNextNoneText:
-    'Crie as rendas do contrato de uma vez, ou acrescente uma renda de cada vez.',
+  rentNextNoneText: 'Crie as rendas do contrato de uma vez, ou acrescente uma renda de cada vez.',
   rentNextNoneTitle: 'Este contrato ainda não tem rendas',
   rentNextPaidText: 'Não há nenhuma renda por pagar.',
   rentNextPaidTitle: 'Está tudo pago',
@@ -935,13 +869,11 @@ export const MESSAGES = {
   rentNoteLabel: 'Nota (opcional)',
   rentNothingOverdue: 'Nada',
   rentOf: 'de',
-  rentOtherDescription:
-    'Criar rendas e ver o que foi alterado nos registos deste contrato.',
+  rentOtherDescription: 'Criar rendas e ver o que foi alterado nos registos deste contrato.',
   rentOverviewLateHelp:
     'Os contratos com renda em atraso aparecem primeiro. Abra um contrato para registar o que recebeu.',
   rentOverviewLateText: 'No total, estão em atraso',
-  rentOverviewNoLateText:
-    'Abra um contrato para ver as rendas ou registar o que recebeu.',
+  rentOverviewNoLateText: 'Abra um contrato para ver as rendas ou registar o que recebeu.',
   rentOverviewNoLateTitle: 'Não há rendas em atraso',
   rentReceiptAdd: 'Registar um recebimento',
   rentReceiptAmountLabel: 'Valor recebido',
@@ -950,12 +882,10 @@ export const MESSAGES = {
   rentReceiptClear: 'Retirar das rendas',
   rentReceiptClearConfirm:
     'O recebimento deixa de pagar as rendas a que estava atribuído. Essas rendas voltam a ficar por pagar e o valor fica por atribuir.',
-  rentReceiptCleared:
-    'Recebimento retirado das rendas. O valor ficou por atribuir.',
+  rentReceiptCleared: 'Recebimento retirado das rendas. O valor ficou por atribuir.',
   rentReceiptDateLabel: 'Dia em que recebeu',
   rentReceiptDelete: 'Apagar recebimento',
-  rentReceiptDeleteConfirm:
-    'O recebimento deixa de contar para o que foi recebido.',
+  rentReceiptDeleteConfirm: 'O recebimento deixa de contar para o que foi recebido.',
   rentReceiptDeleted: 'Recebimento apagado.',
   rentReceiptMethodLabel: 'Como recebeu (opcional)',
   rentReceiptPays: 'Paga:',
@@ -973,24 +903,20 @@ export const MESSAGES = {
   rentReductionExplanationLabel: 'Porque combinaram este desconto?',
   rentReductionOf: 'Desconto de',
   rentReductionRemove: 'Retirar desconto',
-  rentReductionRemoveConfirm:
-    'O valor do desconto volta a ficar por pagar nesta renda.',
+  rentReductionRemoveConfirm: 'O valor do desconto volta a ficar por pagar nesta renda.',
   rentReductionRemoved: 'Desconto retirado.',
   rentReductionSave: 'Guardar desconto',
   rentReductionText:
     'Um desconto é um valor que combinou não receber. A renda original fica registada e o desconto não conta como dinheiro recebido.',
   rentReductionTitle: 'Desconto na renda de',
   rentScheduleAmountLabel: 'Valor de cada renda',
-  rentScheduleAutomatic:
-    'Criar também as rendas do novo período quando confirmar uma renovação',
+  rentScheduleAutomatic: 'Criar também as rendas do novo período quando confirmar uma renovação',
   rentScheduleCreate: 'Criar as rendas',
   rentScheduleCreated: 'Rendas criadas:',
-  rentScheduleDueDayHelp:
-    'De 1 a 31. Num mês sem esse dia, a renda vence no último dia do mês.',
+  rentScheduleDueDayHelp: 'De 1 a 31. Num mês sem esse dia, a renda vence no último dia do mês.',
   rentScheduleDueDayInvalid: 'Indique um dia de 1 a 31.',
   rentScheduleDueDayLabel: 'Dia do mês em que a renda vence',
-  rentScheduleDueMonthHelp:
-    'Cada renda cobre vários meses. Escolha em qual deles vence.',
+  rentScheduleDueMonthHelp: 'Cada renda cobre vários meses. Escolha em qual deles vence.',
   rentScheduleDueMonthLabel: 'Mês em que a renda vence',
   rentScheduleFirstLabel: 'Valor combinado para o primeiro período (opcional)',
   rentScheduleFrequencyLabel: 'De quanto em quanto tempo?',
@@ -1064,8 +990,7 @@ export const MESSAGES = {
   themeBentoDescription: 'Azul e violeta, com cantos arredondados.',
   themeCasaDescription: 'Creme e coral, com um tom acolhedor.',
   themeDarkDescription: 'Fundo escuro com texto claro.',
-  themeHelp:
-    'A pré-visualização é imediata. O tema só fica guardado depois de escolher «Guardar».',
+  themeHelp: 'A pré-visualização é imediata. O tema só fica guardado depois de escolher «Guardar».',
   themeLabel: 'Tema',
   themeLedgerDescription: 'Neutros frios e azul-marinho.',
   themeSaved: 'Guardado',
@@ -1085,20 +1010,17 @@ export const MESSAGES = {
   verifyChecking: 'A confirmar o seu endereço de email…',
   verifyDone: 'O seu endereço de email foi confirmado. Já pode iniciar sessão.',
   verifyInvalid: 'Esta ligação é inválida ou já expirou.',
-  verifyResendDone:
-    'Se o endereço ainda precisar de confirmação, enviámos uma nova ligação.',
+  verifyResendDone: 'Se o endereço ainda precisar de confirmação, enviámos uma nova ligação.',
   verifyResendSubmit: 'Enviar nova ligação de confirmação',
   verifyResendTitle: 'Pedir uma nova ligação',
   verifyTitle: 'Confirmar o email',
   calendarContractEnd: 'Acaba o contrato.',
   calendarContractStart: 'Começa o contrato.',
-  calendarDescription:
-    'As datas importantes de cada mês: rendas, contratos e trabalhos.',
+  calendarDescription: 'As datas importantes de cada mês: rendas, contratos e trabalhos.',
   calendarEmpty: 'Não há datas marcadas neste mês.',
   calendarMaintenancePlanned: 'Trabalho previsto:',
   calendarNext: 'Mês seguinte',
-  calendarNoticeDeadline:
-    'Termina o prazo que registou para avisar sobre a renovação.',
+  calendarNoticeDeadline: 'Termina o prazo que registou para avisar sobre a renovação.',
   calendarNoticeReminderEnd: 'dias do prazo para avisar sobre a renovação.',
   calendarNoticeReminderStart: 'Lembrete: faltam',
   calendarOpen: 'Abrir',
@@ -1113,8 +1035,7 @@ export const MESSAGES = {
   notificationsCountMany: 'avisos por ver',
   notificationsCountOne: 'aviso por ver',
   notificationsCountStart: 'Tem',
-  notificationsDescription:
-    'O que precisa da sua atenção: rendas em atraso e prazos de renovação.',
+  notificationsDescription: 'O que precisa da sua atenção: rendas em atraso e prazos de renovação.',
   notificationsEmpty: 'Não há nada a precisar da sua atenção.',
   notificationsGone: 'Este aviso já não se aplica. A lista foi atualizada.',
   notificationsMarkRead: 'Já tratei, marcar como visto',
@@ -1133,15 +1054,12 @@ export const MESSAGES = {
   notificationsRenewalDaysEnd: 'dias para o prazo de renovação do contrato de',
   notificationsRenewalDaysStart: 'Faltam',
   notificationsRenewalDeadline: 'O prazo que registou para avisar é',
-  notificationsRenewalOneDay:
-    'Falta 1 dia para o prazo de renovação do contrato de',
-  notificationsRenewalToday:
-    'Hoje é o último dia do prazo de renovação do contrato de',
+  notificationsRenewalOneDay: 'Falta 1 dia para o prazo de renovação do contrato de',
+  notificationsRenewalToday: 'Hoje é o último dia do prazo de renovação do contrato de',
   notificationsUnmarked: 'O aviso voltou a ficar por ver.',
   preferencesNotifyLabel: 'Avisos',
   preferencesNotifyOverdueRent: 'Avisar-me quando uma renda estiver em atraso',
-  preferencesNotifyRenewalReminders:
-    'Avisar-me dos prazos de renovação dos contratos',
+  preferencesNotifyRenewalReminders: 'Avisar-me dos prazos de renovação dos contratos',
   activityActorAutomatic: 'A limpeza automática',
   activityActorOther: 'Outro membro',
   activityActorYou: 'Você',
@@ -1162,18 +1080,15 @@ export const MESSAGES = {
   activityActionEarlyEndRemoved: 'retirou o fim antecipado de um contrato',
   activityActionEndedEarly: 'terminou um contrato antes do fim',
   activityActionExpenseLinked: 'ligou uma despesa a um trabalho de manutenção',
-  activityActionExpenseUnlinked:
-    'desligou uma despesa de um trabalho de manutenção',
+  activityActionExpenseUnlinked: 'desligou uma despesa de um trabalho de manutenção',
   activityActionInvitationAccepted: 'aceitou um convite para a conta',
   activityActionInvitationCreated: 'convidou uma pessoa para a conta',
   activityActionInvitationResent: 'voltou a enviar um convite',
   activityActionInvitationRevoked: 'cancelou um convite',
   activityActionMemberAccessChanged: 'alterou o acesso de um membro',
   activityActionMemberRemoved: 'retirou um membro da conta',
-  activityActionNonRenewalRecorded:
-    'registou que um contrato não vai ser renovado',
-  activityActionNonRenewalRemoved:
-    'retirou o aviso de que um contrato não vai ser renovado',
+  activityActionNonRenewalRecorded: 'registou que um contrato não vai ser renovado',
+  activityActionNonRenewalRemoved: 'retirou o aviso de que um contrato não vai ser renovado',
   activityActionPurged: 'apagou de vez',
   activityActionReductionAdded: 'combinou um desconto numa renda',
   activityActionReductionChanged: 'alterou um desconto numa renda',
@@ -1183,8 +1098,7 @@ export const MESSAGES = {
   activityActionRentChangeApplied: 'aplicou uma alteração de renda',
   activityActionRentGenerated: 'criou as rendas previstas de um contrato',
   activityActionRentPeriodReenabled: 'voltou a ativar uma renda prevista',
-  activityActionRentScheduleChanged:
-    'alterou o calendário de rendas de um contrato',
+  activityActionRentScheduleChanged: 'alterou o calendário de rendas de um contrato',
   activityActionRestored: 'recuperou',
   activityActionReturnedToDraft: 'voltou a pôr um contrato em rascunho',
   activityActionSigned: 'marcou um contrato como assinado',
@@ -1207,18 +1121,15 @@ export const MESSAGES = {
   activityResourceRentReceipt: 'um recebimento de renda',
   activityResourceRoom: 'um quarto',
   activityResourceTenant: 'um inquilino',
-  reportsAllClear:
-    'Está tudo em dia: não há renda em atraso nem renda por registar.',
+  reportsAllClear: 'Está tudo em dia: não há renda em atraso nem renda por registar.',
   reportsAttentionTitle: 'Precisa de atenção',
   reportsColumnDue: 'A receber',
   reportsColumnMonth: 'Mês',
   reportsColumnReceived: 'Recebido',
   reportsColumnSpent: 'Gasto',
   reportsColumnType: 'Tipo',
-  reportsDescription:
-    'Quanto havia a receber, quanto recebeu e quanto gastou em cada ano.',
-  reportsDueNote:
-    '«A receber» é a renda combinada menos os descontos. A caução não conta.',
+  reportsDescription: 'Quanto havia a receber, quanto recebeu e quanto gastou em cada ano.',
+  reportsDueNote: '«A receber» é a renda combinada menos os descontos. A caução não conta.',
   reportsExpensesEmpty: 'Não registou despesas neste ano.',
   reportsExpensesMost: 'O tipo com mais gastos foi',
   reportsExpensesSpent: 'Gastou',
@@ -1227,8 +1138,7 @@ export const MESSAGES = {
   reportsGapFrom: 'de',
   reportsGapStart: 'Falta registar a renda de',
   reportsGapTo: 'a',
-  reportsNoAccess:
-    'Não tem acesso a nenhum relatório. Peça acesso ao proprietário da conta.',
+  reportsNoAccess: 'Não tem acesso a nenhum relatório. Peça acesso ao proprietário da conta.',
   reportsOverdueDue: 'devia ter sido paga a',
   reportsOverdueEnd: 'de renda em atraso.',
   reportsOverdueStart: 'Hoje há',

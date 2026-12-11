@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  RENT,
-  RENT_PERIODS,
-  TEST_HOUSE,
-  useRentTest,
-  viewerOnly,
-} from './testing/index.ts';
+import { RENT, RENT_PERIODS, TEST_HOUSE, useRentTest, viewerOnly } from './testing/index.ts';
 import type { TestUser } from './testing/index.ts';
 
 // The harness clock starts on 2026-03-01: the forecast runs to 2026-05-29 and the dates to 2026-03-30.
@@ -112,10 +106,7 @@ describe('dashboard', () => {
         due('2026-05-08', true),
       ]);
       expect(forecast?.entries[0].property.name).toBe('Casa Alfama');
-      expect(overdue?.map((entry) => entry.dueDate)).toEqual([
-        '2026-01-08',
-        '2026-02-08',
-      ]);
+      expect(overdue?.map((entry) => entry.dueDate)).toEqual(['2026-01-08', '2026-02-08']);
       expect(overdueTotal).toBe(2 * RENT);
 
       const ledger = await data<{ expectedRents: unknown[] }>(
@@ -162,19 +153,14 @@ describe('dashboard', () => {
         expectedRents: { dueDate: string; id: string }[];
       }>(get(`/contracts/${rentTest.setup().contractId}/rent`));
 
-      const march = ledger.expectedRents.find(
-        (entry) => entry.dueDate === '2026-03-08',
-      );
+      const march = ledger.expectedRents.find((entry) => entry.dueDate === '2026-03-08');
 
       await send('DELETE', `/expected-rents/${march?.id ?? ''}`, {});
 
       const { forecast } = await dashboard();
 
       expect(forecast?.incomplete).toBe(true);
-      expect(forecast?.entries).toMatchObject([
-        due('2026-04-08', true),
-        due('2026-05-08', true),
-      ]);
+      expect(forecast?.entries).toMatchObject([due('2026-04-08', true), due('2026-05-08', true)]);
     });
 
     it('names a signed contract with neither a schedule nor recorded rent', async () => {
@@ -257,10 +243,7 @@ describe('dashboard', () => {
         roomId: first,
       });
       await contract({ propertyId, roomId: second, startDate: '2026-06-01' });
-      await contract(
-        { propertyId, roomId: second, startDate: '2026-05-01' },
-        false,
-      );
+      await contract({ propertyId, roomId: second, startDate: '2026-05-01' }, false);
 
       const { properties } = await dashboard();
 
@@ -332,9 +315,7 @@ describe('dashboard', () => {
       const { activity } = await dashboard();
 
       expect(activity).toHaveLength(5);
-      expect(activity?.map((entry) => entry.resourceType)).toContain(
-        'maintenance',
-      );
+      expect(activity?.map((entry) => entry.resourceType)).toContain('maintenance');
     });
 
     it('hides property names from a member who reads only maintenance', async () => {

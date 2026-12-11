@@ -1,7 +1,4 @@
-import {
-  DASHBOARD_FORECAST_DAYS,
-  SCHEDULE_ENTRIES_MAXIMUM,
-} from '@rent-hub/contracts';
+import { DASHBOARD_FORECAST_DAYS, SCHEDULE_ENTRIES_MAXIMUM } from '@rent-hub/contracts';
 import type {
   AreaAccess,
   DashboardPlace,
@@ -142,21 +139,13 @@ function contractForecast(
     contractId: record.id,
   };
 
-  const entries = [
-    ...recorded(ledger, window, place),
-    ...estimated(ledger, days, window, place),
-  ];
+  const entries = [...recorded(ledger, window, place), ...estimated(ledger, days, window, place)];
 
-  const hasRecorded = ledger.expected.some((entry) =>
-    isIn(entry.dueDate, window),
-  );
+  const hasRecorded = ledger.expected.some((entry) => isIn(entry.dueDate, window));
 
   return {
     entries,
-    incomplete: touches(
-      [...ledger.deletedPeriods, ...ledger.suppressedPeriods],
-      window,
-    ),
+    incomplete: touches([...ledger.deletedPeriods, ...ledger.suppressedPeriods], window),
     unscheduled: !ledger.schedule && !hasRecorded ? place : null,
   };
 }

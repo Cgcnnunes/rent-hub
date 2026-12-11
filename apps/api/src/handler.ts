@@ -1,9 +1,5 @@
 import type { HealthResponse } from '@rent-hub/contracts';
-import {
-  API_BASE_PATH,
-  HttpHeaderEnum,
-  HttpMethodEnum,
-} from '@rent-hub/contracts';
+import { API_BASE_PATH, HttpHeaderEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
 import { getHealth } from './application/index.ts';
 import type { HealthStatus, Logger } from './application/index.ts';
@@ -27,10 +23,7 @@ export type Route = (
   context: RequestContext,
 ) => Promise<Response | null>;
 
-export type RequestHandler = (
-  request: Request,
-  context?: RequestContext,
-) => Promise<Response>;
+export type RequestHandler = (request: Request, context?: RequestContext) => Promise<Response>;
 
 export function createHandler(
   health: () => HealthStatus,
@@ -45,10 +38,7 @@ export function createHandler(
     try {
       const url = new URL(request.url);
 
-      if (
-        request.method === HttpMethodEnum.GET &&
-        url.pathname === HEALTH_PATH
-      ) {
+      if (request.method === HttpMethodEnum.GET && url.pathname === HEALTH_PATH) {
         const body: HealthResponse = { data: health() };
 
         return Response.json(body);
@@ -65,8 +55,7 @@ export function createHandler(
       if (error instanceof ApiError) return errorResponse(error, requestId);
 
       logger.error(REQUEST_FAILED_EVENT, {
-        [ERROR_NAME_FIELD]:
-          error instanceof Error ? error.name : UNKNOWN_ERROR_NAME,
+        [ERROR_NAME_FIELD]: error instanceof Error ? error.name : UNKNOWN_ERROR_NAME,
       });
 
       return internalError(requestId);

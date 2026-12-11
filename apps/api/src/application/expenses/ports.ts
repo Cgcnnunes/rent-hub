@@ -41,10 +41,7 @@ export interface ExpenseRepository extends PropertyExpenses {
   find(accountId: string, id: string): Promise<ExpenseRecord | null>;
 
   // The expense a key recorded, even when it was deleted since.
-  findByRequestKey(
-    accountId: string,
-    request: ExpenseRequestKey,
-  ): Promise<KeyedExpense | null>;
+  findByRequestKey(accountId: string, request: ExpenseRequestKey): Promise<KeyedExpense | null>;
 
   // Refused when the property is archived or gone, or when the key was used meanwhile.
   insert(

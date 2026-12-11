@@ -6,19 +6,9 @@ import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import {
-  ConfirmDialog,
-  FormError,
-  Panel,
-  SaveActions,
-} from '../../_components';
+import { ConfirmDialog, FormError, Panel, SaveActions } from '../../_components';
 import type { ApiResult } from '../../_lib';
-import {
-  createRoom,
-  deleteRoom,
-  renameRoom,
-  setRoomArchived,
-} from '../../_lib';
+import { createRoom, deleteRoom, renameRoom, setRoomArchived } from '../../_lib';
 
 import { TextField, portfolioFailure } from './portfolio-shared';
 
@@ -65,15 +55,10 @@ export function RoomsPanel({
   };
 
   const replace = (room: Room): void => {
-    onRooms(
-      [...rooms.filter((other) => other.id !== room.id), room].sort(byName),
-    );
+    onRooms([...rooms.filter((other) => other.id !== room.id), room].sort(byName));
   };
 
-  const run = <Data,>(
-    request: Promise<ApiResult<Data>>,
-    done: (data: Data) => void,
-  ): void => {
+  const run = <Data,>(request: Promise<ApiResult<Data>>, done: (data: Data) => void): void => {
     setBusy(true);
 
     setError(null);
@@ -136,10 +121,7 @@ export function RoomsPanel({
   const archive = (room: Room): void => {
     stop();
 
-    run(
-      setRoomArchived(accountId, propertyId, room.id, room.archivedAt === null),
-      replace,
-    );
+    run(setRoomArchived(accountId, propertyId, room.id, room.archivedAt === null), replace);
   };
 
   const remove = (): void => {
@@ -155,10 +137,7 @@ export function RoomsPanel({
   const isListError = error !== null && !renaming && !removing;
 
   return (
-    <Panel
-      description={MESSAGES.portfolioRoomsDescription}
-      title={MESSAGES.portfolioRoomsTitle}
-    >
+    <Panel description={MESSAGES.portfolioRoomsDescription} title={MESSAGES.portfolioRoomsTitle}>
       {rooms.length === 0 ? (
         <p className="notice">{MESSAGES.portfolioNoRooms}</p>
       ) : (

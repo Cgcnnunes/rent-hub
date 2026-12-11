@@ -52,11 +52,7 @@ export interface ReportService {
     scope: ExpenseReportScope,
   ): Promise<ExpenseReport>;
 
-  payments(
-    user: AuthenticatedUser,
-    accountId: string,
-    scope: ReportScope,
-  ): Promise<PaymentReport>;
+  payments(user: AuthenticatedUser, accountId: string, scope: ReportScope): Promise<PaymentReport>;
 
   portfolio(
     user: AuthenticatedUser,
@@ -69,11 +65,8 @@ function inScope(record: { propertyId: string }, scope: ReportScope): boolean {
   return scope.propertyId === null || record.propertyId === scope.propertyId;
 }
 
-export function createReportService(
-  dependencies: ReportDependencies,
-): ReportService {
-  const { accounts, clock, contracts, expenses, properties, rent } =
-    dependencies;
+export function createReportService(dependencies: ReportDependencies): ReportService {
+  const { accounts, clock, contracts, expenses, properties, rent } = dependencies;
 
   // The member's access, once each area the report reads allows reading.
   async function access(
@@ -90,13 +83,8 @@ export function createReportService(
     return granted;
   }
 
-  async function contractsIn(
-    accountId: string,
-    scope: ReportScope,
-  ): Promise<ContractRecord[]> {
-    return (await contracts.list(accountId, null)).filter((record) =>
-      inScope(record, scope),
-    );
+  async function contractsIn(accountId: string, scope: ReportScope): Promise<ContractRecord[]> {
+    return (await contracts.list(accountId, null)).filter((record) => inScope(record, scope));
   }
 
   return {
@@ -144,8 +132,7 @@ export function createReportService(
       return portfolioReport({
         contracts: records,
         properties: [...active, ...archived].filter(
-          (property) =>
-            scope.propertyId === null || property.id === scope.propertyId,
+          (property) => scope.propertyId === null || property.id === scope.propertyId,
         ),
         today: businessDate(clock.now()),
         year: scope.year,

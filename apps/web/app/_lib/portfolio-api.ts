@@ -113,8 +113,7 @@ function roomOf(value: unknown): Room | null {
 function tenantOf(value: unknown): Tenant | null {
   if (!isObject(value)) return null;
 
-  const { archivedAt, createdAt, email, id, name, nif, phone, updatedAt } =
-    value;
+  const { archivedAt, createdAt, email, id, name, nif, phone, updatedAt } = value;
 
   if (
     !isOptionalText(archivedAt) ||
@@ -177,23 +176,14 @@ export function getProperty(
   accountId: string,
   propertyId: string,
 ): Promise<ApiResult<PropertyDetail>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    propertyPath(accountId, propertyId),
-    parseDetail,
-  );
+  return apiRequest(HttpMethodEnum.GET, propertyPath(accountId, propertyId), parseDetail);
 }
 
 export function createProperty(
   accountId: string,
   fields: PropertyFields,
 ): Promise<ApiResult<PropertyDetail>> {
-  return apiRequest(
-    HttpMethodEnum.POST,
-    propertiesPath(accountId),
-    parseDetail,
-    fields,
-  );
+  return apiRequest(HttpMethodEnum.POST, propertiesPath(accountId), parseDetail, fields);
 }
 
 export function updateProperty(
@@ -201,12 +191,7 @@ export function updateProperty(
   propertyId: string,
   fields: PropertyFields,
 ): Promise<ApiResult<PropertyDetail>> {
-  return apiRequest(
-    HttpMethodEnum.PATCH,
-    propertyPath(accountId, propertyId),
-    parseDetail,
-    fields,
-  );
+  return apiRequest(HttpMethodEnum.PATCH, propertyPath(accountId, propertyId), parseDetail, fields);
 }
 
 export function setPropertyArchived(
@@ -222,16 +207,8 @@ export function setPropertyArchived(
   );
 }
 
-export function deleteProperty(
-  accountId: string,
-  propertyId: string,
-): Promise<ApiResult<true>> {
-  return apiRequest(
-    HttpMethodEnum.DELETE,
-    propertyPath(accountId, propertyId),
-    parseNothing,
-    {},
-  );
+export function deleteProperty(accountId: string, propertyId: string): Promise<ApiResult<true>> {
+  return apiRequest(HttpMethodEnum.DELETE, propertyPath(accountId, propertyId), parseNothing, {});
 }
 
 export function createRoom(
@@ -300,11 +277,7 @@ export function listPropertyTenants(
 }
 
 export function listTenants(accountId: string): Promise<ApiResult<Tenant[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `/accounts/${accountId}/tenants`,
-    listOf(tenantOf),
-  );
+  return apiRequest(HttpMethodEnum.GET, `/accounts/${accountId}/tenants`, listOf(tenantOf));
 }
 
 export function addPropertyTenant(
@@ -333,15 +306,8 @@ export function removePropertyTenant(
   );
 }
 
-export function getTenant(
-  accountId: string,
-  tenantId: string,
-): Promise<ApiResult<Tenant>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    tenantPath(accountId, tenantId),
-    parseTenant,
-  );
+export function getTenant(accountId: string, tenantId: string): Promise<ApiResult<Tenant>> {
+  return apiRequest(HttpMethodEnum.GET, tenantPath(accountId, tenantId), parseTenant);
 }
 
 export function updateTenant(
@@ -349,10 +315,5 @@ export function updateTenant(
   tenantId: string,
   fields: TenantFields,
 ): Promise<ApiResult<Tenant>> {
-  return apiRequest(
-    HttpMethodEnum.PATCH,
-    tenantPath(accountId, tenantId),
-    parseTenant,
-    fields,
-  );
+  return apiRequest(HttpMethodEnum.PATCH, tenantPath(accountId, tenantId), parseTenant, fields);
 }

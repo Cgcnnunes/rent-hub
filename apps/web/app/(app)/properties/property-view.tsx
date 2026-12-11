@@ -39,8 +39,7 @@ import {
 import { RoomsPanel } from './rooms-panel';
 import { TenantsPanel } from './tenants-panel';
 
-type Action =
-  typeof DangerousActionEnum.ARCHIVE | typeof DangerousActionEnum.DELETE;
+type Action = typeof DangerousActionEnum.ARCHIVE | typeof DangerousActionEnum.DELETE;
 
 function BackToList(): ReactNode {
   return (
@@ -97,8 +96,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
   const [action, setAction] = useState<Action | null>(null);
 
-  const { busy, error, setBusy, setError, setStatus, status } =
-    useActionStatus();
+  const { busy, error, setBusy, setError, setStatus, status } = useActionStatus();
 
   if (state.status !== 'ready') {
     return (
@@ -131,27 +129,21 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
 
     setError(null);
 
-    void setPropertyArchived(account.id, propertyId, archived).then(
-      (result) => {
-        setBusy(false);
+    void setPropertyArchived(account.id, propertyId, archived).then((result) => {
+      setBusy(false);
 
-        if (!result.ok) {
-          setError(portfolioFailure(result));
+      if (!result.ok) {
+        setError(portfolioFailure(result));
 
-          return;
-        }
+        return;
+      }
 
-        setData(result.data);
+      setData(result.data);
 
-        setAction(null);
+      setAction(null);
 
-        setStatus(
-          archived
-            ? MESSAGES.portfolioArchivedDone
-            : MESSAGES.portfolioUnarchivedDone,
-        );
-      },
-    );
+      setStatus(archived ? MESSAGES.portfolioArchivedDone : MESSAGES.portfolioUnarchivedDone);
+    });
   };
 
   const remove = (): void => {
@@ -177,10 +169,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
       <PageHeader
         actions={
           isEditor && isActive ? (
-            <Link
-              className="button button--primary"
-              href={editPropertyPath(propertyId)}
-            >
+            <Link className="button button--primary" href={editPropertyPath(propertyId)}>
               {MESSAGES.portfolioEdit}
             </Link>
           ) : undefined
@@ -191,9 +180,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
       <p className="form__status" role="status">
         {status}
       </p>
-      {isActive ? null : (
-        <p className="notice">{MESSAGES.portfolioArchivedNotice}</p>
-      )}
+      {isActive ? null : <p className="notice">{MESSAGES.portfolioArchivedNotice}</p>}
       {action === null && error ? (
         <p className="notice notice--danger" role="alert">
           {error}
@@ -245,9 +232,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         accountId={account.id}
         announce={setStatus}
         canEdit={isEditor && isActive}
-        onRooms={(rooms) =>
-          setData({ ...property, roomCount: rooms.length, rooms })
-        }
+        onRooms={(rooms) => setData({ ...property, roomCount: rooms.length, rooms })}
         propertyId={propertyId}
         rooms={property.rooms}
       />
@@ -265,9 +250,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
       )}
       <PropertyExpenses canAdd={isActive} propertyId={propertyId} />
       <PropertyMaintenance canAdd={isActive} propertyId={propertyId} />
-      <RecordDocuments
-        record={{ recordId: propertyId, recordType: 'property' }}
-      />
+      <RecordDocuments record={{ recordId: propertyId, recordType: 'property' }} />
       <BackToList />
       <ConfirmDialog
         busy={busy}
@@ -283,9 +266,7 @@ function Loaded({ propertyId }: { propertyId: string }): ReactNode {
         }
         error={action === null ? null : error}
         onCancel={stop}
-        onConfirm={
-          action === DangerousActionEnum.DELETE ? remove : () => archive(true)
-        }
+        onConfirm={action === DangerousActionEnum.DELETE ? remove : () => archive(true)}
         open={action !== null}
         title={
           action === DangerousActionEnum.DELETE

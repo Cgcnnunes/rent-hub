@@ -65,10 +65,7 @@ describe('properties, rooms, and tenants', () => {
     return json.data;
   }
 
-  async function names(
-    suffix: string,
-    user: TestUser = owner,
-  ): Promise<string[]> {
+  async function names(suffix: string, user: TestUser = owner): Promise<string[]> {
     const response = await get(suffix, user);
 
     expect(response.status).toBe(200);
@@ -82,10 +79,7 @@ describe('properties, rooms, and tenants', () => {
     database = createMemoryDatabase();
     blocks = NO_BLOCKS;
     harness = createHarness(database, undefined, { portfolioGuards: guards });
-    ({ guest, outsider, owner } = await createTestUsers(
-      harness,
-      EXAMPLE_TEST_USERS,
-    ));
+    ({ guest, outsider, owner } = await createTestUsers(harness, EXAMPLE_TEST_USERS));
   });
 
   describe('properties', () => {
@@ -127,9 +121,7 @@ describe('properties, rooms, and tenants', () => {
         type: 'apartment',
       });
 
-      const fetched: Json = await (
-        await get(`/properties/${property.id}`)
-      ).json();
+      const fetched: Json = await (await get(`/properties/${property.id}`)).json();
 
       expect(fetched.data).toMatchObject({
         areaSquareMeters: 82.5,
@@ -210,17 +202,11 @@ describe('properties, rooms, and tenants', () => {
 
       expect(await names('/properties', guest)).toEqual(['Casa Alfama']);
       expect((await get(`/properties/${property.id}`, guest)).status).toBe(200);
-      expect((await send('POST', '/properties', HOUSE, guest)).status).toBe(
+      expect((await send('POST', '/properties', HOUSE, guest)).status).toBe(403);
+      expect((await send('PATCH', `/properties/${property.id}`, HOUSE, guest)).status).toBe(403);
+      expect((await send('DELETE', `/properties/${property.id}`, undefined, guest)).status).toBe(
         403,
       );
-      expect(
-        (await send('PATCH', `/properties/${property.id}`, HOUSE, guest))
-          .status,
-      ).toBe(403);
-      expect(
-        (await send('DELETE', `/properties/${property.id}`, undefined, guest))
-          .status,
-      ).toBe(403);
     });
 
     it('hides properties from a member without access and from other accounts', async () => {
@@ -268,9 +254,7 @@ describe('properties, rooms, and tenants', () => {
 
       await created(room(), { name: 'Quarto do fundo' });
 
-      const fetched: Json = await (
-        await get(`/properties/${propertyId}`)
-      ).json();
+      const fetched: Json = await (await get(`/properties/${propertyId}`)).json();
 
       expect(blue).toMatchObject({ name: 'Quarto azul', propertyId });
       expect(fetched.data.roomCount).toBe(2);
@@ -305,17 +289,13 @@ describe('properties, rooms, and tenants', () => {
     it('archives and restores a room and keeps an archived room read-only', async () => {
       const blue = await created(room(), { name: 'Quarto azul' });
 
-      const archived: Json = await (
-        await send('POST', room(`/${blue.id}/archive`))
-      ).json();
+      const archived: Json = await (await send('POST', room(`/${blue.id}/archive`))).json();
 
       const rename = await send('PATCH', room(`/${blue.id}`), { name: 'Novo' });
 
       const remove = await send('DELETE', room(`/${blue.id}`));
 
-      const fetched: Json = await (
-        await get(`/properties/${propertyId}`)
-      ).json();
+      const fetched: Json = await (await get(`/properties/${propertyId}`)).json();
 
       expect(archived.data.archivedAt).toBe(harness.now().toISOString());
       expect(await code(rename)).toBe('ARCHIVED');
@@ -323,9 +303,7 @@ describe('properties, rooms, and tenants', () => {
       expect(fetched.data.roomCount).toBe(0);
       expect(fetched.data.rooms).toHaveLength(1);
 
-      const restored: Json = await (
-        await send('POST', room(`/${blue.id}/unarchive`))
-      ).json();
+      const restored: Json = await (await send('POST', room(`/${blue.id}/unarchive`))).json();
 
       expect(restored.data.archivedAt).toBeNull();
     });
@@ -348,20 +326,15 @@ describe('properties, rooms, and tenants', () => {
           resourceType: 'room',
         },
       ]);
-      expect(
-        ((await (await get(`/properties/${propertyId}`)).json()) as Json).data
-          .rooms,
-      ).toEqual([]);
-
-      const restored = await send(
-        'POST',
-        `/deleted-items/room/${blue.id}/restore`,
+      expect(((await (await get(`/properties/${propertyId}`)).json()) as Json).data.rooms).toEqual(
+        [],
       );
+
+      const restored = await send('POST', `/deleted-items/room/${blue.id}/restore`);
 
       expect(restored.status).toBe(204);
       expect(
-        ((await (await get(`/properties/${propertyId}`)).json()) as Json).data
-          .rooms,
+        ((await (await get(`/properties/${propertyId}`)).json()) as Json).data.rooms,
       ).toHaveLength(1);
     });
 
@@ -370,11 +343,9 @@ describe('properties, rooms, and tenants', () => {
 
       const other = await created('/properties', { ...HOUSE, name: 'Outra' });
 
-      const wrongProperty = await send(
-        'PATCH',
-        `/properties/${other.id}/rooms/${blue.id}`,
-        { name: 'Novo' },
-      );
+      const wrongProperty = await send('PATCH', `/properties/${other.id}/rooms/${blue.id}`, {
+        name: 'Novo',
+      });
 
       const wrongAccount = await send(
         'PATCH',
@@ -417,10 +388,7 @@ describe('properties, rooms, and tenants', () => {
       await send('POST', `/properties/${propertyId}/unarchive`);
 
       expect(await names('/properties')).toEqual(['Casa Alfama']);
-      expect(
-        (await send('PATCH', `/properties/${propertyId}`, { name: 'Nova' }))
-          .status,
-      ).toBe(200);
+      expect((await send('PATCH', `/properties/${propertyId}`, { name: 'Nova' })).status).toBe(200);
     });
 
     it('treats a repeated archive or restore as already done', async () => {
@@ -428,22 +396,14 @@ describe('properties, rooms, and tenants', () => {
 
       const again = await send('POST', `/properties/${propertyId}/archive`);
 
-      const restored = await send(
-        'POST',
-        `/properties/${propertyId}/unarchive`,
-      );
+      const restored = await send('POST', `/properties/${propertyId}/unarchive`);
 
-      const restoredAgain = await send(
-        'POST',
-        `/properties/${propertyId}/unarchive`,
-      );
+      const restoredAgain = await send('POST', `/properties/${propertyId}/unarchive`);
 
       expect(again.status).toBe(200);
       expect(restored.status).toBe(200);
       expect(restoredAgain.status).toBe(200);
-      expect(
-        await rows("SELECT id FROM activity_logs WHERE action = 'archived'"),
-      ).toHaveLength(1);
+      expect(await rows("SELECT id FROM activity_logs WHERE action = 'archived'")).toHaveLength(1);
     });
 
     it('blocks archiving and deleting while a commitment exists', async () => {
@@ -476,38 +436,27 @@ describe('properties, rooms, and tenants', () => {
       const remove = await send('DELETE', `/properties/${propertyId}`);
 
       expect(await code(remove)).toBe('DOCUMENTS_ATTACHED');
-      expect(
-        (await send('POST', `/properties/${propertyId}/archive`)).status,
-      ).toBe(200);
+      expect((await send('POST', `/properties/${propertyId}/archive`)).status).toBe(200);
     });
 
     it('deletes a property with its rooms and tenants and restores them together', async () => {
       await created(`/properties/${propertyId}/rooms`, { name: 'Quarto azul' });
       await created(`/properties/${propertyId}/tenants`, { name: 'Ana Silva' });
 
-      expect((await send('DELETE', `/properties/${propertyId}`)).status).toBe(
-        204,
-      );
+      expect((await send('DELETE', `/properties/${propertyId}`)).status).toBe(204);
       expect((await get(`/properties/${propertyId}`)).status).toBe(404);
-      expect(
-        (await send('POST', `/properties/${propertyId}/rooms`, { name: 'X' }))
-          .status,
-      ).toBe(404);
+      expect((await send('POST', `/properties/${propertyId}/rooms`, { name: 'X' })).status).toBe(
+        404,
+      );
       expect(await names('/properties')).toEqual([]);
       expect(await names('/tenants')).toEqual(['Ana Silva']);
 
-      const restored = await send(
-        'POST',
-        `/deleted-items/property/${propertyId}/restore`,
-      );
+      const restored = await send('POST', `/deleted-items/property/${propertyId}/restore`);
 
       expect(restored.status).toBe(204);
-      expect(await names(`/properties/${propertyId}/tenants`)).toEqual([
-        'Ana Silva',
-      ]);
+      expect(await names(`/properties/${propertyId}/tenants`)).toEqual(['Ana Silva']);
       expect(
-        ((await (await get(`/properties/${propertyId}`)).json()) as Json).data
-          .rooms,
+        ((await (await get(`/properties/${propertyId}`)).json()) as Json).data.rooms,
       ).toHaveLength(1);
     });
 
@@ -585,28 +534,15 @@ describe('properties, rooms, and tenants', () => {
 
       expect(reused.status).toBe(201);
       expect(again.status).toBe(201);
-      expect(await names(`/properties/${propertyId}/tenants`)).toEqual([
-        'Ana Silva',
-      ]);
-      expect(await names(`/properties/${other.id}/tenants`)).toEqual([
-        'Ana Silva',
-      ]);
+      expect(await names(`/properties/${propertyId}/tenants`)).toEqual(['Ana Silva']);
+      expect(await names(`/properties/${other.id}/tenants`)).toEqual(['Ana Silva']);
       expect(await names('/tenants')).toEqual(['Ana Silva']);
-      expect(await rows('SELECT tenant_id FROM property_tenants')).toHaveLength(
-        2,
-      );
+      expect(await rows('SELECT tenant_id FROM property_tenants')).toHaveLength(2);
     });
 
     it('never links a tenant of another account', async () => {
       const foreign: Json = await (
-        await send(
-          'POST',
-          '/tenants',
-          { name: 'Externo' },
-          outsider,
-          undefined,
-          outsider,
-        )
+        await send('POST', '/tenants', { name: 'Externo' }, outsider, undefined, outsider)
       ).json();
 
       const response = await send('POST', `/properties/${propertyId}/tenants`, {
@@ -634,33 +570,20 @@ describe('properties, rooms, and tenants', () => {
       );
 
       expect(added.status).toBe(201);
-      expect(await names(`/properties/${propertyId}/tenants`, guest)).toEqual([
-        'Ana Silva',
-      ]);
+      expect(await names(`/properties/${propertyId}/tenants`, guest)).toEqual(['Ana Silva']);
     });
 
     it('does not show or change tenants without the tenants area', async () => {
       await created(`/properties/${propertyId}/tenants`, { name: 'Ana Silva' });
       await join({ properties: 'editor', tenants: 'no_access' });
 
-      expect(
-        (await get(`/properties/${propertyId}/tenants`, guest)).status,
-      ).toBe(403);
+      expect((await get(`/properties/${propertyId}/tenants`, guest)).status).toBe(403);
       expect((await get('/tenants', guest)).status).toBe(403);
       expect(
-        (
-          await send(
-            'POST',
-            `/properties/${propertyId}/tenants`,
-            { name: 'Rui' },
-            guest,
-          )
-        ).status,
+        (await send('POST', `/properties/${propertyId}/tenants`, { name: 'Rui' }, guest)).status,
       ).toBe(403);
 
-      const property: Json = await (
-        await get(`/properties/${propertyId}`, guest)
-      ).json();
+      const property: Json = await (await get(`/properties/${propertyId}`, guest)).json();
 
       expect(JSON.stringify(property)).not.toContain('Ana');
     });
@@ -672,23 +595,12 @@ describe('properties, rooms, and tenants', () => {
 
       await join({ properties: 'editor', tenants: 'viewer' });
 
-      expect(await names(`/properties/${propertyId}/tenants`, guest)).toEqual([
-        'Ana Silva',
-      ]);
+      expect(await names(`/properties/${propertyId}/tenants`, guest)).toEqual(['Ana Silva']);
       expect(
-        (
-          await send(
-            'DELETE',
-            `/properties/${propertyId}/tenants/${ana.id}`,
-            undefined,
-            guest,
-          )
-        ).status,
-      ).toBe(403);
-      expect(
-        (await send('PATCH', `/tenants/${ana.id}`, { name: 'X' }, guest))
+        (await send('DELETE', `/properties/${propertyId}/tenants/${ana.id}`, undefined, guest))
           .status,
       ).toBe(403);
+      expect((await send('PATCH', `/tenants/${ana.id}`, { name: 'X' }, guest)).status).toBe(403);
     });
 
     it('removes a tenant from a property without deleting the tenant', async () => {
@@ -696,15 +608,9 @@ describe('properties, rooms, and tenants', () => {
         name: 'Ana Silva',
       });
 
-      const removed = await send(
-        'DELETE',
-        `/properties/${propertyId}/tenants/${ana.id}`,
-      );
+      const removed = await send('DELETE', `/properties/${propertyId}/tenants/${ana.id}`);
 
-      const again = await send(
-        'DELETE',
-        `/properties/${propertyId}/tenants/${ana.id}`,
-      );
+      const again = await send('DELETE', `/properties/${propertyId}/tenants/${ana.id}`);
 
       expect(removed.status).toBe(204);
       expect(again.status).toBe(404);
@@ -735,9 +641,7 @@ describe('properties, rooms, and tenants', () => {
 
       expect(await names('/tenants')).toEqual([]);
       expect(await names('/tenants?archived=true')).toEqual(['Ana Silva']);
-      expect(
-        await code(send('PATCH', `/tenants/${ana.id}`, { name: 'Outra' })),
-      ).toBe('ARCHIVED');
+      expect(await code(send('PATCH', `/tenants/${ana.id}`, { name: 'Outra' }))).toBe('ARCHIVED');
       expect(
         await code(
           send('POST', `/properties/${propertyId}/tenants`, {
@@ -760,9 +664,7 @@ describe('properties, rooms, and tenants', () => {
 
       expect(remove.status).toBe(409);
       expect(await code(remove)).toBe('RETAINED_HISTORY');
-      expect((await send('POST', `/tenants/${ana.id}/archive`)).status).toBe(
-        200,
-      );
+      expect((await send('POST', `/tenants/${ana.id}/archive`)).status).toBe(200);
     });
 
     it('deletes a tenant for 30 days, hides it from its properties, and restores it', async () => {
@@ -776,9 +678,7 @@ describe('properties, rooms, and tenants', () => {
 
       await send('POST', `/deleted-items/tenant/${ana.id}/restore`);
 
-      expect(await names(`/properties/${propertyId}/tenants`)).toEqual([
-        'Ana Silva',
-      ]);
+      expect(await names(`/properties/${propertyId}/tenants`)).toEqual(['Ana Silva']);
 
       await send('DELETE', `/tenants/${ana.id}`);
 
@@ -808,11 +708,7 @@ describe('properties, rooms, and tenants', () => {
       'SELECT action, area, resource_type, actor_user_id FROM activity_logs ORDER BY rowid',
     );
 
-    expect(
-      entries.map(
-        (entry) => `${entry.area}:${entry.resource_type}:${entry.action}`,
-      ),
-    ).toEqual([
+    expect(entries.map((entry) => `${entry.area}:${entry.resource_type}:${entry.action}`)).toEqual([
       'properties:property:created',
       'properties:property:updated',
       'tenants:tenant:created',
@@ -821,9 +717,7 @@ describe('properties, rooms, and tenants', () => {
       'properties:property:unarchived',
       'properties:property:deleted',
     ]);
-    expect(entries.every((entry) => entry.actor_user_id === owner.userId)).toBe(
-      true,
-    );
+    expect(entries.every((entry) => entry.actor_user_id === owner.userId)).toBe(true);
     expect(JSON.stringify(entries)).not.toContain('Ana');
   });
 });

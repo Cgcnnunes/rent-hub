@@ -2,9 +2,7 @@ const ENVIRONMENT_VARIABLE = 'RENT_HUB_ENV';
 
 const LOCAL_ENVIRONMENT = 'local';
 
-export function assertLocalEnvironment(
-  environment: Record<string, string | undefined>,
-): void {
+export function assertLocalEnvironment(environment: Record<string, string | undefined>): void {
   const name = environment[ENVIRONMENT_VARIABLE];
 
   if (name !== undefined && name !== LOCAL_ENVIRONMENT) {

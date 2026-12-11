@@ -31,17 +31,11 @@ export function requestPasswordReset(email: string): Promise<Outcome> {
   return post('/auth/password-reset/request', { email });
 }
 
-export function confirmPasswordReset(
-  token: string,
-  password: string,
-): Promise<Outcome> {
+export function confirmPasswordReset(token: string, password: string): Promise<Outcome> {
   return post('/auth/password-reset/confirm', { password, token });
 }
 
-export function changePassword(
-  currentPassword: string,
-  newPassword: string,
-): Promise<Outcome> {
+export function changePassword(currentPassword: string, newPassword: string): Promise<Outcome> {
   return post('/auth/password-change', { currentPassword, newPassword });
 }
 

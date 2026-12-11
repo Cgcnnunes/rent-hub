@@ -24,9 +24,7 @@ const UPSERT_PREFERENCES_SQL = `
     updated_at = excluded.updated_at
 `;
 
-export function createSqlPreferencesRepository(
-  database: SqlDatabase,
-): PreferencesRepository {
+export function createSqlPreferencesRepository(database: SqlDatabase): PreferencesRepository {
   return {
     async find(userId) {
       const rows = await database.query({
@@ -39,10 +37,8 @@ export function createSqlPreferencesRepository(
       return {
         dateFormat: textColumn(rows[0], 'date_format'),
         locale: textColumn(rows[0], 'locale'),
-        notifyOverdueRent:
-          numberColumn(rows[0], 'notify_overdue_rent') === SQL_TRUE,
-        notifyRenewalReminders:
-          numberColumn(rows[0], 'notify_renewal_reminders') === SQL_TRUE,
+        notifyOverdueRent: numberColumn(rows[0], 'notify_overdue_rent') === SQL_TRUE,
+        notifyRenewalReminders: numberColumn(rows[0], 'notify_renewal_reminders') === SQL_TRUE,
         theme: textColumn(rows[0], 'theme'),
         timeZone: textColumn(rows[0], 'time_zone'),
       };

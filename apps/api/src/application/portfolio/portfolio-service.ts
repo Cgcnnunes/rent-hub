@@ -6,19 +6,10 @@ import type {
   Tenant,
   TenantFields,
 } from '@rent-hub/contracts';
-import {
-  ActivityActionEnum,
-  ActivityResourceEnum,
-  AreaEnum,
-} from '@rent-hub/contracts';
+import { ActivityActionEnum, ActivityResourceEnum, AreaEnum } from '@rent-hub/contracts';
 
 import { allows, archiveBlock, deletionBlock } from '../../domain/index.ts';
-import type {
-  Area,
-  BlockReason,
-  Blocks,
-  Operation,
-} from '../../domain/index.ts';
+import type { Area, BlockReason, Blocks, Operation } from '../../domain/index.ts';
 import type { AccountService } from '../accounts/index.ts';
 import type { ActivityRecord } from '../index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
@@ -89,17 +80,9 @@ export interface PortfolioService {
     name: string,
   ): Promise<Room>;
 
-  createTenant(
-    user: AuthenticatedUser,
-    accountId: string,
-    fields: TenantFields,
-  ): Promise<Tenant>;
+  createTenant(user: AuthenticatedUser, accountId: string, fields: TenantFields): Promise<Tenant>;
 
-  deleteProperty(
-    user: AuthenticatedUser,
-    accountId: string,
-    propertyId: string,
-  ): Promise<void>;
+  deleteProperty(user: AuthenticatedUser, accountId: string, propertyId: string): Promise<void>;
 
   deleteRoom(
     user: AuthenticatedUser,
@@ -108,11 +91,7 @@ export interface PortfolioService {
     roomId: string,
   ): Promise<void>;
 
-  deleteTenant(
-    user: AuthenticatedUser,
-    accountId: string,
-    tenantId: string,
-  ): Promise<void>;
+  deleteTenant(user: AuthenticatedUser, accountId: string, tenantId: string): Promise<void>;
 
   getProperty(
     user: AuthenticatedUser,
@@ -120,11 +99,7 @@ export interface PortfolioService {
     propertyId: string,
   ): Promise<PropertyDetail>;
 
-  getTenant(
-    user: AuthenticatedUser,
-    accountId: string,
-    tenantId: string,
-  ): Promise<Tenant>;
+  getTenant(user: AuthenticatedUser, accountId: string, tenantId: string): Promise<Tenant>;
 
   listProperties(
     user: AuthenticatedUser,
@@ -138,11 +113,7 @@ export interface PortfolioService {
     propertyId: string,
   ): Promise<Tenant[]>;
 
-  listTenants(
-    user: AuthenticatedUser,
-    accountId: string,
-    archived: boolean,
-  ): Promise<Tenant[]>;
+  listTenants(user: AuthenticatedUser, accountId: string, archived: boolean): Promise<Tenant[]>;
 
   removePropertyTenant(
     user: AuthenticatedUser,
@@ -244,9 +215,7 @@ function sameName(first: string, second: string): boolean {
   return first.toLowerCase() === second.toLowerCase();
 }
 
-export function createPortfolioService(
-  dependencies: PortfolioDependencies,
-): PortfolioService {
+export function createPortfolioService(dependencies: PortfolioDependencies): PortfolioService {
   const { accounts, clock, guards, repository, secrets } = dependencies;
 
   async function authorize(
@@ -303,10 +272,7 @@ export function createPortfolioService(
     if (!changed) throw new PortfolioError('not_found');
   }
 
-  async function property(
-    accountId: string,
-    propertyId: string,
-  ): Promise<PropertyRecord> {
+  async function property(accountId: string, propertyId: string): Promise<PropertyRecord> {
     const record = await repository.findProperty(accountId, propertyId);
 
     if (!record) throw new PortfolioError('not_found');
@@ -314,10 +280,7 @@ export function createPortfolioService(
     return record;
   }
 
-  async function activeProperty(
-    accountId: string,
-    propertyId: string,
-  ): Promise<PropertyRecord> {
+  async function activeProperty(accountId: string, propertyId: string): Promise<PropertyRecord> {
     const record = await property(accountId, propertyId);
 
     requireActive(record);
@@ -325,11 +288,7 @@ export function createPortfolioService(
     return record;
   }
 
-  async function room(
-    accountId: string,
-    propertyId: string,
-    roomId: string,
-  ): Promise<RoomRecord> {
+  async function room(accountId: string, propertyId: string, roomId: string): Promise<RoomRecord> {
     const record = await repository.findRoom(accountId, propertyId, roomId);
 
     if (!record) throw new PortfolioError('not_found');
@@ -337,10 +296,7 @@ export function createPortfolioService(
     return record;
   }
 
-  async function tenant(
-    accountId: string,
-    tenantId: string,
-  ): Promise<TenantRecord> {
+  async function tenant(accountId: string, tenantId: string): Promise<TenantRecord> {
     const record = await repository.findTenant(accountId, tenantId);
 
     if (!record) throw new PortfolioError('not_found');
@@ -362,11 +318,7 @@ export function createPortfolioService(
   ): Promise<void> {
     const rooms = await repository.listRooms(accountId, propertyId);
 
-    if (
-      rooms.some(
-        (other) => other.id !== exceptRoomId && sameName(other.name, name),
-      )
-    ) {
+    if (rooms.some((other) => other.id !== exceptRoomId && sameName(other.name, name))) {
       throw new PortfolioError('duplicate_room');
     }
   }
@@ -402,9 +354,7 @@ export function createPortfolioService(
         activity(
           user,
           record.accountId,
-          archived
-            ? ActivityActionEnum.ARCHIVED
-            : ActivityActionEnum.UNARCHIVED,
+          archived ? ActivityActionEnum.ARCHIVED : ActivityActionEnum.UNARCHIVED,
           area,
           resourceType,
           record.id,
@@ -688,10 +638,7 @@ export function createPortfolioService(
 
       await property(accountId, propertyId);
 
-      const records = await repository.listPropertyTenants(
-        accountId,
-        propertyId,
-      );
+      const records = await repository.listPropertyTenants(accountId, propertyId);
 
       return records.map(toTenant);
     },
@@ -709,9 +656,7 @@ export function createPortfolioService(
 
       await activeProperty(accountId, propertyId);
 
-      const reason = deletionBlock(
-        await guards.linkBlocks(accountId, propertyId, tenantId),
-      );
+      const reason = deletionBlock(await guards.linkBlocks(accountId, propertyId, tenantId));
 
       if (reason) throw new PortfolioError(reason);
 
@@ -801,9 +746,7 @@ export function createPortfolioService(
         () => guards.roomBlocks(accountId, roomId),
       );
 
-      return toRoom(
-        changed ? await room(accountId, propertyId, roomId) : record,
-      );
+      return toRoom(changed ? await room(accountId, propertyId, roomId) : record);
     },
 
     async setTenantArchived(user, accountId, tenantId, archived) {

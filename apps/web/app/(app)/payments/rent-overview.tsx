@@ -26,10 +26,7 @@ function total(
 }
 
 // Contracts with rent in arrears come first, the largest amount at the top.
-function byOverdue(
-  first: RentOverviewEntry,
-  second: RentOverviewEntry,
-): number {
+function byOverdue(first: RentOverviewEntry, second: RentOverviewEntry): number {
   return second.summary.overdueAmount - first.summary.overdueAmount;
 }
 
@@ -56,9 +53,7 @@ function Rows({ entries }: { entries: RentOverviewEntry[] }): ReactNode {
             <td className="table__wide">{rentSignerNames(contract)}</td>
             <td>
               {summary.overdueAmount > 0 ? (
-                <span className="badge badge--danger">
-                  {money(summary.overdueAmount)}
-                </span>
+                <span className="badge badge--danger">{money(summary.overdueAmount)}</span>
               ) : (
                 MESSAGES.rentNothingOverdue
               )}
@@ -74,9 +69,7 @@ function Rows({ entries }: { entries: RentOverviewEntry[] }): ReactNode {
 export function RentOverview(): ReactNode {
   const { account } = useSession();
 
-  const { retry, state } = useLoad(account.id, () =>
-    getRentOverview(account.id),
-  );
+  const { retry, state } = useLoad(account.id, () => getRentOverview(account.id));
 
   const entries = state.status === 'ready' ? state.data : [];
 
@@ -84,16 +77,11 @@ export function RentOverview(): ReactNode {
 
   return (
     <>
-      <PageHeader
-        description={MESSAGES.rentListDescription}
-        title={MESSAGES.areaPayments}
-      />
+      <PageHeader description={MESSAGES.rentListDescription} title={MESSAGES.areaPayments} />
       {entries.length > 0 ? (
         <section className="next">
           <h2 className="panel__title">
-            {overdue > 0
-              ? MESSAGES.rentNextLateTitle
-              : MESSAGES.rentOverviewNoLateTitle}
+            {overdue > 0 ? MESSAGES.rentNextLateTitle : MESSAGES.rentOverviewNoLateTitle}
           </h2>
           <p>
             {overdue > 0
@@ -104,11 +92,7 @@ export function RentOverview(): ReactNode {
       ) : null}
       <Panel title={MESSAGES.rentListTitle}>
         {state.status === 'ready' ? null : (
-          <LoadPending
-            failure={RentLoadFailure}
-            onRetry={retry}
-            state={state}
-          />
+          <LoadPending failure={RentLoadFailure} onRetry={retry} state={state} />
         )}
         {state.status === 'ready' && entries.length === 0 ? (
           <p className="notice">{MESSAGES.rentListEmpty}</p>

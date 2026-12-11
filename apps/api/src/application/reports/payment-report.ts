@@ -44,11 +44,7 @@ function isIn(date: string, period: DatePeriod): boolean {
   return date >= period.startDate && date <= period.endDate;
 }
 
-function addTo(
-  months: Map<string, RentFigures>,
-  date: string,
-  change: Partial<RentFigures>,
-): void {
+function addTo(months: Map<string, RentFigures>, date: string, change: Partial<RentFigures>): void {
   const month = monthOf(date);
 
   const figures = months.get(month) ?? NO_FIGURES;
@@ -62,11 +58,7 @@ function addTo(
 }
 
 // Adds a ledger's rent by due date and its receipts, each once, by received date.
-function addLedger(
-  months: Map<string, RentFigures>,
-  ledger: LedgerRecord,
-  year: DatePeriod,
-): void {
+function addLedger(months: Map<string, RentFigures>, ledger: LedgerRecord, year: DatePeriod): void {
   for (const entry of ledger.expected) {
     if (!isIn(entry.dueDate, year)) continue;
 
@@ -143,10 +135,7 @@ function gapsOf(
   }));
 }
 
-export function byDueDate(
-  first: OverdueRentEntry,
-  second: OverdueRentEntry,
-): number {
+export function byDueDate(first: OverdueRentEntry, second: OverdueRentEntry): number {
   return first.dueDate.localeCompare(second.dueDate);
 }
 
@@ -201,10 +190,7 @@ export function paymentReport(input: PaymentReportInput): PaymentReport {
     gaps: gaps.sort(byStart),
     months,
     overdue: overdue.sort(byDueDate),
-    overdueTotal: overdue.reduce(
-      (sum, entry) => sum + entry.remainingAmount,
-      0,
-    ),
+    overdueTotal: overdue.reduce((sum, entry) => sum + entry.remainingAmount, 0),
     totals: total(months),
     year: input.year,
   };

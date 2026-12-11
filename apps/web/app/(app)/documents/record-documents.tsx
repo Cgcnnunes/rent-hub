@@ -50,9 +50,8 @@ function List({ record }: { record: RecordReference }): ReactNode {
 
   const canChange = account.access.documents === AccessLevelEnum.EDITOR;
 
-  const { retry, state } = useLoad(
-    `${record.recordType}:${record.recordId}`,
-    () => loadAttached(account.id, record),
+  const { retry, state } = useLoad(`${record.recordType}:${record.recordId}`, () =>
+    loadAttached(account.id, record),
   );
 
   const [message, setMessage] = useState<string | null>(null);
@@ -60,13 +59,7 @@ function List({ record }: { record: RecordReference }): ReactNode {
   const [error, setError] = useState<string | null>(null);
 
   if (state.status !== 'ready') {
-    return (
-      <LoadPending
-        failure={DocumentLoadFailure}
-        onRetry={retry}
-        state={state}
-      />
-    );
+    return <LoadPending failure={DocumentLoadFailure} onRetry={retry} state={state} />;
   }
 
   const { documents, uploadsAvailable } = state.data;
@@ -113,11 +106,7 @@ function List({ record }: { record: RecordReference }): ReactNode {
 }
 
 // The documents of one property, contract, or expense, shown on that record's own page.
-export function RecordDocuments({
-  record,
-}: {
-  record: RecordReference;
-}): ReactNode {
+export function RecordDocuments({ record }: { record: RecordReference }): ReactNode {
   const { account } = useSession();
 
   if (account.access.documents === AccessLevelEnum.NO_ACCESS) return null;

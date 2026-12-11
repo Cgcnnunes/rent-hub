@@ -19,8 +19,7 @@ export const WorkerSettingEnum = {
   USAGE_API_TOKEN: 'USAGE_API_TOKEN',
 } as const;
 
-export type WorkerSetting =
-  (typeof WorkerSettingEnum)[keyof typeof WorkerSettingEnum];
+export type WorkerSetting = (typeof WorkerSettingEnum)[keyof typeof WorkerSettingEnum];
 
 /** The deployed environments a Worker can belong to. */
 export const WorkerEnvironmentEnum = {
@@ -37,8 +36,7 @@ export const EmailDeliveryEnum = {
   OUTBOX: 'outbox',
 } as const;
 
-export type EmailDelivery =
-  (typeof EmailDeliveryEnum)[keyof typeof EmailDeliveryEnum];
+export type EmailDelivery = (typeof EmailDeliveryEnum)[keyof typeof EmailDeliveryEnum];
 
 // Shorter keys are easier to guess; 32 characters is the base64 text of 24 random bytes.
 export const MINIMUM_IDENTIFIER_KEY_LENGTH = 32;
@@ -52,9 +50,7 @@ const ACCOUNT_ID_PATTERN = /^[0-9a-f]{32}$/;
 // setting would fail every sign-up and sign-in. Measured on TEST on 2026-12-11.
 export const WORKER_MAXIMUM_PBKDF2_ITERATIONS = 100_000;
 
-const ENVIRONMENT_NAMES: readonly string[] = Object.values(
-  WorkerEnvironmentEnum,
-);
+const ENVIRONMENT_NAMES: readonly string[] = Object.values(WorkerEnvironmentEnum);
 
 const EMAIL_DELIVERIES: readonly string[] = Object.values(EmailDeliveryEnum);
 
@@ -72,8 +68,7 @@ export type WorkerEmail =
 
 /** The daily check of the account's free allowances, on where `USAGE_ACCOUNT_ID` is set. */
 export type WorkerUsage =
-  | { enabled: false }
-  | { accountId: string; apiToken: string; enabled: true; recipient: string };
+  { enabled: false } | { accountId: string; apiToken: string; enabled: true; recipient: string };
 
 export interface WorkerConfiguration {
   appOrigin: string;
@@ -87,8 +82,7 @@ export interface WorkerConfiguration {
 
 /** The configuration, or the names of the settings that are missing or invalid; never their values. */
 export type WorkerConfigurationResult =
-  | { configuration: WorkerConfiguration; ok: true }
-  | { invalid: WorkerSetting[]; ok: false };
+  { configuration: WorkerConfiguration; ok: true } | { invalid: WorkerSetting[]; ok: false };
 
 type Settings = Readonly<Record<string, unknown>>;
 
@@ -149,9 +143,7 @@ function emailDeliveryOf(
 
   if (value !== EmailDeliveryEnum.OUTBOX) return value;
 
-  return environment !== null && OUTBOX_ENVIRONMENTS.includes(environment)
-    ? value
-    : null;
+  return environment !== null && OUTBOX_ENVIRONMENTS.includes(environment) ? value : null;
 }
 
 function isSendEmailBinding(value: unknown): value is SendEmailBinding {
@@ -192,22 +184,15 @@ function emailOf(
 
   const binding = required(WorkerSettingEnum.EMAIL, emailBindingOf(settings));
 
-  const senderAddress = required(
-    WorkerSettingEnum.EMAIL_FROM,
-    senderAddressOf(settings),
-  );
+  const senderAddress = required(WorkerSettingEnum.EMAIL_FROM, senderAddressOf(settings));
 
-  return binding === null || senderAddress === null
-    ? null
-    : { binding, delivery, senderAddress };
+  return binding === null || senderAddress === null ? null : { binding, delivery, senderAddress };
 }
 
 function identifierKeyOf(settings: Settings): string | null {
   const value = text(settings, WorkerSettingEnum.IDENTIFIER_KEY);
 
-  return value !== null && value.length >= MINIMUM_IDENTIFIER_KEY_LENGTH
-    ? value
-    : null;
+  return value !== null && value.length >= MINIMUM_IDENTIFIER_KEY_LENGTH ? value : null;
 }
 
 function passwordIterationsOf(settings: Settings): number | null {
@@ -260,9 +245,7 @@ function usageOf(settings: Settings, required: Required): WorkerUsage | null {
 }
 
 /** Reads and checks the Worker's settings. A missing or invalid one is reported by name, and no default replaces it. */
-export function readWorkerConfiguration(
-  settings: Settings,
-): WorkerConfigurationResult {
+export function readWorkerConfiguration(settings: Settings): WorkerConfigurationResult {
   const invalid: WorkerSetting[] = [];
 
   const required: Required = (name, value) => {
@@ -271,10 +254,7 @@ export function readWorkerConfiguration(
     return value;
   };
 
-  const environment = required(
-    WorkerSettingEnum.RENT_HUB_ENV,
-    environmentOf(settings),
-  );
+  const environment = required(WorkerSettingEnum.RENT_HUB_ENV, environmentOf(settings));
 
   const appOrigin = required(WorkerSettingEnum.APP_ORIGIN, originOf(settings));
 
@@ -282,10 +262,7 @@ export function readWorkerConfiguration(
 
   const email = emailOf(settings, environment, required);
 
-  const identifierKey = required(
-    WorkerSettingEnum.IDENTIFIER_KEY,
-    identifierKeyOf(settings),
-  );
+  const identifierKey = required(WorkerSettingEnum.IDENTIFIER_KEY, identifierKeyOf(settings));
 
   const passwordIterations = required(
     WorkerSettingEnum.PASSWORD_ITERATIONS,

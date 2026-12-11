@@ -46,11 +46,7 @@ export interface ArchiveChange {
  * documents, expenses, and maintenance add theirs.
  */
 export interface PortfolioGuards {
-  linkBlocks(
-    accountId: string,
-    propertyId: string,
-    tenantId: string,
-  ): Promise<Blocks>;
+  linkBlocks(accountId: string, propertyId: string, tenantId: string): Promise<Blocks>;
 
   propertyBlocks(accountId: string, propertyId: string): Promise<Blocks>;
 
@@ -62,18 +58,11 @@ export interface PortfolioGuards {
 export interface PortfolioRepository {
   findProperty(accountId: string, id: string): Promise<PropertyRecord | null>;
 
-  findRoom(
-    accountId: string,
-    propertyId: string,
-    id: string,
-  ): Promise<RoomRecord | null>;
+  findRoom(accountId: string, propertyId: string, id: string): Promise<RoomRecord | null>;
 
   findTenant(accountId: string, id: string): Promise<TenantRecord | null>;
 
-  insertProperty(
-    record: PropertyRecord,
-    activity: ActivityRecord,
-  ): Promise<void>;
+  insertProperty(record: PropertyRecord, activity: ActivityRecord): Promise<void>;
 
   insertRoom(record: RoomRecord, activity: ActivityRecord): Promise<boolean>;
 
@@ -87,38 +76,23 @@ export interface PortfolioRepository {
 
   link(link: PropertyTenantLink, activity: ActivityRecord): Promise<boolean>;
 
-  listProperties(
-    accountId: string,
-    archived: boolean,
-  ): Promise<PropertyRecord[]>;
+  listProperties(accountId: string, archived: boolean): Promise<PropertyRecord[]>;
 
-  listPropertyTenants(
-    accountId: string,
-    propertyId: string,
-  ): Promise<TenantRecord[]>;
+  listPropertyTenants(accountId: string, propertyId: string): Promise<TenantRecord[]>;
 
   listRooms(accountId: string, propertyId: string): Promise<RoomRecord[]>;
 
   listTenants(accountId: string, archived: boolean): Promise<TenantRecord[]>;
 
-  setArchived(
-    change: ArchiveChange,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  setArchived(change: ArchiveChange, activity: ActivityRecord): Promise<boolean>;
 
   softDelete(table: PortfolioTable, deletion: Deletion): Promise<boolean>;
 
   unlink(link: PropertyTenantLink, activity: ActivityRecord): Promise<boolean>;
 
-  updateProperty(
-    record: PropertyRecord,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  updateProperty(record: PropertyRecord, activity: ActivityRecord): Promise<boolean>;
 
   updateRoom(record: RoomRecord, activity: ActivityRecord): Promise<boolean>;
 
-  updateTenant(
-    record: TenantRecord,
-    activity: ActivityRecord,
-  ): Promise<boolean>;
+  updateTenant(record: TenantRecord, activity: ActivityRecord): Promise<boolean>;
 }

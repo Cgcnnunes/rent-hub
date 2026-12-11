@@ -35,17 +35,9 @@ import type { ActivityRecord } from '../index.ts';
 import type { DocumentAttachments } from '../documents/index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
-import type {
-  PortfolioGuards,
-  PortfolioRepository,
-} from '../portfolio/index.ts';
+import type { PortfolioGuards, PortfolioRepository } from '../portfolio/index.ts';
 
-import type {
-  ContractChange,
-  ContractRecord,
-  ContractRepository,
-  SignerRecord,
-} from './ports.ts';
+import type { ContractChange, ContractRecord, ContractRepository, SignerRecord } from './ports.ts';
 
 const READ: Operation = 'read';
 
@@ -130,11 +122,7 @@ export interface ContractDependencies {
 }
 
 export interface ContractService {
-  cancel(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  cancel(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
   confirmRenewal(
     user: AuthenticatedUser,
@@ -143,23 +131,11 @@ export interface ContractService {
     next: RenewalConfirmationRequest,
   ): Promise<Contract>;
 
-  create(
-    user: AuthenticatedUser,
-    accountId: string,
-    fields: ContractFields,
-  ): Promise<Contract>;
+  create(user: AuthenticatedUser, accountId: string, fields: ContractFields): Promise<Contract>;
 
-  get(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  get(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
-  list(
-    user: AuthenticatedUser,
-    accountId: string,
-    filter: ContractFilter,
-  ): Promise<Contract[]>;
+  list(user: AuthenticatedUser, accountId: string, filter: ContractFilter): Promise<Contract[]>;
 
   recordNonRenewal(
     user: AuthenticatedUser,
@@ -168,17 +144,9 @@ export interface ContractService {
     nonRenewal: NonRenewal,
   ): Promise<Contract>;
 
-  remove(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<void>;
+  remove(user: AuthenticatedUser, accountId: string, contractId: string): Promise<void>;
 
-  removeEarlyEnd(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  removeEarlyEnd(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
   removeNonRenewal(
     user: AuthenticatedUser,
@@ -186,11 +154,7 @@ export interface ContractService {
     contractId: string,
   ): Promise<Contract>;
 
-  returnToDraft(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  returnToDraft(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
   setEarlyEnd(
     user: AuthenticatedUser,
@@ -199,17 +163,9 @@ export interface ContractService {
     date: string,
   ): Promise<Contract>;
 
-  sign(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  sign(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
-  undoRenewal(
-    user: AuthenticatedUser,
-    accountId: string,
-    contractId: string,
-  ): Promise<Contract>;
+  undoRenewal(user: AuthenticatedUser, accountId: string, contractId: string): Promise<Contract>;
 
   update(
     user: AuthenticatedUser,
@@ -231,14 +187,7 @@ interface Step {
 
 type ContractParties = Pick<
   Contract,
-  | 'id'
-  | 'property'
-  | 'rentAmount'
-  | 'rentFrequency'
-  | 'room'
-  | 'signers'
-  | 'startDate'
-  | 'status'
+  'id' | 'property' | 'rentAmount' | 'rentFrequency' | 'room' | 'signers' | 'startDate' | 'status'
 >;
 
 // The space, the signers and the rent of a contract; names follow the caller's access to properties and tenants.
@@ -272,11 +221,7 @@ export function contractParties(
   };
 }
 
-function toContract(
-  record: ContractRecord,
-  today: string,
-  access: AreaAccess,
-): Contract {
+function toContract(record: ContractRecord, today: string, access: AreaAccess): Contract {
   const state = renewalState(record);
 
   return {
@@ -292,18 +237,13 @@ function toContract(
     endDate: record.endDate,
     noticeDeadline: record.noticeDeadline,
     noticeReminderDays: record.noticeReminderDays,
-    noticeReminders: noticeReminders(
-      record.noticeDeadline,
-      record.noticeReminderDays,
-      today,
-    ),
+    noticeReminders: noticeReminders(record.noticeDeadline, record.noticeReminderDays, today),
     otherAdults: record.otherAdults,
     periods: record.periods,
     pets: record.pets,
     renewal: {
       nonRenewal:
-        record.nonRenewalNoticeDate !== null &&
-        record.nonRenewalEndDate !== null
+        record.nonRenewalNoticeDate !== null && record.nonRenewalEndDate !== null
           ? {
               intendedEndDate: record.nonRenewalEndDate,
               noticeSentDate: record.nonRenewalNoticeDate,
@@ -329,11 +269,8 @@ function label(record: ContractRecord): string {
   return `${space} (${record.startDate} – ${record.endDate})`;
 }
 
-export function createContractService(
-  dependencies: ContractDependencies,
-): ContractService {
-  const { accounts, clock, documents, portfolio, repository, secrets } =
-    dependencies;
+export function createContractService(dependencies: ContractDependencies): ContractService {
+  const { accounts, clock, documents, portfolio, repository, secrets } = dependencies;
 
   function today(): string {
     return businessDate(clock.now());
@@ -356,10 +293,7 @@ export function createContractService(
     return access;
   }
 
-  async function contract(
-    accountId: string,
-    contractId: string,
-  ): Promise<ContractRecord> {
+  async function contract(accountId: string, contractId: string): Promise<ContractRecord> {
     const record = await repository.find(accountId, contractId);
 
     if (!record) throw new ContractError('not_found');
@@ -368,19 +302,12 @@ export function createContractService(
   }
 
   function requireSigned(record: ContractRecord): void {
-    if (record.status !== ContractStatusEnum.SIGNED)
-      throw new ContractError('state');
+    if (record.status !== ContractStatusEnum.SIGNED) throw new ContractError('state');
   }
 
   // Fills the names and refuses a property, room, or signer that is missing or archived.
-  async function withParties(
-    record: ContractRecord,
-    tenantIds: string[],
-  ): Promise<ContractRecord> {
-    const property = await portfolio.findProperty(
-      record.accountId,
-      record.propertyId,
-    );
+  async function withParties(record: ContractRecord, tenantIds: string[]): Promise<ContractRecord> {
+    const property = await portfolio.findProperty(record.accountId, record.propertyId);
 
     if (!property) {
       throw new ContractError('invalid_field', { field: 'propertyId' });
@@ -389,11 +316,7 @@ export function createContractService(
     const room =
       record.roomId === null
         ? null
-        : await portfolio.findRoom(
-            record.accountId,
-            record.propertyId,
-            record.roomId,
-          );
+        : await portfolio.findRoom(record.accountId, record.propertyId, record.roomId);
 
     if (record.roomId !== null && !room) {
       throw new ContractError('invalid_field', { field: 'roomId' });
@@ -479,17 +402,11 @@ export function createContractService(
       }
     }
 
-    if (
-      change.requireActiveParties &&
-      !(await repository.hasActiveParties(record))
-    ) {
+    if (change.requireActiveParties && !(await repository.hasActiveParties(record))) {
       throw new ContractError('archived');
     }
 
-    if (
-      change.requireNoPayments &&
-      (await repository.hasPayments(record.accountId, record.id))
-    ) {
+    if (change.requireNoPayments && (await repository.hasPayments(record.accountId, record.id))) {
       throw new ContractError('payments');
     }
 
@@ -519,9 +436,7 @@ export function createContractService(
     const change: ContractChange = {
       activity: activity(user, updated, step.action, now),
       addPeriod: step.addPeriod ?? null,
-      checkConflict:
-        (step.checkConflict ?? false) &&
-        updated.status === ContractStatusEnum.SIGNED,
+      checkConflict: (step.checkConflict ?? false) && updated.status === ContractStatusEnum.SIGNED,
       expectedVersion: record.version,
       record: updated,
       removePeriod: step.removePeriod ?? null,
@@ -547,9 +462,7 @@ export function createContractService(
     user: AuthenticatedUser,
     accountId: string,
     contractId: string,
-    decide: (
-      record: ContractRecord,
-    ) => { next: Partial<ContractRecord>; step: Step } | null,
+    decide: (record: ContractRecord) => { next: Partial<ContractRecord>; step: Step } | null,
   ): Promise<Contract> {
     const access = await authorize(user, accountId, WRITE);
 
@@ -557,9 +470,7 @@ export function createContractService(
 
     const decision = decide(record);
 
-    const result = decision
-      ? await apply(user, record, decision.next, decision.step)
-      : record;
+    const result = decision ? await apply(user, record, decision.next, decision.step) : record;
 
     return toContract(result, today(), access);
   }
@@ -569,10 +480,7 @@ export function createContractService(
       return change(user, accountId, contractId, (record) => {
         if (record.status === ContractStatusEnum.CANCELLED) return null;
 
-        if (
-          record.status === ContractStatusEnum.SIGNED &&
-          hasStarted(record, today())
-        ) {
+        if (record.status === ContractStatusEnum.SIGNED && hasStarted(record, today())) {
           throw new ContractError('started');
         }
 
@@ -609,9 +517,7 @@ export function createContractService(
             noticeDeadline: terms.noticeDeadline ?? null,
             periods: [...record.periods, period],
             renewalMonths:
-              terms.renewalMonths === undefined
-                ? record.renewalMonths
-                : terms.renewalMonths,
+              terms.renewalMonths === undefined ? record.renewalMonths : terms.renewalMonths,
           },
           step: {
             action: ActivityActionEnum.RENEWAL_CONFIRMED,
@@ -691,9 +597,7 @@ export function createContractService(
 
       return records
         .map((record) => toContract(record, day, access))
-        .filter(
-          (entry) => filter.status === null || entry.status === filter.status,
-        );
+        .filter((entry) => filter.status === null || entry.status === filter.status);
     },
 
     recordNonRenewal(user, accountId, contractId, nonRenewal) {
@@ -734,13 +638,7 @@ export function createContractService(
         throw new ContractError('not_deletable');
       }
 
-      if (
-        await documents.hasActive(
-          accountId,
-          ActivityResourceEnum.CONTRACT,
-          record.id,
-        )
-      ) {
+      if (await documents.hasActive(accountId, ActivityResourceEnum.CONTRACT, record.id)) {
         throw new ContractError('documents');
       }
 
@@ -844,8 +742,7 @@ export function createContractService(
       return change(user, accountId, contractId, (record) => {
         if (record.status === ContractStatusEnum.SIGNED) return null;
 
-        if (record.status !== ContractStatusEnum.DRAFT)
-          throw new ContractError('state');
+        if (record.status !== ContractStatusEnum.DRAFT) throw new ContractError('state');
 
         return {
           next: {
@@ -869,10 +766,7 @@ export function createContractService(
 
         if (!last) throw new ContractError('no_renewal');
 
-        if (
-          record.earlyEndDate !== null ||
-          record.nonRenewalNoticeDate !== null
-        ) {
+        if (record.earlyEndDate !== null || record.nonRenewalNoticeDate !== null) {
           throw new ContractError('events');
         }
 
@@ -904,8 +798,7 @@ export function createContractService(
 
       const record = await contract(accountId, contractId);
 
-      if (record.status === ContractStatusEnum.CANCELLED)
-        throw new ContractError('state');
+      if (record.status === ContractStatusEnum.CANCELLED) throw new ContractError('state');
 
       if (record.status === ContractStatusEnum.SIGNED) {
         const isLocked = Object.keys(changes).some(
@@ -974,16 +867,11 @@ export function createContractGuards(
     },
 
     propertyBlocks: (accountId, propertyId) =>
-      repository.propertyBlocks(
-        accountId,
-        propertyId,
-        businessDate(clock.now()),
-      ),
+      repository.propertyBlocks(accountId, propertyId, businessDate(clock.now())),
 
     roomBlocks: (accountId, roomId) =>
       repository.roomBlocks(accountId, roomId, businessDate(clock.now())),
 
-    tenantBlocks: (accountId, tenantId) =>
-      repository.tenantBlocks(accountId, tenantId),
+    tenantBlocks: (accountId, tenantId) => repository.tenantBlocks(accountId, tenantId),
   };
 }

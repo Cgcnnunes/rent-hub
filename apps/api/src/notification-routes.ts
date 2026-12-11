@@ -12,10 +12,7 @@ import type {
 
 import { accountApiError } from './account-routes.ts';
 import { NotificationError } from './application/notifications/index.ts';
-import type {
-  CalendarRange,
-  NotificationService,
-} from './application/notifications/index.ts';
+import type { CalendarRange, NotificationService } from './application/notifications/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isCalendarRange } from './domain/index.ts';
 import { apiNotFound, forbidden, malformedRequest } from './errors.ts';
@@ -24,11 +21,7 @@ import { createReader, finish } from './field-reader.ts';
 import type { Input } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
-import {
-  dateParameter,
-  readJsonObject,
-  requireKnownParameters,
-} from './request-body.ts';
+import { dateParameter, readJsonObject, requireKnownParameters } from './request-body.ts';
 import { createUserRoutes, json } from './user-routes.ts';
 
 const NOTIFICATIONS_PATH = `${ACCOUNT_PATH}/notifications`;
@@ -37,10 +30,7 @@ const CALENDAR_PATH = `${ACCOUNT_PATH}/calendar`;
 
 const NOTIFICATION_FIELDS = [RequestFieldEnum.READ];
 
-const CALENDAR_PARAMETERS: readonly string[] = [
-  QueryParameterEnum.FROM,
-  QueryParameterEnum.TO,
-];
+const CALENDAR_PARAMETERS: readonly string[] = [QueryParameterEnum.FROM, QueryParameterEnum.TO];
 
 const LAST_PAGE = { nextCursor: null };
 
@@ -57,10 +47,7 @@ function parseRead(input: Input): boolean {
 
   if (typeof read !== 'boolean') {
     reader.problems.push({
-      code:
-        read === undefined
-          ? FieldErrorCodeEnum.REQUIRED
-          : FieldErrorCodeEnum.INVALID,
+      code: read === undefined ? FieldErrorCodeEnum.REQUIRED : FieldErrorCodeEnum.INVALID,
       field: RequestFieldEnum.READ,
     });
   }
@@ -130,11 +117,7 @@ export function createNotificationRoutes(
           const range = readRange(url);
 
           const body: CalendarResponse = {
-            data: await notifications.calendar(
-              user,
-              parameters.accountId,
-              range,
-            ),
+            data: await notifications.calendar(user, parameters.accountId, range),
             ...range,
           };
 

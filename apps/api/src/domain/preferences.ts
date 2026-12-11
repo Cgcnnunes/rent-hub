@@ -1,15 +1,5 @@
-import {
-  DATE_FORMATS,
-  DEFAULT_PREFERENCES,
-  LOCALES,
-  THEMES,
-} from '@rent-hub/contracts';
-import type {
-  DateFormat,
-  Locale,
-  Preferences,
-  Theme,
-} from '@rent-hub/contracts';
+import { DATE_FORMATS, DEFAULT_PREFERENCES, LOCALES, THEMES } from '@rent-hub/contracts';
+import type { DateFormat, Locale, Preferences, Theme } from '@rent-hub/contracts';
 
 const TIME_ZONE_MAXIMUM_LENGTH = 64;
 
@@ -28,11 +18,7 @@ export function isDateFormat(value: unknown): value is DateFormat {
 }
 
 export function isTimeZone(value: unknown): value is string {
-  if (
-    typeof value !== 'string' ||
-    value.length === 0 ||
-    value.length > TIME_ZONE_MAXIMUM_LENGTH
-  ) {
+  if (typeof value !== 'string' || value.length === 0 || value.length > TIME_ZONE_MAXIMUM_LENGTH) {
     return false;
   }
 
@@ -57,14 +43,10 @@ export function storedPreferences(stored: {
     dateFormat: isDateFormat(stored.dateFormat)
       ? stored.dateFormat
       : DEFAULT_PREFERENCES.dateFormat,
-    locale: isLocale(stored.locale)
-      ? stored.locale
-      : DEFAULT_PREFERENCES.locale,
+    locale: isLocale(stored.locale) ? stored.locale : DEFAULT_PREFERENCES.locale,
     notifyOverdueRent: stored.notifyOverdueRent,
     notifyRenewalReminders: stored.notifyRenewalReminders,
     theme: isTheme(stored.theme) ? stored.theme : DEFAULT_PREFERENCES.theme,
-    timeZone: isTimeZone(stored.timeZone)
-      ? stored.timeZone
-      : DEFAULT_PREFERENCES.timeZone,
+    timeZone: isTimeZone(stored.timeZone) ? stored.timeZone : DEFAULT_PREFERENCES.timeZone,
   };
 }

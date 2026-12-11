@@ -50,10 +50,7 @@ describe('deleted items, restore, purge, and activity', () => {
     put: () => Promise.resolve(),
   };
 
-  async function join(
-    user: TestUser,
-    access: Record<string, string>,
-  ): Promise<void> {
+  async function join(user: TestUser, access: Record<string, string>): Promise<void> {
     await harness.post(
       `/accounts/${owner.accountId}/invitations`,
       { access, email: user.email },
@@ -90,10 +87,7 @@ describe('deleted items, restore, purge, and activity', () => {
   }
 
   async function listed(user: TestUser): Promise<string[]> {
-    const response = await harness.get(
-      `/accounts/${owner.accountId}/deleted-items`,
-      user.cookie,
-    );
+    const response = await harness.get(`/accounts/${owner.accountId}/deleted-items`, user.cookie);
 
     expect(response.status).toBe(200);
 
@@ -132,19 +126,13 @@ describe('deleted items, restore, purge, and activity', () => {
       logger: { error: (event) => errors.push(event), info() {} },
       resources: [TEST_NOTE_LIFECYCLE],
     });
-    ({ guest, outsider, owner } = await createTestUsers(
-      harness,
-      EXAMPLE_TEST_USERS,
-    ));
+    ({ guest, outsider, owner } = await createTestUsers(harness, EXAMPLE_TEST_USERS));
   });
 
   it('lists a deleted record with who deleted it and when it will be purged', async () => {
     await remove({ id: 'note-1' });
 
-    const response = await harness.get(
-      `/accounts/${owner.accountId}/deleted-items`,
-      owner.cookie,
-    );
+    const response = await harness.get(`/accounts/${owner.accountId}/deleted-items`, owner.cookie);
 
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({
@@ -178,9 +166,9 @@ describe('deleted items, restore, purge, and activity', () => {
 
     expect(await listed(owner)).toEqual([]);
     expect((await restore('late', owner)).status).toBe(404);
-    expect(
-      await rows('SELECT id FROM test_notes WHERE deleted_at IS NULL'),
-    ).toEqual([{ id: 'early' }]);
+    expect(await rows('SELECT id FROM test_notes WHERE deleted_at IS NULL')).toEqual([
+      { id: 'early' },
+    ]);
   });
 
   it('restores a record once and records the restore', async () => {
@@ -190,9 +178,7 @@ describe('deleted items, restore, purge, and activity', () => {
 
     expect((await restore('note-1', owner)).status).toBe(204);
     expect((await restore('note-1', owner)).status).toBe(404);
-    expect(await rows('SELECT deleted_at FROM test_notes')).toEqual([
-      { deleted_at: null },
-    ]);
+    expect(await rows('SELECT deleted_at FROM test_notes')).toEqual([{ deleted_at: null }]);
     expect(await rows('SELECT resource_id FROM deleted_items')).toEqual([]);
     expect((await activity(owner)).data.map((entry) => entry.action)).toEqual([
       'restored',
@@ -455,22 +441,19 @@ describe('deleted items, restore, purge, and activity', () => {
       'member_access_changed',
     ]);
     expect(JSON.stringify(seenByOwner)).not.toContain('example.test');
+    expect(seenByOwner.data.find((entry) => entry.action === 'invitation_accepted')).toMatchObject({
+      actorUserId: guest.userId,
+      area: null,
+    });
     expect(
-      seenByOwner.data.find((entry) => entry.action === 'invitation_accepted'),
-    ).toMatchObject({ actorUserId: guest.userId, area: null });
-    expect(
-      seenByOwner.data.find(
-        (entry) => entry.action === 'member_access_changed',
-      ),
+      seenByOwner.data.find((entry) => entry.action === 'member_access_changed'),
     ).toMatchObject({
       actorUserId: owner.userId,
       resourceId: guest.userId,
       resourceType: 'member',
     });
 
-    expect(
-      (await activity(guest)).data.map((entry) => entry.resourceId),
-    ).toEqual(['note-1']);
+    expect((await activity(guest)).data.map((entry) => entry.resourceId)).toEqual(['note-1']);
 
     harness.advance(1);
 
@@ -509,10 +492,7 @@ describe('deleted items, restore, purge, and activity', () => {
     expect(first.data.map((entry) => entry.resourceId)).toEqual(['c', 'b']);
     expect(first.page.nextCursor).not.toBeNull();
 
-    const second = await activity(
-      owner,
-      `?limit=2&cursor=${first.page.nextCursor}`,
-    );
+    const second = await activity(owner, `?limit=2&cursor=${first.page.nextCursor}`);
 
     expect(second.data.map((entry) => entry.resourceId)).toEqual(['a']);
     expect(second.page.nextCursor).toBeNull();
@@ -528,9 +508,7 @@ describe('deleted items, restore, purge, and activity', () => {
       '?cursor=a%20b',
       '?sort=area',
     ]) {
-      expect((await harness.get(`${path}${query}`, owner.cookie)).status).toBe(
-        400,
-      );
+      expect((await harness.get(`${path}${query}`, owner.cookie)).status).toBe(400);
     }
   });
 
@@ -545,8 +523,6 @@ describe('deleted items, restore, purge, and activity', () => {
 
     await harness.purgeExpired();
 
-    expect(
-      await rows("SELECT action FROM activity_logs WHERE action = 'deleted'"),
-    ).toEqual([]);
+    expect(await rows("SELECT action FROM activity_logs WHERE action = 'deleted'")).toEqual([]);
   });
 });

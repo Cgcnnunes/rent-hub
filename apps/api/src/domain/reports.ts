@@ -1,8 +1,4 @@
-import {
-  MONTHS_PER_YEAR,
-  REPORT_YEAR_MAXIMUM,
-  REPORT_YEAR_MINIMUM,
-} from '@rent-hub/contracts';
+import { MONTHS_PER_YEAR, REPORT_YEAR_MAXIMUM, REPORT_YEAR_MINIMUM } from '@rent-hub/contracts';
 import type { DatePeriod } from '@rent-hub/contracts';
 
 import { addDays } from './contracts.ts';
@@ -30,9 +26,7 @@ export function reportYear(text: string): number | null {
 
   const year = Number(text);
 
-  return year >= REPORT_YEAR_MINIMUM && year <= REPORT_YEAR_MAXIMUM
-    ? year
-    : null;
+  return year >= REPORT_YEAR_MINIMUM && year <= REPORT_YEAR_MAXIMUM ? year : null;
 }
 
 /** Every day of the calendar year. */
@@ -49,21 +43,15 @@ export function monthOf(date: string): string {
 export function monthsOf(year: number): string[] {
   return Array.from(
     { length: MONTHS_PER_YEAR },
-    (_, index) =>
-      `${year}-${String(index + NEXT_DAY).padStart(MONTH_DIGITS, PADDING)}`,
+    (_, index) => `${year}-${String(index + NEXT_DAY).padStart(MONTH_DIGITS, PADDING)}`,
   );
 }
 
 /** The days both periods share, or null when they share none. */
-export function overlap(
-  first: DatePeriod,
-  second: DatePeriod,
-): DatePeriod | null {
-  const startDate =
-    first.startDate > second.startDate ? first.startDate : second.startDate;
+export function overlap(first: DatePeriod, second: DatePeriod): DatePeriod | null {
+  const startDate = first.startDate > second.startDate ? first.startDate : second.startDate;
 
-  const endDate =
-    first.endDate < second.endDate ? first.endDate : second.endDate;
+  const endDate = first.endDate < second.endDate ? first.endDate : second.endDate;
 
   return startDate <= endDate ? { endDate, startDate } : null;
 }
@@ -72,10 +60,7 @@ export function overlap(
  * The spans of the range that none of the covered periods touches, earliest
  * first. Covered periods may overlap each other and reach outside the range.
  */
-export function uncoveredSpans(
-  range: DatePeriod,
-  covered: readonly DatePeriod[],
-): DatePeriod[] {
+export function uncoveredSpans(range: DatePeriod, covered: readonly DatePeriod[]): DatePeriod[] {
   const sorted = [...covered].sort((first, second) =>
     first.startDate.localeCompare(second.startDate),
   );

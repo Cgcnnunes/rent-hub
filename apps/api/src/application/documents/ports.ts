@@ -1,7 +1,4 @@
-import type {
-  DocumentMediaType,
-  DocumentRecordType,
-} from '@rent-hub/contracts';
+import type { DocumentMediaType, DocumentRecordType } from '@rent-hub/contracts';
 
 import type { ActivityRecord } from '../index.ts';
 import type { Deletion } from '../lifecycle/index.ts';
@@ -34,11 +31,7 @@ export interface DocumentUsage {
 
 /** Tells whether a record still has documents that are not deleted. */
 export interface DocumentAttachments {
-  hasActive(
-    accountId: string,
-    recordType: DocumentRecordType,
-    recordId: string,
-  ): Promise<boolean>;
+  hasActive(accountId: string, recordType: DocumentRecordType, recordId: string): Promise<boolean>;
 }
 
 export interface DocumentRepository extends DocumentAttachments {

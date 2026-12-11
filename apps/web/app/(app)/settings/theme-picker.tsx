@@ -42,11 +42,7 @@ export function ThemePicker({
       <div className="theme-picker__grid">
         {THEMES.map((theme) => (
           <label className="theme-card" key={theme}>
-            <span
-              aria-hidden="true"
-              className="theme-card__preview"
-              data-theme={theme}
-            >
+            <span aria-hidden="true" className="theme-card__preview" data-theme={theme}>
               <span className="theme-card__nav" />
               <span className="theme-card__page">
                 <span className="theme-card__bar" />
@@ -67,9 +63,7 @@ export function ThemePicker({
                 <span className="theme-card__saved">{MESSAGES.themeSaved}</span>
               ) : null}
             </span>
-            <span className="theme-card__description">
-              {THEME_DESCRIPTIONS[theme]}
-            </span>
+            <span className="theme-card__description">{THEME_DESCRIPTIONS[theme]}</span>
           </label>
         ))}
       </div>

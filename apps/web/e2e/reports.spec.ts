@@ -34,29 +34,21 @@ test.describe('reports and activity', () => {
     await mockReports(page, reports);
   });
 
-  test('shows the year step by step, what needs attention first', async ({
-    page,
-  }) => {
+  test('shows the year step by step, what needs attention first', async ({ page }) => {
     await page.goto('/dashboard');
     await navigation(page).getByRole('link', { name: 'Relatórios' }).click();
     await page.waitForURL(REPORTS_URL);
 
     const years = page.getByRole('group', { name: 'De que ano quer ver?' });
 
-    await expect(years.getByRole('button')).toHaveText([
-      '2026',
-      '2025',
-      '2024',
-    ]);
+    await expect(years.getByRole('button')).toHaveText(['2026', '2025', '2024']);
     await expect(years.getByRole('button', { name: '2026' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
 
     await expect(next(page)).toContainText('Precisa de atenção');
-    await expect(next(page)).toContainText(
-      /Hoje há 650,00\s€ de renda em atraso\./,
-    );
+    await expect(next(page)).toContainText(/Hoje há 650,00\s€ de renda em atraso\./);
     await expect(next(page).locator('.records__text')).toHaveText([
       /^Apartamento da Baixa: 650,00\s€, devia ter sido paga a 01\/12\/2026\.$/,
       'Falta registar a renda de Apartamento da Baixa · Quarto verde, de 01/03/2026 a 31/03/2026. Os valores abaixo não a incluem.',
@@ -74,12 +66,8 @@ test.describe('reports and activity', () => {
       /Havia 5\s?950,00\s€ a receber, depois de 50,00\s€ de descontos combinados\. Recebeu 5\s?450,00\s€\./,
     );
     await expect(rent.locator('tbody tr')).toHaveCount(12);
-    await expect(rent.locator('tbody tr').nth(1)).toHaveText(
-      /^Fevereiro\s*450,00\s€\s*450,00\s€$/,
-    );
-    await expect(rent.locator('tfoot tr')).toHaveText(
-      /^Total\s*5\s?950,00\s€\s*5\s?450,00\s€$/,
-    );
+    await expect(rent.locator('tbody tr').nth(1)).toHaveText(/^Fevereiro\s*450,00\s€\s*450,00\s€$/);
+    await expect(rent.locator('tfoot tr')).toHaveText(/^Total\s*5\s?950,00\s€\s*5\s?450,00\s€$/);
 
     const expenses = panel(page, 'Despesas de 2026');
 
@@ -111,9 +99,7 @@ test.describe('reports and activity', () => {
     await expect(panel(page, 'Rendas de 2025')).toContainText(
       /Havia 5\s?950,00\s€ a receber, depois de 50,00\s€ de descontos combinados\. Recebeu 5\s?950,00\s€\./,
     );
-    await expect(panel(page, 'Despesas de 2025')).toContainText(
-      'Não registou despesas neste ano.',
-    );
+    await expect(panel(page, 'Despesas de 2025')).toContainText('Não registou despesas neste ano.');
     await expect(page.getByRole('button', { name: '2025' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -142,15 +128,11 @@ test.describe('reports and activity', () => {
     await expect(panel(page, 'Rendas de 2026')).toBeVisible();
     await expect(panel(page, 'Despesas de 2026')).toBeVisible();
     await expect(panel(page, 'Imóveis')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Tentar novamente' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
   });
 
   test('shows only the reports the member may read', async ({ page }) => {
-    backend.accounts = [
-      memberAccount(access('no_access', { payments: 'viewer' })),
-    ];
+    backend.accounts = [memberAccount(access('no_access', { payments: 'viewer' }))];
 
     await page.goto('/reports');
 
@@ -161,24 +143,14 @@ test.describe('reports and activity', () => {
     expect(reportQueries(reports, 'portfolio')).toEqual([]);
   });
 
-  test('hides the links from a member who cannot read the areas', async ({
-    page,
-  }) => {
-    backend.accounts = [
-      memberAccount(access('no_access', { contracts: 'viewer' })),
-    ];
+  test('hides the links from a member who cannot read the areas', async ({ page }) => {
+    backend.accounts = [memberAccount(access('no_access', { contracts: 'viewer' }))];
 
     await page.goto('/dashboard');
 
-    await expect(
-      navigation(page).getByRole('link', { name: 'Contratos' }),
-    ).toBeVisible();
-    await expect(
-      navigation(page).getByRole('link', { name: 'Relatórios' }),
-    ).toHaveCount(0);
-    await expect(
-      navigation(page).getByRole('link', { name: 'Atividade' }),
-    ).toHaveCount(0);
+    await expect(navigation(page).getByRole('link', { name: 'Contratos' })).toBeVisible();
+    await expect(navigation(page).getByRole('link', { name: 'Relatórios' })).toHaveCount(0);
+    await expect(navigation(page).getByRole('link', { name: 'Atividade' })).toHaveCount(0);
   });
 
   test('tells the activity in sentences, day by day', async ({ page }) => {
@@ -201,21 +173,18 @@ test.describe('reports and activity', () => {
 
     await page.getByRole('button', { name: 'Mostrar mais antigos' }).click();
 
-    await expect(
-      panel(page, '20/11/2026').locator('.records__title'),
-    ).toHaveText([
+    await expect(panel(page, '20/11/2026').locator('.records__title')).toHaveText([
       '15:30 Você marcou um contrato como assinado.',
       '09:00 Você alterou o nome da conta.',
     ]);
-    await expect(
-      panel(page, '20/11/2026').locator('.records__text'),
-    ).toHaveText(['Contratos', 'Conta']);
-    await expect(
-      panel(page, '19/11/2026').locator('.records__title'),
-    ).toHaveText(['09:00 Outro membro fez uma alteração.']);
-    await expect(
-      page.getByRole('button', { name: 'Mostrar mais antigos' }),
-    ).toHaveCount(0);
+    await expect(panel(page, '20/11/2026').locator('.records__text')).toHaveText([
+      'Contratos',
+      'Conta',
+    ]);
+    await expect(panel(page, '19/11/2026').locator('.records__title')).toHaveText([
+      '09:00 Outro membro fez uma alteração.',
+    ]);
+    await expect(page.getByRole('button', { name: 'Mostrar mais antigos' })).toHaveCount(0);
     expect(reports.requests.at(-1)?.query).toBe(`?cursor=${OLDER_CURSOR}`);
   });
 
@@ -224,9 +193,7 @@ test.describe('reports and activity', () => {
 
     await page.goto('/activity');
 
-    await expect(
-      page.getByText('Ainda não há nada registado na atividade.'),
-    ).toBeVisible();
+    await expect(page.getByText('Ainda não há nada registado na atividade.')).toBeVisible();
   });
 
   test('fits a phone', async ({ page }) => {

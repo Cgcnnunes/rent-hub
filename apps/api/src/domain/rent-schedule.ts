@@ -7,11 +7,7 @@ import {
   WEEKDAY_MAXIMUM,
   WEEKDAY_MINIMUM,
 } from '@rent-hub/contracts';
-import type {
-  DatePeriod,
-  RentFrequency,
-  RentSkipReason,
-} from '@rent-hub/contracts';
+import type { DatePeriod, RentFrequency, RentSkipReason } from '@rent-hub/contracts';
 
 import { addDays, addMonths } from './contracts.ts';
 import { amountOn } from './rent-changes.ts';
@@ -80,17 +76,8 @@ export interface SchedulePlan {
   skipped: SkippedPeriod[];
 }
 
-function isWholeBetween(
-  value: number | null,
-  minimum: number,
-  maximum: number,
-): value is number {
-  return (
-    value !== null &&
-    Number.isInteger(value) &&
-    value >= minimum &&
-    value <= maximum
-  );
+function isWholeBetween(value: number | null, minimum: number, maximum: number): value is number {
+  return value !== null && Number.isInteger(value) && value >= minimum && value <= maximum;
 }
 
 /**
@@ -104,9 +91,7 @@ export function invalidScheduleField(terms: ScheduleTerms): string | null {
 
     if (terms.dueMonth !== FIRST_DUE_MONTH) return 'dueMonth';
 
-    return isWholeBetween(terms.dueWeekday, WEEKDAY_MINIMUM, WEEKDAY_MAXIMUM)
-      ? null
-      : 'dueWeekday';
+    return isWholeBetween(terms.dueWeekday, WEEKDAY_MINIMUM, WEEKDAY_MAXIMUM) ? null : 'dueWeekday';
   }
 
   if (terms.dueWeekday !== null) return 'dueWeekday';
@@ -115,11 +100,7 @@ export function invalidScheduleField(terms: ScheduleTerms): string | null {
     return 'dueDay';
   }
 
-  return isWholeBetween(
-    terms.dueMonth,
-    FIRST_DUE_MONTH,
-    RENT_PERIOD_MONTHS[terms.frequency],
-  )
+  return isWholeBetween(terms.dueMonth, FIRST_DUE_MONTH, RENT_PERIOD_MONTHS[terms.frequency])
     ? null
     : 'dueMonth';
 }
@@ -152,12 +133,7 @@ function weekOf(date: string, dueWeekday: number): CalendarPeriod {
 }
 
 // Calendar months, quarters, half-years, and years: a period of N months starts in a month that N divides.
-function monthsOf(
-  date: string,
-  months: number,
-  dueMonth: number,
-  dueDay: number,
-): CalendarPeriod {
+function monthsOf(date: string, months: number, dueMonth: number, dueDay: number): CalendarPeriod {
   const month = Number(date.slice(MONTH_START, MONTH_END));
 
   const firstMonth = month - ((month - FIRST_DUE_MONTH) % months);
@@ -211,20 +187,15 @@ export function scheduledPeriods(
 
     const calendar = calendarPeriod(terms, cursor);
 
-    const startDate =
-      calendar.startDate < range.startDate
-        ? range.startDate
-        : calendar.startDate;
+    const startDate = calendar.startDate < range.startDate ? range.startDate : calendar.startDate;
 
-    const endDate =
-      calendar.endDate > range.endDate ? range.endDate : calendar.endDate;
+    const endDate = calendar.endDate > range.endDate ? range.endDate : calendar.endDate;
 
     periods.push({
       amount: amountOn(terms.amount, changes, startDate) ?? terms.amount,
       dueDate: calendar.dueDate,
       endDate,
-      isPartial:
-        startDate !== calendar.startDate || endDate !== calendar.endDate,
+      isPartial: startDate !== calendar.startDate || endDate !== calendar.endDate,
       startDate,
     });
 
@@ -247,19 +218,11 @@ function overlaps(first: DatePeriod, second: DatePeriod): boolean {
 }
 
 function isSame(first: DatePeriod, second: DatePeriod): boolean {
-  return (
-    first.startDate === second.startDate && first.endDate === second.endDate
-  );
+  return first.startDate === second.startDate && first.endDate === second.endDate;
 }
 
-function skipReason(
-  period: DatePeriod,
-  held: PeriodsHeld,
-): SkippedPeriod | null {
-  const skip = (
-    holder: HeldPeriod | undefined,
-    reason: RentSkipReason,
-  ): SkippedPeriod | null =>
+function skipReason(period: DatePeriod, held: PeriodsHeld): SkippedPeriod | null {
+  const skip = (holder: HeldPeriod | undefined, reason: RentSkipReason): SkippedPeriod | null =>
     holder
       ? {
           endDate: period.endDate,
@@ -295,10 +258,7 @@ function skipReason(
  * entry that can still be restored or a suppressed period touches it, or when
  * a kept entry covers some of the same days under different dates.
  */
-export function planSchedule(
-  periods: ScheduledPeriod[],
-  held: PeriodsHeld,
-): SchedulePlan {
+export function planSchedule(periods: ScheduledPeriod[], held: PeriodsHeld): SchedulePlan {
   const plan: SchedulePlan = { entries: [], skipped: [] };
 
   for (const period of periods) {

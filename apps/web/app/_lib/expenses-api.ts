@@ -81,8 +81,7 @@ function totalsOf(value: unknown): ExpenseTotals | null {
 
   const { amount, byCategory, count } = value;
 
-  const { condominium, insurance, maintenance, other, taxes, utilities } =
-    byCategory;
+  const { condominium, insurance, maintenance, other, taxes, utilities } = byCategory;
 
   if (
     typeof amount !== 'number' ||
@@ -150,11 +149,9 @@ function queryOf(filters: ExpenseFilters): string {
 
   if (filters.to) query.set(QueryParameterEnum.TO, filters.to);
 
-  if (filters.category)
-    query.set(QueryParameterEnum.CATEGORY, filters.category);
+  if (filters.category) query.set(QueryParameterEnum.CATEGORY, filters.category);
 
-  if (filters.propertyId)
-    query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
+  if (filters.propertyId) query.set(QueryParameterEnum.PROPERTY_ID, filters.propertyId);
 
   const text = query.toString();
 
@@ -166,22 +163,11 @@ export function listExpenses(
   accountId: string,
   filters: ExpenseFilters = NO_EXPENSE_FILTERS,
 ): Promise<ApiResult<ExpenseList>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${expensesPath(accountId)}${queryOf(filters)}`,
-    parseList,
-  );
+  return apiRequest(HttpMethodEnum.GET, `${expensesPath(accountId)}${queryOf(filters)}`, parseList);
 }
 
-export function getExpense(
-  accountId: string,
-  expenseId: string,
-): Promise<ApiResult<Expense>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    expensePath(accountId, expenseId),
-    parseExpense,
-  );
+export function getExpense(accountId: string, expenseId: string): Promise<ApiResult<Expense>> {
+  return apiRequest(HttpMethodEnum.GET, expensePath(accountId, expenseId), parseExpense);
 }
 
 // The request key makes a repeated request record the expense once.
@@ -205,21 +191,9 @@ export function updateExpense(
   expenseId: string,
   changes: ExpenseRequest,
 ): Promise<ApiResult<Expense>> {
-  return apiRequest(
-    HttpMethodEnum.PATCH,
-    expensePath(accountId, expenseId),
-    parseExpense,
-    changes,
-  );
+  return apiRequest(HttpMethodEnum.PATCH, expensePath(accountId, expenseId), parseExpense, changes);
 }
 
-export function deleteExpense(
-  accountId: string,
-  expenseId: string,
-): Promise<ApiResult<true>> {
-  return apiRequest(
-    HttpMethodEnum.DELETE,
-    expensePath(accountId, expenseId),
-    parseNothing,
-  );
+export function deleteExpense(accountId: string, expenseId: string): Promise<ApiResult<true>> {
+  return apiRequest(HttpMethodEnum.DELETE, expensePath(accountId, expenseId), parseNothing);
 }

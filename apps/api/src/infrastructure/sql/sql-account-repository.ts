@@ -46,8 +46,7 @@ const SELECT_MEMBER_EMAIL_SQL = `
   WHERE m.account_id = ? AND c.email = ?
 `;
 
-const INVITATION_COLUMNS =
-  'SELECT id, account_id, email, created_at, expires_at FROM invitations';
+const INVITATION_COLUMNS = 'SELECT id, account_id, email, created_at, expires_at FROM invitations';
 
 const SELECT_INVITATIONS_SQL = `${INVITATION_COLUMNS} WHERE account_id = ? ORDER BY created_at, id`;
 
@@ -68,8 +67,7 @@ const DELETE_INVITATION_ACCESS_SQL = `
   WHERE invitation_id IN (SELECT id FROM invitations WHERE account_id = ? AND id = ?)
 `;
 
-const DELETE_INVITATION_SQL =
-  'DELETE FROM invitations WHERE account_id = ? AND id = ?';
+const DELETE_INVITATION_SQL = 'DELETE FROM invitations WHERE account_id = ? AND id = ?';
 
 const INSERT_INVITATION_SQL = `
   INSERT INTO invitations
@@ -80,8 +78,7 @@ const INSERT_INVITATION_SQL = `
 const INSERT_INVITATION_ACCESS_SQL =
   'INSERT INTO invitation_area_access (invitation_id, area, access_level) VALUES (?, ?, ?)';
 
-const RENEW_INVITATION_SQL =
-  'UPDATE invitations SET token_hash = ?, expires_at = ? WHERE id = ?';
+const RENEW_INVITATION_SQL = 'UPDATE invitations SET token_hash = ?, expires_at = ? WHERE id = ?';
 
 const VALID_INVITATION_SQL = 'token_hash = ? AND expires_at > ? AND email = ?';
 
@@ -124,16 +121,12 @@ const DELETE_MEMBERSHIP_SQL =
 
 const VALID_INVITATION_EXISTS_SQL = `EXISTS (SELECT 1 FROM invitations WHERE ${VALID_INVITATION_SQL})`;
 
-const INVITATION_EXISTS_SQL =
-  'EXISTS (SELECT 1 FROM invitations WHERE account_id = ? AND id = ?)';
+const INVITATION_EXISTS_SQL = 'EXISTS (SELECT 1 FROM invitations WHERE account_id = ? AND id = ?)';
 
 const MEMBERSHIP_EXISTS_SQL =
   'EXISTS (SELECT 1 FROM account_memberships WHERE account_id = ? AND user_id = ?)';
 
-function groupEntries(
-  rows: SqlRow[],
-  keyColumn: string,
-): Map<string, AccessEntry[]> {
+function groupEntries(rows: SqlRow[], keyColumn: string): Map<string, AccessEntry[]> {
   const groups = new Map<string, AccessEntry[]>();
 
   for (const row of rows) {
@@ -152,13 +145,8 @@ function groupEntries(
   return groups;
 }
 
-export function createSqlAccountRepository(
-  database: SqlDatabase,
-): AccountRepository {
-  async function members(
-    accountId: string,
-    statement: SqlStatement,
-  ): Promise<MemberRecord[]> {
+export function createSqlAccountRepository(database: SqlDatabase): AccountRepository {
+  async function members(accountId: string, statement: SqlStatement): Promise<MemberRecord[]> {
     const rows = await database.query(statement);
 
     const access = groupEntries(
@@ -181,9 +169,7 @@ export function createSqlAccountRepository(
     });
   }
 
-  async function invitations(
-    statement: SqlStatement,
-  ): Promise<InvitationRecord[]> {
+  async function invitations(statement: SqlStatement): Promise<InvitationRecord[]> {
     const rows = await database.query(statement);
 
     if (rows.length === 0) return [];
@@ -210,18 +196,13 @@ export function createSqlAccountRepository(
     });
   }
 
-  async function oneInvitation(
-    statement: SqlStatement,
-  ): Promise<InvitationRecord | null> {
+  async function oneInvitation(statement: SqlStatement): Promise<InvitationRecord | null> {
     const [invitation] = await invitations(statement);
 
     return invitation ?? null;
   }
 
-  function deleteInvitationStatements(
-    accountId: string,
-    id: string,
-  ): SqlStatement[] {
+  function deleteInvitationStatements(accountId: string, id: string): SqlStatement[] {
     return [
       { sql: DELETE_INVITATION_ACCESS_SQL, values: [accountId, id] },
       { sql: DELETE_INVITATION_SQL, values: [accountId, id] },
@@ -250,10 +231,7 @@ export function createSqlAccountRepository(
       const statements: SqlStatement[] = [
         ...(invitation.replacesId === null
           ? []
-          : deleteInvitationStatements(
-              invitation.accountId,
-              invitation.replacesId,
-            )),
+          : deleteInvitationStatements(invitation.accountId, invitation.replacesId)),
         {
           sql: INSERT_INVITATION_SQL,
           values: [

@@ -40,10 +40,7 @@ export function PreferencesForm(): ReactNode {
 
   const timeZoneId = useId();
 
-  const zones = useMemo(
-    () => timeZones(preferences.timeZone),
-    [preferences.timeZone],
-  );
+  const zones = useMemo(() => timeZones(preferences.timeZone), [preferences.timeZone]);
 
   useEffect(() => () => previewTheme(null), [previewTheme]);
 
@@ -68,17 +65,12 @@ export function PreferencesForm(): ReactNode {
     }).then((result) => {
       if (result.ok) previewTheme(null);
 
-      setState(
-        result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) },
-      );
+      setState(result.ok ? SAVED : { kind: 'failed', message: failureMessage(result) });
     });
   };
 
   return (
-    <Panel
-      description={MESSAGES.preferencesDescription}
-      title={MESSAGES.preferencesTitle}
-    >
+    <Panel description={MESSAGES.preferencesDescription} title={MESSAGES.preferencesTitle}>
       <form className="form" onSubmit={submit}>
         <ThemePicker
           onChange={(theme) => {
@@ -97,9 +89,7 @@ export function PreferencesForm(): ReactNode {
             className="select"
             id={localeId}
             onChange={(event) => {
-              const locale = LOCALES.find(
-                (candidate) => candidate === event.target.value,
-              );
+              const locale = LOCALES.find((candidate) => candidate === event.target.value);
 
               if (locale) change({ locale });
             }}
@@ -120,9 +110,7 @@ export function PreferencesForm(): ReactNode {
             className="select"
             id={dateFormatId}
             onChange={(event) => {
-              const dateFormat = DATE_FORMATS.find(
-                (candidate) => candidate === event.target.value,
-              );
+              const dateFormat = DATE_FORMATS.find((candidate) => candidate === event.target.value);
 
               if (dateFormat) change({ dateFormat });
             }}
@@ -153,15 +141,11 @@ export function PreferencesForm(): ReactNode {
           </select>
         </div>
         <fieldset className="choice">
-          <legend className="field__label">
-            {MESSAGES.preferencesNotifyLabel}
-          </legend>
+          <legend className="field__label">{MESSAGES.preferencesNotifyLabel}</legend>
           <label className="choice__option">
             <input
               checked={draft.notifyOverdueRent}
-              onChange={(event) =>
-                change({ notifyOverdueRent: event.target.checked })
-              }
+              onChange={(event) => change({ notifyOverdueRent: event.target.checked })}
               type="checkbox"
             />
             {MESSAGES.preferencesNotifyOverdueRent}
@@ -169,9 +153,7 @@ export function PreferencesForm(): ReactNode {
           <label className="choice__option">
             <input
               checked={draft.notifyRenewalReminders}
-              onChange={(event) =>
-                change({ notifyRenewalReminders: event.target.checked })
-              }
+              onChange={(event) => change({ notifyRenewalReminders: event.target.checked })}
               type="checkbox"
             />
             {MESSAGES.preferencesNotifyRenewalReminders}
@@ -180,9 +162,7 @@ export function PreferencesForm(): ReactNode {
         <dl className="preview">
           <div>
             <dt>{MESSAGES.preferencesPreviewDate}</dt>
-            <dd data-testid="date-preview">
-              {formatDate(EXAMPLE_DATE, draft)}
-            </dd>
+            <dd data-testid="date-preview">{formatDate(EXAMPLE_DATE, draft)}</dd>
           </div>
           <div>
             <dt>{MESSAGES.preferencesPreviewCurrency}</dt>

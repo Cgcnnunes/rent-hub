@@ -46,9 +46,7 @@ test('rejects a version without a TEST pre-release', () => {
   assert.match(select('release', 'v0.4.0')[0], /no TEST pre-release/u);
 
   assert.match(
-    select('release', 'v0.4.0', 'tag', [
-      { tag: 'v0.4.0', prerelease: true, draft: true },
-    ])[0],
+    select('release', 'v0.4.0', 'tag', [{ tag: 'v0.4.0', prerelease: true, draft: true }])[0],
     /no TEST pre-release/u,
   );
 });
@@ -86,10 +84,7 @@ test('rejects releasing a pre-release older than the released version', () => {
 test('allows a rollback only to a version that succeeded in PROD', () => {
   assert.deepEqual(select('rollback', 'v0.1.0'), []);
 
-  assert.match(
-    select('rollback', 'v0.1.1')[0],
-    /never deployed successfully to PROD/u,
-  );
+  assert.match(select('rollback', 'v0.1.1')[0], /never deployed successfully to PROD/u);
 });
 
 test('rejects an unknown operation', () => {
@@ -149,8 +144,7 @@ test('deploys only apps that differ from what PROD runs', () => {
 });
 
 test('compares database migrations between two commits', () => {
-  const { directory: repository, git } =
-    createTestRepository('prod-deployment-');
+  const { directory: repository, git } = createTestRepository('prod-deployment-');
 
   const commit = (file: string, content: string): string => {
     mkdirSync(path.dirname(path.join(repository, file)), { recursive: true });
@@ -175,17 +169,11 @@ test('compares database migrations between two commits', () => {
 
     assert.equal(migrationsCompatibility(second, first, repository), 'same');
 
-    assert.equal(
-      migrationsCompatibility(third, first, repository),
-      'different',
-    );
+    assert.equal(migrationsCompatibility(third, first, repository), 'different');
 
     assert.equal(migrationsCompatibility(null, first, repository), 'unknown');
 
-    assert.equal(
-      migrationsCompatibility('0000000', first, repository),
-      'unknown',
-    );
+    assert.equal(migrationsCompatibility('0000000', first, repository), 'unknown');
   } finally {
     rmSync(repository, { recursive: true, force: true });
   }

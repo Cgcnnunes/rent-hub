@@ -8,10 +8,7 @@ import type {
 
 import { accountApiError } from './account-routes.ts';
 import { ReportForbiddenError } from './application/reports/index.ts';
-import type {
-  ReportScope,
-  ReportService,
-} from './application/reports/index.ts';
+import type { ReportScope, ReportService } from './application/reports/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { isExpenseCategory, reportYear } from './domain/index.ts';
 import { forbidden, malformedRequest } from './errors.ts';
@@ -28,15 +25,10 @@ const SCOPE_PARAMETERS: readonly string[] = [
   QueryParameterEnum.YEAR,
 ];
 
-const EXPENSE_PARAMETERS: readonly string[] = [
-  ...SCOPE_PARAMETERS,
-  QueryParameterEnum.CATEGORY,
-];
+const EXPENSE_PARAMETERS: readonly string[] = [...SCOPE_PARAMETERS, QueryParameterEnum.CATEGORY];
 
 function toApiError(error: unknown): ApiError | null {
-  return error instanceof ReportForbiddenError
-    ? forbidden()
-    : accountApiError(error);
+  return error instanceof ReportForbiddenError ? forbidden() : accountApiError(error);
 }
 
 // The year is required; a property narrows the report to that property.

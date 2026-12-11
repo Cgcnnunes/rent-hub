@@ -1,8 +1,4 @@
-import type {
-  DatePeriod,
-  PortfolioReport,
-  PortfolioReportProperty,
-} from '@rent-hub/contracts';
+import type { DatePeriod, PortfolioReport, PortfolioReportProperty } from '@rent-hub/contracts';
 
 import { effectiveEnd, yearPeriod } from '../../domain/index.ts';
 import type { ContractRecord } from '../contracts/index.ts';
@@ -67,8 +63,7 @@ export function portfolioReport(input: PortfolioReportInput): PortfolioReport {
       .map((property) => summary(property, signed, input))
       .sort(
         (first, second) =>
-          Number(first.archived) - Number(second.archived) ||
-          first.name.localeCompare(second.name),
+          Number(first.archived) - Number(second.archived) || first.name.localeCompare(second.name),
       ),
     year: input.year,
   };

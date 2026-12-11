@@ -85,11 +85,7 @@ export interface AccountRecord {
 }
 
 export interface AuthRepository {
-  changePassword(
-    userId: string,
-    passwordHash: string,
-    now: string,
-  ): Promise<void>;
+  changePassword(userId: string, passwordHash: string, now: string): Promise<void>;
 
   createSession(session: NewSession): Promise<void>;
 
@@ -109,19 +105,11 @@ export interface AuthRepository {
 
   replaceChallenge(challenge: NewChallenge): Promise<void>;
 
-  resetPassword(
-    tokenHash: string,
-    passwordHash: string,
-    now: string,
-  ): Promise<boolean>;
+  resetPassword(tokenHash: string, passwordHash: string, now: string): Promise<boolean>;
 
   touchSession(id: string, now: string): Promise<void>;
 
-  updatePasswordHash(
-    userId: string,
-    passwordHash: string,
-    now: string,
-  ): Promise<void>;
+  updatePasswordHash(userId: string, passwordHash: string, now: string): Promise<void>;
 
   verifyEmail(tokenHash: string, now: string): Promise<boolean>;
 }

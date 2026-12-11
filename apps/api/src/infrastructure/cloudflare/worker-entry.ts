@@ -1,11 +1,7 @@
 import { ErrorCodeEnum, HttpStatusEnum } from '@rent-hub/contracts';
 
 import { getHealth } from '../../application/index.ts';
-import {
-  ApiError,
-  WORKER_CONFIGURATION_INVALID_EVENT,
-  createHandler,
-} from '../../index.ts';
+import { ApiError, WORKER_CONFIGURATION_INVALID_EVENT, createHandler } from '../../index.ts';
 import type { Application, RequestHandler, Route } from '../../index.ts';
 import { consoleLogger } from '../index.ts';
 
@@ -87,10 +83,7 @@ function stateFor(settings: Readonly<Record<string, unknown>>): WorkerState {
  * safe 503, and fails the scheduled run, so that a missing setting is never replaced by a default.
  */
 export const workerEntry = {
-  fetch(
-    request: Request,
-    settings: Readonly<Record<string, unknown>>,
-  ): Promise<Response> {
+  fetch(request: Request, settings: Readonly<Record<string, unknown>>): Promise<Response> {
     return stateFor(settings).handler(request, workerRequestContext(request));
   },
 

@@ -121,18 +121,13 @@ export interface LedgerChange {
   operations: LedgerOperation[];
 }
 
-export type RentResource =
-  'deposit' | 'expected' | 'receipt' | 'reduction' | 'rent_change';
+export type RentResource = 'deposit' | 'expected' | 'receipt' | 'reduction' | 'rent_change';
 
 export interface RentRepository {
   apply(change: LedgerChange): Promise<boolean>;
 
   // The contract a kept record belongs to, or null when there is none.
-  contractOf(
-    accountId: string,
-    resource: RentResource,
-    id: string,
-  ): Promise<string | null>;
+  contractOf(accountId: string, resource: RentResource, id: string): Promise<string | null>;
 
   history(accountId: string, contractId: string): Promise<RentHistoryEntry[]>;
 
