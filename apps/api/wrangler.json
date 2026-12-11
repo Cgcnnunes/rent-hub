@@ -7,7 +7,8 @@
       "vars": {
         "RENT_HUB_ENV": "test",
         "APP_ORIGIN": "https://rent-hub-web-test.cgcnnunes.workers.dev",
-        "EMAIL_DELIVERY": "outbox",
+        "EMAIL_DELIVERY": "cloudflare",
+        "EMAIL_FROM": "noreply@cgcn.app",
         "PASSWORD_ITERATIONS": "100000"
       },
       "d1_databases": [
@@ -17,6 +18,7 @@
           "database_id": "fee6341b-2c64-47e1-bd43-6e52bd487248"
         }
       ],
+      "send_email": [{ "name": "EMAIL" }],
       "triggers": {
         "crons": ["0 3 * * *"]
       }
