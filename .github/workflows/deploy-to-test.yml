@@ -17,7 +17,7 @@ env:
   HUSKY: 0
   ENVIRONMENT: test
   API_URL: https://rent-hub-api-test.cgcnnunes.workers.dev
-  WEB_URL: https://rent-hub-web-test.cgcnnunes.workers.dev
+  WEB_URL: https://rent.test.cgcn.app
 
 jobs:
   plan:

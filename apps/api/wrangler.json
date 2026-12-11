@@ -6,7 +6,7 @@
     "test": {
       "vars": {
         "RENT_HUB_ENV": "test",
-        "APP_ORIGIN": "https://rent-hub-web-test.cgcnnunes.workers.dev",
+        "APP_ORIGIN": "https://rent.test.cgcn.app",
         "EMAIL_DELIVERY": "cloudflare",
         "EMAIL_FROM": "noreply@cgcn.app",
         "PASSWORD_ITERATIONS": "100000"

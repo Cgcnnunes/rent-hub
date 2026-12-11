@@ -29,18 +29,18 @@ R2 is the one planned service that can create charges: it needs a subscription a
 
 The TEST and PROD databases and the two Workers of each environment exist (created 2026-12-08; the PROD Workers by the first PROD deployment, `v0.2.3`). These names are reserved so that every resource states its environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare configuration that breaks them.
 
-| Resource           | TEST                                              | PROD                                                             |
-| ------------------ | ------------------------------------------------- | ---------------------------------------------------------------- |
-| Cloudflare account | Shared with PROD                                  | Shared with TEST                                                 |
-| Deployment token   | Its own API token                                 | Its own API token                                                |
-| API Worker         | `rent-hub-api-test`                               | `rent-hub-api-prod`                                              |
-| Web Worker         | `rent-hub-web-test`                               | `rent-hub-web-prod`                                              |
-| D1 database        | `rent-hub-test`                                   | `rent-hub-prod`                                                  |
-| R2 bucket          | `rent-hub-files-test`                             | `rent-hub-files-prod`                                            |
-| GitHub environment | `test`                                            | `prod`                                                           |
-| Website address    | `https://rent-hub-web-test.cgcnnunes.workers.dev` | `https://rent-hub-web-prod.cgcnnunes.workers.dev`, once deployed |
+| Resource           | TEST                         | PROD                                                |
+| ------------------ | ---------------------------- | --------------------------------------------------- |
+| Cloudflare account | Shared with PROD             | Shared with TEST                                    |
+| Deployment token   | Its own API token            | Its own API token                                   |
+| API Worker         | `rent-hub-api-test`          | `rent-hub-api-prod`                                 |
+| Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`                                 |
+| D1 database        | `rent-hub-test`              | `rent-hub-prod`                                     |
+| R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`                               |
+| GitHub environment | `test`                       | `prod`                                              |
+| Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app`, from the next PROD release |
 
-Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. The TEST addresses follow from the Worker names and the account's `workers.dev` subdomain; the API is at `https://rent-hub-api-test.cgcnnunes.workers.dev`. The website forwards `/api/*` to the API through a service binding, so browsers use only the website's address. The PROD addresses follow the same pattern and are the Cloudflare-provided ones for now; a custom domain is not chosen.
+Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which gives the Worker names above. Each website Worker answers only on its Custom Domain on the owner's `cgcn.app` zone, declared under `routes` with `workers_dev` off; Cloudflare creates the DNS record and certificate on deployment, including for the second-level `rent.test.cgcn.app`. The website forwards `/api/*` to the API through a service binding, so browsers use only the website's address. The API Workers keep their Cloudflare-provided addresses, `https://rent-hub-api-test.cgcnnunes.workers.dev` and `https://rent-hub-api-prod.cgcnnunes.workers.dev`, which only the deployment checks use.
 
 ### Cross-environment safeguards
 
