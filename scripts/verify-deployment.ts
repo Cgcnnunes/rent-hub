@@ -19,11 +19,14 @@ export interface Check {
   bodyIncludes?: string;
 }
 
-interface VerifyOptions {
-  fetcher: (url: string) => Promise<Response>;
+interface RetryOptions {
   sleep: (milliseconds: number) => Promise<unknown>;
   attempts?: number;
   intervalMs?: number;
+}
+
+interface VerifyOptions extends RetryOptions {
+  fetcher: (url: string) => Promise<Response>;
 }
 
 const require = createRequire(import.meta.url);
@@ -62,6 +65,9 @@ const FULL_PERCENTAGE = 100;
 const DEFAULT_ATTEMPTS = 18;
 
 const DEFAULT_INTERVAL_MS = 5000;
+
+// Five failed sign-ins block the deployment check account for 15 minutes; stay well below.
+const SIGN_IN_ATTEMPTS = 3;
 
 const OPTIONS = ['environment', 'api-url', 'web-url', 'commit', 'deployed'];
 
@@ -181,32 +187,57 @@ export async function runCheck(
 
 export async function verify(
   checks: Check[],
-  {
-    fetcher,
-    sleep,
-    attempts = DEFAULT_ATTEMPTS,
-    intervalMs = DEFAULT_INTERVAL_MS,
-  }: VerifyOptions,
+  { fetcher, ...options }: VerifyOptions,
 ): Promise<string[]> {
-  let problems: string[] = [];
-
   let pending = checks;
 
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+  return retry(async () => {
     const results = await Promise.all(
       pending.map((check) => runCheck(check, fetcher)),
     );
 
     pending = pending.filter((_, index) => results[index] !== null);
 
-    problems = results.filter((result) => result !== null);
+    return results.filter((result) => result !== null);
+  }, options);
+}
 
-    if (!pending.length) return [];
+// Runs a task until it reports no problems: a new version takes a few seconds to reach every
+// Cloudflare location, and Wrangler to report it.
+export async function retry(
+  task: () => Promise<string[]> | string[],
+  {
+    sleep,
+    attempts = DEFAULT_ATTEMPTS,
+    intervalMs = DEFAULT_INTERVAL_MS,
+  }: RetryOptions,
+): Promise<string[]> {
+  let problems: string[] = [];
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    problems = await task();
+
+    if (!problems.length) return [];
 
     if (attempt < attempts) await sleep(intervalMs);
   }
 
   return problems;
+}
+
+// The deployed apps whose live version is not the given commit.
+export function versionProblems(
+  apps: string[],
+  commit: string,
+  statusOf: (app: string) => unknown,
+): string[] {
+  return apps.flatMap((app) => {
+    const live = deployedCommit(statusOf(app));
+
+    return live === commit
+      ? []
+      : [`${app}: the live version is ${live ?? 'unknown'}, not ${commit}.`];
+  });
 }
 
 export function deployedCommit(status: unknown): string | null {
@@ -261,18 +292,18 @@ if (
 ) {
   const options = readOptions();
 
-  const problems: string[] = [];
+  const apps = options.deployed.split(LIST_SEPARATOR).filter(Boolean);
 
-  for (const app of options.deployed.split(LIST_SEPARATOR).filter(Boolean)) {
-    const commit = deployedCommit(deploymentStatus(app, options.environment));
+  const problems = await retry(
+    () =>
+      versionProblems(apps, options.commit, (app) =>
+        deploymentStatus(app, options.environment),
+      ),
+    { sleep: sleepFor },
+  );
 
-    if (commit === options.commit) {
-      console.log(`${app}: the live version is ${commit}.`);
-    } else {
-      problems.push(
-        `${app}: the live version is ${commit ?? 'unknown'}, not ${options.commit}.`,
-      );
-    }
+  if (!problems.length) {
+    console.log(`Live version of ${apps.join(', ')}: ${options.commit}.`);
   }
 
   problems.push(
@@ -288,10 +319,14 @@ if (
   // Only an environment whose API is configured can sign in.
   if (CONFIGURED_API_ENVIRONMENTS.includes(options.environment)) {
     problems.push(
-      ...(await signedInProblems(
-        options['web-url'],
-        credentialsFrom(process.env),
-        (url, init) => fetch(url, { ...init, redirect: 'manual' }),
+      ...(await retry(
+        () =>
+          signedInProblems(
+            options['web-url'],
+            credentialsFrom(process.env),
+            (url, init) => fetch(url, { ...init, redirect: 'manual' }),
+          ),
+        { attempts: SIGN_IN_ATTEMPTS, sleep: sleepFor },
       )),
     );
   }

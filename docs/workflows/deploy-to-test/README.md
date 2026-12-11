@@ -84,7 +84,9 @@ flowchart TD
    [`verify-deployment.ts`](../../../scripts/verify-deployment.ts). That
    script confirms that each deployed Worker's live version is this commit
    and that the API and the website answer as expected. The checks run
-   against both apps even when only one was deployed.
+   against both apps even when only one was deployed. A new version takes a
+   few seconds to reach every Cloudflare location, so each check is repeated
+   for up to 90 seconds before it fails.
 4. **Create the TEST pre-release** writes the release notes and creates the
    pre-release and its tag on the deployed commit. It runs only after a
    verified deployment.
