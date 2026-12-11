@@ -494,7 +494,7 @@ Implemented under `/accounts/{accountId}`, with the expense paths in the table a
 - **Documents.** A document can belong to an expense: upload it with `recordType=expense`, which needs the Documents area and at least Viewer access to Expenses. The expense must exist in the same account and not be deleted. Deleting an expense returns `409 DOCUMENTS_ATTACHED` while it has a document that is not deleted.
 - **Deletion and recovery.** A deleted expense appears in `GET /deleted-items` with the resource type `expense`, the area `expenses`, and its property as `parent`. It is restored there within 30 days, after its property if that was deleted too (`409 PARENT_DELETED`).
 - **Effect on properties.** Deleting a property returns `409 RETAINED_HISTORY` while it has an expense that is not deleted. Archive the property instead, or delete its expenses first. Archiving is not affected.
-- **Not implemented.** Custom categories, paging, and the expense report. An expense is linked to a maintenance record through the [maintenance endpoints](#implemented-maintenance-endpoints).
+- **Not implemented.** Custom categories and paging. The expense report is described under [reports](#implemented-report-endpoints). An expense is linked to a maintenance record through the [maintenance endpoints](#implemented-maintenance-endpoints).
 
 #### Implemented maintenance endpoints
 
@@ -512,7 +512,7 @@ Implemented under `/accounts/{accountId}`, with the maintenance paths in the tab
 - **Documents.** A document can belong to a maintenance record: upload it with `recordType=maintenance`, which needs the Documents area and at least Viewer access to Maintenance. Deleting a record returns `409 DOCUMENTS_ATTACHED` while it has a document that is not deleted.
 - **Deletion and recovery.** A deleted record appears in `GET /deleted-items` with the resource type `maintenance`, the area `maintenance`, and its property as `parent`. It is restored there within 30 days, with its links, after its property if that was deleted too (`409 PARENT_DELETED`). Deleting a record leaves its expenses as they are; deleting an expense hides it from its record until it is restored.
 - **Effect on properties.** Deleting a property returns `409 RETAINED_HISTORY` while it has a maintenance record that is not deleted. Archive the property instead, or delete its records first. Archiving is not affected.
-- **Not implemented.** Paging, filters by date, a history of status changes beyond the activity entries, and maintenance in the dashboard and the reports.
+- **Not implemented.** Paging, filters by date, a history of status changes beyond the activity entries, and maintenance figures in the reports. Open maintenance appears in the [dashboard](#implemented-dashboard-endpoint).
 
 ### Documents
 

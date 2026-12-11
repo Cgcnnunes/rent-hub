@@ -20,15 +20,16 @@ const NX_BIN = path.resolve(
 );
 
 const CASES = [
-  { file: 'apps/web/app/page.tsx', projects: ['web'] },
-  { file: 'apps/api/src/handler.ts', projects: ['api'] },
+  { file: 'apps/web/app/page.tsx', projects: ['journeys', 'web'] },
+  { file: 'apps/api/src/handler.ts', projects: ['api', 'journeys'] },
+  { file: 'tests/journeys/e2e/landlord.spec.ts', projects: ['journeys'] },
   {
     file: 'packages/contracts/src/index.ts',
-    projects: ['api', 'contracts', 'localization', 'web'],
+    projects: ['api', 'contracts', 'journeys', 'localization', 'web'],
   },
   {
     file: 'packages/localization/src/index.ts',
-    projects: ['api', 'localization', 'web'],
+    projects: ['api', 'journeys', 'localization', 'web'],
   },
 ];
 
@@ -57,15 +58,19 @@ for (const { file, projects } of CASES) {
 
 for (const { file, projects, target } of [
   { file: 'apps/web/app/page.tsx', projects: ['web'], target: 'build' },
-  { file: 'apps/web/app/page.tsx', projects: ['web'], target: 'test-e2e' },
+  {
+    file: 'apps/web/app/page.tsx',
+    projects: ['journeys', 'web'],
+    target: 'test-e2e',
+  },
   {
     file: 'packages/localization/src/index.ts',
-    projects: ['api', 'localization', 'web'],
+    projects: ['api', 'journeys', 'localization', 'web'],
     target: 'lint',
   },
   {
     file: 'packages/contracts/src/index.ts',
-    projects: ['api', 'contracts', 'localization', 'web'],
+    projects: ['api', 'contracts', 'journeys', 'localization', 'web'],
     target: 'typecheck',
   },
 ]) {

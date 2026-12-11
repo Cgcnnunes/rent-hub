@@ -30,32 +30,32 @@ const ALL_PROJECTS_OPTION = '--all';
 
 const AFFECTED_OPTION = '--affected';
 
+// Apps are deployed; every other project is checked as a shared project. Any project with
+// browser tests, such as the full-stack journeys under tests/, also gets a browser job.
 export function splitProjects(projects: Project[]): {
   apps: { name: string; browser: boolean }[];
+  browser: string[];
   packages: string[];
 } {
   const apps: { name: string; browser: boolean }[] = [];
 
+  const browser: string[] = [];
+
   const packages: string[] = [];
 
   for (const project of projects) {
+    const hasBrowserTests = BROWSER_TARGET in project.targets;
+
+    if (hasBrowserTests) browser.push(project.name);
+
     if (project.root.startsWith(APP_ROOT_PREFIX)) {
-      apps.push({
-        name: project.name,
-        browser: BROWSER_TARGET in project.targets,
-      });
+      apps.push({ name: project.name, browser: hasBrowserTests });
     } else {
       packages.push(project.name);
     }
   }
 
-  return { apps, packages };
-}
-
-export function browserAppNames(
-  apps: { name: string; browser: boolean }[],
-): string[] {
-  return apps.filter((app) => app.browser).map((app) => app.name);
+  return { apps, browser, packages };
 }
 
 function selectProjects(args: string[]): ReturnType<typeof splitProjects> {
@@ -113,13 +113,13 @@ if (
     );
   }
 
-  const { apps, packages } = all ? allProjects() : affectedProjects();
+  const { apps, browser, packages } = all ? allProjects() : affectedProjects();
 
   appendFileSync(
     output,
     [
       `apps=${JSON.stringify(apps)}`,
-      `browser_apps=${JSON.stringify(browserAppNames(apps))}`,
+      `browser_apps=${JSON.stringify(browser)}`,
       `packages=${JSON.stringify(packages)}`,
       '',
     ].join('\n'),

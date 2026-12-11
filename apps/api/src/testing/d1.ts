@@ -2,40 +2,16 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll } from 'vitest';
 
 import { createD1Database } from '../infrastructure/sql/index.ts';
-import type {
-  D1DatabaseLike,
-  SqlDatabase,
-} from '../infrastructure/sql/index.ts';
+import type { SqlDatabase } from '../infrastructure/sql/index.ts';
 
+import { applyMigrationsToD1 } from './d1-migrations.ts';
 import { LOCAL_D1_TIMEOUT } from './fixtures.ts';
-import { loadMigrations } from '../infrastructure/sqlite/index.ts';
-
-const STATEMENT_SEPARATOR = ';';
 
 const D1_BINDING = 'DB';
 
 export interface LocalD1 {
   database: SqlDatabase;
   dispose(): Promise<void>;
-}
-
-export function sqlStatements(sql: string): string[] {
-  return sql
-    .split(STATEMENT_SEPARATOR)
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-}
-
-export async function applyMigrationsToD1(
-  database: D1DatabaseLike,
-): Promise<void> {
-  for (const migration of loadMigrations()) {
-    await database.batch(
-      sqlStatements(migration.sql).map((statement) =>
-        database.prepare(statement),
-      ),
-    );
-  }
 }
 
 // A local D1 database in Miniflare with every migration applied.

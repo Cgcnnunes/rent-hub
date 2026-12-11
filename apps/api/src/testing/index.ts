@@ -3,6 +3,7 @@ export * from './account-helpers.ts';
 export * from './contract-api.ts';
 export * from './auth-harness.ts';
 export * from './d1.ts';
+export * from './d1-migrations.ts';
 export * from './fixtures.ts';
 export * from './test-notes.ts';
 export * from './rent-setup.ts';

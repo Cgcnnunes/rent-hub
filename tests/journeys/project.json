@@ -1,0 +1,13 @@
+{
+  "name": "journeys",
+  "sourceRoot": "tests/journeys/e2e",
+  "implicitDependencies": ["api", "web"],
+  "targets": {
+    "lint": { "command": "eslint tests/journeys --max-warnings=0" },
+    "typecheck": { "command": "tsc -p tests/journeys/tsconfig.json" },
+    "test-e2e": {
+      "command": "playwright test --config tests/journeys/playwright.config.ts",
+      "cache": false
+    }
+  }
+}

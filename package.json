@@ -20,6 +20,7 @@
     "prepare": "husky",
     "test": "nx run-many -t test",
     "test:e2e": "nx run web:test-e2e",
+    "test:journeys": "nx run journeys:test-e2e",
     "test:graph": "node --test scripts/affected-graph.test.ts",
     "typecheck": "tsc -p scripts/tsconfig.json && nx run-many -t typecheck",
     "duplication": "jscpd --config .jscpd.json"
