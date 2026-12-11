@@ -63,6 +63,12 @@ Changing the key ends no session and loses no data; current rate-limit counts st
 
 Done for TEST on 2026-12-11: the key was generated on a developer machine and piped into `wrangler secret put` without being shown or stored, and `/api/v1/me` then answered `401`. Not done for PROD.
 
+### The deployment check account
+
+Every TEST deployment signs in with the synthetic account `deployment-check@example.test`; see the [workflow guide](workflows/deploy-to-test/README.md#flow). It holds no records. Its password exists only in the `DEPLOYMENT_CHECK_PASSWORD` secret of the `test` GitHub environment, beside `DEPLOYMENT_CHECK_EMAIL`. Created on 2026-12-11: the password was generated, stored as the secret, and used to register without being shown, and the confirmation link was read from the email outbox.
+
+If the check fails with a refused sign-in, set a new password: request a password reset for the address on the TEST website, read the link as described below, choose a new random password, and store it with `gh secret set DEPLOYMENT_CHECK_PASSWORD --env test`. Do not use the account for anything else: five failed sign-ins block it for 15 minutes, which would fail a deployment.
+
 ### Read an email on TEST
 
 TEST records emails in its database instead of sending them. To open a confirmation, password reset, or invitation link, from `apps/api`:

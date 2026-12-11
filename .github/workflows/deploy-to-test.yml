@@ -194,6 +194,9 @@ jobs:
       - name: Verify the deployed versions and run smoke checks
         env:
           DEPLOYED: ${{ steps.deployed.outputs.names }}
+          # The synthetic account the signed-in check uses; see docs/RUNBOOKS.md.
+          DEPLOYMENT_CHECK_EMAIL: ${{ secrets.DEPLOYMENT_CHECK_EMAIL }}
+          DEPLOYMENT_CHECK_PASSWORD: ${{ secrets.DEPLOYMENT_CHECK_PASSWORD }}
         run: >-
           node scripts/verify-deployment.ts
           --environment "$ENVIRONMENT"

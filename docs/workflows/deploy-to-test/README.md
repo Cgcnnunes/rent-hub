@@ -93,9 +93,12 @@ A change that touches no project, such as documentation, deploys nothing but
 is still verified and still gets a version, because every pull request
 selects a release type.
 
-The workflow does not set Worker secrets or sign in as a synthetic user. The
-secret is set once by the owner, and a signed-in check needs a measured password
-cost first (#98). The smoke checks include the website forwarding
+After the smoke checks, the deploy job signs in through the website with the
+synthetic [deployment check account](../../RUNBOOKS.md#the-deployment-check-account),
+reads its profile, and signs out. Its address and password are the
+`DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD` secrets of the `test`
+environment. The workflow does not set Worker secrets; they are set once by
+hand. The smoke checks include the website forwarding
 `/api/v1/health` to the API.
 
 ## Failure and troubleshooting

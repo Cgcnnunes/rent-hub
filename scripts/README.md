@@ -468,6 +468,9 @@ UNAUTHENTICATED; on PROD, which is not configured yet, `/api/v1/me` must
 answer `503` SERVICE_UNAVAILABLE. Add PROD to `CONFIGURED_API_ENVIRONMENTS`
 when it is configured. A failing request is repeated every 5 seconds, up to
 18 times, because a new deployment takes a short time to answer everywhere.
+In an environment with a configured API it then runs the
+[signed-in check](#signed-in-checkts) once, with the account in
+`DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`.
 
 ### Failure and verification
 
@@ -511,6 +514,72 @@ or Wrangler itself.
 ### Related documentation
 
 [TEST deployment workflow](../docs/workflows/deploy-to-test/README.md).
+
+## signed-in-check.ts
+
+### Purpose
+
+[`signed-in-check.ts`](signed-in-check.ts) signs in to a deployed
+environment with a synthetic account, as a browser would, to prove that
+sign-in works there.
+
+### Invocation
+
+Called by `verify-deployment.ts` for an environment whose API is configured;
+it has no command line of its own.
+
+### Inputs and outputs
+
+Reads `DEPLOYMENT_CHECK_EMAIL` and `DEPLOYMENT_CHECK_PASSWORD`, secrets of the
+GitHub environment, and the website address. Returns a list of problems.
+
+### Behavior
+
+Through the website's address it signs in with the `Origin` header the
+website would send, reads `/api/v1/me` with the session cookie and checks that
+it is the same account, and signs out. It changes no record: the session row it
+adds is removed again. Missing secrets are a problem, not a skipped check.
+
+### Failure and verification
+
+Run `node --test scripts/signed-in-check.test.ts`, which uses a simulated
+website. A refused sign-in usually means the account or its secrets changed;
+the [runbook](../docs/RUNBOOKS.md#the-deployment-check-account) recreates
+them.
+
+### Related documentation
+
+[TEST deployment workflow](../docs/workflows/deploy-to-test/README.md).
+
+## signed-in-check.test.ts
+
+### Purpose
+
+[`signed-in-check.test.ts`](signed-in-check.test.ts) tests the signed-in
+check.
+
+### Invocation
+
+Run `node --test scripts/signed-in-check.test.ts`. PR validation also runs it.
+
+### Inputs and outputs
+
+Answers the check's requests with a simulated website. Node's test runner
+reports results.
+
+### Behavior
+
+Checks the three requests with their cookie and origin, missing secrets, a
+refused sign-in, another profile, a failed sign-out, and no answer.
+
+### Failure and verification
+
+A wrong request or message fails the test. It does not contact a real
+environment.
+
+### Related documentation
+
+[`signed-in-check.ts`](#signed-in-checkts).
 
 ## github-api.ts
 

@@ -8,6 +8,7 @@ import { HttpStatusEnum } from '@rent-hub/contracts';
 
 import { isObject } from './github-api.ts';
 import { LIST_SEPARATOR } from './release-plan.ts';
+import { credentialsFrom, signedInProblems } from './signed-in-check.ts';
 
 export interface Check {
   name: string;
@@ -283,6 +284,17 @@ if (
       },
     )),
   );
+
+  // Only an environment whose API is configured can sign in.
+  if (CONFIGURED_API_ENVIRONMENTS.includes(options.environment)) {
+    problems.push(
+      ...(await signedInProblems(
+        options['web-url'],
+        credentialsFrom(process.env),
+        (url, init) => fetch(url, { ...init, redirect: 'manual' }),
+      )),
+    );
+  }
 
   if (problems.length) {
     console.error(problems.join('\n'));
