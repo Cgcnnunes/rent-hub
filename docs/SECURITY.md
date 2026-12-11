@@ -4,7 +4,7 @@
 
 Use custom authentication that does not require a hosting provider or external identity provider. The flow includes self-service registration, email verification before app use, login, password recovery, secure password hashing, and server-side sessions. Protect authenticated API endpoints and enforce authorization on the backend.
 
-Registration, email verification, sign-in, sign-out, password change, and password recovery are implemented in the API and run in the local Node server. They are not available in a deployed environment: the Worker entry point is not wired to them, no email provider is selected, and the web pages do not exist. Memberships, invitations, and per-area access are implemented the same way. Ownership transfer and account closure are not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
+Registration, email verification, sign-in, sign-out, password change, and password recovery are implemented in the API and run in the local Node server. They are not available in a deployed environment: the Worker entry point is not wired to them, email sending waits for the owner's domain, and the web pages do not exist. Memberships, invitations, and per-area access are implemented the same way. Ownership transfer and account closure are not implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
 
 ### Sessions
 
@@ -44,7 +44,7 @@ Email verification, password reset, invitations, and ownership transfer use sing
 - The email link carries the secret after `#`, which browsers do not send to servers, so it does not reach request logs. The page reads it and posts it to the API.
 - Using a challenge, replacing it, or passing its expiry makes it permanently invalid. All failures give the same response.
 - Endpoints that take an email address answer identically whether or not it is registered.
-- Sending these emails needs an email provider, which is not selected yet. Until then the TEST Worker records them in its database, where the links work for anyone who can read it, and the PROD API serves nothing but its health check until a provider is configured; see the [email outbox](DATABASE.md#implemented-email-outbox).
+- These emails go through Cloudflare Email Service once the owner's domain is onboarded; see the [runbook](RUNBOOKS.md#switch-on-email-sending). A failed send is logged with Cloudflare's error code only, never the address or the text, and fails only the request that sent it. Until then the TEST Worker records them in its database, where the links work for anyone who can read it, and the PROD API serves nothing but its health check until email sending is configured; see the [email outbox](DATABASE.md#implemented-email-outbox).
 
 ### Abuse controls
 

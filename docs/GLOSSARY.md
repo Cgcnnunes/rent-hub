@@ -17,7 +17,7 @@
 | No access               | The member cannot use or view a specific application area.                                                                                                                                   |
 | Viewer                  | A member who can view records in an assigned area but cannot change them.                                                                                                                    |
 | Editor                  | A member who can view, add, change, and delete records in an assigned area.                                                                                                                  |
-| Email outbox            | The `email_outbox` table where the TEST Worker records each email instead of sending it, until an email provider is chosen. Rows are kept for seven days.                                    |
+| Email outbox            | The `email_outbox` table where the TEST Worker records each email instead of sending it, until email sending is switched on. Rows are kept for seven days.                                   |
 | Local outbox            | Directory inside `apps/api/.local/` where the local API writes each email as a text file instead of sending it.                                                                              |
 | Rentable room           | A landlord-named space within a property that can have its own contract and shares the property's address.                                                                                   |
 | Scheduled end           | The last day of a contract as agreed: the signed end date, or the end of the last confirmed renewal.                                                                                         |

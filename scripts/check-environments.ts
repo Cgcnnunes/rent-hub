@@ -38,13 +38,18 @@ const ROUTE_PATTERN_KEY = 'pattern';
 
 const TRIGGERS_KEY = 'triggers';
 
+// Cloudflare Email Service; the sender domain belongs to the account, not to one environment.
+const SEND_EMAIL_KEY = 'send_email';
+
 const PROD_ENVIRONMENT = 'prod';
 
 // Secrets belong in the Worker's secret store; a value in vars is committed and readable.
 const SECRET_NAMES = ['IDENTIFIER_KEY'];
 
-// Settings that only TEST may have: PROD must deliver emails, never record them.
-const TEST_ONLY_VARIABLES = ['EMAIL_DELIVERY'];
+// Values only TEST may have: PROD must deliver emails, never record them.
+const TEST_ONLY_VALUES: Readonly<Record<string, string>> = {
+  EMAIL_DELIVERY: 'outbox',
+};
 
 const TOP_LEVEL_KEYS = [
   '$schema',
@@ -61,6 +66,7 @@ const ENVIRONMENT_KEYS = [
   D1_KEY,
   R2_KEY,
   ROUTES_KEY,
+  SEND_EMAIL_KEY,
   SERVICES_KEY,
   TRIGGERS_KEY,
   VARIABLES_KEY,
@@ -183,23 +189,27 @@ function topLevelProblems(config: Record<string, unknown>): string[] {
     );
 }
 
-// Secrets declared as plain variables, and TEST-only settings in PROD.
+// Secrets declared as plain variables, and TEST-only values in PROD.
 function variableProblems(
   environment: string,
   variables: JsonObject,
 ): string[] {
-  const forbidden = [
-    ...SECRET_NAMES,
-    ...(environment === PROD_ENVIRONMENT ? TEST_ONLY_VARIABLES : []),
-  ];
+  const secrets = SECRET_NAMES.filter((name) => name in variables).map(
+    (name) =>
+      `env.${environment}.${VARIABLES_KEY}.${name} is a secret; set it with wrangler secret put.`,
+  );
 
-  return forbidden
-    .filter((name) => name in variables)
-    .map((name) =>
-      SECRET_NAMES.includes(name)
-        ? `env.${environment}.${VARIABLES_KEY}.${name} is a secret; set it with wrangler secret put.`
-        : `env.${environment}.${VARIABLES_KEY}.${name} is only allowed in TEST.`,
-    );
+  const testOnly =
+    environment === PROD_ENVIRONMENT
+      ? Object.entries(TEST_ONLY_VALUES)
+          .filter(([name, value]) => variables[name] === value)
+          .map(
+            ([name, value]) =>
+              `env.${environment}.${VARIABLES_KEY}.${name} "${value}" is only allowed in TEST.`,
+          )
+      : [];
+
+  return [...secrets, ...testOnly];
 }
 
 // The problems of one environment's own settings.
