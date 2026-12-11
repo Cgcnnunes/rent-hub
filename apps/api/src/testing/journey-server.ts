@@ -129,6 +129,7 @@ const database = await worker.getD1Database(WorkerSettingEnum.DB, API_WORKER);
 
 await applyMigrationsToD1(database);
 
+// tests/journeys/playwright.config.ts waits for this line before the journeys start.
 console.info(`Website and API served by workerd at ${origin}`);
 
 for (const signal of SHUTDOWN_SIGNALS) {
