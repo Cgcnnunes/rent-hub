@@ -178,7 +178,7 @@ The current preference is EU data storage where Cloudflare Free supports it. EU-
 processing is not a launch guarantee. The
 [plan verification](DECISIONS.md#cloudflare-free-plan-verification) records each service's location
 controls as documented by Cloudflare; the `eu` jurisdiction was accepted for the TEST database on
-the Free plan and is not yet confirmed for R2. This document does not certify legal compliance.
+the Free plan and for both R2 buckets. This document does not certify legal compliance.
 
 ## Dependencies
 
