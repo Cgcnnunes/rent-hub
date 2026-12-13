@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
+import type { WorkerOptions } from 'miniflare';
 
 import {
   EmailDeliveryEnum,
@@ -12,13 +13,14 @@ import {
 import { assertLocalEnvironment } from '../infrastructure/local/index.ts';
 
 import { applyMigrationsToD1 } from './d1-migrations.ts';
+import { startJourneyNodeApi } from './journey-node-api.ts';
 
 /*
- * Runs the website's Worker and the API's Worker in one local workerd, linked by the same service
- * binding as when deployed, so that the browser journeys run the whole stack with synthetic users.
- * The website Worker serves the static export and forwards /api/* to the API Worker, which runs
- * the deployed entry on D1. Every start begins with an empty database. Run it with the port to
- * listen on, after building the website.
+ * Serves the website twice for the browser journeys, which run the whole stack with synthetic
+ * users. Both times the website's own Worker, in local workerd, serves the static export and
+ * forwards /api/* through its service binding: on the first port to the API's deployed entry in
+ * the same workerd, on D1, and on the second port to the API's Node server, on SQLite and local
+ * files. Every start begins with empty data. Run it with the two ports, after building the website.
  */
 
 const ARGUMENT_OFFSET = 2;
@@ -39,11 +41,13 @@ const COMPATIBILITY_DATE = '2026-07-30';
 const HOST = '127.0.0.1';
 
 // The same cost as the deployed TEST Worker.
-const JOURNEY_PASSWORD_ITERATIONS = '100000';
+const JOURNEY_PASSWORD_ITERATIONS = 100_000;
 
 const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key-of-32-characters';
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
+
+const PORT_COUNT = 2;
 
 const WEBSITE_DIRECTORY = fileURLToPath(new URL('../../../web/out/', import.meta.url));
 
@@ -51,14 +55,24 @@ const API_ENTRY = fileURLToPath(new URL('./journey-worker.ts', import.meta.url))
 
 const WEBSITE_ENTRY = fileURLToPath(new URL('../../../web/worker.ts', import.meta.url));
 
+type ApiBinding = NonNullable<WorkerOptions['serviceBindings']>[string];
+
+function isPort(value: number): boolean {
+  return Number.isInteger(value) && value > 0;
+}
+
+function originOf(port: number): string {
+  return `http://${HOST}:${port}`;
+}
+
 assertLocalEnvironment(process.env);
 
-const [portArgument, ...extraArguments] = process.argv.slice(ARGUMENT_OFFSET);
+const portArguments = process.argv.slice(ARGUMENT_OFFSET);
 
-const port = Number(portArgument);
+const [workerPort, nodePort] = portArguments.map(Number);
 
-if (extraArguments.length > 0 || !Number.isInteger(port) || port < 1) {
-  throw new Error('Expected the port number');
+if (portArguments.length !== PORT_COUNT || !isPort(workerPort) || !isPort(nodePort)) {
+  throw new Error('Expected two port numbers');
 }
 
 if (!existsSync(WEBSITE_DIRECTORY)) {
@@ -77,41 +91,46 @@ async function bundle(entry: string): Promise<string> {
   return result.outputFiles[0].text;
 }
 
-const origin = `http://${HOST}:${port}`;
+const websiteScript = await bundle(WEBSITE_ENTRY);
 
-const worker = new Miniflare({
+/** The website's Worker as deployed, with its API binding pointing at the given API. */
+function website(api: ApiBinding): WorkerOptions {
+  return {
+    assets: {
+      // The same handling as the website's own Worker in apps/web/wrangler.json.
+      assetConfig: {
+        has_static_routing: true,
+        html_handling: 'auto-trailing-slash',
+        not_found_handling: '404-page',
+      },
+      binding: ASSETS_BINDING,
+      directory: WEBSITE_DIRECTORY,
+      routerConfig: {
+        has_user_worker: true,
+        invoke_user_worker_ahead_of_assets: false,
+        static_routing: { user_worker: WEBSITE_WORKER_PATHS },
+      },
+    },
+    compatibilityDate: COMPATIBILITY_DATE,
+    modules: true,
+    name: WEBSITE_WORKER,
+    script: websiteScript,
+    serviceBindings: { [API_BINDING]: api },
+  };
+}
+
+const workerStack = new Miniflare({
   host: HOST,
-  port,
+  port: workerPort,
   workers: [
     // The first Worker receives the requests, as the website's address does when deployed.
-    {
-      assets: {
-        // The same handling as the website's own Worker in apps/web/wrangler.json.
-        assetConfig: {
-          has_static_routing: true,
-          html_handling: 'auto-trailing-slash',
-          not_found_handling: '404-page',
-        },
-        binding: ASSETS_BINDING,
-        directory: WEBSITE_DIRECTORY,
-        routerConfig: {
-          has_user_worker: true,
-          invoke_user_worker_ahead_of_assets: false,
-          static_routing: { user_worker: WEBSITE_WORKER_PATHS },
-        },
-      },
-      compatibilityDate: COMPATIBILITY_DATE,
-      modules: true,
-      name: WEBSITE_WORKER,
-      script: await bundle(WEBSITE_ENTRY),
-      serviceBindings: { [API_BINDING]: API_WORKER },
-    },
+    website(API_WORKER),
     {
       bindings: {
-        [WorkerSettingEnum.APP_ORIGIN]: origin,
+        [WorkerSettingEnum.APP_ORIGIN]: originOf(workerPort),
         [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,
         [WorkerSettingEnum.IDENTIFIER_KEY]: JOURNEY_IDENTIFIER_KEY,
-        [WorkerSettingEnum.PASSWORD_ITERATIONS]: JOURNEY_PASSWORD_ITERATIONS,
+        [WorkerSettingEnum.PASSWORD_ITERATIONS]: String(JOURNEY_PASSWORD_ITERATIONS),
         [WorkerSettingEnum.RENT_HUB_ENV]: WorkerEnvironmentEnum.TEST,
       },
       compatibilityDate: COMPATIBILITY_DATE,
@@ -123,17 +142,35 @@ const worker = new Miniflare({
   ],
 });
 
-await worker.ready;
+const nodeApi = await startJourneyNodeApi(HOST, {
+  appOrigin: originOf(nodePort),
+  identifierKey: JOURNEY_IDENTIFIER_KEY,
+  passwordIterations: JOURNEY_PASSWORD_ITERATIONS,
+});
 
-const database = await worker.getD1Database(WorkerSettingEnum.DB, API_WORKER);
+const nodeStack = new Miniflare({
+  host: HOST,
+  port: nodePort,
+  workers: [website({ external: { address: nodeApi.address, http: {} } })],
+});
 
-await applyMigrationsToD1(database);
+await Promise.all([workerStack.ready, nodeStack.ready]);
+
+await applyMigrationsToD1(await workerStack.getD1Database(WorkerSettingEnum.DB, API_WORKER));
 
 // tests/journeys/playwright.config.ts waits for this line before the journeys start.
-console.info(`Website and API served by workerd at ${origin}`);
+console.info(
+  `Journey servers ready: API in workerd at ${originOf(workerPort)}, API in Node.js at ${originOf(nodePort)}`,
+);
+
+async function stop(): Promise<void> {
+  await Promise.all([workerStack.dispose(), nodeStack.dispose()]);
+
+  nodeApi.server.close();
+
+  process.exit(0);
+}
 
 for (const signal of SHUTDOWN_SIGNALS) {
-  process.once(signal, () => {
-    void worker.dispose().then(() => process.exit(0));
-  });
+  process.once(signal, () => void stop());
 }

@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { notFoundBody } from './testing/index.ts';
+import { notFoundBody } from '../testing/index.ts';
 
 import { createNodeServer } from './node-server.ts';
 
