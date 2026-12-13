@@ -1,11 +1,31 @@
 # Changelog
 
-This file records changes included in released versions. There are no releases yet.
+This file records the changes that reached PROD, newest first. Each version's GitHub release lists
+its pull requests.
 
 ## Unreleased
 
-- Established the initial product and engineering documentation baseline.
-- Added registration, email verification, sign-in, sign-out, password change, and password recovery
-  to the API, available in the local Node server only.
-- Added account memberships, invitations, and per-area access to the API, available in the local
-  Node server only.
+- The browser journeys cover an invited member's refused access and restoring deleted records.
+- The repository uses the shared commit-message and formatting configuration.
+- The runbooks cover database copies and recovery, restoring records, account access, and incidents.
+
+## v0.27.0 — 2026-12-11
+
+- The owner receives an email before the free Cloudflare allowances run out.
+
+## v0.26.0 — 2026-12-11
+
+The first version whose API and database can be used on PROD. It includes everything since `v0.2.3`.
+
+- Registration, email verification, sign-in, and password recovery, with emails from `cgcn.app`.
+- Account members, invitations, and per-area access.
+- Properties, rooms, tenants, and rental contracts.
+- Rent schedules, payments, deposits, and proposed rent changes.
+- Property expenses and maintenance.
+- Notifications, calendar, reports, activity, and the dashboard.
+- Private documents, with uploads off until file storage and a malware scanner exist.
+- The website at `https://rent.cgcn.app`.
+
+## v0.2.3 — 2026-12-08
+
+- First PROD deployment: the API's health check and the website's static pages.

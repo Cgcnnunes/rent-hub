@@ -126,10 +126,10 @@ selection, and the deployment checks against a simulated environment.
 
 On 2026-12-08 the deploy commands, the release plan, and the deployment checks were each run by hand
 against TEST from a developer machine. The first complete run, on 2026-12-08, deployed both apps
-with the `test` environment's token, verified them, and created the pre-release `v0.1.0`. Several
-runs waiting in the concurrency group and a retry after a real failure have not been observed yet.
-Changes to the workflow can only be verified by Actions runs on `main`: inspect the first runs after
-any change.
+with the `test` environment's token, verified them, and created the pre-release `v0.1.0`. Runs
+waiting on each other, a failure recovered by a fix, and one recovered by a re-run have been
+observed since; the [runbook](../../RUNBOOKS.md#deploy-to-test) records them. Changes to the
+workflow can only be verified by Actions runs on `main`: inspect the first runs after any change.
 
 ## Related documentation
 

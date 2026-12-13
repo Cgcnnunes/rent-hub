@@ -4,10 +4,10 @@ Rent Hub is a property-management web application for landlords, initially focus
 is intended to bring property, tenant, contract, payment, expense, maintenance, document,
 notification, and reporting workflows into one place.
 
-> **Project status:** foundation in progress. A minimal workspace, health handler, account schema,
-> and local development environment exist; business features have not been implemented yet, and TEST
-> and PROD run only the API health endpoint and the website's static pages. Merges to `main` deploy
-> to TEST; a verified version reaches PROD through a manually started and approved workflow.
+> **Project status:** in use on TEST and PROD. Properties, tenants, contracts, rent, expenses,
+> maintenance, notifications, calendar, reports, and account access work. Document uploads stay off
+> until file storage and a malware scanner exist. Merges to `main` deploy to TEST; a verified
+> version reaches PROD through a manually started and approved workflow.
 
 ## Initial product defaults
 
