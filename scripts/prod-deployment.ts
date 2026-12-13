@@ -26,6 +26,7 @@ interface Selection {
 }
 
 interface DeploymentChoice {
+  operation: string;
   apps: string[];
   live: Record<string, string | null>;
   target: string;
@@ -142,13 +143,23 @@ export function migrationsCompatibility(
   return status === 1 ? 'different' : 'unknown';
 }
 
-export function appsToDeploy({ apps, live, target, affectedSince }: DeploymentChoice): string[] {
+// Nx compares forward in history only: between a newer running commit and an older target it finds
+// nothing changed. A rollback therefore deploys every app that does not run the target already.
+export function appsToDeploy({
+  operation,
+  apps,
+  live,
+  target,
+  affectedSince,
+}: DeploymentChoice): string[] {
   return apps.filter((app) => {
     const commit = live[app] ?? null;
 
     if (commit === null) return true;
 
     if (commit === target) return false;
+
+    if (operation === ROLLBACK) return true;
 
     return affectedSince(commit).includes(app);
   });
@@ -237,6 +248,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
 
     const selected = appsToDeploy({
+      operation,
       apps,
       live,
       target,

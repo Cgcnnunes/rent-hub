@@ -631,9 +631,10 @@ promoted.
 
 `plan` selects an app when the environment has no known version of it, or when the app is affected
 between the commit the environment runs and the selected commit; an app already at the selected
-commit is left out. For `rollback` it first stops when the environment already runs the version, or
-when the files in `apps/api/migrations/` differ between the selected commit and the commit the API
-runs, or when that commit is unknown.
+commit is left out. For `rollback` it selects every app that is not at the selected commit, because
+Nx reports nothing affected when it compares a newer commit with an older one. Before that it stops
+when the environment already runs the version, or when the files in `apps/api/migrations/` differ
+between the selected commit and the commit the API runs, or when that commit is unknown.
 
 A Worker whose status cannot be read counts as having no known version.
 

@@ -69,7 +69,8 @@ flowchart TD
    `prod-deployment.ts plan` reads the commit each PROD Worker runs:
    - An app is deployed when PROD has no known version of it, or when it changed between the commit
      PROD runs and the selected version. An app already at the selected version is skipped, so a
-     retry after a partial failure deploys only what is missing.
+     retry after a partial failure deploys only what is missing. A rollback deploys every app that
+     is not at the selected version, changed or not.
    - For a rollback, the database migrations in
      [`apps/api/migrations/`](../../../apps/api/migrations/) must be identical in the selected
      version and in the version the PROD API runs. If they differ, or the running version is
@@ -117,8 +118,10 @@ selection.
 On 2026-12-08 the first real run released `v0.2.3`: the check, the approval step, the deployment of
 both apps, verification, promotion to the latest release, and the deployment description all worked
 as described. The releases of `v0.26.0`, which applied the first migrations, and `v0.27.0` followed
-on 2026-12-11. A rollback, a failed run, and a retry have not happened yet; record the first of each
-in the [runbooks](../../RUNBOOKS.md).
+on 2026-12-11. `v0.28.0` followed on 2026-12-13. The first rollback, the same day,
+[deployed nothing](../../RUNBOOKS.md#roll-back-prod) although the run succeeded; the selection of
+apps is corrected since, and no corrected rollback has run on PROD yet. A failed run and a retry
+have not happened yet; record the first of each in the [runbooks](../../RUNBOOKS.md).
 
 The `prod` environment accepts deployments only from tags matching `v*`, so GitHub itself rejects a
 run started from a branch, whatever that branch's copy of this workflow contains.

@@ -65,6 +65,7 @@ test('keeps a failed release retryable', () => {
   // The retry deploys only the app that the failed attempt did not reach.
   assert.deepEqual(
     appsToDeploy({
+      operation: 'release',
       apps: ['api', 'web'],
       live: { api: 'new', web: 'old' },
       target: 'new',
@@ -114,6 +115,7 @@ test('deploys only apps that differ from what PROD runs', () => {
 
   assert.deepEqual(
     appsToDeploy({
+      operation: 'release',
       apps: ['api', 'web'],
       live: { api: 'old-web-only', web: 'old-web-only' },
       target: 'new',
@@ -124,6 +126,7 @@ test('deploys only apps that differ from what PROD runs', () => {
 
   assert.deepEqual(
     appsToDeploy({
+      operation: 'release',
       apps: ['api', 'web'],
       live: { api: null, web: 'new' },
       target: 'new',
@@ -134,6 +137,7 @@ test('deploys only apps that differ from what PROD runs', () => {
 
   assert.deepEqual(
     appsToDeploy({
+      operation: 'release',
       apps: ['api', 'web'],
       live: { api: 'new', web: 'new' },
       target: 'new',
@@ -141,6 +145,25 @@ test('deploys only apps that differ from what PROD runs', () => {
     }),
     [],
   );
+});
+
+test('a rollback deploys every app that does not run the version already', () => {
+  // What Nx answers when the version PROD runs is newer than the target.
+  const affectedSince = (): string[] => [];
+
+  const rollback = (live: Record<string, string>): string[] =>
+    appsToDeploy({
+      operation: 'rollback',
+      apps: ['api', 'web'],
+      live,
+      target: 'old',
+      affectedSince,
+    });
+
+  assert.deepEqual(rollback({ api: 'new', web: 'new' }), ['api', 'web']);
+
+  // The retry of a rollback that reached only the API.
+  assert.deepEqual(rollback({ api: 'old', web: 'new' }), ['web']);
 });
 
 test('compares database migrations between two commits', () => {
