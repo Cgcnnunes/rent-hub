@@ -106,6 +106,12 @@ function toApiError(error: unknown): ApiError | null {
         ErrorCodeEnum.SCAN_UNAVAILABLE,
         'The file could not be checked. Nothing was saved; try again later.',
       );
+    case 'storage_full':
+      return new ApiError(
+        HttpStatusEnum.INSUFFICIENT_STORAGE,
+        ErrorCodeEnum.STORAGE_FULL,
+        'There is no space for more documents. Nothing was saved.',
+      );
     case 'too_large':
       return fileTooLarge();
     case 'uploads_unavailable':

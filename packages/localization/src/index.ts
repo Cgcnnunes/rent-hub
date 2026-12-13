@@ -250,6 +250,8 @@ export const MESSAGES = {
   documentErrorRejected: 'O ficheiro não passou na verificação de segurança e não foi guardado.',
   documentErrorScan:
     'Não foi possível verificar o ficheiro agora. Nada foi guardado. Tente mais tarde.',
+  documentErrorStorageFull:
+    'Não há espaço para guardar mais documentos. Nada foi guardado. Contacte quem gere o Rent Hub.',
   documentErrorTooLarge: 'O ficheiro tem mais de 20 MB. Escolha um mais pequeno.',
   documentErrorType:
     'Só pode guardar um PDF ou uma fotografia JPEG ou PNG. Escolha outro ficheiro.',
@@ -997,6 +999,8 @@ export const MESSAGES = {
   userMenuLabel: 'Sessão iniciada como',
   usageEmailAdvice:
     'Os limites diários recomeçam às 00:00 UTC. Se o aviso se repetir, veja a utilização no painel da Cloudflare antes que os pedidos comecem a falhar.',
+  usageEmailFilesAdvice:
+    'O espaço dos documentos e as operações sobre ficheiros não param no limite gratuito: a Cloudflare cobra o que passar. Um documento apagado só liberta espaço ao fim de 30 dias.',
   usageEmailIntro:
     'A conta Cloudflare do Rent Hub está perto dos limites gratuitos. Valores do dia indicado, em UTC:',
   usageEmailSubject: 'Rent Hub: utilização perto do limite gratuito',
@@ -1005,6 +1009,9 @@ export const MESSAGES = {
   usageMeasureD1DatabaseSize: 'Tamanho da base de dados',
   usageMeasureD1RowsRead: 'Linhas lidas nas bases de dados',
   usageMeasureD1RowsWritten: 'Linhas escritas nas bases de dados',
+  usageMeasureFileReads: 'Leituras de ficheiros neste mês',
+  usageMeasureFileStorage: 'Espaço dos documentos',
+  usageMeasureFileWrites: 'Escritas de ficheiros neste mês',
   usageMeasureWorkerRequests: 'Pedidos aos Workers',
   usageOf: 'de',
   verifyChecking: 'A confirmar o seu endereço de email…',

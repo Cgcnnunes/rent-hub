@@ -98,6 +98,22 @@ describe('the usage check', () => {
     );
   });
 
+  it('says that files are billed above their allowance instead of refused', async () => {
+    const filling = dependencies(() =>
+      Promise.resolve([
+        { measure: UsageMeasureEnum.FILE_STORAGE, subject: null, used: 7_000_000_000 },
+      ]),
+    );
+
+    await checkUsage(filling);
+
+    const text = filling.emailSender.send.mock.calls[0]?.[0]?.text;
+
+    expect(text).toContain('- Espaço dos documentos: 7000 MB de 10\u00a0000 MB (70%), aviso');
+    expect(text).toContain('a Cloudflare cobra o que passar');
+    expect(text).not.toContain('Os limites diários recomeçam');
+  });
+
   it('logs a failed read by its error name only and fails the run', async () => {
     const failure = new Error('token rejected');
 

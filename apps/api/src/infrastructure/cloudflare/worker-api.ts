@@ -9,7 +9,8 @@ import type { SqlDatabase } from '../sql/index.ts';
 
 import { createCloudflareEmailSender } from './cloudflare-email-sender.ts';
 import { createCloudflareUsageSource } from './cloudflare-usage-source.ts';
-import type { Fetcher } from './cloudflare-usage-source.ts';
+import type { Fetcher } from './cloudflare-analytics.ts';
+import { createR2FileStorage } from './r2-file-storage.ts';
 import { EmailDeliveryEnum } from './worker-configuration.ts';
 import type { WorkerConfiguration, WorkerEmail } from './worker-configuration.ts';
 
@@ -17,8 +18,8 @@ const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip';
 
 const NO_FILE_STORAGE_MESSAGE = 'No file storage is configured';
 
-// No bucket is bound yet (#12) and no malware scanner is configured (#23), so the API accepts no
-// file and none can exist. Uploads answer UPLOADS_UNAVAILABLE before they reach the storage.
+// Used where no bucket is bound, so no file can exist. No malware scanner is configured yet (#23),
+// so uploads answer UPLOADS_UNAVAILABLE before they reach any storage.
 const NO_FILE_STORAGE: FileStorage = {
   delete: () => Promise.resolve(),
   get: () => Promise.resolve(null),
@@ -43,7 +44,7 @@ export function createWorkerUsageCheck(
   configuration: WorkerConfiguration,
   fetcher: Fetcher = globalFetcher,
 ): (() => Promise<unknown>) | null {
-  const { usage } = configuration;
+  const { files, usage } = configuration;
 
   if (!usage.enabled) return null;
 
@@ -52,7 +53,10 @@ export function createWorkerUsageCheck(
     emailSender: emailSenderFor(configuration.email, createD1Database(configuration.database)),
     logger: consoleLogger,
     recipient: usage.recipient,
-    source: createCloudflareUsageSource(usage.accountId, usage.apiToken, fetcher),
+    source: createCloudflareUsageSource(
+      { accountId: usage.accountId, apiToken: usage.apiToken, files: files.enabled },
+      fetcher,
+    ),
   };
 
   return () => checkUsage(dependencies);
@@ -62,13 +66,16 @@ export function createWorkerUsageCheck(
 export function createWorkerApplication(configuration: WorkerConfiguration): Application {
   const database = createD1Database(configuration.database);
 
+  const { files } = configuration;
+
   return createApplication({
     appOrigin: configuration.appOrigin,
     database,
     emailSender: emailSenderFor(configuration.email, database),
-    fileStorage: NO_FILE_STORAGE,
+    fileStorage: files.enabled ? createR2FileStorage(files.bucket) : NO_FILE_STORAGE,
     identifierKey: configuration.identifierKey,
     logger: consoleLogger,
+    maximumStoredBytes: files.enabled ? files.limitBytes : undefined,
     passwordIterations: configuration.passwordIterations,
   });
 }

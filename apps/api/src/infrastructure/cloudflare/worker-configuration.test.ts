@@ -27,6 +27,14 @@ const USAGE = {
   USAGE_API_TOKEN: 'analytics-read-token',
 };
 
+const BUCKET = {
+  delete: () => Promise.resolve(),
+  get: () => Promise.resolve(null),
+  put: () => Promise.resolve(null),
+};
+
+const FILES = { FILES: BUCKET, FILES_LIMIT_BYTES: '8000000000' };
+
 function invalidNames(settings: Record<string, unknown>): string[] {
   const result = readWorkerConfiguration(settings);
 
@@ -41,6 +49,7 @@ describe('the Worker configuration', () => {
         database: DATABASE,
         email: { delivery: 'outbox' },
         environment: 'test',
+        files: { enabled: false },
         identifierKey: VALID.IDENTIFIER_KEY,
         passwordIterations: 100_000,
         usage: { enabled: false },
@@ -111,6 +120,28 @@ describe('the Worker configuration', () => {
 
   it('never records emails in PROD', () => {
     expect(invalidNames({ ...VALID, RENT_HUB_ENV: 'prod' })).toEqual(['EMAIL_DELIVERY']);
+  });
+
+  it('keeps files in a bucket that has a limit of its own', () => {
+    const result = readWorkerConfiguration({ ...VALID, ...FILES });
+
+    expect(result.ok && result.configuration.files).toEqual({
+      bucket: BUCKET,
+      enabled: true,
+      limitBytes: 8_000_000_000,
+    });
+  });
+
+  it.each([
+    ['FILES', undefined],
+    ['FILES', 'rent-hub-files-test'],
+    ['FILES_LIMIT_BYTES', undefined],
+    ['FILES_LIMIT_BYTES', ''],
+    ['FILES_LIMIT_BYTES', '8 GB'],
+    // More than R2 stores without a charge.
+    ['FILES_LIMIT_BYTES', '10000000001'],
+  ])('refuses files with %s set to %j', (name, value) => {
+    expect(invalidNames({ ...VALID, ...FILES, [name]: value })).toEqual([name]);
   });
 
   it('turns the usage check on with its account, and ignores its secrets alone', () => {

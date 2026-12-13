@@ -105,6 +105,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
   [ErrorCodeEnum.FORBIDDEN]: MESSAGES.portfolioErrorForbidden,
   [ErrorCodeEnum.NOT_FOUND]: MESSAGES.documentErrorMissing,
   [ErrorCodeEnum.SCAN_UNAVAILABLE]: MESSAGES.documentErrorScan,
+  [ErrorCodeEnum.STORAGE_FULL]: MESSAGES.documentErrorStorageFull,
   [ErrorCodeEnum.UNSUPPORTED_MEDIA_TYPE]: MESSAGES.documentErrorType,
   [ErrorCodeEnum.UPLOADS_UNAVAILABLE]: MESSAGES.documentErrorUnavailable,
 };

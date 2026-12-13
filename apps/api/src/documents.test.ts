@@ -35,6 +35,8 @@ const HOUSE = {
 type Data = Record<string, unknown> & { id: string };
 
 interface Upload {
+  // Whose account the file goes to; the owner's unless given.
+  account?: TestUser;
   body?: Uint8Array<ArrayBuffer> | null;
   mediaType?: string | null;
   name?: string | null;
@@ -106,7 +108,7 @@ describe('documents', () => {
     });
 
     return target.handler(
-      new Request(`${TEST_BASE_URL}${path('/documents')}?${query.toString()}`, {
+      new Request(`${TEST_BASE_URL}${path('/documents', options.account)}?${query.toString()}`, {
         body: options.body === undefined ? pdf() : options.body,
         headers,
         method: 'POST',
@@ -251,6 +253,34 @@ describe('documents', () => {
       expect(await code(response)).toBe('SCAN_UNAVAILABLE');
       expect(fileStorage.files.size).toBe(0);
       expect(await list()).toEqual([]);
+    });
+
+    it('refuses a file that does not fit, counting every account and deleted documents', async () => {
+      const size = pdf().byteLength;
+
+      const limited = createHarness(database, undefined, {
+        fileStorage,
+        malwareScanner,
+        maximumStoredBytes: size * 2,
+      });
+
+      const first = await uploaded();
+
+      const otherId = await otherAccountProperty();
+
+      expect(
+        (await upload({ account: outsider, recordId: otherId, user: outsider }, limited)).status,
+      ).toBe(201);
+      expect(await remove(`/documents/${first.id}`)).toBe(204);
+
+      const scansBefore = scanned;
+
+      const response = await upload({}, limited);
+
+      expect(response.status).toBe(507);
+      expect(await code(response)).toBe('STORAGE_FULL');
+      expect(scanned).toBe(scansBefore);
+      expect(fileStorage.files.size).toBe(2);
     });
 
     it('refuses a type outside PDF, JPEG, and PNG', async () => {

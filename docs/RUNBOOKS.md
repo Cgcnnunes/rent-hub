@@ -436,9 +436,10 @@ database; only a [copy](#take-a-copy-of-a-database) taken beforehand does.
    again, because it was in the lost database. To bring data back, follow
    [Recover the database](#recover-the-database). Each part has been run for this project, but never
    together as a rebuild.
-9. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the
-   bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never
-   run for this project.
+9. **Files.** R2 is not in use. The owner accepted its billing on 2026-12-13; add the subscription,
+   then create the bucket with
+   `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never run for
+   this project.
 
 ### Keeping this safe in a public repository
 

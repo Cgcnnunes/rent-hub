@@ -65,6 +65,9 @@ const SELECT_USAGE_SQL = `
   FROM documents WHERE account_id = ?
 `;
 
+const SELECT_STORED_BYTES_SQL =
+  'SELECT COALESCE(SUM(size_bytes), 0) AS stored_bytes FROM documents';
+
 /**
  * Holds only while the record has no document that is not deleted. Each record
  * type adds it to its own deletion so that a document attached at the same
@@ -254,6 +257,12 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
           values: [item.deletedAt, item.accountId, item.resourceId],
         },
       ]);
+    },
+
+    async storedBytes() {
+      const rows = await database.query({ sql: SELECT_STORED_BYTES_SQL, values: [] });
+
+      return numberColumn(rows[0], 'stored_bytes');
     },
 
     update(record, activity) {

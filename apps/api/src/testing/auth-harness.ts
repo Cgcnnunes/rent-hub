@@ -43,6 +43,7 @@ export interface HarnessExtras {
   fileStorage?: FileStorage;
   logger?: Logger;
   malwareScanner?: MalwareScanner;
+  maximumStoredBytes?: number;
   portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
 }
@@ -105,6 +106,7 @@ export function createHarness(
     identifierKey: TEST_IDENTIFIER_KEY,
     logger: extras.logger ?? { error() {}, info() {} },
     malwareScanner: extras.malwareScanner,
+    maximumStoredBytes: extras.maximumStoredBytes,
     passwordIterations,
     portfolioGuards: extras.portfolioGuards,
     resources: extras.resources,

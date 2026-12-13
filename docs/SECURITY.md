@@ -165,12 +165,14 @@ least-privilege access. Store file metadata and keys in the database, not file b
 
 Implemented for documents: every file is read into memory with a hard 20 MB limit, its type is taken
 from its first bytes and must be PDF, JPEG, or PNG, and it is scanned for malware before it is
-stored. An environment without a scanner refuses all uploads; only local development has one, a
-stand-in that recognises the standard antivirus test file and is not a real scanner. Files are
-downloaded only through the authenticated API, as attachments that the browser may not run or embed,
-and storage keys are never returned. Each read applies the member's current access to Documents and
-to the area of the record the document belongs to. The type check looks at the file signature only:
-it does not prove that a file is well formed or harmless, which is the scanner's job.
+stored. A deployed environment keeps files in a private R2 bucket that only its API Worker is bound
+to, once one exists. An environment without a scanner refuses all uploads; only local development
+has one, a stand-in that recognises the standard antivirus test file and is not a real scanner.
+Files are downloaded only through the authenticated API, as attachments that the browser may not run
+or embed, and storage keys are never returned. Each read applies the member's current access to
+Documents and to the area of the record the document belongs to. The type check looks at the file
+signature only: it does not prove that a file is well formed or harmless, which is the scanner's
+job.
 
 The current preference is EU data storage where Cloudflare Free supports it. EU-only request
 processing is not a launch guarantee. The

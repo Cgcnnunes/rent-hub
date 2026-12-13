@@ -179,9 +179,7 @@ test.describe('documents', () => {
     expect(uploads(documents)).toHaveLength(0);
   });
 
-  test('explains a file that failed the security check and lets the person try again', async ({
-    page,
-  }) => {
+  test('explains why a file was not saved and lets the person try again', async ({ page }) => {
     documents.failNext = { code: 'FILE_REJECTED', status: 422 };
 
     await page.goto('/documents/new');
@@ -198,6 +196,11 @@ test.describe('documents', () => {
     await page.getByRole('button', { name: SAVE }).click();
 
     await expect(page.locator(ALERT)).toContainText('Não foi possível verificar o ficheiro agora.');
+
+    documents.failNext = { code: 'STORAGE_FULL', status: 507 };
+    await page.getByRole('button', { name: SAVE }).click();
+
+    await expect(page.locator(ALERT)).toContainText('Não há espaço para guardar mais documentos.');
 
     await page.getByRole('button', { name: SAVE }).click();
 
