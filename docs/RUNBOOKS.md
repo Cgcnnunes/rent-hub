@@ -94,8 +94,9 @@ earlier target still has the fault.
 `v0.28.3`, released the same day, is the first version with the corrected selection of apps, so it
 is the oldest version that can be rolled back to. If it is broken in PROD before a newer version has
 been released, release a new version with the fix or with the change reverted. No corrected rollback
-has run on PROD yet: practise one once a version newer than `v0.28.3` has been released, and record
-it here.
+has run on PROD yet: practise one once a newer version that changes both apps, without a new
+migration, has been released, and record it here. A version that changes only documentation or
+scripts is not enough: its release deploys no app, so PROD has no newer code to go back from.
 
 1. **Choose the target.** It must be shown as a release, not a pre-release: only versions that a
    `release` run deployed and verified qualify.
