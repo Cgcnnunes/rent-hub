@@ -80,14 +80,19 @@ export function editContractPath(contractId: string): string {
   return `${PagePathEnum.EDIT_CONTRACT}?${PageParameterEnum.ID}=${contractId}`;
 }
 
-// The current calendar day in Portugal, as YYYY-MM-DD.
-export function today(): string {
+// The calendar day of a moment, as YYYY-MM-DD, in a time zone.
+export function dayIn(timeZone: string, moment: Date): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
-    timeZone: TimeZoneEnum.BUSINESS,
+    timeZone,
     year: 'numeric',
-  }).format(new Date());
+  }).format(moment);
+}
+
+// The current calendar day in Portugal, as YYYY-MM-DD.
+export function today(): string {
+  return dayIn(TimeZoneEnum.BUSINESS, new Date());
 }
 
 // Returns a formatter of calendar days (YYYY-MM-DD) in the date format the person chose.

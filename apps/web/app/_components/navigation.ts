@@ -91,7 +91,7 @@ const ITEMS: NavigationItem[] = [
   areaItem('activity', false, PagePathEnum.ACTIVITY),
   {
     area: null,
-    href: null,
+    href: PagePathEnum.DELETED_ITEMS,
     icon: 'deleted',
     key: 'deleted',
     label: MESSAGES.navDeletedItems,

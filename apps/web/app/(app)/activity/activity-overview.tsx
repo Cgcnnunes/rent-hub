@@ -1,13 +1,12 @@
 'use client';
 
-import { ISO_DATE_LOCALE } from '@rent-hub/contracts';
 import type { ActivityEntry } from '@rent-hub/contracts';
 import { LOCALE, MESSAGES } from '@rent-hub/localization';
 import type { ReactNode } from 'react';
 
 import { FormError, PageHeader, Panel, useActionStatus, useSession } from '../../_components';
 import { listActivity } from '../../_lib';
-import { useDay } from '../contracts';
+import { dayIn, useDay } from '../contracts';
 import { daysFrom } from '../notifications';
 import { LoadPending, useLoad } from '../properties';
 import { ReportLoadFailure, reportFailure } from '../reports';
@@ -17,16 +16,6 @@ import { activityArea, activitySentence } from './activity-sentences';
 const TODAY = 0;
 
 const YESTERDAY = 1;
-
-// The calendar day of a moment, as YYYY-MM-DD, in the person's time zone.
-function dayIn(timeZone: string, moment: Date): string {
-  return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone,
-    year: 'numeric',
-  }).format(moment);
-}
 
 // The entries of each day, newest day first, keeping the order of the list.
 function byDay(entries: readonly ActivityEntry[], timeZone: string): [string, ActivityEntry[]][] {

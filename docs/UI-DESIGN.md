@@ -159,7 +159,8 @@ one thing, every step is an ordinary link, and the browser's back button works.
 - **Results** are announced in a status line at the top of the property page.
 
 There is no separate tenants page yet; "Inquilinos" stays "Em breve" in the navigation. Archiving a
-tenant and restoring deleted records have no pages.
+tenant has no page. Deleted records are recovered on the
+[deleted-items page](#implemented-deleted-items-page).
 
 ## Implemented contract pages
 
@@ -264,9 +265,10 @@ websites.
 - **Access:** a Viewer of payments sees everything without any button that changes data. A contract
   that is not signed has no rent page.
 
-Recovering a deleted rent or receipt has no page yet, and neither do changing a discount, a deposit
-record, or a proposal in place (they are removed or cancelled and added again), the notice document
-of a rent change, the 90-day forecast, and the reports.
+A deleted rent or receipt is recovered on the [deleted-items page](#implemented-deleted-items-page).
+There is no page yet for changing a discount, a deposit record, or a proposal in place (they are
+removed or cancelled and added again), the notice document of a rent change, the 90-day forecast,
+and the reports.
 
 ## Implemented document pages
 
@@ -303,8 +305,8 @@ websites.
   changes. A member with No access does not see the area or the panels. The records offered in the
   second step are those the member can see.
 
-Recovering a deleted document has no page yet. The tenant has no page of its own, so a tenant's
-documents appear only in Documentos.
+A deleted document is recovered on the [deleted-items page](#implemented-deleted-items-page). The
+tenant has no page of its own, so a tenant's documents appear only in Documentos.
 
 ## Implemented expense pages
 
@@ -349,9 +351,10 @@ websites.
   page explains why. A member without access to Imóveis sees "Nome reservado" instead of property
   names and no property choice.
 
-Recovering a deleted expense has no page yet. The lists are not paged, the period choice offers
-whole years only, and the expense report belongs to its own feature. An expense is linked to a piece
-of work on the [maintenance pages](#implemented-maintenance-pages).
+A deleted expense is recovered on the [deleted-items page](#implemented-deleted-items-page). The
+lists are not paged, the period choice offers whole years only, and the expense report belongs to
+its own feature. An expense is linked to a piece of work on the
+[maintenance pages](#implemented-maintenance-pages).
 
 ## Implemented maintenance pages
 
@@ -400,9 +403,9 @@ experience of websites. The pages call a maintenance record "trabalho".
   costs are not shown. A member without access to Imóveis sees "Nome reservado" instead of property
   names.
 
-Recovering deleted work has no page yet. The list is not paged, the steps always record open work
-(work that is already done is recorded and then completed), and maintenance does not appear in the
-dashboard or the reports yet.
+Deleted work is recovered on the [deleted-items page](#implemented-deleted-items-page). The list is
+not paged, the steps always record open work (work that is already done is recorded and then
+completed), and maintenance does not appear in the dashboard or the reports yet.
 
 ## Implemented notification and calendar pages
 
@@ -498,6 +501,31 @@ experience of websites.
 
 The reports cannot yet be narrowed to one property or type, printed, or exported, and the activity
 does not name other members or link to the records.
+
+## Implemented deleted-items page
+
+"Itens eliminados" (`/deleted-items`) lists the records deleted in the last 30 days that the member
+may see. The owner chose this of four variants on 2026-12-13.
+
+- **Most urgent first:** when a record the member may recover has seven days left or fewer, a box at
+  the top names it, says when it disappears for ever, and offers "Recuperar".
+- **The other records** follow in one list, the one that disappears first at the top, each with its
+  kind, the day it was deleted, and the last day to recover it. Seven days or fewer show as
+  "Atenção: faltam 2 dias", in words as well as color.
+- **Recovering** takes one press and asks for no confirmation, because it loses nothing. The page
+  then says what was recovered, adds that deleted rooms and documents are recovered one by one, and
+  moves the focus to that message.
+- **A record of another deleted record,** such as a room of a deleted property, has no button and
+  names the record to recover first. When the member cannot see that other record, the API refuses
+  and the page explains why.
+- **Access:** a Viewer of an area sees its records without the button, and is told to ask the owner.
+- **Names:** the API names contracts, rents, receipts, and deposit records by their dates; the page
+  shows those dates in the person's format. An unknown kind shows as "Registo".
+- **A list that is out of date:** when a record was already recovered or removed, the page says so
+  and loads the list again.
+
+A record cannot be deleted permanently before its 30 days end, and nothing recovers a record
+together with its rooms or documents.
 
 ## Implemented themes
 

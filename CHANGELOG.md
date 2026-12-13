@@ -5,6 +5,7 @@ its pull requests.
 
 ## Unreleased
 
+- A page lists the records deleted in the last 30 days and recovers them.
 - The browser journeys cover an invited member's refused access and restoring deleted records.
 - The repository uses the shared commit-message and formatting configuration.
 - The runbooks cover database copies and recovery, restoring records, account access, and incidents.
