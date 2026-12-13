@@ -126,6 +126,8 @@ prematurely:
 apps/
   web/                 Next.js client
   api/                 HTTP boundary and Node/Workers entry points
+services/
+  scanner/             Malware scanner container, outside Cloudflare
 packages/
   application/         Use cases, DTOs, and ports
   domain/              Business rules, entities, and value objects

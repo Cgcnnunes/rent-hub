@@ -231,6 +231,8 @@ working on the web app.
   `packages/contracts` and `packages/localization`.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.
+- [`services/scanner`](../services/scanner/README.md): the malware scanner service, with its
+  container image. It is not an app, because it does not run on Cloudflare; it is not deployed yet.
 - `tests/journeys`: browser journeys through the website and the whole API, in local workerd and on
   the Node server. Nx marks it as depending on both apps, so a change to either runs it; it is
   checked with the shared projects and never deployed.
