@@ -1315,9 +1315,9 @@ workerd. Every one requires a session; changes also require the application orig
    Contract and maintenance transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the
    [implemented rent endpoints](#implemented-rent-endpoints).
-5. The malware scanner and the bucket of each environment, without which no deployed environment
-   accepts uploads. Content verification, delivery safeguards, and cleanup are decided; see the
-   [implemented document endpoints](#implemented-document-endpoints).
+5. The malware scanner's connection and the PROD bucket's binding, without which no deployed
+   environment accepts uploads. Content verification, delivery safeguards, and cleanup are decided;
+   see the [implemented document endpoints](#implemented-document-endpoints).
 6. User-profile deletion and changing a user's email address.
 7. Export requirements for reports and the dashboard. Aggregation windows and partial access are
    decided; see the [dashboard endpoint](#implemented-dashboard-endpoint).

@@ -286,8 +286,8 @@ The remaining foundation work includes:
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, the owner's domain for email
   sending, and wiring authentication into the Worker entry point.
-- A real malware scanner, streaming of downloads, and the R2 buckets that the storage adapter needs.
-  The document API and pages exist; see the
+- The API's connection to the malware scanner, streaming of downloads, and the PROD bucket's
+  binding. The document API and pages exist; see the
   [document endpoints](API.md#implemented-document-endpoints) and the
   [document pages](UI-DESIGN.md#implemented-document-pages).
 

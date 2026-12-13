@@ -50,14 +50,15 @@ only in the EU. Cloudflare Worker code may execute globally on the selected plan
 this preference as a legal-compliance guarantee.
 
 R2 is the one planned service that can create charges: it needs a subscription and bills usage above
-its monthly allowance with no spending cap. Do not create a bucket until the owner accepts that.
+its monthly allowance with no spending cap. The owner accepted that on 2026-12-13.
 
 ## Environment resources
 
 The TEST and PROD databases and the two Workers of each environment exist (created 2026-12-08; the
-PROD Workers by the first PROD deployment, `v0.2.3`). These names are reserved so that every
-resource states its environment. The [environment check](../scripts/README.md#check-environmentsts)
-rejects Cloudflare configuration that breaks them.
+PROD Workers by the first PROD deployment, `v0.2.3`), and so do both R2 buckets (created 2026-12-13,
+EU jurisdiction, no public access). These names are reserved so that every resource states its
+environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare
+configuration that breaks them.
 
 | Resource           | TEST                         | PROD                    |
 | ------------------ | ---------------------------- | ----------------------- |
@@ -98,8 +99,9 @@ run-time check with the first database adapter.
 
 ### Provisioning checklist
 
-Done for TEST on 2026-12-08 except step 4: R2 is not enabled. Step 7 is configured for TEST in the
-API's `wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
+Done for TEST on 2026-12-08, and step 4 on 2026-12-13. For PROD the bucket exists but is not bound.
+No budget alert is recorded as set for either. Step 7 is configured for TEST in the API's
+`wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
 authentication and created the TEST token and GitHub environment; the deployment workflow has since
 used the token successfully. For PROD, the database, the Worker configuration, and the `prod` GitHub
 environment with the owner as required reviewer were created on 2026-12-08, and its token has been

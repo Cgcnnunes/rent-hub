@@ -9,13 +9,21 @@
         "APP_ORIGIN": "https://rent.test.cgcn.app",
         "EMAIL_DELIVERY": "cloudflare",
         "EMAIL_FROM": "noreply@cgcn.app",
-        "PASSWORD_ITERATIONS": "100000"
+        "PASSWORD_ITERATIONS": "100000",
+        "FILES_LIMIT_BYTES": "1000000000"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "rent-hub-test",
           "database_id": "fee6341b-2c64-47e1-bd43-6e52bd487248"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "rent-hub-files-test",
+          "jurisdiction": "eu"
         }
       ],
       "send_email": [{ "name": "EMAIL" }],
