@@ -2,9 +2,9 @@
 
 ## Status
 
-TEST and PROD run the whole API and the website. PROD has been released four times: `v0.2.3` on
-2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0` on 2026-12-13. Each runbook says
-which of its steps have been run and which have not.
+TEST and PROD run the whole API and the website. PROD has been released five times: `v0.2.3` on
+2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0` and `v0.28.3` on 2026-12-13. Each
+runbook says which of its steps have been run and which have not.
 
 Not yet working on a real environment: a [rollback](#roll-back-prod), which deployed nothing when it
 was first tried. Not yet tested there: [loading a copy into a new database](#recover-the-database).
@@ -57,8 +57,9 @@ Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps
 the run waited for the owner's approval, both apps were deployed and verified, the pre-release
 became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed:
 api,web". The run took about six minutes, five of them waiting for approval. `v0.26.0` and `v0.27.0`
-followed the same steps on 2026-12-11, and `v0.28.0` on 2026-12-13. Not yet observed: a release that
-deploys only one app, a failed run, and a retry.
+followed the same steps on 2026-12-11, and `v0.28.0` and `v0.28.3` on 2026-12-13. `v0.28.3` was the
+first release to deploy only one app, the API, because the website had not changed. Not yet
+observed: a failed run and a retry.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST
    workflow. It must be newer than the latest release.
@@ -87,10 +88,14 @@ repository administrator can bypass the environment rules.
 
 **No version up to `v0.28.2` can be rolled back to with this workflow.** On 2026-12-13 the first
 rollback, from `v0.28.0` to `v0.27.0`, passed every check and reported success, but deployed no app:
-PROD kept running `v0.28.0`. The selection of apps is corrected in later versions, but a rollback
-uses the scripts of the version it goes back to, so every earlier target still has the fault. If one
-of those versions is broken in PROD, release a new version with the fix or with the change reverted.
-Practise a rollback once two corrected versions have been released, and record it here.
+PROD kept running `v0.28.0`. A rollback uses the scripts of the version it goes back to, so every
+earlier target still has the fault.
+
+`v0.28.3`, released the same day, is the first version with the corrected selection of apps, so it
+is the oldest version that can be rolled back to. If it is broken in PROD before a newer version has
+been released, release a new version with the fix or with the change reverted. No corrected rollback
+has run on PROD yet: practise one once a version newer than `v0.28.3` has been released, and record
+it here.
 
 1. **Choose the target.** It must be shown as a release, not a pre-release: only versions that a
    `release` run deployed and verified qualify.

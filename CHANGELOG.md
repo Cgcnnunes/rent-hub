@@ -5,6 +5,10 @@ its pull requests.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.28.3 — 2026-12-13
+
 - A rollback of PROD deploys the older version; before, it succeeded without deploying anything.
 - Going back to earlier data was practised on TEST, and the runbook records the result.
 - The browser journeys also run on the Node server, where they save, download, delete, and recover a
