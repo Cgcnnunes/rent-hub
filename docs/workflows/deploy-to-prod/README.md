@@ -120,9 +120,10 @@ both apps, verification, promotion to the latest release, and the deployment des
 as described. The releases of `v0.26.0`, which applied the first migrations, and `v0.27.0` followed
 on 2026-12-11. `v0.28.0` followed on 2026-12-13. The first rollback, the same day,
 [deployed nothing](../../RUNBOOKS.md#roll-back-prod) although the run succeeded; the selection of
-apps is corrected since `v0.28.3`, released that day as the first release to deploy only one app. No
-corrected rollback has run on PROD yet. A failed run and a retry have not happened yet; record the
-first of each in the [runbooks](../../RUNBOOKS.md).
+apps is corrected since `v0.28.3`, released that day as the first release to deploy only one app.
+After the release of `v0.28.5`, also that day, a rollback to `v0.28.3` and another back to `v0.28.5`
+each deployed both apps. A failed run and a retry have not happened yet; record the first of each in
+the [runbooks](../../RUNBOOKS.md).
 
 The `prod` environment accepts deployments only from tags matching `v*`, so GitHub itself rejects a
 run started from a branch, whatever that branch's copy of this workflow contains.

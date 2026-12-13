@@ -2,14 +2,13 @@
 
 ## Status
 
-TEST and PROD run the whole API and the website. PROD has been released five times: `v0.2.3` on
-2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0` and `v0.28.3` on 2026-12-13. Each
-runbook says which of its steps have been run and which have not.
+TEST and PROD run the whole API and the website. PROD has been released six times: `v0.2.3` on
+2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0`, `v0.28.3`, and `v0.28.5` on
+2026-12-13. Each runbook says which of its steps have been run and which have not.
 
-Not yet working on a real environment: a [rollback](#roll-back-prod), which deployed nothing when it
-was first tried. Not yet tested there: [loading a copy into a new database](#recover-the-database).
-Rehearse both before relying on them. Going back in time was practised on TEST on 2026-12-13, never
-on PROD.
+A [rollback](#roll-back-prod) was practised on PROD on 2026-12-13. Not yet tested on a real
+environment: [loading a copy into a new database](#recover-the-database). Rehearse it before relying
+on it. Going back in time was practised on TEST on 2026-12-13, never on PROD.
 
 ## Required runbooks
 
@@ -57,9 +56,9 @@ Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps
 the run waited for the owner's approval, both apps were deployed and verified, the pre-release
 became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed:
 api,web". The run took about six minutes, five of them waiting for approval. `v0.26.0` and `v0.27.0`
-followed the same steps on 2026-12-11, and `v0.28.0` and `v0.28.3` on 2026-12-13. `v0.28.3` was the
-first release to deploy only one app, the API, because the website had not changed. Not yet
-observed: a failed run and a retry.
+followed the same steps on 2026-12-11, and `v0.28.0`, `v0.28.3`, and `v0.28.5` on 2026-12-13.
+`v0.28.3` was the first release to deploy only one app, the API, because the website had not
+changed. Not yet observed: a failed run and a retry.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST
    workflow. It must be newer than the latest release.
@@ -93,10 +92,13 @@ earlier target still has the fault.
 
 `v0.28.3`, released the same day, is the first version with the corrected selection of apps, so it
 is the oldest version that can be rolled back to. If it is broken in PROD before a newer version has
-been released, release a new version with the fix or with the change reverted. No corrected rollback
-has run on PROD yet: practise one once a newer version that changes both apps, without a new
-migration, has been released, and record it here. A version that changes only documentation or
-scripts is not enough: its release deploys no app, so PROD has no newer code to go back from.
+been released, release a new version with the fix or with the change reverted.
+
+Verified so far: on 2026-12-13 PROD went from `v0.28.5` back to `v0.28.3`, and then returned to
+`v0.28.5`. Each run deployed both apps and took about a minute after the owner's approval.
+Cloudflare reported the chosen version for both apps, the API and the website answered, and the
+Releases page did not change. Both versions had the same features and migrations. Not yet observed:
+a rollback of a broken version, and a rollback stopped by the database check.
 
 1. **Choose the target.** It must be shown as a release, not a pre-release: only versions that a
    `release` run deployed and verified qualify.
@@ -108,8 +110,12 @@ scripts is not enough: its release deploys no app, so PROD has no newer code to 
    [runbook](#recover-the-database); no reverse migrations exist.
 4. **Check the result.** PROD answers at the addresses above, the Releases page is unchanged, and
    the `prod` deployment record of the run is described as a rollback and names the apps it
-   deployed. If it says `none`, nothing was rolled back.
+   deployed. If it says `none`, nothing was rolled back. The Releases page keeps showing the newest
+   release as the latest, so it does not tell which version PROD runs; the deployment record does.
 5. **Tell users** if the rollback removed something they could see.
+6. **Go forward again** by releasing a new version with the fix. To return to a version that PROD
+   ran before, select its tag and the operation `rollback` again: `release` refuses a version that
+   was already released.
 
 A rollback runs the workflow and checks of the older version, because GitHub takes the workflow file
 from the selected tag.

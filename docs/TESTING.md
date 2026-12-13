@@ -163,10 +163,10 @@ versions that already succeeded, retry, rollback only to a released version, a r
 every app not at the target, and the stop for different or unknown database migrations. The PROD
 workflow ran for the first time on 2026-12-08 (release `v0.2.3`); its first rollback, on 2026-12-13,
 deployed nothing, because the tests had not covered comparing a newer running version with an older
-target; a test now does. The corrected selection reached PROD in `v0.28.3`, but a corrected rollback
-and a failed run have not been observed. Every API test file first checks `RENT_HUB_ENV` and fails
-before running any test when it names another environment. See the
-[development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet
+target; a test now does. The corrected selection reached PROD in `v0.28.3`, and the same day PROD
+went back to it from `v0.28.5` and returned. A failed run has not been observed. Every API test file
+first checks `RENT_HUB_ENV` and fails before running any test when it names another environment. See
+the [development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet
 provide the complete coverage described below or deployed Worker verification.
 
 ## Test levels
