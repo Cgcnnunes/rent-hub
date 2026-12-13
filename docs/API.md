@@ -1222,10 +1222,8 @@ restoring also requires the application origin.
 | `POST /accounts/{accountId}/deleted-items/{resourceType}/{resourceId}/restore` | none                                           | `204`                                                                                       |
 | `GET /accounts/{accountId}/activity`                                           | optional `limit` and `cursor` query parameters | `200` with entries, newest first, and `page.nextCursor`                                     |
 
-- No business record can be deleted yet, because none exists. The list is therefore always empty in
-  a running API, and restore always answers `404`. The behavior below is tested with a record type
-  that exists only in the tests; each business feature registers its own type when it adds a delete
-  operation.
+- Each business feature registers its own record types when it adds a delete operation; the
+  feature's section names them. The website has no page for deleted items yet.
 - A deleted item has `resourceType`, `resourceId`, `label`, `area`, `associatedArea`, `parent` (a
   `resourceType` and `resourceId`, or `null`), `deletedAt`, `deletedByUserId`, and `purgeAfter`,
   which is 30 days after `deletedAt`.

@@ -2,11 +2,12 @@
 
 ## Status
 
-TEST runs the whole API and the website's static pages; PROD runs the API's health check and the
-website. The first PROD release, `v0.2.3`, was deployed on 2026-12-08. The
-[Deploy to TEST](#deploy-to-test) and [Cloudflare rebuild](#rebuild-the-cloudflare-environments)
-runbooks describe what exists and say what is not yet verified; the other runbooks must be completed
-and tested before production use.
+TEST and PROD run the whole API and the website. PROD has been released three times: `v0.2.3` on
+2026-12-08, and `v0.26.0` and `v0.27.0` on 2026-12-11. Each runbook says which of its steps have
+been run and which have not.
+
+Not yet tested on a real environment: a [rollback](#roll-back-prod), and
+[going back to earlier data](#recover-the-database). Rehearse both before relying on them.
 
 ## Required runbooks
 
@@ -34,9 +35,17 @@ Merging a pull request into `main` starts the
 The queue is a GitHub concurrency group with `queue: max`. Which apps are deployed is decided by
 comparing with the previous version's commit through the Nx project graph.
 
-Verified so far: on 2026-12-08 the first complete run deployed both apps, verified them, and created
-the pre-release `v0.1.0`. Not yet observed: two runs waiting on each other, and a retry after a real
-failure. Record the first of each here.
+Verified so far:
+
+- **First run:** on 2026-12-08 it deployed both apps, verified them, and created `v0.1.0`.
+- **Two runs waiting on each other:** on 2026-12-08, twice, a run started while another was
+  deploying and began its first job only after the other had finished.
+- **A failure recovered by a fix:** on 2026-12-11 the run for #100 failed its smoke check, because
+  the API answered `503` where the check expected `404`. It had already applied the migrations. The
+  run for the fix, #101, found none left to apply, deployed both apps, and created the version.
+- **A failure recovered by a re-run:** on 2026-12-11 the run for #107 failed because the website's
+  previous version was still live. Its second attempt passed. Checks now repeat for up to 90
+  seconds.
 
 ### Deploy to PROD
 
@@ -45,8 +54,9 @@ Written from the [PROD deployment workflow](workflows/deploy-to-prod/README.md).
 Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps. The check passed,
 the run waited for the owner's approval, both apps were deployed and verified, the pre-release
 became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed:
-api,web". The run took about six minutes, five of them waiting for approval. Not yet observed: a
-release that deploys only one app, a failed run, a retry, and a rollback.
+api,web". The run took about six minutes, five of them waiting for approval. `v0.26.0` and `v0.27.0`
+followed the same steps on 2026-12-11. Not yet observed: a release that deploys only one app, a
+failed run, a retry, and a rollback.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST
    workflow. It must be newer than the latest release.
@@ -80,8 +90,9 @@ Never performed; record the first real rollback here.
 2. **Start the workflow** as above, selecting the older tag and the operation `rollback`, and
    approve it.
 3. **If the run stops at the database check,** the target's migrations differ from those of the
-   running version, or the running version is unknown. Do not work around it. Restoring the database
-   or reversing migrations is a separate decision with its own procedure, which does not exist yet.
+   running version, or the running version is unknown. Do not work around it. Prefer a new version
+   that fixes the problem. Going back to earlier data is a separate decision with its own
+   [runbook](#recover-the-database); no reverse migrations exist.
 4. **Check the result.** PROD answers at the addresses above, the Releases page is unchanged, and
    the `prod` deployment record of the run is described as a rollback.
 5. **Tell users** if the rollback removed something they could see.
@@ -93,9 +104,82 @@ from the selected tag.
 
 The deployment workflows apply pending migrations before deploying the API; see
 [Deployment](DEPLOYMENT.md#database-migrations). A failed migration stops the run, and the next run
-tries again. Not yet observed: the first migration of the TEST and PROD databases. Still to document
-before PROD holds real data: migration review, backup and point-in-time recovery, and post-migration
-checks.
+tries again.
+
+Verified so far: on 2026-12-11 the deployment workflows applied migrations `0001` to `0015` to the
+empty TEST database, and then to the empty PROD database in the release of `v0.26.0`. The release of
+`v0.27.0` found nothing to apply. Not yet observed: a migration of a database that holds data, and a
+failed migration.
+
+Before releasing a version with a new migration to PROD:
+
+1. **Review it.** It must keep the running code working: it adds tables or columns and never removes
+   or renames what the previous version reads. It also makes a [rollback](#roll-back-prod) to any
+   earlier version impossible.
+2. **See that TEST took it.** The version's TEST run lists the migration as applied.
+3. **Take a copy of PROD** as [described below](#take-a-copy-of-a-database), and note the UTC time.
+4. **Release**, and check in the run that each migration is marked as applied.
+5. **Check the data.** Sign in to PROD and open a record of each kind the migration touched. If
+   something is wrong, stop using the app and decide whether to fix it with a new version or to
+   [recover the database](#recover-the-database).
+
+### Take a copy of a database
+
+D1 keeps seven days of history by itself, so a copy is needed only before a risky change or to keep
+data for longer. Nothing takes copies automatically.
+
+From `apps/api`, after `npx wrangler login`:
+
+`npx wrangler d1 export DB --env prod --remote --no-schema --output <path outside the repository>`
+
+Cloudflare states that the database answers no other request while an export runs, so choose a quiet
+moment. A copy of PROD holds tenants' personal data, email addresses, and password hashes: keep it
+on an encrypted disk, never in the repository or in a shared folder, and delete it when it is no
+longer needed.
+
+Use `--no-schema`. A full export **cannot be loaded again**: the accounts and memberships tables
+refer to each other, and the import stops with `no such table: main.account_memberships`. The
+structure comes from the migrations instead.
+
+Rehearsed on 2026-12-13 with the synthetic seed in local D1 only. Never run against TEST or PROD.
+
+### Recover the database
+
+This replaces current data with older data and cannot be undone by a deployment. Only the owner
+decides it, and it is never part of a rollback.
+
+**Within seven days, and the database still exists:** go back in time. Everything saved after the
+chosen moment is lost, for every account.
+
+1. Tell the users to stop using the app.
+2. From `apps/api`, run `npx wrangler d1 time-travel info DB --env prod` and write down the current
+   bookmark. It is the way back if the recovery makes things worse.
+3. Run
+   `npx wrangler d1 time-travel restore DB --env prod --timestamp=<UTC time, such as 2026-12-13T09:00:00Z>`,
+   with a time just before the damage.
+4. Run `npx wrangler d1 migrations list DB --env prod --remote`. Migrations applied after that
+   moment are pending again, and the code that needs them fails until they are applied.
+5. Sign in and check the records. Records deleted since then are back, and changes made since then
+   are gone.
+
+Verified so far: on 2026-12-13 step 2 printed the bookmark for TEST, and step 4 reported nothing
+pending there. No restore has ever been run.
+
+**The database is gone, or the damage is older than seven days:** load a copy into a new database.
+
+1. Create the database and its configuration with steps 3 and 4 of the
+   [rebuild runbook](#rebuild-the-cloudflare-environments).
+2. Check out the version that was running when the copy was taken, with the new configuration, and
+   apply its migrations: `npx wrangler d1 migrations apply DB --env prod --remote`.
+3. Remove the lines of the two bookkeeping tables from the copy, because the migrations have already
+   filled them: `grep -vE '^INSERT INTO "(d1_migrations|sqlite_sequence)"' copy.sql > data.sql`
+4. Load it: `npx wrangler d1 execute DB --env prod --remote --file data.sql`.
+5. Compare the number of rows of a few tables with the copy, then deploy and sign in.
+6. Delete `data.sql` and, when it is no longer needed, the copy.
+
+Rehearsed on 2026-12-13 in local D1 with the synthetic seed: steps 2 to 4 gave the same number of
+rows in every table and no broken reference. Without step 3 the load stops with
+`UNIQUE constraint failed: d1_migrations.id`. Never run against a remote database.
 
 ### Set the API Worker's secret
 
@@ -114,8 +198,8 @@ Changing the key ends no session and loses no data; current rate-limit counts st
 Done for TEST and for PROD on 2026-12-11: each key was generated on a developer machine and piped
 into `wrangler secret put` without being shown or stored. TEST's `/api/v1/me` then answered `401`.
 On PROD the command stored the key in a new Worker version without deploying it, because PROD still
-ran its first release; the next PROD release deploys it, and its smoke checks fail with `503` if it
-is missing.
+ran its first release; the release of `v0.26.0` deployed it, and PROD's `/api/v1/me` answered `401`
+on 2026-12-13.
 
 ### The deployment check account
 
@@ -194,27 +278,86 @@ Use only synthetic addresses on TEST: anyone who can read the TEST database can 
 
 ### Restore a deleted record
 
-Document how an authorized user restores a record within the 30-day retention window and how to
-verify related documents and child records. After the retention period, the record is permanently
-deleted and cannot be restored through the application.
+A deleted record can be restored for 30 days by a member with Editor access to its area. After that
+it is permanently deleted, and only [recovering the database](#recover-the-database) could bring it
+back, for seven more days at most.
 
-Implemented so far: restore exists only as an
-[API endpoint](API.md#implemented-deleted-items-and-activity-endpoints); there is no page for it,
-and no business record can be deleted yet. The purge logs `api.lifecycle.purge.completed` after each
-run and `api.lifecycle.purge.item_failed` for each record it could not remove; a failed record is
-retried on the next run. A record that keeps failing needs investigation of its file objects,
-because it holds a place in every run of 25.
+The website has no page for deleted items yet, so for now a restore goes through the
+[API](API.md#implemented-deleted-items-and-activity-endpoints) from a signed-in browser:
+
+1. Sign in to the website as a member who may restore the record, and open the browser's developer
+   console on that page. The browser then sends the session and the origin the API requires.
+2. List the accounts and note the account's `id`: `await (await fetch('/api/v1/accounts')).json()`
+3. List its deleted items and note the record's `resourceType` and `resourceId`:
+   `await (await fetch('/api/v1/accounts/<account>/deleted-items')).json()`
+4. Restore it:
+   `(await fetch('/api/v1/accounts/<account>/deleted-items/<type>/<id>/restore', { method: 'POST' })).status`
+   answers `204`.
+5. Reload the website and check the record. Restoring it does not restore its deleted rooms or
+   documents: restore each one the same way, after the record it belongs to. The other order answers
+   `409 PARENT_DELETED`.
+
+A `403` means the member may only view the area. A `404` means the record is unknown, not visible to
+this member, already restored, or past its 30 days.
+
+Verified so far: the browser [journeys](TESTING.md) delete and restore a room through these two
+endpoints on every pull request that affects them, against the API in local workerd. The steps have
+not been followed by hand on TEST or PROD.
+
+The daily purge runs at 03:00 UTC. It logs `api.lifecycle.purge.completed` after each run and
+`api.lifecycle.purge.item_failed` for each record it could not remove; a failed record is retried on
+the next run. A record that keeps failing needs investigation of its file objects, because it holds
+a place in every run of 25.
 
 ### Authentication and account access
 
-Document registration/email verification, password recovery, account invitations, membership/access
-changes, token revocation, and incident response. Test the normal authentication flow; never use an
-authentication bypass.
+Everything here goes through the website's normal pages. Never edit a password, a session, or a
+membership in the database, and never add a way around signing in.
+
+| Problem                                    | What to do                                                                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An email never arrives                     | On Workers Free only verified addresses receive email: [verify the address](#switch-on-email-sending), then ask for the email again. Look for `api.email.failed` in the API Worker's logs. |
+| The password is forgotten                  | The person uses the password recovery page. The reset ends all their sessions.                                                                                                             |
+| Signing in answers "too many attempts"     | Wait 15 minutes, or reset the password, which stays available. See the [rate limits](API.md#rate-limits).                                                                                  |
+| A device is lost or a session looks wrong  | The person changes their password, which ends all their sessions at once.                                                                                                                  |
+| Someone must lose access to an account     | The owner removes the member, or lowers their access, under Settings → Members. It applies to their next request.                                                                          |
+| An invitation went to the wrong person     | The owner revokes it under Settings → Members. An invitation can be accepted only by the address it was sent to.                                                                           |
+| The owner must change, or an account close | Not built. Do not do it by hand in the database.                                                                                                                                           |
+
+Registration, email confirmation, sign-in, invitations, and refused access are tested by the browser
+[journeys](TESTING.md), and every TEST deployment signs in with the
+[deployment check account](#the-deployment-check-account).
 
 ### Secrets and service incidents
 
-Document how to rotate compromised credentials, investigate service/provider errors, protect logs
-from sensitive data, and verify environment isolation.
+**When the app does not answer:**
+
+1. Open `https://rent-hub-api-prod.cgcnnunes.workers.dev/api/v1/health`. No answer means a
+   Cloudflare problem or a daily limit: check
+   [Cloudflare's status](https://www.cloudflarestatus.com/) and the account's usage. Limits reset at
+   00:00 UTC.
+2. Open `https://rent.cgcn.app/api/v1/me` without signing in. `401` is correct. `503` means a
+   missing or invalid setting, which the API Worker's logs name in
+   `api.worker.configuration.invalid`.
+3. Follow the logs with `npx wrangler tail --env prod` from `apps/api`, and repeat the failing
+   action. `api.request.failed` is an unexpected error and `api.email.failed` a refused email. Logs
+   are designed to hold no names, addresses, or secrets: keep it so, and do not paste request bodies
+   into an issue, because this repository is public.
+4. If it started with a release, [roll back](#roll-back-prod) or release a fix.
+
+**When a secret may have leaked,** revoke it first and investigate afterwards. Replace it in one
+environment at a time, and never reuse the value in the other.
+
+| Secret                      | How to replace it                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`      | Roll it in the Cloudflare profile, then `gh secret set CLOUDFLARE_API_TOKEN --env test` (or `prod`). Either token can change both environments, so check both.   |
+| `IDENTIFIER_KEY`            | [Set the API Worker's secret](#set-the-api-workers-secret). Nobody is signed out.                                                                                |
+| `USAGE_API_TOKEN`           | [A usage warning arrives](#a-usage-warning-arrives). It can only read usage figures.                                                                             |
+| `DEPLOYMENT_CHECK_PASSWORD` | [The deployment check account](#the-deployment-check-account). The account holds no records.                                                                     |
+| A copy of the database      | On PROD, sessions and email links are stored as hashes and cannot be used, but personal data and password hashes are exposed: every user changes their password. |
+
+Verified so far: both public addresses answered as described on 2026-12-13, and the missing-setting
+`503` was seen on TEST on 2026-12-11. No secret has had to be replaced after a leak.
 
 ## Rebuild the Cloudflare environments
 
@@ -234,7 +377,7 @@ works.
 | Uploaded files                       | Cloudflare R2 only, once documents exist          | Lost, unless a copy was kept                  |
 
 D1 keeps seven days of history for a database that still exists. It does not bring back a deleted
-database. No export or backup procedure exists yet; define and test one before PROD holds real data.
+database; only a [copy](#take-a-copy-of-a-database) taken beforehand does.
 
 ### Steps
 
@@ -252,7 +395,8 @@ database. No export or backup procedure exists yet; define and test one before P
 5. **Deployment token.** In the Cloudflare profile, create an API token for this environment only,
    limited to the account, with Workers Scripts Edit, D1 Edit, Account Settings Read, User Details
    Read, and Memberships Read, plus Zone Read on the `cgcn.app` zone so Wrangler can find the
-   website's Custom Domain. Not confirmed for this project.
+   website's Custom Domain. Both environments' tokens have deployed both apps and applied the
+   migrations, last on 2026-12-11.
 6. **GitHub environment.** Create the `test` or `prod` environment in the repository settings, store
    the token as the secret `CLOUDFLARE_API_TOKEN` and the account identifier as the variable
    `CLOUDFLARE_ACCOUNT_ID`, and add required reviewers to `prod`. On `prod`, also restrict
@@ -265,9 +409,13 @@ database. No export or backup procedure exists yet; define and test one before P
    `apps/api` and then in `apps/web`. Run by hand on 2026-12-08. For PROD, run the
    [Deploy to PROD](#deploy-to-prod) workflow for the latest release with the operation `rollback`;
    if no Worker exists, the plan deploys both apps.
-8. **Database structure and Worker secrets.** Not possible yet: no command applies the migrations to
-   D1, and the Worker neither uses the database nor reads a secret. Add these steps here when they
-   are built and tested.
+8. **Database structure and Worker secrets.** The deployment workflows apply the migrations. Set
+   `IDENTIFIER_KEY` as [described above](#set-the-api-workers-secret), and on PROD also
+   `USAGE_API_TOKEN` and `USAGE_ALERT_TO`; until then the API answers `503` and the run fails its
+   smoke checks. On TEST, register the [deployment check account](#the-deployment-check-account)
+   again, because it was in the lost database. To bring data back, follow
+   [Recover the database](#recover-the-database). Each part has been run for this project, but never
+   together as a rebuild.
 9. **Files.** R2 is not in use. When it is, the owner accepts its billing first, then creates the
    bucket with `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Never
    run for this project.
@@ -282,5 +430,5 @@ a token is ever exposed, revoke it in the Cloudflare profile and create a new on
 
 ## Completion rule
 
-Every runbook must use implemented commands and actual environment names. Replace this planning
-document with verified procedures before the first production release.
+Every runbook uses implemented commands and actual environment names, and says what has not been
+tested. When a step is run for the first time, record the date and the result in its runbook.

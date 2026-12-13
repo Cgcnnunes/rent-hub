@@ -116,7 +116,8 @@ selection.
 
 On 2026-12-08 the first real run released `v0.2.3`: the check, the approval step, the deployment of
 both apps, verification, promotion to the latest release, and the deployment description all worked
-as described. A rollback, a failed run, and a retry have not happened yet; record the first of each
+as described. The releases of `v0.26.0`, which applied the first migrations, and `v0.27.0` followed
+on 2026-12-11. A rollback, a failed run, and a retry have not happened yet; record the first of each
 in the [runbooks](../../RUNBOOKS.md).
 
 The `prod` environment accepts deployments only from tags matching `v*`, so GitHub itself rejects a

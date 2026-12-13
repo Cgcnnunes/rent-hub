@@ -55,11 +55,10 @@ plain variable and `EMAIL_DELIVERY` `outbox` in PROD. Secret values are never re
 | `CLOUDFLARE_ACCOUNT_ID`     | Tells Wrangler which Cloudflare account a deployment targets.                                                                                                      | Yes, for deployment               | TEST and PROD, the same value | Not applicable                  | Variable in the matching GitHub environment                            |
 | `CLOUDFLARE_API_TOKEN`      | Secret credential Wrangler uses to deploy to that account and apply its D1 migrations.                                                                             | Yes, for deployment               | TEST and PROD, one value each | Never recorded                  | Secret in the matching GitHub environment                              |
 
-`CLOUDFLARE_API_TOKEN` is configured for TEST; the PROD token is the owner's step and is not
-confirmed here. Email-provider and malware-scanning settings are not named yet; add them with their
-decisions. Database and bucket identifiers are configuration, not secrets, and appear in
-`wrangler.json` once the resources exist: they name a resource but give no access to it without a
-deployment token.
+`CLOUDFLARE_API_TOKEN` is configured for TEST and PROD. Malware-scanning settings are not named yet;
+add them with their decision. Database and bucket identifiers are configuration, not secrets, and
+appear in `wrangler.json` once the resources exist: they name a resource but give no access to it
+without a deployment token.
 
 The Worker cannot check that a database binding belongs to its environment; the environment check
 covers that in committed configuration only.

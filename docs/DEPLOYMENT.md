@@ -9,11 +9,10 @@ purge; the deployment applies pending D1 migrations first. The website Worker fo
 the API Worker of its environment, so the website and the API share one origin. Signing up and
 signing in work on the TEST website, with the password cost the owner
 [accepted](DECISIONS.md#password-hashing-on-the-deployed-worker) for the Free plan. PROD is
-configured the same way on its own database, website address, and secret, and serves the whole API
-from the first release after RENT-00062; see
-[Configuration](CONFIGURATION.md#test-and-prod-inventory). PROD has its database, its Worker
-configuration, and the [PROD deployment workflow](workflows/deploy-to-prod/README.md), and has run
-the same two apps since its first release, `v0.2.3`, on 2026-12-08.
+configured the same way on its own database, website address, and secrets; see
+[Configuration](CONFIGURATION.md#test-and-prod-inventory). The
+[PROD deployment workflow](workflows/deploy-to-prod/README.md) released it for the first time,
+`v0.2.3`, on 2026-12-08, and it has served the whole API since `v0.26.0` on 2026-12-11.
 
 The GitHub `main` ruleset requires a pull request, one approval, and the `PR validation` status
 check; it blocks direct pushes, deletions, and force pushes, and allows repository admins to bypass.
@@ -60,16 +59,16 @@ PROD Workers by the first PROD deployment, `v0.2.3`). These names are reserved s
 resource states its environment. The [environment check](../scripts/README.md#check-environmentsts)
 rejects Cloudflare configuration that breaks them.
 
-| Resource           | TEST                         | PROD                                                |
-| ------------------ | ---------------------------- | --------------------------------------------------- |
-| Cloudflare account | Shared with PROD             | Shared with TEST                                    |
-| Deployment token   | Its own API token            | Its own API token                                   |
-| API Worker         | `rent-hub-api-test`          | `rent-hub-api-prod`                                 |
-| Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`                                 |
-| D1 database        | `rent-hub-test`              | `rent-hub-prod`                                     |
-| R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`                               |
-| GitHub environment | `test`                       | `prod`                                              |
-| Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app`, from the next PROD release |
+| Resource           | TEST                         | PROD                    |
+| ------------------ | ---------------------------- | ----------------------- |
+| Cloudflare account | Shared with PROD             | Shared with TEST        |
+| Deployment token   | Its own API token            | Its own API token       |
+| API Worker         | `rent-hub-api-test`          | `rent-hub-api-prod`     |
+| Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`     |
+| D1 database        | `rent-hub-test`              | `rent-hub-prod`         |
+| R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`   |
+| GitHub environment | `test`                       | `prod`                  |
+| Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app` |
 
 Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which
 gives the Worker names above. Each website Worker answers only on its Custom Domain on the owner's
@@ -103,9 +102,9 @@ Done for TEST on 2026-12-08 except step 4: R2 is not enabled. Step 7 is configur
 API's `wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
 authentication and created the TEST token and GitHub environment; the deployment workflow has since
 used the token successfully. For PROD, the database, the Worker configuration, and the `prod` GitHub
-environment with the owner as required reviewer were created on 2026-12-08; the PROD token is the
-owner's step and is not confirmed here. The same steps, written for starting again from nothing, are
-in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
+environment with the owner as required reviewer were created on 2026-12-08, and its token has been
+used by three releases. The same steps, written for starting again from nothing, are in the
+[rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against
    Cloudflare's current pages.
@@ -156,8 +155,7 @@ select every dependent app.
 
 ## Required workflows
 
-There are exactly three principal GitHub Actions workflows, and all three exist.
-`deploy-to-prod.yml` has not run yet.
+There are exactly three principal GitHub Actions workflows, and all three exist and have run.
 
 Give workflows, jobs, and steps descriptive names. Separate jobs and logical step groups with blank
 lines.
@@ -233,4 +231,6 @@ only when the API is deployed. Wrangler records applied migrations in the databa
 table and applies the rest in file order. A failed migration stops the run before the new code is
 deployed and no version is created. Migrations must therefore keep the running code working: add
 tables and columns, and never remove or rename what the previous version reads. D1 keeps 7 days of
-point-in-time history, which is the only way back from a bad migration.
+point-in-time history. That, or a copy taken beforehand, is the only way back from a bad migration;
+see the [migration](RUNBOOKS.md#database-migration) and [recovery](RUNBOOKS.md#recover-the-database)
+runbooks.

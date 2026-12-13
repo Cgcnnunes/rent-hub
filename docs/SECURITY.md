@@ -8,12 +8,10 @@ recovery, secure password hashing, and server-side sessions. Protect authenticat
 enforce authorization on the backend.
 
 Registration, email verification, sign-in, sign-out, password change, and password recovery are
-implemented in the API and run in the local Node server. They are not available in a deployed
-environment: the Worker entry point is not wired to them, email sending waits for the owner's
-domain, and the web pages do not exist. Memberships, invitations, and per-area access are
-implemented the same way. Ownership transfer and account closure are not implemented. The HTTP
-details are in the [API specification](API.md#sessions); the reasons and rejected options are in the
-[decision record](DECISIONS.md#authentication-and-session-design).
+implemented in the API and the website, and run on TEST and PROD as well as locally. So do
+memberships, invitations, and per-area access. Ownership transfer and account closure are not
+implemented. The HTTP details are in the [API specification](API.md#sessions); the reasons and
+rejected options are in the [decision record](DECISIONS.md#authentication-and-session-design).
 
 ### Sessions
 
@@ -103,8 +101,7 @@ local server uses a fixed development value.
 Implemented for the account access endpoints: membership is read from the database on every request,
 a non-member receives `404`, and owner-only operations return `403` to other members. The per-area
 rules (Viewer reads, Editor reads and changes, No access neither, and the document rule that also
-requires access to the associated record) exist as tested functions that business endpoints must
-call; no business endpoint exists yet.
+requires access to the associated record) are tested functions that every business endpoint calls.
 
 - Every business record must be scoped to an account.
 - Users can belong to multiple accounts; account context must be explicit for each operation.
