@@ -250,8 +250,10 @@ Implemented for documents, in SQLite with one journey in local D1: the size limi
 detection from content, the missing-scanner, malware, and failed-scan paths (each storing nothing),
 names, every access level including hidden records and another account, download headers, moving,
 account-scoped usage, the deletion block on properties, tenants, and contracts,
-record-before-document restore, purge order, and a storage failure during purge. Not tested: a real
-scanner, R2, and a deployed Worker.
+record-before-document restore, purge order, a storage failure during purge, and the limit on what
+all accounts store together. The R2 adapter is tested with a local bucket in Miniflare, and the
+reading of R2 usage with answers shaped like Cloudflare's documentation. Not tested: a real scanner,
+a real R2 bucket, its usage query, and a deployed Worker.
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior

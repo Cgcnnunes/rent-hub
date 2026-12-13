@@ -1,8 +1,10 @@
 import { isEmailAddress } from '@rent-hub/contracts';
 
+import { FREE_FILE_STORAGE_BYTES } from '../../domain/index.ts';
 import type { D1DatabaseLike } from '../sql/index.ts';
 
 import type { SendEmailBinding } from './cloudflare-email-sender.ts';
+import type { R2BucketLike } from './r2-file-storage.ts';
 
 /** The names of the Worker's bindings, variables and secrets, as `wrangler.json` and the secret store give them. */
 export const WorkerSettingEnum = {
@@ -11,6 +13,8 @@ export const WorkerSettingEnum = {
   EMAIL: 'EMAIL',
   EMAIL_DELIVERY: 'EMAIL_DELIVERY',
   EMAIL_FROM: 'EMAIL_FROM',
+  FILES: 'FILES',
+  FILES_LIMIT_BYTES: 'FILES_LIMIT_BYTES',
   IDENTIFIER_KEY: 'IDENTIFIER_KEY',
   PASSWORD_ITERATIONS: 'PASSWORD_ITERATIONS',
   RENT_HUB_ENV: 'RENT_HUB_ENV',
@@ -66,6 +70,10 @@ export type WorkerEmail =
       senderAddress: string;
     };
 
+/** Where uploaded files are kept and the most they may take together, where a bucket is bound. */
+export type WorkerFiles =
+  { enabled: false } | { bucket: R2BucketLike; enabled: true; limitBytes: number };
+
 /** The daily check of the account's free allowances, on where `USAGE_ACCOUNT_ID` is set. */
 export type WorkerUsage =
   { enabled: false } | { accountId: string; apiToken: string; enabled: true; recipient: string };
@@ -75,6 +83,7 @@ export interface WorkerConfiguration {
   database: D1DatabaseLike;
   email: WorkerEmail;
   environment: WorkerEnvironmentName;
+  files: WorkerFiles;
   identifierKey: string;
   passwordIterations: number;
   usage: WorkerUsage;
@@ -205,6 +214,52 @@ function passwordIterationsOf(settings: Settings): number | null {
   return iterations <= WORKER_MAXIMUM_PBKDF2_ITERATIONS ? iterations : null;
 }
 
+function isR2Bucket(value: unknown): value is R2BucketLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'delete' in value &&
+    typeof value.delete === 'function' &&
+    'get' in value &&
+    typeof value.get === 'function' &&
+    'put' in value &&
+    typeof value.put === 'function'
+  );
+}
+
+function bucketOf(settings: Settings): R2BucketLike | null {
+  const value = settings[WorkerSettingEnum.FILES];
+
+  return isR2Bucket(value) ? value : null;
+}
+
+function filesLimitOf(settings: Settings): number | null {
+  const value = text(settings, WorkerSettingEnum.FILES_LIMIT_BYTES);
+
+  if (value === null || !DECIMAL_PATTERN.test(value)) return null;
+
+  const limit = Number(value);
+
+  return limit <= FREE_FILE_STORAGE_BYTES ? limit : null;
+}
+
+// R2 bills what goes above its allowance and has no spending cap, so a bucket is refused without a
+// limit of its own. Null when one of the two is missing or invalid.
+function filesOf(settings: Settings, required: Required): WorkerFiles | null {
+  if (
+    settings[WorkerSettingEnum.FILES] === undefined &&
+    settings[WorkerSettingEnum.FILES_LIMIT_BYTES] === undefined
+  ) {
+    return { enabled: false };
+  }
+
+  const bucket = required(WorkerSettingEnum.FILES, bucketOf(settings));
+
+  const limitBytes = required(WorkerSettingEnum.FILES_LIMIT_BYTES, filesLimitOf(settings));
+
+  return bucket === null || limitBytes === null ? null : { bucket, enabled: true, limitBytes };
+}
+
 function matching(
   settings: Settings,
   name: WorkerSetting,
@@ -269,9 +324,12 @@ export function readWorkerConfiguration(settings: Settings): WorkerConfiguration
     passwordIterationsOf(settings),
   );
 
+  const files = filesOf(settings, required);
+
   const usage = usageOf(settings, required);
 
   if (
+    files === null ||
     usage === null ||
     environment === null ||
     appOrigin === null ||
@@ -289,6 +347,7 @@ export function readWorkerConfiguration(settings: Settings): WorkerConfiguration
       database,
       email,
       environment,
+      files,
       identifierKey,
       passwordIterations,
       usage,

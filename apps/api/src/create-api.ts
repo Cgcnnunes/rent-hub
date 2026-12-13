@@ -68,6 +68,8 @@ export interface ApiOptions {
   logger: Logger;
   // Without a scanner the API accepts no file.
   malwareScanner?: MalwareScanner;
+  // The most bytes all accounts may store together; without it the application sets no limit.
+  maximumStoredBytes?: number;
   passwordIterations: number;
   portfolioGuards?: PortfolioGuards;
   resources?: SqlResourceLifecycle[];
@@ -170,6 +172,7 @@ export function createApplication(options: ApiOptions): Application {
     accounts,
     clock,
     fileStorage: options.fileStorage,
+    maximumStoredBytes: options.maximumStoredBytes ?? null,
     repository: documentRepository,
     scanner: options.malwareScanner ?? null,
     secrets,

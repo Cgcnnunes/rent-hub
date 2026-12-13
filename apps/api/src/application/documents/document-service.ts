@@ -35,6 +35,7 @@ export type DocumentErrorReason =
   | 'not_found'
   | 'record_not_found'
   | 'scan_failed'
+  | 'storage_full'
   | 'too_large'
   | 'uploads_unavailable';
 
@@ -78,6 +79,8 @@ export interface DocumentDependencies {
   accounts: AccountService;
   clock: Clock;
   fileStorage: FileStorage;
+  // The most bytes all accounts may store together; null where the storage sets its own limit.
+  maximumStoredBytes: number | null;
   repository: DocumentRepository;
   // Without a scanner no file is accepted.
   scanner: MalwareScanner | null;
@@ -173,7 +176,8 @@ export function withDocumentBlocks(
 }
 
 export function createDocumentService(dependencies: DocumentDependencies): DocumentService {
-  const { accounts, clock, fileStorage, repository, scanner, secrets } = dependencies;
+  const { accounts, clock, fileStorage, maximumStoredBytes, repository, scanner, secrets } =
+    dependencies;
 
   async function accessOf(user: AuthenticatedUser, accountId: string): Promise<AreaAccess> {
     const { access } = await accounts.getAccess(user, accountId);
@@ -223,6 +227,18 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
       return await activeScanner.scan(content);
     } catch {
       throw new DocumentError('scan_failed');
+    }
+  }
+
+  /**
+   * Uploads at the same moment can pass together and exceed the limit by their own size, so a
+   * limit is set below the space that is really available.
+   */
+  async function requireSpace(bytes: number): Promise<void> {
+    if (maximumStoredBytes === null) return;
+
+    if ((await repository.storedBytes()) + bytes > maximumStoredBytes) {
+      throw new DocumentError('storage_full');
     }
   }
 
@@ -362,6 +378,8 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
       );
 
       if (!exists) throw new DocumentError('record_not_found');
+
+      await requireSpace(content.byteLength);
 
       if ((await scan(scanner, content)) !== CLEAN_VERDICT) {
         throw new DocumentError('file_rejected');

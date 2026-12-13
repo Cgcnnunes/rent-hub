@@ -113,9 +113,11 @@ used by three releases. The same steps, written for starting again from nothing,
 3. Create the database with `npx wrangler d1 create rent-hub-<environment> --jurisdiction=eu`. If
    the plan rejects the jurisdiction, stop and record it; a `weur` location hint is only best
    effort.
-4. If the owner accepts R2 billing, add the R2 subscription, set a budget alert at the lowest
-   amount, and create the bucket with
-   `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`.
+4. The owner accepted R2 billing on 2026-12-13. Add the R2 subscription, set a budget alert at the
+   lowest amount, and create the bucket with
+   `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Only then bind it
+   as `FILES`, with the same jurisdiction and with `FILES_LIMIT_BYTES`: a deployment that binds a
+   missing bucket fails.
 5. Create an API token for the environment, limited to the account, and store it, with the account
    identifier, in the matching GitHub environment. Do not reuse one token for both environments.
    Protect the `prod` environment with required reviewers.

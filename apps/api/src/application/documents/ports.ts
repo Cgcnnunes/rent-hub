@@ -50,6 +50,9 @@ export interface DocumentRepository extends DocumentAttachments {
 
   softDelete(deletion: Deletion): Promise<boolean>;
 
+  /** The bytes of every stored file of every account, deleted documents included until they are purged. */
+  storedBytes(): Promise<number>;
+
   // Refused when the document was deleted or its record no longer exists.
   update(record: DocumentRecord, activity: ActivityRecord): Promise<boolean>;
 

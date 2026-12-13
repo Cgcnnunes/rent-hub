@@ -49,9 +49,10 @@ Worker.
 | Email        | An application port has a local adapter that writes each message to a file.                                                                                                                    | No provider adapter exists, so no deployed environment can send email.                                                                                                |
 
 | File storage | A small application port has a Node file-system adapter for local development and
-tests, storing private files under validated keys. Documents use it, behind a malware-scanner port
-that has only a local stand-in. | It buffers whole files. An R2 adapter, a real scanner, streaming
-of downloads, and the limits of a deployed Worker must be built and tested in Workerd before any
+tests, storing private files under validated keys, and an R2 adapter for the Worker. Documents use
+it, behind a malware-scanner port that has only a local stand-in. | It buffers whole files. The R2
+adapter is tested with a local bucket only; no deployed Worker has one. A real scanner, streaming of
+downloads, and the limits of a deployed Worker must be built and tested in Workerd before any
 environment accepts uploads. |
 
 The local account schema is also tested against an isolated Miniflare D1 binding. Its migration

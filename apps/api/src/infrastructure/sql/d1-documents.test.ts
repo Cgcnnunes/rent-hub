@@ -34,6 +34,8 @@ describe('documents in local D1', () => {
       const harness = createHarness(database(), undefined, {
         fileStorage,
         malwareScanner: { scan: () => Promise.resolve('clean') },
+        // Makes every upload ask D1 how much is stored.
+        maximumStoredBytes: 1_000,
       });
 
       const owner = await createUser(harness, 'documents@example.test', '198.51.100.7');

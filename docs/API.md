@@ -1024,7 +1024,8 @@ a stand-in scanner is used; see [Development](DEVELOPMENT.md#local-environment).
   MB is `413 FILE_TOO_LARGE`, refused while reading so the rest is never held in memory); the first
   bytes of the content, which must match the stated type (`422` with `file` `CONTENT_MISMATCH`); the
   record (`422` with `recordId` `NOT_FOUND` when it is unknown, deleted, of another type, or of
-  another account); and the malware scan.
+  another account); the space left (`507 STORAGE_FULL` when the files of all accounts together would
+  exceed the environment's limit); and the malware scan.
 - **Scan.** The file is scanned before anything is stored. A file reported as malware returns
   `422 FILE_REJECTED`. When the scan cannot be completed the response is `503 SCAN_UNAVAILABLE`. In
   both cases nothing is kept, so there is no quarantine and no unscanned file is ever stored; the
@@ -1058,10 +1059,11 @@ a stand-in scanner is used; see [Development](DEVELOPMENT.md#local-environment).
   still be restored does not block.
 - **Status.** `GET /documents/status` returns `uploadsAvailable`, `documentCount` (documents that
   are not deleted), and `usedBytes` for this account only. `usedBytes` includes the files of deleted
-  documents until they are purged, because they still take space. There is no quota.
-- **Not implemented.** An R2 adapter and a real scanner, streaming of downloads, paging of the list,
-  the operator warning when the environment approaches its storage allowance, and the supporting
-  documents of a non-renewal and of a rent change as their own links.
+  documents until they are purged, because they still take space. There is no quota per account. The
+  environment has one limit for all accounts together, which the status does not show: uploads above
+  it answer `507 STORAGE_FULL`, so `uploadsAvailable` can be `true` while there is no space.
+- **Not implemented.** A real scanner, streaming of downloads, paging of the list, and the
+  supporting documents of a non-renewal and of a rent change as their own links.
 
 ### Notifications and calendar
 
@@ -1313,9 +1315,9 @@ workerd. Every one requires a session; changes also require the application orig
    Contract and maintenance transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the
    [implemented rent endpoints](#implemented-rent-endpoints).
-5. The malware scanner and the deployed file storage, without which no deployed environment accepts
-   uploads, and the operator warning for storage use. Content verification, delivery safeguards, and
-   cleanup are decided; see the [implemented document endpoints](#implemented-document-endpoints).
+5. The malware scanner and the bucket of each environment, without which no deployed environment
+   accepts uploads. Content verification, delivery safeguards, and cleanup are decided; see the
+   [implemented document endpoints](#implemented-document-endpoints).
 6. User-profile deletion and changing a user's email address.
 7. Export requirements for reports and the dashboard. Aggregation windows and partial access are
    decided; see the [dashboard endpoint](#implemented-dashboard-endpoint).
