@@ -1,0 +1,13 @@
+{
+  "name": "scanner",
+  "sourceRoot": "services/scanner/src",
+  "targets": {
+    "lint": { "command": "eslint services/scanner --max-warnings=0" },
+    "typecheck": { "command": "tsc -p services/scanner/tsconfig.json" },
+    "test": { "command": "node --test services/scanner/src/*.test.ts" },
+    "test-container": {
+      "command": "node services/scanner/src/container-check.ts",
+      "cache": false
+    }
+  }
+}

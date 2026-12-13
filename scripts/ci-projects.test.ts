@@ -8,7 +8,7 @@ test('selects every project when there is no earlier deployment', () => {
 
   assert.deepEqual(selected.apps.map((app) => app.name).sort(), ['api', 'web']);
 
-  assert.deepEqual(selected.packages.sort(), ['contracts', 'journeys', 'localization']);
+  assert.deepEqual(selected.packages.sort(), ['contracts', 'journeys', 'localization', 'scanner']);
 
   assert.deepEqual(selected.browser.sort(), ['journeys', 'web']);
 });
@@ -76,8 +76,10 @@ for (const { file, apps, browser, packages } of [
     file: 'eslint.config.mjs',
     apps: ['api', 'web'],
     browser: ['journeys', 'web'],
-    packages: ['contracts', 'journeys', 'localization'],
+    packages: ['contracts', 'journeys', 'localization', 'scanner'],
   },
+  // The scanner does not run on Cloudflare, so it is never in the list of apps to deploy.
+  { file: 'services/scanner/Dockerfile', apps: [], browser: [], packages: ['scanner'] },
   { file: 'README.md', apps: [], browser: [], packages: [] },
 ]) {
   test(`selects the correct CI jobs for ${file}`, () => {

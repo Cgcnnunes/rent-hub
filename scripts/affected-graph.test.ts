@@ -17,6 +17,7 @@ const CASES = [
   { file: 'apps/web/app/page.tsx', projects: ['journeys', 'web'] },
   { file: 'apps/api/src/handler.ts', projects: ['api', 'journeys'] },
   { file: 'tests/journeys/e2e/landlord.spec.ts', projects: ['journeys'] },
+  { file: 'services/scanner/src/clamd.ts', projects: ['scanner'] },
   {
     file: 'packages/contracts/src/index.ts',
     projects: ['api', 'contracts', 'journeys', 'localization', 'web'],

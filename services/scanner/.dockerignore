@@ -1,0 +1,6 @@
+*
+!clamd.conf
+!package.json
+!src
+src/*.test.ts
+src/container-check.ts

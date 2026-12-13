@@ -44,12 +44,14 @@ flowchart TD
     Discovery -->|Apps found| Apps[Parallel app matrix]
     Discovery -->|Apps with browser tests found| Browser[Parallel browser tests]
     Discovery -->|Shared projects found| Packages[Shared project checks]
+    Discovery -->|Scanner affected| Scanner[Scanner container check]
     Discovery -->|Empty list| Skip[Skip corresponding job]
     Repo --> Final[PR validation]
     Discovery --> Final
     Apps --> Final
     Browser --> Final
     Packages --> Final
+    Scanner --> Final
     Skip --> Final
 ```
 
@@ -72,9 +74,12 @@ flowchart TD
 5. **Validate affected shared projects** runs available lint, type-check, unit-test, and build
    targets for affected non-app projects. Empty app or shared-project lists skip their corresponding
    jobs.
-6. **PR validation** runs even after failures and succeeds only when the repository and discovery
-   jobs succeed and each app, browser, and shared-project job succeeds or was skipped because its
-   list was empty.
+6. **Check the scanner container** runs when the
+   [scanner service](../../../services/scanner/README.md) is affected, which includes every change
+   to the root dependency manifests. It builds the image, downloading ClamAV and its newest
+   signatures, and scans real files in it.
+7. **PR validation** runs even after failures and succeeds only when the repository and discovery
+   jobs succeed and each other job succeeds or was skipped because nothing it checks is affected.
 
 Nx selects projects, not individual dependent test files. Build dependencies may run in more than
 one job because the jobs do not share an Nx cache.

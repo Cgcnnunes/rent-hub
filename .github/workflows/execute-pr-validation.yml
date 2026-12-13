@@ -162,10 +162,25 @@ jobs:
         run:
           npx nx run-many -t lint typecheck test build --projects="$PROJECTS" --output-style=static
 
+  scanner:
+    name: Check the scanner container
+    needs: affected
+    if: contains(fromJSON(needs.affected.outputs.packages), 'scanner')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js and dependencies
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build the image and scan files in it
+        run: npx nx run scanner:test-container --output-style=static
+
   validate:
     name: PR validation
     if: always()
-    needs: [repository, affected, apps, browser, packages]
+    needs: [repository, affected, apps, browser, packages, scanner]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable check to pass
@@ -175,6 +190,9 @@ jobs:
           APPS: ${{ needs.apps.result }}
           BROWSER: ${{ needs.browser.result }}
           PACKAGES: ${{ needs.packages.result }}
+          SCANNER: ${{ needs.scanner.result }}
+          SCANNER_AFFECTED:
+            ${{ contains(fromJSON(needs.affected.outputs.packages || '[]'), 'scanner') }}
           APP_LIST: ${{ needs.affected.outputs.apps }}
           BROWSER_LIST: ${{ needs.affected.outputs.browser_apps }}
           PACKAGE_LIST: ${{ needs.affected.outputs.packages }}
@@ -184,3 +202,4 @@ jobs:
           if [ "$APP_LIST" = '[]' ]; then test "$APPS" = skipped; else test "$APPS" = success; fi
           if [ "$BROWSER_LIST" = '[]' ]; then test "$BROWSER" = skipped; else test "$BROWSER" = success; fi
           if [ "$PACKAGE_LIST" = '[]' ]; then test "$PACKAGES" = skipped; else test "$PACKAGES" = success; fi
+          if [ "$SCANNER_AFFECTED" = true ]; then test "$SCANNER" = success; else test "$SCANNER" = skipped; fi

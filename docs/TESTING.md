@@ -252,8 +252,10 @@ names, every access level including hidden records and another account, download
 account-scoped usage, the deletion block on properties, tenants, and contracts,
 record-before-document restore, purge order, a storage failure during purge, and the limit on what
 all accounts store together. The R2 adapter is tested with a local bucket in Miniflare, and the
-reading of R2 usage with answers shaped like Cloudflare's documentation. Not tested: a real scanner,
-a real R2 bucket, its usage query, and a deployed Worker.
+reading of R2 usage with answers shaped like Cloudflare's documentation. The
+[scanner service](../services/scanner/README.md) is tested with a stand-in for ClamAV, and its
+container with real signatures in PR validation. Not tested: the API with that scanner, a real R2
+bucket, its usage query, and a deployed Worker.
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior
