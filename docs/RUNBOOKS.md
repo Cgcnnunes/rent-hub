@@ -2,13 +2,14 @@
 
 ## Status
 
-TEST and PROD run the whole API and the website. PROD has been released three times: `v0.2.3` on
-2026-12-08, and `v0.26.0` and `v0.27.0` on 2026-12-11. Each runbook says which of its steps have
-been run and which have not.
+TEST and PROD run the whole API and the website. PROD has been released four times: `v0.2.3` on
+2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0` on 2026-12-13. Each runbook says
+which of its steps have been run and which have not.
 
-Not yet tested on a real environment: a [rollback](#roll-back-prod), and
-[loading a copy into a new database](#recover-the-database). Rehearse both before relying on them.
-Going back in time was practised on TEST on 2026-12-13, never on PROD.
+Not yet working on a real environment: a [rollback](#roll-back-prod), which deployed nothing when it
+was first tried. Not yet tested there: [loading a copy into a new database](#recover-the-database).
+Rehearse both before relying on them. Going back in time was practised on TEST on 2026-12-13, never
+on PROD.
 
 ## Required runbooks
 
@@ -56,8 +57,8 @@ Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps
 the run waited for the owner's approval, both apps were deployed and verified, the pre-release
 became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed:
 api,web". The run took about six minutes, five of them waiting for approval. `v0.26.0` and `v0.27.0`
-followed the same steps on 2026-12-11. Not yet observed: a release that deploys only one app, a
-failed run, a retry, and a rollback.
+followed the same steps on 2026-12-11, and `v0.28.0` on 2026-12-13. Not yet observed: a release that
+deploys only one app, a failed run, and a retry.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST
    workflow. It must be newer than the latest release.
@@ -84,7 +85,12 @@ repository administrator can bypass the environment rules.
 
 ### Roll back PROD
 
-Never performed; record the first real rollback here.
+**No version up to `v0.28.2` can be rolled back to with this workflow.** On 2026-12-13 the first
+rollback, from `v0.28.0` to `v0.27.0`, passed every check and reported success, but deployed no app:
+PROD kept running `v0.28.0`. The selection of apps is corrected in later versions, but a rollback
+uses the scripts of the version it goes back to, so every earlier target still has the fault. If one
+of those versions is broken in PROD, release a new version with the fix or with the change reverted.
+Practise a rollback once two corrected versions have been released, and record it here.
 
 1. **Choose the target.** It must be shown as a release, not a pre-release: only versions that a
    `release` run deployed and verified qualify.
@@ -95,7 +101,8 @@ Never performed; record the first real rollback here.
    that fixes the problem. Going back to earlier data is a separate decision with its own
    [runbook](#recover-the-database); no reverse migrations exist.
 4. **Check the result.** PROD answers at the addresses above, the Releases page is unchanged, and
-   the `prod` deployment record of the run is described as a rollback.
+   the `prod` deployment record of the run is described as a rollback and names the apps it
+   deployed. If it says `none`, nothing was rolled back.
 5. **Tell users** if the rollback removed something they could see.
 
 A rollback runs the workflow and checks of the older version, because GitHub takes the workflow file
@@ -168,8 +175,8 @@ chosen moment is lost, for every account.
 
 Verified so far: on 2026-12-13 steps 2 to 4 were practised on TEST. After an account was renamed and
 a user added, the restore took about 4 seconds, both changes were gone, and a new copy was identical
-to the one taken before. No migration was pending, and the API answered afterwards. Not practised:
-signing in by hand after a restore, undoing a restore, going back past a migration, and anything on
+to the one taken before. No migration was pending, and the API answered afterwards. The owner then
+signed in to TEST. Not practised: undoing a restore, going back past a migration, and anything on
 PROD.
 
 **The database is gone, or the damage is older than seven days:** load a copy into a new database.
