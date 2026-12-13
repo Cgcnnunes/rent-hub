@@ -5,6 +5,10 @@ its pull requests.
 
 ## Unreleased
 
+- A rollback was practised on PROD, and the runbook records the result.
+
+## v0.28.5 — 2026-12-13
+
 - The development tools no longer install a `minimatch` version with known vulnerabilities.
 
 ## v0.28.3 — 2026-12-13
