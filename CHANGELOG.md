@@ -5,7 +5,7 @@ its pull requests.
 
 ## Unreleased
 
-Nothing yet.
+- The development tools no longer install a `minimatch` version with known vulnerabilities.
 
 ## v0.28.3 — 2026-12-13
 
