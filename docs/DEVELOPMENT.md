@@ -28,8 +28,8 @@ to rent, and their tenants: a list, a page per property, and forms to add and ch
 rental contracts: a list, step-by-step questions to create or change a contract, and a page per
 contract with signing, renewal, early end, and cancellation, and pages for rent, expenses,
 maintenance, documents, notifications, the calendar, reports, and the activity. The full-stack
-journeys run the static export against the whole API in local workerd on D1. Nothing has been
-verified in a deployed Worker.
+journeys run the static export against the whole API, in local workerd on D1 and on the Node server
+with SQLite. Nothing has been verified in a deployed Worker.
 
 `npm audit` currently reports a moderate-severity development dependency advisory in the Nx and
 TypeScript ESLint minimatch chains; production dependencies reported no advisories during this
@@ -60,18 +60,21 @@ local SQLite migration and seed, local data and file-storage, Node HTTP, and Wor
 tests. `npm run test:graph` checks Nx affected project and target selection for isolated web and API
 changes and for each shared package. `npm run test:e2e` builds the web app, serves the static export
 from Miniflare's local workerd on port 3100, and runs Chromium tests against it.
-`npm run test:journeys` builds the web app and serves it with the whole API, through the Worker
-application on an empty local D1 database, from one local workerd on port 3200; Chromium then
-follows the journeys in [`tests/journeys/`](../tests/journeys/) with synthetic users. Emails are
-kept in a test table that only this server reads, at `/test-outbox`; the deployed Worker has no such
-route. `npm run build` writes the web app's static export to the ignored `apps/web/out/` directory
-and type-checks the remaining projects; it does not produce an API deployment artifact. PR
-validation selects affected projects from the PR base and head, checks each affected app in a
-parallel matrix, and checks affected shared projects separately. Each selected project's lint, type,
-unit-test, and build targets run on the whole project, not just changed files; affected apps with a
-browser target also run it. Formatting normally checks changed files; changes to formatting
-configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata
-checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
+`npm run test:journeys` builds the web app and serves it twice with the whole API: on port 3200
+through the Worker application on an empty local D1 database, and on port 3201 through the Node
+server on an empty SQLite database in `apps/api/.local/journeys/`, apart from the development data.
+Chromium then follows the journeys in [`tests/journeys/`](../tests/journeys/) on both with synthetic
+users; for one of them, run `npx playwright test --config tests/journeys/playwright.config.ts` with
+`--project=node` or `--project=worker`. The journeys read the emails at `/api/test-outbox`, which
+only these test servers have. `npm run build` writes the web app's static export to the ignored
+`apps/web/out/` directory and type-checks the remaining projects; it does not produce an API
+deployment artifact. PR validation selects affected projects from the PR base and head, checks each
+affected app in a parallel matrix, and checks affected shared projects separately. Each selected
+project's lint, type, unit-test, and build targets run on the whole project, not just changed files;
+affected apps with a browser target also run it. Formatting normally checks changed files; changes
+to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and
+metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic
+formatting.
 
 ## Local environment
 
@@ -228,9 +231,9 @@ working on the web app.
   `packages/contracts` and `packages/localization`.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.
-- `tests/journeys`: browser journeys through the website and the whole API in local workerd. Nx
-  marks it as depending on both apps, so a change to either runs it; it is checked with the shared
-  projects and never deployed.
+- `tests/journeys`: browser journeys through the website and the whole API, in local workerd and on
+  the Node server. Nx marks it as depending on both apps, so a change to either runs it; it is
+  checked with the shared projects and never deployed.
 - `scripts`: PR and hook validation, and affected-graph verification.
 
 Nx models each shared package's actual consumers. Neither existing package is currently consumed by
@@ -437,10 +440,11 @@ diagram.
   both.
   - An index re-exports only its own folder's files, not its subfolders.
   - It leaves out tests, Next.js route files such as `page.tsx`, and entry points: `node-main.ts`,
-    `node-local.ts`, `node-server.ts`, `worker.ts`, and the Worker test fixture. Importing an entry
-    point would start it, and the Node entry points must stay out of the Worker bundle.
-  - Node-only code lives in folders the Worker does not import, such as `infrastructure/sqlite` and
-    `infrastructure/local`, because an index pulls all of its folder into whoever imports it.
+    `node-local.ts`, `worker.ts`, and the Worker test fixture. Importing an entry point would start
+    it, and the Node entry points must stay out of the Worker bundle.
+  - Node-only code lives in folders the Worker does not import, such as `node`,
+    `infrastructure/sqlite` and `infrastructure/local`, because an index pulls all of its folder
+    into whoever imports it.
   - Two modules in one folder must not export the same name; give each a specific name, such as
     `NO_EXPENSE_FILTERS`.
   - The website's `package.json` declares `"sideEffects": ["*.css"]`, so the bundler drops the

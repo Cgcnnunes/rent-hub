@@ -135,32 +135,36 @@ with the cursor that is sent, an empty activity, and a phone-width check. The sh
 identity, member, property, contract, rent, document, expense, maintenance, notification, report,
 and dashboard tests answer API requests inside the browser with fixed data. `npm run test:journeys`
 runs the website against the real API instead: the website's own Worker, which serves the static
-export and forwards `/api/*` through a service binding, and the deployed API entry on an empty local
-D1 database, both in one local workerd. A landlord registers, opens the confirmation link from the
-email the API sent, signs in, adds a property and a tenant, creates and signs a contract for the
-whole property, creates its monthly rents, records a payment and an expense, and opens the
-dashboard; a second landlord then sees none of it, not even by opening the first property's address.
-The owner then invites a member with no access to tenants; the member registers, accepts the
-invitation from its email, reads the property without any button to change it, and is refused the
-tenants both on the page and by the API. Last, the owner archives and restores a second property,
-which has no contract, adds, archives, restores and deletes a room on it, and recovers the deleted
-room on the deleted-items page. An expired invitation is covered by the API tests. Documents and the
-Node server are not yet covered there. PR validation runs full targets for affected apps and shared
-projects, with changed-file formatting checks and independent repository safeguards. Migration and
-seed tests use in-memory SQLite and an isolated Miniflare D1 instance, not PROD. Repository tooling
-tests include the check that keeps TEST and PROD Cloudflare configuration apart, and the version
-calculation, release notes, and deployment checks used by the TEST deployment workflow. After each
-deployment the workflow checks the live Worker versions, the API health, the website's start page
-and an unknown page, the API health through the website, and the API's answers to an unknown route
-and a signed-out request. On TEST it then signs in through the website with a synthetic account,
-reads its profile, and signs out. The PROD workflow's rules are tested the same way: release
-eligibility, rejection of branches and of versions that already succeeded, retry, rollback only to a
-released version, and the stop for different or unknown database migrations. The PROD workflow ran
-for the first time on 2026-12-08 (release `v0.2.3`); a rollback and a failed run have not been
-observed. Every API test file first checks `RENT_HUB_ENV` and fails before running any test when it
-names another environment. See the [development workflow](DEVELOPMENT.md) for setup, caching, and
-commands. These checks do not yet provide the complete coverage described below or deployed Worker
-verification.
+export and forwards `/api/*` through a service binding, in local workerd. The journeys run twice,
+side by side: with the deployed API entry in the same workerd on an empty local D1 database, and
+with the API's Node server on an empty SQLite database and a local file directory. A landlord
+registers, opens the confirmation link from the email the API sent, signs in, adds a property and a
+tenant, creates and signs a contract for the whole property, creates its monthly rents, records a
+payment and an expense, and opens the dashboard; a second landlord then sees none of it, not even by
+opening the first property's address. The owner then invites a member with no access to tenants; the
+member registers, accepts the invitation from its email, reads the property without any button to
+change it, and is refused the tenants both on the page and by the API. Last, the owner archives and
+restores a second property, which has no contract, adds, archives, restores and deletes a room on
+it, and recovers the deleted room on the deleted-items page. An expired invitation is covered by the
+API tests. On the Node server the owner also saves a PDF for the property, downloads the same bytes,
+deletes it, can then no longer read it, and recovers it; the second landlord is refused the file. On
+the Worker, which has no file storage or malware scanner yet, the journey checks that the page says
+documents cannot be saved. Saving a document through a Worker is therefore not covered. PR
+validation runs full targets for affected apps and shared projects, with changed-file formatting
+checks and independent repository safeguards. Migration and seed tests use in-memory SQLite and an
+isolated Miniflare D1 instance, not PROD. Repository tooling tests include the check that keeps TEST
+and PROD Cloudflare configuration apart, and the version calculation, release notes, and deployment
+checks used by the TEST deployment workflow. After each deployment the workflow checks the live
+Worker versions, the API health, the website's start page and an unknown page, the API health
+through the website, and the API's answers to an unknown route and a signed-out request. On TEST it
+then signs in through the website with a synthetic account, reads its profile, and signs out. The
+PROD workflow's rules are tested the same way: release eligibility, rejection of branches and of
+versions that already succeeded, retry, rollback only to a released version, and the stop for
+different or unknown database migrations. The PROD workflow ran for the first time on 2026-12-08
+(release `v0.2.3`); a rollback and a failed run have not been observed. Every API test file first
+checks `RENT_HUB_ENV` and fails before running any test when it names another environment. See the
+[development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet
+provide the complete coverage described below or deployed Worker verification.
 
 ## Test levels
 
@@ -307,12 +311,15 @@ Cover critical flows through the web app and API, including registration/email v
 property creation, adding tenants, contract creation, payment recording, expense registration, and
 document upload/retrieval.
 
-The journeys in `tests/journeys/` cover these flows except documents. They start from an empty
-database each run and run one at a time, since later journeys read what earlier ones created. They
-start only once the server reports its database migrated: the website answers earlier, and a journey
-sent then finds no tables. A failed journey keeps its trace and screenshot in
-`tests/journeys/test-results/`; fix the cause or the test, never retry it into passing. They run in
-PR validation and before a TEST deployment whenever the API or the website changes.
+The journeys in `tests/journeys/` cover these flows on the Node server, and all except documents on
+the Worker. Each runtime starts from an empty database each run and runs its journeys one at a time,
+since later journeys read what earlier ones created; the two runtimes run in parallel. A journey
+that only one runtime can follow carries a tag from `journey-tags.ts`. The journeys start only once
+the server reports its databases migrated: the website answers earlier, and a journey sent then
+finds no tables. A failed journey keeps the error and the content of the page in `test-results/`, on
+the machine that ran it; add `--trace on` to the Playwright command to record every step, and fix
+the cause or the test, never retry it into passing. They run in PR validation and before a TEST
+deployment whenever the API or the website changes.
 
 ### Smoke and deployment verification
 
@@ -334,9 +341,9 @@ D1 with the TEST settings: registration, verification through the email outbox, 
 a tenant, a signed contract and its monthly rent, the scheduled purge, and the origin check. A
 second test starts it with only `RENT_HUB_ENV=prod` and checks the health check, the `503` on every
 other route, and the failed scheduled run. The browser journeys run the same entry behind the
-website's Worker. These tests use the same password cost as TEST. Local workerd accepts any PBKDF2
-cost while deployed Workers refuse more than 100,000 iterations, so the Worker configuration refuses
-higher values itself.
+website's Worker, and the Node server behind it too. These tests use the same password cost as TEST.
+Local workerd accepts any PBKDF2 cost while deployed Workers refuse more than 100,000 iterations, so
+the Worker configuration refuses higher values itself.
 
 ## Local test environment
 

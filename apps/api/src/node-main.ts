@@ -1,23 +1,17 @@
-import { DatabaseSync } from 'node:sqlite';
-
-import { createApplication } from './create-api.ts';
 import { consoleLogger } from './infrastructure/index.ts';
 import { RECOMMENDED_PBKDF2_ITERATIONS } from './infrastructure/crypto/index.ts';
 import {
   assertLocalEnvironment,
   createLocalEmailSender,
-  createLocalFileStorage,
-  createLocalMalwareScanner,
   localDataPaths,
   migrateLocalData,
 } from './infrastructure/local/index.ts';
-import { createSqliteDatabase } from './infrastructure/sqlite/index.ts';
 import {
   NODE_SERVER_FAILED_EVENT,
   NODE_SERVER_STARTED_EVENT,
   PURGE_FAILED_EVENT,
 } from './log-events.ts';
-import { ERROR_EVENT, createNodeServer } from './node-server.ts';
+import { ERROR_EVENT, createNodeApplication, createNodeServer } from './node/index.ts';
 
 const FAILURE_EXIT_CODE = 1;
 
@@ -37,14 +31,10 @@ const paths = localDataPaths();
 
 migrateLocalData(paths);
 
-const application = createApplication({
+const application = createNodeApplication(paths, {
   appOrigin: LOCAL_APP_ORIGIN,
-  database: createSqliteDatabase(new DatabaseSync(paths.database)),
   emailSender: createLocalEmailSender(paths.outbox),
-  fileStorage: createLocalFileStorage(paths.storage),
   identifierKey: LOCAL_IDENTIFIER_KEY,
-  logger: consoleLogger,
-  malwareScanner: createLocalMalwareScanner(),
   passwordIterations: RECOMMENDED_PBKDF2_ITERATIONS,
 });
 

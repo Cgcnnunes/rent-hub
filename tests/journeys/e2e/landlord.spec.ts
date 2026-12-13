@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test } from '@playwright/test';
 import type { Browser, Locator, Page } from '@playwright/test';
 import {
@@ -6,11 +8,14 @@ import {
   EmailLinkPathEnum,
   HttpStatusEnum,
 } from '@rent-hub/contracts';
-import type { AccountListResponse } from '@rent-hub/contracts';
+import type { AccountListResponse, DocumentListResponse } from '@rent-hub/contracts';
+
+import { JourneyTagEnum } from './journey-tags';
 
 /*
- * The website against the real API in workerd, on an empty D1 database. Nothing here answers
- * requests inside the browser: every page reads and writes through the API.
+ * The website against the real API, once in workerd on an empty D1 database and once on the Node
+ * server with an empty SQLite database. Nothing here answers requests inside the browser: every
+ * page reads and writes through the API.
  */
 
 const PASSWORD = 'a long synthetic passphrase';
@@ -28,6 +33,16 @@ const TENANT_NAME = 'Inês Sintética';
 const SPARE_PROPERTY_NAME = 'Casa Sem Contrato';
 
 const ROOM_NAME = 'Quarto do Ensaio';
+
+const DOCUMENT_NAME = 'Caderneta do Ensaio';
+
+const DOCUMENT_FILE = {
+  buffer: Buffer.from('%PDF-1.7 synthetic journey document'),
+  mimeType: 'application/pdf',
+  name: 'caderneta.pdf',
+};
+
+const DOCUMENTS_UNAVAILABLE = 'Ainda não é possível guardar documentos';
 
 const VERIFICATION_LINK = emailLink(EmailLinkPathEnum.VERIFY_EMAIL);
 
@@ -140,6 +155,18 @@ async function addProperty(page: Page, name: string): Promise<string> {
   const url = new URL(page.url());
 
   return `${url.pathname}${url.search}`;
+}
+
+/** Downloads the test document from the documents page and expects the saved file, unchanged. */
+async function downloadsTheDocument(page: Page): Promise<void> {
+  const download = page.waitForEvent('download');
+
+  await page.getByRole('button', { name: `Descarregar ${DOCUMENT_NAME}` }).click();
+
+  const file = await download;
+
+  expect(file.suggestedFilename()).toBe(`${DOCUMENT_NAME}.pdf`);
+  expect(await readFile(await file.path())).toEqual(DOCUMENT_FILE.buffer);
 }
 
 async function signIn(page: Page, email: string): Promise<void> {
@@ -361,3 +388,84 @@ test('the owner restores what was archived or deleted', async ({ page }) => {
     await expect(item(rooms, ROOM_NAME)).toBeVisible();
   });
 });
+
+test(
+  'the owner saves a document, and only they can read it',
+  { tag: JourneyTagEnum.UPLOADS_ON },
+  async ({ browser, page }) => {
+    let contentPath = '';
+
+    await test.step('saves a document of the property', async () => {
+      await signIn(page, OWNER_EMAIL);
+      await page.goto('/documents/new');
+      await page.getByLabel('Ficheiro').setInputFiles(DOCUMENT_FILE);
+      await proceed(page, 'A que pertence este documento?');
+      await page.getByLabel('A um imóvel').check();
+      await page.getByLabel('Qual imóvel?').selectOption({ label: PROPERTY_NAME });
+      await proceed(page, 'Com que nome fica guardado?');
+      await page.getByLabel('Nome do documento').fill(DOCUMENT_NAME);
+      await page.getByRole('button', { name: 'Guardar um documento' }).click();
+
+      await expect(page.getByRole('heading', { name: 'O documento foi guardado.' })).toBeVisible();
+    });
+
+    await test.step('downloads the same file', async () => {
+      await page.goto('/documents');
+      await downloadsTheDocument(page);
+    });
+
+    await test.step('another landlord is refused the file', async () => {
+      const documentsPath = `${API_BASE_PATH}/accounts/${await accountId(page, AccountRoleEnum.OWNER)}/documents`;
+      const response = await page.request.get(documentsPath);
+      const documents: DocumentListResponse = await response.json();
+
+      contentPath = `${documentsPath}/${documents.data[0].id}/content`;
+
+      const owned = await page.request.get(contentPath);
+
+      expect(owned.status()).toBe(HttpStatusEnum.OK);
+
+      const stranger = await openBrowser(browser);
+
+      await signIn(stranger, STRANGER_EMAIL);
+
+      const refused = await stranger.request.get(contentPath);
+
+      expect(refused.status()).toBe(HttpStatusEnum.NOT_FOUND);
+    });
+
+    await test.step('deletes the document, which can no longer be read', async () => {
+      await page.getByRole('link', { name: `Alterar ${DOCUMENT_NAME}` }).click();
+      await page.getByRole('button', { name: 'Apagar documento' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Apagar documento' }).click();
+
+      await expect(page.locator('.form__status')).toHaveText('O documento foi apagado.');
+
+      const deleted = await page.request.get(contentPath);
+
+      expect(deleted.status()).toBe(HttpStatusEnum.NOT_FOUND);
+    });
+
+    await test.step('recovers the document and downloads it again', async () => {
+      await page.goto('/deleted-items');
+      await page.getByRole('button', { name: `Recuperar: ${DOCUMENT_NAME}` }).click();
+
+      await expect(page.getByRole('status')).toContainText(`Recuperado: ${DOCUMENT_NAME}`);
+
+      await page.goto('/documents');
+      await downloadsTheDocument(page);
+    });
+  },
+);
+
+test(
+  'the owner is told that documents cannot be saved yet',
+  { tag: JourneyTagEnum.UPLOADS_OFF },
+  async ({ page }) => {
+    await signIn(page, OWNER_EMAIL);
+    await page.goto('/documents/new');
+
+    await expect(page.getByRole('heading', { name: DOCUMENTS_UNAVAILABLE })).toBeVisible();
+    await expect(page.getByLabel('Ficheiro')).toHaveCount(0);
+  },
+);
