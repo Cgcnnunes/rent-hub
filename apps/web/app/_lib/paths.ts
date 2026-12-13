@@ -9,6 +9,7 @@ export const PagePathEnum = {
   CALENDAR: '/calendar',
   CONTRACTS: '/contracts',
   DASHBOARD: '/dashboard',
+  DELETED_ITEMS: '/deleted-items',
   DOCUMENTS: '/documents',
   EDIT_CONTRACT: '/contracts/edit',
   EDIT_DOCUMENT: '/documents/edit',

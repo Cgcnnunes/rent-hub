@@ -304,6 +304,7 @@ test.describe('themes', () => {
         'Calendário',
         'Relatórios',
         'Atividade',
+        'Itens eliminados',
         'Definições',
       ]);
 

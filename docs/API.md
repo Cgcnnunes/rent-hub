@@ -1223,7 +1223,8 @@ restoring also requires the application origin.
 | `GET /accounts/{accountId}/activity`                                           | optional `limit` and `cursor` query parameters | `200` with entries, newest first, and `page.nextCursor`                                     |
 
 - Each business feature registers its own record types when it adds a delete operation; the
-  feature's section names them. The website has no page for deleted items yet.
+  feature's section names them. The website shows them on its
+  [deleted-items page](UI-DESIGN.md#implemented-deleted-items-page).
 - A deleted item has `resourceType`, `resourceId`, `label`, `area`, `associatedArea`, `parent` (a
   `resourceType` and `resourceId`, or `null`), `deletedAt`, `deletedByUserId`, and `purgeAfter`,
   which is 30 days after `deletedAt`.

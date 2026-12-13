@@ -3,12 +3,10 @@ import type { Browser, Locator, Page } from '@playwright/test';
 import {
   API_BASE_PATH,
   AccountRoleEnum,
-  ActivityResourceEnum,
   EmailLinkPathEnum,
-  HttpHeaderEnum,
   HttpStatusEnum,
 } from '@rent-hub/contracts';
-import type { AccountListResponse, DeletedItemListResponse } from '@rent-hub/contracts';
+import type { AccountListResponse } from '@rent-hub/contracts';
 
 /*
  * The website against the real API in workerd, on an empty D1 database. Nothing here answers
@@ -350,24 +348,15 @@ test('the owner restores what was archived or deleted', async ({ page }) => {
     await expect(item(rooms, ROOM_NAME)).toHaveCount(0);
   });
 
-  await test.step('restores the deleted room from the deleted items', async () => {
-    // The website has no page for deleted items yet, so the journey restores through the API.
-    const deletedItems = `${API_BASE_PATH}/accounts/${await accountId(page, AccountRoleEnum.OWNER)}/deleted-items`;
-    const response = await page.request.get(deletedItems);
-    const deleted: DeletedItemListResponse = await response.json();
-    const room = deleted.data.find((entry) => entry.resourceType === ActivityResourceEnum.ROOM);
+  await test.step('recovers the deleted room from the deleted items', async () => {
+    const propertyUrl = page.url();
 
-    expect(room).toBeDefined();
+    await page.goto('/deleted-items');
+    await page.getByRole('button', { name: `Recuperar: ${ROOM_NAME}` }).click();
 
-    // The API accepts a change only from the website's origin, as the browser would send it.
-    const restored = await page.request.post(
-      `${deletedItems}/${room?.resourceType ?? ''}/${room?.resourceId ?? ''}/restore`,
-      { headers: { [HttpHeaderEnum.ORIGIN]: new URL(page.url()).origin } },
-    );
+    await expect(page.getByRole('status')).toContainText(`Recuperado: ${ROOM_NAME}`);
 
-    expect(restored.ok()).toBe(true);
-
-    await page.reload();
+    await page.goto(propertyUrl);
 
     await expect(item(rooms, ROOM_NAME)).toBeVisible();
   });

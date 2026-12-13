@@ -282,27 +282,21 @@ A deleted record can be restored for 30 days by a member with Editor access to i
 it is permanently deleted, and only [recovering the database](#recover-the-database) could bring it
 back, for seven more days at most.
 
-The website has no page for deleted items yet, so for now a restore goes through the
-[API](API.md#implemented-deleted-items-and-activity-endpoints) from a signed-in browser:
+1. Sign in to the website as a member who may restore the record, choose the account, and open
+   "Itens eliminados".
+2. Find the record. The one that disappears first is at the top. If a record names another to
+   recover first, recover that one before it.
+3. Press "Recuperar" and check the message, then open the record where it belongs. Recovering it
+   does not recover its deleted rooms or documents; recover each one the same way.
 
-1. Sign in to the website as a member who may restore the record, and open the browser's developer
-   console on that page. The browser then sends the session and the origin the API requires.
-2. List the accounts and note the account's `id`: `await (await fetch('/api/v1/accounts')).json()`
-3. List its deleted items and note the record's `resourceType` and `resourceId`:
-   `await (await fetch('/api/v1/accounts/<account>/deleted-items')).json()`
-4. Restore it:
-   `(await fetch('/api/v1/accounts/<account>/deleted-items/<type>/<id>/restore', { method: 'POST' })).status`
-   answers `204`.
-5. Reload the website and check the record. Restoring it does not restore its deleted rooms or
-   documents: restore each one the same way, after the record it belongs to. The other order answers
-   `409 PARENT_DELETED`.
+A record without a button is in an area the member may only view. A record that is not listed was
+already restored, is past its 30 days, or is in an area the member may not see: the owner sees
+everything. See the [page](UI-DESIGN.md#implemented-deleted-items-page) and the
+[API](API.md#implemented-deleted-items-and-activity-endpoints).
 
-A `403` means the member may only view the area. A `404` means the record is unknown, not visible to
-this member, already restored, or past its 30 days.
-
-Verified so far: the browser [journeys](TESTING.md) delete and restore a room through these two
-endpoints on every pull request that affects them, against the API in local workerd. The steps have
-not been followed by hand on TEST or PROD.
+Verified so far: the browser [journeys](TESTING.md) delete a room and recover it on this page, on
+every pull request that affects them, against the API in local workerd. The steps have not been
+followed by hand on TEST or PROD.
 
 The daily purge runs at 03:00 UTC. It logs `api.lifecycle.purge.completed` after each run and
 `api.lifecycle.purge.item_failed` for each record it could not remove; a failed record is retried on
