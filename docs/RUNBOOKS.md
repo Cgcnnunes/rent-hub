@@ -7,7 +7,8 @@ TEST and PROD run the whole API and the website. PROD has been released three ti
 been run and which have not.
 
 Not yet tested on a real environment: a [rollback](#roll-back-prod), and
-[going back to earlier data](#recover-the-database). Rehearse both before relying on them.
+[loading a copy into a new database](#recover-the-database). Rehearse both before relying on them.
+Going back in time was practised on TEST on 2026-12-13, never on PROD.
 
 ## Required runbooks
 
@@ -141,7 +142,9 @@ Use `--no-schema`. A full export **cannot be loaded again**: the accounts and me
 refer to each other, and the import stops with `no such table: main.account_memberships`. The
 structure comes from the migrations instead.
 
-Rehearsed on 2026-12-13 with the synthetic seed in local D1 only. Never run against TEST or PROD.
+Verified so far: on 2026-12-13 the command copied TEST in about 3 seconds, with the same number of
+rows as the database in every table. The command also prints a download link that works for an hour:
+do not share its output. Never run against PROD.
 
 ### Recover the database
 
@@ -156,14 +159,18 @@ chosen moment is lost, for every account.
    bookmark. It is the way back if the recovery makes things worse.
 3. Run
    `npx wrangler d1 time-travel restore DB --env prod --timestamp=<UTC time, such as 2026-12-13T09:00:00Z>`,
-   with a time just before the damage.
+   with a time just before the damage, and confirm. It prints the bookmark that undoes the restore;
+   write that down too.
 4. Run `npx wrangler d1 migrations list DB --env prod --remote`. Migrations applied after that
    moment are pending again, and the code that needs them fails until they are applied.
 5. Sign in and check the records. Records deleted since then are back, and changes made since then
    are gone.
 
-Verified so far: on 2026-12-13 step 2 printed the bookmark for TEST, and step 4 reported nothing
-pending there. No restore has ever been run.
+Verified so far: on 2026-12-13 steps 2 to 4 were practised on TEST. After an account was renamed and
+a user added, the restore took about 4 seconds, both changes were gone, and a new copy was identical
+to the one taken before. No migration was pending, and the API answered afterwards. Not practised:
+signing in by hand after a restore, undoing a restore, going back past a migration, and anything on
+PROD.
 
 **The database is gone, or the damage is older than seven days:** load a copy into a new database.
 

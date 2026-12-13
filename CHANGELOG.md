@@ -5,6 +5,7 @@ its pull requests.
 
 ## Unreleased
 
+- Going back to earlier data was practised on TEST, and the runbook records the result.
 - A page lists the records deleted in the last 30 days and recovers them.
 - The browser journeys cover an invited member's refused access and restoring deleted records.
 - The browser journeys also run on the Node server, where they save, download, delete, and recover a
