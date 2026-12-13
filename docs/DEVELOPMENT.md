@@ -244,9 +244,9 @@ not cached because their environment-dependent behavior has not been fully model
 
 Miniflare is a development-only Workerd test harness; it does not connect to Cloudflare or deploy
 resources. Wrangler, pinned to an exact version, is used only by the deployment workflow and for
-manual Cloudflare commands. The root overrides pin patched `sharp` and Miniflare's `undici` until
-Miniflare's pinned dependencies are updated, and a patched `minimatch` for Nx, which pins an older
-one. Re-evaluate the overrides when upgrading Miniflare or Nx.
+manual Cloudflare commands. The root overrides pin patched `sharp` and Miniflare's `undici` and `ws`
+until Miniflare's pinned dependencies are updated, and a patched `minimatch` for Nx, which pins an
+older one. Re-evaluate the overrides when upgrading Miniflare or Nx.
 
 Every job that needs dependencies uses the shared
 [`setup-workspace`](../.github/actions/setup-workspace/action.yml) action, so PR validation and TEST
