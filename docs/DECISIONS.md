@@ -506,7 +506,8 @@ what the sending computer saw.
   request was stopped, but as for password hashing that is not a documented guarantee.
 - Most of it was the API reading the body in pieces: a 20 MB upload refused before the scan used
   93–105 ms. The API has since read a body of a declared size in one step, which took a third of the
-  time in local workerd; its CPU on the deployed Worker is not measured yet.
+  time in local workerd. Measured again on TEST the same day, an upload of 5 MB used 15–18 ms, 10 MB
+  23–29 ms, and 20 MB 59–72 ms: about half, and still above 10 ms.
 - The R2 usage query gave the exact size stored, up to about an hour late.
 - If large uploads start failing with error 1102, lower the size limit or move to the paid plan.
 - The first upload after the scanner had been idle took 19.1 s and succeeded; the API waits up to 90
