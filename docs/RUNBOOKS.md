@@ -2,9 +2,10 @@
 
 ## Status
 
-TEST and PROD run the whole API and the website. PROD has been released six times: `v0.2.3` on
-2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0`, `v0.28.3`, and `v0.28.5` on
-2026-12-13. Each runbook says which of its steps have been run and which have not.
+TEST and PROD run the whole API and the website. PROD has been released seven times: `v0.2.3` on
+2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, `v0.28.0`, `v0.28.3`, and `v0.28.5` on
+2026-12-13, and `v0.34.0` on 2026-12-14. Each runbook says which of its steps have been run and
+which have not.
 
 A [rollback](#roll-back-prod) was practised on PROD on 2026-12-13. Not yet tested on a real
 environment: [loading a copy into a new database](#recover-the-database). Rehearse it before relying
@@ -56,9 +57,9 @@ Verified so far: on 2026-12-08 the first release, `v0.2.3`, followed these steps
 the run waited for the owner's approval, both apps were deployed and verified, the pre-release
 became the latest release, and the PROD deployment history shows "release of v0.2.3; apps deployed:
 api,web". The run took about six minutes, five of them waiting for approval. `v0.26.0` and `v0.27.0`
-followed the same steps on 2026-12-11, and `v0.28.0`, `v0.28.3`, and `v0.28.5` on 2026-12-13.
-`v0.28.3` was the first release to deploy only one app, the API, because the website had not
-changed. Not yet observed: a failed run and a retry.
+followed the same steps on 2026-12-11, `v0.28.0`, `v0.28.3`, and `v0.28.5` on 2026-12-13, and
+`v0.34.0` on 2026-12-14. `v0.28.3` was the first release to deploy only one app, the API, because
+the website had not changed. Not yet observed: a failed run and a retry.
 
 1. **Choose the version.** On the repository's Releases page, pick a pre-release created by the TEST
    workflow. It must be newer than the latest release.

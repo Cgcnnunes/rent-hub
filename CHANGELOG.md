@@ -3,7 +3,7 @@
 This file records the changes that reached PROD, newest first. Each version's GitHub release lists
 its pull requests.
 
-## Unreleased
+## v0.34.0 — 2026-12-14
 
 - Documents can be uploaded on PROD: PDF, JPEG, and PNG files up to 20 MB, kept privately in the EU.
 - Every uploaded file is checked for viruses before it is kept, and refused when the check is not

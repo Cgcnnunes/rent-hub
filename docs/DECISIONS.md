@@ -493,5 +493,7 @@ re-hashed at the next sign-in, so the setting can be raised later without a migr
 
 - Whether an account without a payment card can enable R2, and how budget alerts behave on an
   account with only the R2 subscription.
-- Upload streaming, memory use, and CPU time in a deployed Worker.
+- Upload streaming in a deployed Worker, and the memory and CPU time an upload takes there. Files of
+  20 MB passed on TEST on 2026-12-14, and the R2 usage query gave the exact size stored, up to about
+  an hour late.
 - Every figure above against a real account's dashboard and invoice.

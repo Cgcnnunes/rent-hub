@@ -5,9 +5,9 @@ is intended to bring property, tenant, contract, payment, expense, maintenance, 
 notification, and reporting workflows into one place.
 
 > **Project status:** in use on TEST and PROD. Properties, tenants, contracts, rent, expenses,
-> maintenance, notifications, calendar, reports, and account access work. Document uploads work on
-> TEST and start on PROD with its next release. Merges to `main` deploy to TEST; a verified version
-> reaches PROD through a manually started and approved workflow.
+> maintenance, notifications, calendar, reports, and account access work. Document uploads work too.
+> Merges to `main` deploy to TEST; a verified version reaches PROD through a manually started and
+> approved workflow.
 
 ## Initial product defaults
 

@@ -55,7 +55,9 @@ leaves the running version in place; uploads stop once its signatures are more t
 ## Verification
 
 The shared action is verified by the TEST workflow. Choosing the released version, signing in, and
-deploying to PROD can only be checked by a run on `main`.
+deploying to PROD can only be checked by a run on `main`. The run after the release of `v0.34.0` on
+2026-12-14 did all three, and the service then refused an anonymous caller. The daily run has not
+happened yet.
 
 ## Related documentation
 
