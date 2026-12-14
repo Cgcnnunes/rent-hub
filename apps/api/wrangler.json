@@ -10,7 +10,8 @@
         "EMAIL_DELIVERY": "cloudflare",
         "EMAIL_FROM": "noreply@cgcn.app",
         "PASSWORD_ITERATIONS": "100000",
-        "FILES_LIMIT_BYTES": "1000000000"
+        "FILES_LIMIT_BYTES": "1000000000",
+        "SCANNER_URL": "https://scanner-95641159410.europe-west1.run.app"
       },
       "d1_databases": [
         {

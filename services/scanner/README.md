@@ -2,8 +2,8 @@
 
 A small HTTP service that checks one file with [ClamAV](https://www.clamav.net/) and says whether it
 is clean. The owner chose it for document uploads on 2026-12-13, to run on Google Cloud Run in an EU
-region. **It is not deployed yet**, so uploads stay off. The API calls it once `SCANNER_URL` is set;
-see [Configuration](../../docs/CONFIGURATION.md#test-and-prod-inventory).
+region. TEST uses it; PROD has none yet, so uploads stay off there. The API calls it where
+`SCANNER_URL` is set; see [Configuration](../../docs/CONFIGURATION.md#test-and-prod-inventory).
 
 ## What it does
 
@@ -21,7 +21,8 @@ see [Configuration](../../docs/CONFIGURATION.md#test-and-prod-inventory).
   cannot read what is encrypted.
 - **Signatures** are part of the image. Building it downloads the newest ones, or keeps those of the
   ClamAV image when the download fails. The service refuses to scan once they are more than 14 days
-  old, so the image must be rebuilt regularly; nothing does that yet.
+  old, so the [deployment workflow](../../docs/workflows/deploy-scanner-to-test/README.md) rebuilds
+  it every day.
 - **It has no sign-in of its own.** Run it only where the platform checks the caller first.
 
 ## Files

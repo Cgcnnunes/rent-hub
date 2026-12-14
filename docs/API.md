@@ -1005,9 +1005,9 @@ supported record in the same account.
 #### Implemented document endpoints
 
 Implemented under `/accounts/{accountId}`, with the paths in the table above plus
-`GET /documents/status`. No deployed environment accepts uploads yet: the malware scanner service is
-not deployed, and PROD has no bucket bound. Locally, files go to the private storage directory and a
-stand-in scanner is used; see [Development](DEVELOPMENT.md#local-environment). The website has
+`GET /documents/status`. TEST accepts uploads. PROD does not yet: it has no scanner and no bucket
+bound. Locally, files go to the private storage directory and a stand-in scanner is used; see
+[Development](DEVELOPMENT.md#local-environment). The website has
 [document pages](UI-DESIGN.md#implemented-document-pages) that use these endpoints.
 
 - **Records.** A document belongs to one record of the same account: a `property`, a `tenant`, a
@@ -1315,9 +1315,9 @@ workerd. Every one requires a session; changes also require the application orig
    Contract and maintenance transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the
    [implemented rent endpoints](#implemented-rent-endpoints).
-5. The malware scanner's deployment and the PROD bucket's binding, without which no deployed
-   environment accepts uploads. Content verification, delivery safeguards, and cleanup are decided;
-   see the [implemented document endpoints](#implemented-document-endpoints).
+5. The PROD malware scanner and the PROD bucket's binding, without which PROD accepts no uploads.
+   Content verification, delivery safeguards, and cleanup are decided; see the
+   [implemented document endpoints](#implemented-document-endpoints).
 6. User-profile deletion and changing a user's email address.
 7. Export requirements for reports and the dashboard. Aggregation windows and partial access are
    decided; see the [dashboard endpoint](#implemented-dashboard-endpoint).

@@ -166,16 +166,18 @@ least-privilege access. Store file metadata and keys in the database, not file b
 Implemented for documents: every file is read into memory with a hard 20 MB limit, its type is taken
 from its first bytes and must be PDF, JPEG, or PNG, and it is scanned for malware before it is
 stored. A deployed environment keeps files in a private R2 bucket that only its API Worker is bound
-to. An environment without a scanner refuses all uploads, and none is deployed yet; local
-development has a stand-in that recognises the standard antivirus test file and is not a real
-scanner. A deployed API signs in to the scanner service as a Google service account whose key is a
-Worker secret; the account must be allowed to call that service and nothing else. The API takes only
-an explicit verdict as an answer, follows no redirect with the file, and logs the kind of failure,
-never anything about the file. Files are downloaded only through the authenticated API, as
-attachments that the browser may not run or embed, and storage keys are never returned. Each read
-applies the member's current access to Documents and to the area of the record the document belongs
-to. The type check looks at the file signature only: it does not prove that a file is well formed or
-harmless, which is the scanner's job.
+to. An environment without a scanner refuses all uploads, as PROD does today; local development has
+a stand-in that recognises the standard antivirus test file and is not a real scanner. A deployed
+API signs in to the scanner service as a Google service account whose key is a Worker secret; the
+account may call that service and nothing else, and Google refuses every other caller. The service
+runs as an account without permissions. GitHub deploys it without a stored key: Google accepts only
+runs from the `main` branch of this repository. The API takes only an explicit verdict as an answer,
+follows no redirect with the file, and logs the kind of failure, never anything about the file.
+Files are downloaded only through the authenticated API, as attachments that the browser may not run
+or embed, and storage keys are never returned. Each read applies the member's current access to
+Documents and to the area of the record the document belongs to. The type check looks at the file
+signature only: it does not prove that a file is well formed or harmless, which is the scanner's
+job.
 
 The current preference is EU data storage where Cloudflare Free supports it. EU-only request
 processing is not a launch guarantee. The

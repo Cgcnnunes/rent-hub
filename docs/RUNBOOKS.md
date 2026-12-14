@@ -291,12 +291,48 @@ To replace the token, roll it in the Cloudflare profile and store the new value 
 `npx wrangler secret put USAGE_API_TOKEN --env prod` from `apps/api`. Removing `USAGE_ACCOUNT_ID`
 from the PROD section of the API `wrangler.json` turns the check off; the secrets alone do nothing.
 
+### Set up the malware scanner
+
+Done for TEST on 2026-12-14, in the Google project `rent-hub-test` (number `95641159410`), region
+`europe-west1`. The [deployment workflow](workflows/deploy-scanner-to-test/README.md) then keeps the
+service up to date. To do it again for another environment, with the Google Cloud command line
+signed in as the owner:
+
+1. **Switch on** the Cloud Run, Artifact Registry, IAM, IAM Credentials, and Security Token APIs.
+2. **Create three service accounts**: `scanner-runtime`, which the service runs as and which has no
+   role; `scanner-caller` for the API; and `scanner-deployer` for GitHub.
+3. **Create the image repository** `rent-hub` with a cleanup policy that keeps the two newest images
+   and deletes others older than a day.
+4. **Trust GitHub**: a workload identity pool `github` with a provider for
+   `https://token.actions.githubusercontent.com`, limited by the condition
+   `assertion.repository_id == '1453233329' && assertion.ref == 'refs/heads/main'`. Let that
+   repository use `scanner-deployer` with the role Workload Identity User.
+5. **Create the service** `scanner` from Google's sample image with `--no-allow-unauthenticated`, at
+   most one instance, and `scanner-runtime` as its account.
+6. **Give access on the single resource, never on the project**: on the service, Cloud Run Invoker
+   to `scanner-caller` and Cloud Run Developer to `scanner-deployer`; on the image repository,
+   Artifact Registry Writer to `scanner-deployer`; on `scanner-runtime`, Service Account User to
+   `scanner-deployer`.
+7. **Store the API's key**: create a key of `scanner-caller`, pass the file to
+   `npx wrangler secret put SCANNER_KEY --env <environment>` from `apps/api`, and delete the file.
+8. **Check** that the service answers `403` without a sign-in and not with one. New roles and keys
+   can take some minutes to work.
+9. **Set `SCANNER_URL`** in the API `wrangler.json`.
+
+To replace the key, repeat step 7, check that an upload works, and then delete the old key with
+`gcloud iam service-accounts keys delete`.
+
+When uploads answer `503 SCAN_UNAVAILABLE`, the API's log has `api.scan.failed` with the kind of
+error and, if the service answered, its status: `403` means a missing role or a replaced key, `503`
+signatures that are too old or ClamAV not working, and `TimeoutError` a service that did not answer
+in 90 seconds.
+
 ### The Google Cloud trial ends
 
-The malware scanner is to run in the owner's Google Cloud account, opened on 2026-12-14 with a free
-trial of 90 days. The trial ends about 2027-03-14; check the exact day on the Billing page of the
-Google Cloud console. Google then stops the scanner unless the account was upgraded, and uploads
-answer `503 SCAN_UNAVAILABLE`. Files already stored stay available.
+The malware scanner runs in the owner's Google Cloud account, opened on 2026-12-14 with a free trial
+of 90 days. The trial ends about 2027-03-14; check the exact day on the Billing page of the Google
+Cloud console. Google then stops the scanner unless the account was upgraded, and uploads answer
+`503 SCAN_UNAVAILABLE`. Files already stored stay available.
 
 The PROD API emails the owner 30, 14, 7, and 1 days before. The date is `SCANNER_TRIAL_END` in
 [`scanner-trial.ts`](../apps/api/src/domain/scanner-trial.ts). The reminder is part of the daily
