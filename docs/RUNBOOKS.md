@@ -291,6 +291,23 @@ To replace the token, roll it in the Cloudflare profile and store the new value 
 `npx wrangler secret put USAGE_API_TOKEN --env prod` from `apps/api`. Removing `USAGE_ACCOUNT_ID`
 from the PROD section of the API `wrangler.json` turns the check off; the secrets alone do nothing.
 
+### The Google Cloud trial ends
+
+The malware scanner is to run in the owner's Google Cloud account, opened on 2026-12-14 with a free
+trial of 90 days. The trial ends about 2027-03-14; check the exact day on the Billing page of the
+Google Cloud console. Google then stops the scanner unless the account was upgraded, and uploads
+answer `503 SCAN_UNAVAILABLE`. Files already stored stay available.
+
+The PROD API emails the owner 30, 14, 7, and 1 days before. The date is `SCANNER_TRIAL_END` in
+[`scanner-trial.ts`](../apps/api/src/domain/scanner-trial.ts). The reminder is part of the daily
+usage check, so a missing `USAGE_ACCOUNT_ID` turns it off too.
+
+1. **Decide** whether to continue. Upgrading keeps the monthly free allowance, but use above it is
+   then charged to the card. The account has a budget alert at EUR 1, which warns and does not stop
+   anything.
+2. **Upgrade** on the Billing page of the Google Cloud console. Only the owner does this.
+3. **Remove the reminder** and the date from the code once the account is upgraded.
+
 ### Read an email on TEST
 
 TEST sends its emails; on Workers Free they reach only verified addresses, so test with the owner's

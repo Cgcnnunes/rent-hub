@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
+import type { Request as WorkerRequest, Response as WorkerResponse } from 'miniflare';
 
 import {
   EmailDeliveryEnum,
@@ -36,6 +37,10 @@ export interface WorkerRuntime {
 export interface WorkerRuntimeOptions {
   // A migrated D1 bound as DB; on unless turned off.
   database?: boolean;
+  // An empty local R2 bucket bound as FILES.
+  files?: boolean;
+  // Answers every request the Worker sends out, instead of the internet.
+  outbound?: (request: WorkerRequest) => Promise<WorkerResponse>;
   // Cloudflare's send_email binding as EMAIL, which local workerd simulates without sending.
   sendEmail?: boolean;
 }
@@ -43,7 +48,7 @@ export interface WorkerRuntimeOptions {
 /** Starts the deployed Worker entry in local workerd with the settings and bindings given. */
 export async function startWorker(
   settings: Readonly<Record<string, string>>,
-  { database = true, sendEmail = false }: WorkerRuntimeOptions = {},
+  { database = true, files = false, outbound, sendEmail = false }: WorkerRuntimeOptions = {},
 ): Promise<WorkerRuntime> {
   const result = await build({
     bundle: true,
@@ -61,6 +66,8 @@ export async function startWorker(
       send_email: sendEmail ? [{ name: WorkerSettingEnum.EMAIL }] : [],
     },
     modules: true,
+    outboundService: outbound,
+    r2Buckets: files ? [WorkerSettingEnum.FILES] : [],
     script: result.outputFiles[0].text,
     unsafeTriggerHandlers: true,
   });

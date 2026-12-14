@@ -1,8 +1,10 @@
 import { isEmailAddress } from '@rent-hub/contracts';
 
 import { FREE_FILE_STORAGE_BYTES } from '../../domain/index.ts';
+import { isObject } from '../../index.ts';
 import type { D1DatabaseLike } from '../sql/index.ts';
 
+import type { GoogleServiceAccount } from './google-identity.ts';
 import type { SendEmailBinding } from './cloudflare-email-sender.ts';
 import type { R2BucketLike } from './r2-file-storage.ts';
 
@@ -18,6 +20,8 @@ export const WorkerSettingEnum = {
   IDENTIFIER_KEY: 'IDENTIFIER_KEY',
   PASSWORD_ITERATIONS: 'PASSWORD_ITERATIONS',
   RENT_HUB_ENV: 'RENT_HUB_ENV',
+  SCANNER_KEY: 'SCANNER_KEY',
+  SCANNER_URL: 'SCANNER_URL',
   USAGE_ACCOUNT_ID: 'USAGE_ACCOUNT_ID',
   USAGE_ALERT_TO: 'USAGE_ALERT_TO',
   USAGE_API_TOKEN: 'USAGE_API_TOKEN',
@@ -54,6 +58,10 @@ const ACCOUNT_ID_PATTERN = /^[0-9a-f]{32}$/;
 // setting would fail every sign-up and sign-in. Measured on TEST on 2026-12-11.
 export const WORKER_MAXIMUM_PBKDF2_ITERATIONS = 100_000;
 
+const SECURE_PREFIX = 'https://';
+
+const PRIVATE_KEY_PREFIX = '-----BEGIN PRIVATE KEY-----';
+
 const ENVIRONMENT_NAMES: readonly string[] = Object.values(WorkerEnvironmentEnum);
 
 const EMAIL_DELIVERIES: readonly string[] = Object.values(EmailDeliveryEnum);
@@ -74,6 +82,10 @@ export type WorkerEmail =
 export type WorkerFiles =
   { enabled: false } | { bucket: R2BucketLike; enabled: true; limitBytes: number };
 
+/** The malware scanner service, on where `SCANNER_URL` is set. Without it no file is accepted. */
+export type WorkerScanner =
+  { enabled: false } | { account: GoogleServiceAccount; enabled: true; origin: string };
+
 /** The daily check of the account's free allowances, on where `USAGE_ACCOUNT_ID` is set. */
 export type WorkerUsage =
   { enabled: false } | { accountId: string; apiToken: string; enabled: true; recipient: string };
@@ -86,6 +98,7 @@ export interface WorkerConfiguration {
   files: WorkerFiles;
   identifierKey: string;
   passwordIterations: number;
+  scanner: WorkerScanner;
   usage: WorkerUsage;
 }
 
@@ -260,6 +273,58 @@ function filesOf(settings: Settings, required: Required): WorkerFiles | null {
   return bucket === null || limitBytes === null ? null : { bucket, enabled: true, limitBytes };
 }
 
+function scannerOriginOf(settings: Settings): string | null {
+  const value = text(settings, WorkerSettingEnum.SCANNER_URL);
+
+  if (value === null || !value.startsWith(SECURE_PREFIX) || !URL.canParse(value)) return null;
+
+  return new URL(value).origin === value ? value : null;
+}
+
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+// The whole key file that Google gives for a service account, of which only two values are used.
+function scannerAccountOf(settings: Settings): GoogleServiceAccount | null {
+  const key = parseJson(text(settings, WorkerSettingEnum.SCANNER_KEY) ?? '');
+
+  if (!isObject(key)) return null;
+
+  const { client_email: email, private_key: privateKey } = key;
+
+  return typeof email === 'string' &&
+    isEmailAddress(email) &&
+    typeof privateKey === 'string' &&
+    privateKey.startsWith(PRIVATE_KEY_PREFIX)
+    ? { email, privateKey }
+    : null;
+}
+
+// The committed address turns the scanner on, so its secret can be stored first without effect. A
+// scanner lets uploads in, so it also needs the place where they are kept.
+function scannerOf(
+  settings: Settings,
+  files: WorkerFiles | null,
+  required: Required,
+): WorkerScanner | null {
+  if (settings[WorkerSettingEnum.SCANNER_URL] === undefined) return { enabled: false };
+
+  const origin = required(WorkerSettingEnum.SCANNER_URL, scannerOriginOf(settings));
+
+  const account = required(WorkerSettingEnum.SCANNER_KEY, scannerAccountOf(settings));
+
+  if (files?.enabled === false) required(WorkerSettingEnum.FILES, null);
+
+  return origin === null || account === null || files?.enabled !== true
+    ? null
+    : { account, enabled: true, origin };
+}
+
 function matching(
   settings: Settings,
   name: WorkerSetting,
@@ -326,10 +391,13 @@ export function readWorkerConfiguration(settings: Settings): WorkerConfiguration
 
   const files = filesOf(settings, required);
 
+  const scanner = scannerOf(settings, files, required);
+
   const usage = usageOf(settings, required);
 
   if (
     files === null ||
+    scanner === null ||
     usage === null ||
     environment === null ||
     appOrigin === null ||
@@ -350,6 +418,7 @@ export function readWorkerConfiguration(settings: Settings): WorkerConfiguration
       files,
       identifierKey,
       passwordIterations,
+      scanner,
       usage,
     },
     ok: true,

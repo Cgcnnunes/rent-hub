@@ -5,6 +5,7 @@ export * from './auth-harness.ts';
 export * from './d1.ts';
 export * from './d1-migrations.ts';
 export * from './fixtures.ts';
+export * from './google-service-account.ts';
 export * from './test-notes.ts';
 export * from './rent-setup.ts';
 export * from './memory-file-storage.ts';
