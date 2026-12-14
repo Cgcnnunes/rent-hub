@@ -227,17 +227,13 @@ function readName(request: Request): string {
   return name;
 }
 
-/** Reads the file without ever holding more than the limit in memory. */
-async function readFile(request: Request): Promise<Uint8Array> {
-  if (Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH)) > DOCUMENT_MAXIMUM_BYTES) {
-    throw fileTooLarge();
-  }
+function fileRequired(): ApiError {
+  return validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE }]);
+}
 
-  if (!request.body) {
-    throw validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE }]);
-  }
-
-  const reader = request.body.getReader();
+/** Reads a body of unknown size, and stops as soon as it is over the limit. */
+async function readPieces(body: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const reader = body.getReader();
 
   const chunks: Uint8Array[] = [];
 
@@ -259,10 +255,6 @@ async function readFile(request: Request): Promise<Uint8Array> {
     chunks.push(value);
   }
 
-  if (size === 0) {
-    throw validationFailed([{ code: FieldErrorCodeEnum.REQUIRED, field: RequestFieldEnum.FILE }]);
-  }
-
   const content = new Uint8Array(size);
 
   let offset = 0;
@@ -272,6 +264,28 @@ async function readFile(request: Request): Promise<Uint8Array> {
 
     offset += chunk.byteLength;
   }
+
+  return content;
+}
+
+/**
+ * Reads the file without ever holding more than the limit in memory. HTTP ends a body at its
+ * declared size, so one that fits is read by the runtime in one step: reading 20 MB in pieces took
+ * about 100 ms of the Worker's CPU time.
+ */
+async function readFile(request: Request): Promise<Uint8Array> {
+  const declaredBytes = Number(request.headers.get(HttpHeaderEnum.CONTENT_LENGTH));
+
+  if (declaredBytes > DOCUMENT_MAXIMUM_BYTES) throw fileTooLarge();
+
+  if (!request.body) throw fileRequired();
+
+  const content =
+    declaredBytes > 0
+      ? new Uint8Array(await request.arrayBuffer())
+      : await readPieces(request.body);
+
+  if (content.byteLength === 0) throw fileRequired();
 
   return content;
 }

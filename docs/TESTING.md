@@ -260,7 +260,8 @@ to it is tested in workerd with a local bucket: a request signed with a key made
 clean file kept, and an infected one refused, with Google and the service simulated. On TEST, by
 hand on 2026-12-14 with a synthetic account: a small file and files of 5, 10, and 20 MB were saved
 and downloaded unchanged, in at most 6.2 seconds; a PDF holding the standard test virus and a file
-one byte too large were refused. Not tested: the first upload after the scanner was idle.
+one byte too large were refused. The first upload after the scanner had been idle took 19.1 seconds
+and succeeded; see the [measurements](DECISIONS.md#uploads-and-downloads-on-the-deployed-worker).
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior
