@@ -26,6 +26,7 @@ import {
   updateRentReceipt,
 } from '../../_lib';
 import { useDay } from '../contracts';
+import { LetterQuestion, rentChangeLetter, useLetters } from '../documents';
 import { LoadPending, useLoad, useRecordId } from '../properties';
 
 import { ReceiptSteps } from './receipt-steps';
@@ -79,6 +80,16 @@ interface Question {
 interface Next {
   text: string;
   title: string;
+}
+
+// The rent change just proposed, when the landlord said that the tenant was told of it.
+function announcedChangeId(before: RentLedger, after: RentLedger): string | null {
+  const added = after.rentChanges.find(
+    (change) =>
+      change.noticeSentDate !== null && !before.rentChanges.some(({ id }) => id === change.id),
+  );
+
+  return added?.id ?? null;
 }
 
 function byDueDate(first: ExpectedRent, second: ExpectedRent): number {
@@ -316,6 +327,14 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const [version, setVersion] = useState(0);
 
+  // The rent change whose letter is asked for, right after it was proposed.
+  const [askedChangeId, setAskedChangeId] = useState<string | null>(null);
+
+  const letters = useLetters(
+    contractId,
+    state.status === 'ready' && state.data.rentChanges.length > 0,
+  );
+
   if (state.status !== 'ready') {
     return (
       <>
@@ -336,6 +355,8 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
 
   const done = (updated: RentLedger, message: string): void => {
     setData(updated);
+
+    setAskedChangeId(announcedChangeId(ledger, updated));
 
     setMode(null);
 
@@ -526,13 +547,31 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         onSchedule={schedule}
         showActions={canEdit && mode === null}
       />
+      {mode === null && askedChangeId !== null ? (
+        <LetterQuestion
+          contractId={contractId}
+          isBoxed
+          letter={rentChangeLetter(askedChangeId)}
+          letters={letters}
+          onLater={() => setAskedChangeId(null)}
+        />
+      ) : null}
       {mode === null ? null : <ModeForm form={form} mode={mode} onDone={done} />}
       {mode === null ? (
         <>
           <RentEntries {...sections} />
           <RentReceipts {...sections} />
           <RentDeposit {...sections} />
-          <RentChanges {...sections} />
+          <RentChanges
+            {...sections}
+            letters={letters}
+            onDownloaded={() => {
+              setError(null);
+
+              setStatus(MESSAGES.documentDownloaded);
+            }}
+            onFailed={setError}
+          />
           <RentHeldPeriods {...sections} />
           <OtherActions
             accountId={account.id}

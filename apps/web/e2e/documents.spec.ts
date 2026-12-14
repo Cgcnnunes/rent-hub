@@ -390,6 +390,12 @@ test.describe('documents', () => {
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
-    expect(await fitsAPhone(page, ['/documents', '/documents/new'])).toBe(true);
+    expect(
+      await fitsAPhone(page, [
+        '/documents',
+        '/documents/new',
+        `/documents/new?recordType=contract&recordId=${SIGNED_CONTRACT_ID}&letterType=non_renewal`,
+      ]),
+    ).toBe(true);
   });
 });

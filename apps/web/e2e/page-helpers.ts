@@ -24,6 +24,20 @@ export async function openLink(page: Page, name: string, url: RegExp): Promise<v
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
+const LETTER = {
+  buffer: Buffer.from('%PDF-1.7 carta'),
+  mimeType: 'application/pdf',
+  name: 'digitalizacao.pdf',
+};
+
+/** On the page that saves a letter: chooses a file and saves it. */
+export async function saveLetter(page: Page): Promise<void> {
+  await page.getByLabel('Ficheiro').setInputFiles(LETTER);
+  await page.getByRole('button', { name: 'Guardar a carta' }).click();
+
+  await expect(page.getByRole('heading', { name: 'A carta foi guardada.' })).toBeVisible();
+}
+
 /** Moves to the next step of a form and expects its question to take the focus. */
 export async function proceed(page: Page, question: string): Promise<void> {
   await page.getByRole('button', { name: 'Continuar' }).click();

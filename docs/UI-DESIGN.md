@@ -206,8 +206,8 @@ page per contract that starts with what to do next. The owner chose this of four
   amounts are typed in euros with an optional comma. "Today" for these pages is the calendar day in
   Portugal, as in the API.
 
-The property page does not list its contracts yet, and the non-renewal document and notice reminders
-have no pages.
+The property page does not list its contracts yet, and notice reminders have no pages. The letter of
+a non-renewal is described with the [document pages](#implemented-document-pages).
 
 ## Implemented rent pages
 
@@ -267,8 +267,7 @@ websites.
 
 A deleted rent or receipt is recovered on the [deleted-items page](#implemented-deleted-items-page).
 There is no page yet for changing a discount, a deposit record, or a proposal in place (they are
-removed or cancelled and added again), the notice document of a rent change, the 90-day forecast,
-and the reports.
+removed or cancelled and added again), the 90-day forecast, and the reports.
 
 ## Implemented document pages
 
@@ -308,6 +307,13 @@ pages); the owner chose one thing at a time.
 - **On a record's page:** the property page, the contract page, the page that changes an expense,
   and the page of a maintenance record have a "Documentos" panel that lists that record's documents
   and offers "Guardar um documento aqui", which opens the steps with the record already chosen.
+- **Letters of a contract:** right after a non-renewal is recorded, the box at the top of the
+  contract page asks "Quer guardar a carta que enviou?", with "Guardar a carta" and "Agora não". The
+  rent page asks the same after a new rent is proposed with the day the tenant was told. Afterwards
+  the saved letter, or the button that saves it, is in that box and beside that rent change. Saving
+  asks one question, "Que ficheiro é a carta?", because the contract and the name ("Carta de não
+  renovação" or "Carta da nova renda") are known; the name can be changed later in Documentos. A
+  member who cannot save documents sees saved letters without the question or the button.
 - **Access:** a Viewer of documents sees and downloads them without any button that saves or
   changes. A member with No access does not see the area or the panels. The records offered in the
   second step are those the member can see.

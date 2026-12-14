@@ -1,10 +1,15 @@
 import {
+  DOCUMENT_LETTER_TYPES,
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_MEDIA_TYPES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
   DOCUMENT_RECORD_TYPES,
 } from '@rent-hub/contracts';
-import type { DocumentMediaType, DocumentRecordType } from '@rent-hub/contracts';
+import type {
+  DocumentLetterType,
+  DocumentMediaType,
+  DocumentRecordType,
+} from '@rent-hub/contracts';
 
 import type { Area } from './access.ts';
 
@@ -53,6 +58,10 @@ export const RECORD_AREAS: Record<DocumentRecordType, Area> = {
 
 export function isDocumentRecordType(value: unknown): value is DocumentRecordType {
   return DOCUMENT_RECORD_TYPES.some((type) => type === value);
+}
+
+export function isDocumentLetterType(value: unknown): value is DocumentLetterType {
+  return DOCUMENT_LETTER_TYPES.some((type) => type === value);
 }
 
 export function isDocumentMediaType(value: unknown): value is DocumentMediaType {

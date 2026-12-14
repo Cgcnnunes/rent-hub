@@ -1,7 +1,13 @@
-import type { ContractConflict, ContractPeriod } from '@rent-hub/contracts';
-import { ActivityResourceEnum, ContractStatusEnum, PetAnswerEnum } from '@rent-hub/contracts';
+import type { ContractConflict, ContractPeriod, DocumentLetterType } from '@rent-hub/contracts';
+import {
+  ActivityResourceEnum,
+  ContractStatusEnum,
+  DocumentLetterTypeEnum,
+  PetAnswerEnum,
+} from '@rent-hub/contracts';
 
 import type {
+  ContractChange,
   ContractRecord,
   ContractRepository,
   SignerRecord,
@@ -29,7 +35,7 @@ import {
   textColumn,
 } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from './sql-database.ts';
-import { noAttachedDocuments } from './sql-document-repository.ts';
+import { noAttachedDocuments, releaseLetters } from './sql-document-repository.ts';
 import { softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
 import { SQL_TRUE, SqlFragmentEnum } from './sql-text.ts';
@@ -415,6 +421,14 @@ const PURGE_STATEMENTS = [
   purgeStatement('contracts', 'id'),
 ];
 
+// The letters whose non-renewal or rent changes a change of the contract takes back.
+function withdrawnLetters(change: ContractChange): DocumentLetterType[] {
+  return [
+    ...(change.record.nonRenewalNoticeDate === null ? [DocumentLetterTypeEnum.NON_RENEWAL] : []),
+    ...(change.requireNoPayments ? [DocumentLetterTypeEnum.RENT_CHANGE] : []),
+  ];
+}
+
 export const CONTRACT_LIFECYCLES: SqlResourceLifecycle[] = [
   {
     purge: (item, condition) =>
@@ -596,6 +610,9 @@ export function createSqlContractRepository(database: SqlDatabase): ContractRepo
               conditionalStatement(DELETE_RENT_CHANGES_SQL, key, condition),
             ]
           : []),
+        ...withdrawnLetters(change).map((letterType) =>
+          releaseLetters(record.accountId, record.id, letterType, condition),
+        ),
         ...(change.replaceSigners
           ? [
               conditionalStatement(DELETE_SIGNERS_SQL, key, condition),

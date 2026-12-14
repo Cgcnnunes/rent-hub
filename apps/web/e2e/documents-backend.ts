@@ -28,10 +28,12 @@ export const CONTRACT_DOCUMENT_ID = 'document-1';
 interface StoredDocument {
   createdAt: string;
   id: string;
+  letterType: string | null;
   mediaType: string;
   name: string;
   recordId: string;
   recordType: string;
+  rentChangeId: string | null;
   sizeBytes: number;
   updatedAt: string;
   uploadedByUserId: string;
@@ -82,10 +84,12 @@ function stored(
   return {
     createdAt,
     id,
+    letterType: null,
     mediaType,
     name,
     recordId,
     recordType,
+    rentChangeId: null,
     sizeBytes,
     updatedAt: createdAt,
     uploadedByUserId: USER_ID,
@@ -200,6 +204,9 @@ async function upload(
     url.searchParams.get('recordId') ?? '',
     NOW,
   );
+
+  created.letterType = url.searchParams.get('letterType');
+  created.rentChangeId = url.searchParams.get('rentChangeId');
 
   documents.documents.unshift(created);
 

@@ -1115,6 +1115,20 @@ export type DocumentMediaType = (typeof DocumentMediaTypeEnum)[keyof typeof Docu
 export const DOCUMENT_MEDIA_TYPES: readonly DocumentMediaType[] =
   Object.values(DocumentMediaTypeEnum);
 
+// The letters of a contract that are kept as documents.
+export const DocumentLetterTypeEnum = {
+  // Announced that the contract does not renew.
+  NON_RENEWAL: 'non_renewal',
+  // Announced one rent change.
+  RENT_CHANGE: 'rent_change',
+} as const;
+
+export type DocumentLetterType =
+  (typeof DocumentLetterTypeEnum)[keyof typeof DocumentLetterTypeEnum];
+
+export const DOCUMENT_LETTER_TYPES: readonly DocumentLetterType[] =
+  Object.values(DocumentLetterTypeEnum);
+
 export const DOCUMENT_MAXIMUM_BYTES = 20_971_520;
 
 export const DOCUMENT_NAME_MAXIMUM_LENGTH = 200;
@@ -1122,10 +1136,14 @@ export const DOCUMENT_NAME_MAXIMUM_LENGTH = 200;
 export interface DocumentFile {
   createdAt: string;
   id: string;
+  // The letter of its contract that the document is, if any.
+  letterType: DocumentLetterType | null;
   mediaType: DocumentMediaType;
   name: string;
   recordId: string;
   recordType: DocumentRecordType;
+  // The rent change that the letter announced; null for any other document.
+  rentChangeId: string | null;
   sizeBytes: number;
   updatedAt: string;
   uploadedByUserId: string;

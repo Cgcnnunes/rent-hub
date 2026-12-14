@@ -1019,6 +1019,13 @@ the private storage directory and a stand-in scanner is used; see
   anything else returns `415 UNSUPPORTED_MEDIA_TYPE`) and the `X-Document-Name` header carries the
   file name, percent-encoded as UTF-8. The name is at most 200 characters, with no control
   characters and no `/` or `\`. The response is `201` with the document.
+- **Letters.** With `recordType=contract`, `letterType` says that the file is a letter of that
+  contract: `non_renewal`, or `rent_change` together with `rentChangeId`. A letter of another kind
+  of record, or a rent change that is missing or not asked for, returns `422` with `letterType` or
+  `rentChangeId` `INVALID`; a contract without that non-renewal or rent change returns `422` with
+  `letterType` `NOT_FOUND`. A letter is otherwise an ordinary document of the contract, with the
+  same access. It becomes an ordinary document when it is moved to another record, when the
+  non-renewal is withdrawn, and when the contract returns to draft or is cancelled.
 - **Checks, in order.** Access; whether uploads are available (`503 UPLOADS_UNAVAILABLE` when the
   environment has no scanner); the size (an empty body is `422` with `file` `REQUIRED`, more than 20
   MB is `413 FILE_TOO_LARGE`, refused while reading so the rest is never held in memory); the first
@@ -1031,8 +1038,9 @@ the private storage directory and a stand-in scanner is used; see
   both cases nothing is kept, so there is no quarantine and no unscanned file is ever stored; the
   user uploads again. The API does not retry a scan by itself.
 - **Document.** `id`, `name`, `mediaType`, `sizeBytes`, `recordType`, `recordId`,
-  `uploadedByUserId`, `createdAt`, and `updatedAt`. The storage key is never returned, and there is
-  no public address for a file.
+  `uploadedByUserId`, `createdAt`, `updatedAt`, and `letterType` and `rentChangeId`, which are
+  `null` unless the document is a letter. The storage key is never returned, and there is no public
+  address for a file.
 - **List.** `GET /documents` returns the newest first, without the documents of records in areas the
   member cannot view. `recordType` filters by type and `recordId` (only together with `recordType`)
   by record; `limit` and `cursor` page it as described in
@@ -1067,8 +1075,7 @@ the private storage directory and a stand-in scanner is used; see
   environment has one limit for all accounts together, which the status does not show: uploads above
   it answer `507 STORAGE_FULL`, so `uploadsAvailable` can be `true` while there is no space.
 - **Not implemented.** Streaming of uploads (a file is checked and scanned as a whole before
-  anything is stored), and the supporting documents of a non-renewal and of a rent change as their
-  own links.
+  anything is stored), and marking a document that is already saved as a letter.
 
 ### Notifications and calendar
 

@@ -48,9 +48,11 @@ export type PagePath = (typeof PagePathEnum)[keyof typeof PagePathEnum];
 // Parameters of a page address, after the question mark.
 export const PageParameterEnum = {
   ID: 'id',
+  LETTER_TYPE: 'letterType',
   PROPERTY: 'property',
   RECORD_ID: 'recordId',
   RECORD_TYPE: 'recordType',
+  RENT_CHANGE_ID: 'rentChangeId',
 } as const;
 
 // Fragment added to the sign-in address after a password change ended the session.

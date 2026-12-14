@@ -310,8 +310,6 @@ adds:
   are not rewritten. Rent changes are never deleted one by one: they go when the contract returns to
   draft, is cancelled, or is purged.
 
-Not implemented: the notice document of a rent change.
-
 ## Implemented documents slice
 
 Migration `0011_documents.sql` adds one table:
@@ -339,6 +337,14 @@ Rules that the schema or the adapter enforces:
   file that no row names; it is unreachable through the API, and nothing removes it yet.
 - **Usage.** An account's stored bytes are the sum of `size_bytes` over all its rows, including
   deleted documents until they are purged.
+
+Migration `0016_document_letters.sql` adds two columns to `documents`: `letter_type` (`non_renewal`,
+`rent_change`, or empty) and `rent_change_id`, which is filled exactly when the letter is of a rent
+change. It has no foreign key, like `record_id`: a letter is inserted by a statement that succeeds
+only while its contract has that non-renewal or rent change. The statements that withdraw a
+non-renewal, or take a contract out of the signed state, empty the columns. The migration is marked
+as [safe for earlier versions](DEPLOYMENT.md#production-history-and-rollback): on 2026-12-14 the API
+tests of the version before it passed on a database that had it.
 
 Not implemented: account-level erasure of documents and cleanup of files that no row names. Expenses
 and maintenance added their document types; see the [expenses slice](#implemented-expenses-slice)

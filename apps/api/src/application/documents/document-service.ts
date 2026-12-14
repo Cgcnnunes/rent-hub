@@ -32,13 +32,19 @@ import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
 import { CLEAN_VERDICT } from '../index.ts';
 import type { PortfolioGuards } from '../portfolio/index.ts';
-import type { DocumentAttachments, DocumentRecord, DocumentRepository } from './ports.ts';
+import type {
+  DocumentAttachments,
+  DocumentRecord,
+  DocumentRepository,
+  DocumentTarget,
+} from './ports.ts';
 
 export type DocumentErrorReason =
   | 'file_rejected'
   | 'forbidden'
   | 'invalid_content'
   | 'invalid_cursor'
+  | 'letter_not_found'
   | 'not_found'
   | 'record_not_found'
   | 'scan_failed'
@@ -60,7 +66,7 @@ export interface RecordReference {
   recordType: DocumentRecordType;
 }
 
-export interface NewDocument extends RecordReference {
+export interface NewDocument extends DocumentTarget {
   content: Uint8Array;
   // The type the sender states; the content must really be of this type.
   mediaType: DocumentMediaType;
@@ -130,10 +136,12 @@ function toDocument(record: DocumentRecord): DocumentFile {
   return {
     createdAt: record.createdAt,
     id: record.id,
+    letterType: record.letterType,
     mediaType: record.mediaType,
     name: record.name,
     recordId: record.recordId,
     recordType: record.recordType,
+    rentChangeId: record.rentChangeId,
     sizeBytes: record.sizeBytes,
     updatedAt: record.updatedAt,
     uploadedByUserId: record.uploadedByUserId,
@@ -363,9 +371,14 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
 
       const now = clock.now().toISOString();
 
+      const stays = target.recordId === record.recordId && target.recordType === record.recordType;
+
       const next: DocumentRecord = {
         ...record,
+        // Under another record it is no longer a letter of the contract it leaves.
+        letterType: stays ? record.letterType : null,
         name: changes.name ?? record.name,
+        rentChangeId: stays ? record.rentChangeId : null,
         recordId: target.recordId,
         recordType: target.recordType,
         updatedAt: now,
@@ -410,6 +423,10 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
 
       if (!exists) throw new DocumentError('record_not_found');
 
+      if (document.letterType && !(await repository.letterExists(accountId, document))) {
+        throw new DocumentError('letter_not_found');
+      }
+
       await requireSpace(content.byteLength);
 
       if ((await scan(scanner, content)) !== CLEAN_VERDICT) {
@@ -424,10 +441,12 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
         accountId,
         createdAt: now,
         id,
+        letterType: document.letterType,
         mediaType: document.mediaType,
         name: document.name,
         recordId: document.recordId,
         recordType: document.recordType,
+        rentChangeId: document.rentChangeId,
         scannedAt: now,
         sizeBytes: content.byteLength,
         storageKey: storageKey(accountId, id),

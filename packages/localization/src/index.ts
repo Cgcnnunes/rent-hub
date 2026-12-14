@@ -267,6 +267,20 @@ export const MESSAGES = {
   documentListDescription:
     'Os papéis dos seus imóveis, inquilinos e contratos, guardados num só sítio.',
   documentListTitle: 'Documentos guardados',
+  letterBackToContract: 'Voltar ao contrato',
+  letterBackToRent: 'Voltar à renda do contrato',
+  letterDescription: 'Escolha o ficheiro da carta. Fica guardada junto do que comunicou.',
+  letterErrorMissing:
+    'O que esta carta comunicou já não existe neste contrato. Volte atrás e confirme.',
+  letterFileQuestion: 'Que ficheiro é a carta?',
+  letterLater: 'Agora não',
+  letterNonRenewalName: 'Carta de não renovação',
+  letterQuestion: 'Quer guardar a carta que enviou?',
+  letterQuestionText: 'Pode fazê-lo agora ou mais tarde, nesta página.',
+  letterRentChangeName: 'Carta da nova renda',
+  letterSave: 'Guardar a carta',
+  letterSaved: 'A carta foi guardada.',
+  letterSavedText: 'Ficou guardada com o nome',
   documentMore: 'Mostrar mais documentos',
   documentNameHelp:
     'Um nome que o ajude a reconhecer o documento mais tarde. Não use as barras / e \\.',

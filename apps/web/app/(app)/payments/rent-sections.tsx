@@ -21,6 +21,8 @@ import { RentChangeStatusEnum, RentStatusEnum } from '@rent-hub/contracts';
 import { Panel, useSession } from '../../_components';
 import { SeparatorEnum, getRentHistory } from '../../_lib';
 import { useDay } from '../contracts';
+import { LetterRows, LettersFailure, rentChangeLetter } from '../documents';
+import type { LoadedLetters } from '../documents';
 import { LoadPending, useLoad } from '../properties';
 
 import {
@@ -423,11 +425,24 @@ export function RentDeposit({ actions, busy, canEdit, ledger }: SectionProps): R
   );
 }
 
-export function RentChanges({ actions, busy, canEdit, ledger }: SectionProps): ReactNode {
+export function RentChanges({
+  actions,
+  busy,
+  canEdit,
+  ledger,
+  letters,
+  onDownloaded,
+  onFailed,
+}: SectionProps & {
+  letters: LoadedLetters;
+  onDownloaded: () => void;
+  onFailed: (message: string) => void;
+}): ReactNode {
   const day = useDay();
 
   return (
     <Panel description={MESSAGES.rentChangesDescription} title={MESSAGES.rentChangesTitle}>
+      <LettersFailure letters={letters} />
       {ledger.rentChanges.length > 0 ? (
         <ul className="records">
           {ledger.rentChanges.map((change) => (
@@ -445,6 +460,15 @@ export function RentChanges({ actions, busy, canEdit, ledger }: SectionProps): R
                 ) : null}
                 {change.note ? <p className="records__text">{change.note}</p> : null}
               </div>
+              <LetterRows
+                about={`${money(change.newAmount)} ${MESSAGES.rentChangeStarting} ${day(change.effectiveDate)}`}
+                contractId={ledger.contract.id}
+                isOffered={change.status !== RentChangeStatusEnum.CANCELLED}
+                letter={rentChangeLetter(change.id)}
+                letters={letters}
+                onDownloaded={onDownloaded}
+                onFailed={onFailed}
+              />
               {canEdit && change.status === RentChangeStatusEnum.PROPOSED ? (
                 <Actions
                   busy={busy}
