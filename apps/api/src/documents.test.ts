@@ -35,6 +35,8 @@ const HOUSE = {
 type Data = Record<string, unknown> & { id: string };
 
 interface Upload {
+  // The size the request declares; tests send none unless given, as a chunked body does.
+  declaredBytes?: number;
   // Whose account the file goes to; the owner's unless given.
   account?: TestUser;
   body?: Uint8Array<ArrayBuffer> | null;
@@ -97,6 +99,10 @@ describe('documents', () => {
     if (origin !== null) headers.set('origin', origin);
 
     if (mediaType !== null) headers.set('content-type', mediaType);
+
+    if (options.declaredBytes !== undefined) {
+      headers.set(HttpHeaderEnum.CONTENT_LENGTH, String(options.declaredBytes));
+    }
 
     if (name !== null) {
       headers.set(HttpHeaderEnum.DOCUMENT_NAME, encodeURIComponent(name));
@@ -328,6 +334,19 @@ describe('documents', () => {
       expect(await code(response)).toBe('FILE_TOO_LARGE');
       expect(scanned).toBe(1);
       expect(fileStorage.files.size).toBe(1);
+    });
+
+    it('reads a body of a declared size, and refuses one declared over the limit', async () => {
+      const document = await uploaded({ declaredBytes: pdf().byteLength });
+
+      const response = await get(`/documents/${document.id}/content`);
+
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(pdf());
+
+      const tooLarge = await upload({ declaredBytes: DOCUMENT_MAXIMUM_BYTES + 1 });
+
+      expect(tooLarge.status).toBe(413);
+      expect(scanned).toBe(1);
     });
 
     it('refuses names that are missing, too long, or carry a path', async () => {
