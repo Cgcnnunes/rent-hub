@@ -6,7 +6,7 @@ import type { Fetcher } from './cloudflare-analytics.ts';
 
 // Storage is the largest size of each bucket during the day. Operations are counted from the first
 // of the month, because their allowance is monthly. The field names come from Cloudflare's R2
-// metrics page, read on 2026-12-13; the query has not run on the account, which has no R2 yet.
+// metrics page; the account answered the query without errors on 2026-12-14.
 const FILE_USAGE_QUERY = `query FileUsage($account: string!, $start: Time!, $end: Time!, $month: Time!) {
   viewer {
     accounts(filter: { accountTag: $account }) {

@@ -4,7 +4,9 @@
 
 [`deploy-scanner-to-test.yml`](../../../.github/workflows/deploy-scanner-to-test.yml) builds the
 [malware scanner service](../../../services/scanner/README.md) with the newest virus signatures,
-checks the image, and deploys it to Google Cloud Run for TEST. There is no PROD scanner yet.
+checks the image, and deploys it with a
+[shared action](../../../.github/actions/deploy-scanner/action.yml) to Google Cloud Run for TEST.
+The [PROD guide](../deploy-scanner-to-prod/README.md) describes the PROD scanner.
 
 ## Trigger and concurrency
 

@@ -5,6 +5,12 @@ its pull requests.
 
 ## Unreleased
 
+- Documents can be uploaded on PROD: PDF, JPEG, and PNG files up to 20 MB, kept privately in the EU.
+- Every uploaded file is checked for viruses before it is kept, and refused when the check is not
+  possible.
+- Uploads stop at 8 GB for all accounts together, and the owner receives an email from 7 GB.
+- The owner receives an email before Google's free trial, which the virus check uses, ends.
+- The development tools no longer install a `ws` version with a known vulnerability.
 - A rollback was practised on PROD, and the runbook records the result.
 
 ## v0.28.5 — 2026-12-13

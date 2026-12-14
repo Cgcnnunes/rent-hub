@@ -40,6 +40,7 @@ updates:
   - package-ecosystem: github-actions
     directories:
       - /
+      - /.github/actions/deploy-scanner
       - /.github/actions/setup-workspace
     schedule:
       interval: monthly

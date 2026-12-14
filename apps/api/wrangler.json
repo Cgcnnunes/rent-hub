@@ -27,7 +27,11 @@
           "jurisdiction": "eu"
         }
       ],
-      "send_email": [{ "name": "EMAIL" }],
+      "send_email": [
+        {
+          "name": "EMAIL"
+        }
+      ],
       "triggers": {
         "crons": ["0 3 * * *"]
       }
@@ -39,7 +43,9 @@
         "EMAIL_DELIVERY": "cloudflare",
         "EMAIL_FROM": "noreply@cgcn.app",
         "PASSWORD_ITERATIONS": "100000",
-        "USAGE_ACCOUNT_ID": "0e3f297520ebce38bd262431ff86390d"
+        "USAGE_ACCOUNT_ID": "0e3f297520ebce38bd262431ff86390d",
+        "FILES_LIMIT_BYTES": "8000000000",
+        "SCANNER_URL": "https://scanner-203332788124.europe-west1.run.app"
       },
       "d1_databases": [
         {
@@ -48,7 +54,18 @@
           "database_id": "5f01c549-5913-4f82-b82d-acefbbc1ed08"
         }
       ],
-      "send_email": [{ "name": "EMAIL" }],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "rent-hub-files-prod",
+          "jurisdiction": "eu"
+        }
+      ],
+      "send_email": [
+        {
+          "name": "EMAIL"
+        }
+      ],
       "triggers": {
         "crons": ["0 3 * * *"]
       }

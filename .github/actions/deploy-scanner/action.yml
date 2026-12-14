@@ -1,0 +1,69 @@
+name: Deploy the malware scanner
+description: >-
+  Builds the scanner with the newest virus signatures, scans files in it, and deploys that same
+  image to Cloud Run. The job needs the permission id-token write.
+
+inputs:
+  source:
+    description: Folder of the checked-out code to build the scanner from.
+    default: .
+  project:
+    description: Google project of the environment.
+    required: true
+  project-number:
+    description: Number of that project, which is part of the service's address.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24.22.3
+
+    - name: Build the image with today's signatures and scan files in it
+      shell: bash
+      working-directory: ${{ inputs.source }}
+      run: node services/scanner/src/container-check.ts
+
+    - name: Sign in to Google without a stored key
+      id: google
+      uses: google-github-actions/auth@v3
+      with:
+        project_id: ${{ inputs.project }}
+        workload_identity_provider:
+          projects/${{ inputs.project-number
+          }}/locations/global/workloadIdentityPools/github/providers/rent-hub
+        service_account: scanner-deployer@${{ inputs.project }}.iam.gserviceaccount.com
+        token_format: access_token
+
+    - name: Set up the Google Cloud command line
+      uses: google-github-actions/setup-gcloud@v3
+
+    # Who may call the service is set once by the owner; this sign-in cannot change it.
+    - name: Publish the checked image and deploy it
+      shell: bash
+      env:
+        ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        PROJECT: ${{ inputs.project }}
+        REGION: europe-west1
+      run: |
+        registry="$REGION-docker.pkg.dev"
+        image="$registry/$PROJECT/rent-hub/scanner:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        printf '%s' "$ACCESS_TOKEN" | docker login "https://$registry" --username oauth2accesstoken --password-stdin
+        docker tag rent-hub-scanner:check "$image"
+        docker push "$image"
+        gcloud run deploy scanner --project "$PROJECT" --region "$REGION" --quiet --image "$image" \
+          --service-account "scanner-runtime@$PROJECT.iam.gserviceaccount.com" \
+          --cpu 1 --memory 4Gi --cpu-boost --concurrency 4 --timeout 90 \
+          --min-instances 0 --max-instances 1
+
+    - name: Check that the service refuses callers who are not signed in
+      shell: bash
+      env:
+        SERVICE_URL: https://scanner-${{ inputs.project-number }}.europe-west1.run.app
+      run: |
+        status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 "$SERVICE_URL/health")
+        echo "Without a sign-in: $status"
+        test "$status" = 403

@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - services/scanner/**
+      - .github/actions/deploy-scanner/**
       - .github/workflows/deploy-scanner-to-test.yml
   # The signatures are part of the image, so it is rebuilt every day.
   schedule:
@@ -18,14 +19,6 @@ permissions:
 concurrency:
   group: deploy-scanner-to-test
   cancel-in-progress: false
-
-env:
-  PROJECT: rent-hub-test
-  REGION: europe-west1
-  SERVICE: scanner
-  SERVICE_URL: https://scanner-95641159410.europe-west1.run.app
-  REGISTRY: europe-west1-docker.pkg.dev
-  IMAGE: europe-west1-docker.pkg.dev/rent-hub-test/rent-hub/scanner
 
 jobs:
   deploy:
@@ -40,44 +33,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Build, check and deploy the scanner
+        uses: ./.github/actions/deploy-scanner
         with:
-          node-version: 24.22.3
-
-      - name: Build the image with today's signatures and scan files in it
-        run: node services/scanner/src/container-check.ts
-
-      - name: Sign in to Google without a stored key
-        id: google
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: ${{ env.PROJECT }}
-          workload_identity_provider: projects/95641159410/locations/global/workloadIdentityPools/github/providers/rent-hub
-          service_account: scanner-deployer@rent-hub-test.iam.gserviceaccount.com
-          token_format: access_token
-
-      - name: Set up the Google Cloud command line
-        uses: google-github-actions/setup-gcloud@v3
-
-      - name: Publish the checked image
-        env:
-          ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: |
-          printf '%s' "$ACCESS_TOKEN" | docker login "https://$REGISTRY" --username oauth2accesstoken --password-stdin
-          docker tag rent-hub-scanner:check "$IMAGE:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          docker push "$IMAGE:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-
-      # Who may call the service is set once by the owner; this sign-in cannot change it.
-      - name: Deploy the image
-        run: >-
-          gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --quiet --image
-          "$IMAGE:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --service-account
-          "scanner-runtime@$PROJECT.iam.gserviceaccount.com" --cpu 1 --memory 4Gi --cpu-boost
-          --concurrency 4 --timeout 90 --min-instances 0 --max-instances 1
-
-      - name: Check that the service refuses callers who are not signed in
-        run: |
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 "$SERVICE_URL/health")
-          echo "Without a sign-in: $status"
-          test "$status" = 403
+          project: rent-hub-test
+          project-number: '95641159410'

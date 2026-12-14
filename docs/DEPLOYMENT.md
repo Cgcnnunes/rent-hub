@@ -60,18 +60,18 @@ EU jurisdiction, no public access). These names are reserved so that every resou
 environment. The [environment check](../scripts/README.md#check-environmentsts) rejects Cloudflare
 configuration that breaks them.
 
-| Resource           | TEST                         | PROD                    |
-| ------------------ | ---------------------------- | ----------------------- |
-| Cloudflare account | Shared with PROD             | Shared with TEST        |
-| Deployment token   | Its own API token            | Its own API token       |
-| API Worker         | `rent-hub-api-test`          | `rent-hub-api-prod`     |
-| Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`     |
-| D1 database        | `rent-hub-test`              | `rent-hub-prod`         |
-| R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`   |
-| Google project     | `rent-hub-test`              | None yet                |
-| Malware scanner    | Cloud Run service `scanner`  | None yet                |
-| GitHub environment | `test`                       | `prod`                  |
-| Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app` |
+| Resource           | TEST                         | PROD                        |
+| ------------------ | ---------------------------- | --------------------------- |
+| Cloudflare account | Shared with PROD             | Shared with TEST            |
+| Deployment token   | Its own API token            | Its own API token           |
+| API Worker         | `rent-hub-api-test`          | `rent-hub-api-prod`         |
+| Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`         |
+| D1 database        | `rent-hub-test`              | `rent-hub-prod`             |
+| R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`       |
+| Google project     | `rent-hub-test`              | `rent-hub-prod`             |
+| Malware scanner    | Cloud Run service `scanner`  | Cloud Run service `scanner` |
+| GitHub environment | `test`                       | `prod`                      |
+| Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app`     |
 
 Wrangler names a Worker `<name>-<environment>` when it is deployed from an `env` section, which
 gives the Worker names above. Each website Worker answers only on its Custom Domain on the owner's
@@ -101,14 +101,14 @@ run-time check with the first database adapter.
 
 ### Provisioning checklist
 
-Done for TEST on 2026-12-08, and step 4 on 2026-12-13. For PROD the bucket exists but is not bound.
-The account has a budget alert at $0.01, set on 2026-12-14. Step 7 is configured for TEST in the
-API's `wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
-authentication and created the TEST token and GitHub environment; the deployment workflow has since
-used the token successfully. For PROD, the database, the Worker configuration, and the `prod` GitHub
-environment with the owner as required reviewer were created on 2026-12-08, and its token has been
-used by three releases. The same steps, written for starting again from nothing, are in the
-[rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
+Done for TEST on 2026-12-08, and step 4 on 2026-12-13. Both bind their bucket; PROD from its next
+release. The account has a budget alert at $0.01, set on 2026-12-14. Step 7 is configured for TEST
+in the API's `wrangler.json` and takes effect with the next API deployment. The owner enabled
+two-factor authentication and created the TEST token and GitHub environment; the deployment workflow
+has since used the token successfully. For PROD, the database, the Worker configuration, and the
+`prod` GitHub environment with the owner as required reviewer were created on 2026-12-08, and its
+token has been used by three releases. The same steps, written for starting again from nothing, are
+in the [rebuild runbook](RUNBOOKS.md#rebuild-the-cloudflare-environments).
 
 1. Recheck the [plan verification](DECISIONS.md#cloudflare-free-plan-verification) against
    Cloudflare's current pages.

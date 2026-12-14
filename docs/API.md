@@ -1005,8 +1005,8 @@ supported record in the same account.
 #### Implemented document endpoints
 
 Implemented under `/accounts/{accountId}`, with the paths in the table above plus
-`GET /documents/status`. TEST accepts uploads. PROD does not yet: it has no scanner and no bucket
-bound. Locally, files go to the private storage directory and a stand-in scanner is used; see
+`GET /documents/status`. TEST accepts uploads, and PROD does from its next release. Locally, files
+go to the private storage directory and a stand-in scanner is used; see
 [Development](DEVELOPMENT.md#local-environment). The website has
 [document pages](UI-DESIGN.md#implemented-document-pages) that use these endpoints.
 
@@ -1062,8 +1062,8 @@ bound. Locally, files go to the private storage directory and a stand-in scanner
   documents until they are purged, because they still take space. There is no quota per account. The
   environment has one limit for all accounts together, which the status does not show: uploads above
   it answer `507 STORAGE_FULL`, so `uploadsAvailable` can be `true` while there is no space.
-- **Not implemented.** A real scanner, streaming of downloads, paging of the list, and the
-  supporting documents of a non-renewal and of a rent change as their own links.
+- **Not implemented.** Streaming of downloads, paging of the list, and the supporting documents of a
+  non-renewal and of a rent change as their own links.
 
 ### Notifications and calendar
 
@@ -1315,8 +1315,8 @@ workerd. Every one requires a session; changes also require the application orig
    Contract and maintenance transitions are decided; see the [decision log](DECISIONS.md).
 4. Receipt, allocation, credit, reduction, deposit, and rent-change schemas are decided; see the
    [implemented rent endpoints](#implemented-rent-endpoints).
-5. The PROD malware scanner and the PROD bucket's binding, without which PROD accepts no uploads.
-   Content verification, delivery safeguards, and cleanup are decided; see the
+5. Streaming of downloads and paging of the document list. Content verification, delivery
+   safeguards, and cleanup are decided; see the
    [implemented document endpoints](#implemented-document-endpoints).
 6. User-profile deletion and changing a user's email address.
 7. Export requirements for reports and the dashboard. Aggregation windows and partial access are

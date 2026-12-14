@@ -293,10 +293,11 @@ from the PROD section of the API `wrangler.json` turns the check off; the secret
 
 ### Set up the malware scanner
 
-Done for TEST on 2026-12-14, in the Google project `rent-hub-test` (number `95641159410`), region
-`europe-west1`. The [deployment workflow](workflows/deploy-scanner-to-test/README.md) then keeps the
-service up to date. To do it again for another environment, with the Google Cloud command line
-signed in as the owner:
+Done on 2026-12-14 for TEST, in the Google project `rent-hub-test` (number `95641159410`), and for
+PROD, in `rent-hub-prod` (`203332788124`), both in the region `europe-west1`. The workflows for
+[TEST](workflows/deploy-scanner-to-test/README.md) and
+[PROD](workflows/deploy-scanner-to-prod/README.md) then keep the services up to date. To do it again
+for another environment, with the Google Cloud command line signed in as the owner:
 
 1. **Switch on** the Cloud Run, Artifact Registry, IAM, IAM Credentials, and Security Token APIs.
 2. **Create three service accounts**: `scanner-runtime`, which the service runs as and which has no
@@ -315,6 +316,8 @@ signed in as the owner:
    `scanner-deployer`.
 7. **Store the API's key**: create a key of `scanner-caller`, pass the file to
    `npx wrangler secret put SCANNER_KEY --env <environment>` from `apps/api`, and delete the file.
+   On PROD use `npx wrangler versions secret put` instead: it leaves the running version, and the
+   commit a release reads from it, as they are, and the next release starts to use the key.
 8. **Check** that the service answers `403` without a sign-in and not with one. New roles and keys
    can take some minutes to work.
 9. **Set `SCANNER_URL`** in the API `wrangler.json`.

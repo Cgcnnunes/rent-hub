@@ -2,8 +2,8 @@
 
 A small HTTP service that checks one file with [ClamAV](https://www.clamav.net/) and says whether it
 is clean. The owner chose it for document uploads on 2026-12-13, to run on Google Cloud Run in an EU
-region. TEST uses it; PROD has none yet, so uploads stay off there. The API calls it where
-`SCANNER_URL` is set; see [Configuration](../../docs/CONFIGURATION.md#test-and-prod-inventory).
+region. TEST and PROD each have their own. The API calls it where `SCANNER_URL` is set; see
+[Configuration](../../docs/CONFIGURATION.md#test-and-prod-inventory).
 
 ## What it does
 
