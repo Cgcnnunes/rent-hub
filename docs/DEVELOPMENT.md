@@ -324,7 +324,7 @@ an issue for them.
 
 | Kind             | When                                    | What one pull request contains                                                |
 | ---------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
-| npm versions     | Mondays, 07:00 Lisbon time              | Every minor and patch update together, or one major update                    |
+| npm versions     | Mondays, 07:00 Lisbon time              | Every minor and patch update together, or one major update or family          |
 | Actions versions | First day of the month, 07:00           | Every action update together                                                  |
 | Security         | As soon as GitHub publishes an advisory | Every npm package with a fix for a known vulnerability, grouped when possible |
 
@@ -332,6 +332,13 @@ Rules that keep the number of pull requests low:
 
 - At most one version-update pull request is open per kind. The next one is created only after the
   open one is merged or closed, so major updates arrive one at a time.
+- Packages that must have the same major version are updated to a new one in one pull request:
+  ESLint with `@eslint/js` and its plugins, Next.js with its ESLint config, React with its types,
+  and commitlint. Before that, `@eslint/js` 10 arrived alone while ESLint stayed on 9.
+- ESLint 10 is used although `eslint-plugin-react`, `eslint-plugin-import`, and
+  `eslint-plugin-jsx-a11y`, which `eslint-config-next` installs, do not name it as supported yet.
+  npm only warns. On 2026-12-14 ESLint 9 and 10 reported the same 31 problems on a file written to
+  break their rules.
 - A version is not proposed in its first seven days after publication. Security updates are not
   delayed.
 - Playwright version updates are skipped. Upgrade `@playwright/test` by hand; the cached browser is
