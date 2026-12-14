@@ -21,7 +21,13 @@ import {
 } from '../../domain/index.ts';
 import type { AreaAccess, DocumentOperation } from '../../domain/index.ts';
 import type { AccountService } from '../accounts/index.ts';
-import type { ActivityRecord, FileStorage, MalwareScanner, ScanVerdict } from '../index.ts';
+import type {
+  ActivityRecord,
+  FileStorage,
+  MalwareScanner,
+  PageRequest,
+  ScanVerdict,
+} from '../index.ts';
 import type { AuthenticatedUser, Clock, Secrets } from '../auth/index.ts';
 import { newDeletion } from '../lifecycle/index.ts';
 import { CLEAN_VERDICT } from '../index.ts';
@@ -32,6 +38,7 @@ export type DocumentErrorReason =
   | 'file_rejected'
   | 'forbidden'
   | 'invalid_content'
+  | 'invalid_cursor'
   | 'not_found'
   | 'record_not_found'
   | 'scan_failed'
@@ -71,6 +78,11 @@ export interface DocumentContent {
   document: DocumentFile;
 }
 
+export interface DocumentPage {
+  documents: DocumentFile[];
+  nextCursor: string | null;
+}
+
 export interface DocumentListFilter {
   recordId: string | null;
   recordType: DocumentRecordType | null;
@@ -97,7 +109,8 @@ export interface DocumentService {
     user: AuthenticatedUser,
     accountId: string,
     filter: DocumentListFilter,
-  ): Promise<DocumentFile[]>;
+    page: PageRequest,
+  ): Promise<DocumentPage>;
 
   remove(user: AuthenticatedUser, accountId: string, documentId: string): Promise<void>;
 
@@ -260,23 +273,40 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
       return toDocument(record);
     },
 
-    async list(user, accountId, filter) {
+    async list(user, accountId, filter, { cursor, limit }) {
       const access = await accessOf(user, accountId);
 
-      const recordTypes = DOCUMENT_RECORD_TYPES.filter(
-        (type) =>
-          (filter.recordType === null || filter.recordType === type) &&
-          allowsDocument(access, RECORD_AREAS[type], 'read'),
+      const visibleTypes = DOCUMENT_RECORD_TYPES.filter((type) =>
+        allowsDocument(access, RECORD_AREAS[type], 'read'),
       );
 
-      if (recordTypes.length === 0) return [];
+      const after = cursor === null ? null : await repository.findPosition(accountId, cursor);
 
+      // A document the member may not see is as unknown as one that does not exist.
+      if (cursor !== null && (after === null || !visibleTypes.includes(after.recordType))) {
+        throw new DocumentError('invalid_cursor');
+      }
+
+      const recordTypes = visibleTypes.filter(
+        (type) => filter.recordType === null || filter.recordType === type,
+      );
+
+      if (recordTypes.length === 0) return { documents: [], nextCursor: null };
+
+      // One more than the page shows whether another page follows.
       const records = await repository.list(accountId, {
+        after,
+        limit: limit + 1,
         recordId: filter.recordId,
         recordTypes,
       });
 
-      return records.map(toDocument);
+      const page = records.slice(0, limit);
+
+      return {
+        documents: page.map(toDocument),
+        nextCursor: records.length > limit ? page[page.length - 1].id : null,
+      };
     },
 
     async remove(user, accountId, documentId) {

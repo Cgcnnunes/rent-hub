@@ -33,6 +33,11 @@ const LIST_ORDER_SQL = 'ORDER BY created_at DESC, id';
 
 const RECORD_ID_SQL = 'AND record_id = ?';
 
+// The documents that follow one in LIST_ORDER_SQL.
+const AFTER_SQL = 'AND (created_at < ? OR (created_at = ? AND id > ?))';
+
+const SELECT_POSITION_SQL = `SELECT id, record_type, created_at FROM documents WHERE ${SqlFragmentEnum.RECORD_MATCH}`;
+
 const ATTACHED_SQL = 'account_id = ? AND record_type = ? AND record_id = ? AND deleted_at IS NULL';
 
 const SELECT_ATTACHED_SQL = `SELECT EXISTS (SELECT 1 FROM documents WHERE ${ATTACHED_SQL}) AS found`;
@@ -112,14 +117,20 @@ function both(first: SqlCondition, second: SqlCondition): SqlCondition {
   };
 }
 
+const UNEXPECTED_VALUE_MESSAGE = 'Unexpected stored document value';
+
+function recordTypeColumn(row: SqlRow): DocumentRecordType {
+  const recordType = textColumn(row, 'record_type');
+
+  if (!isDocumentRecordType(recordType)) throw new Error(UNEXPECTED_VALUE_MESSAGE);
+
+  return recordType;
+}
+
 function toRecord(row: SqlRow): DocumentRecord {
   const mediaType = textColumn(row, 'media_type');
 
-  const recordType = textColumn(row, 'record_type');
-
-  if (!isDocumentMediaType(mediaType) || !isDocumentRecordType(recordType)) {
-    throw new Error('Unexpected stored document value');
-  }
+  if (!isDocumentMediaType(mediaType)) throw new Error(UNEXPECTED_VALUE_MESSAGE);
 
   return {
     accountId: textColumn(row, 'account_id'),
@@ -128,7 +139,7 @@ function toRecord(row: SqlRow): DocumentRecord {
     mediaType,
     name: textColumn(row, 'name'),
     recordId: textColumn(row, 'record_id'),
-    recordType,
+    recordType: recordTypeColumn(row),
     scannedAt: textColumn(row, 'scanned_at'),
     sizeBytes: numberColumn(row, 'size_bytes'),
     storageKey: textColumn(row, 'storage_key'),
@@ -184,6 +195,18 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
       return rows.length > 0 ? toRecord(rows[0]) : null;
     },
 
+    async findPosition(accountId, id) {
+      const rows = await database.query({ sql: SELECT_POSITION_SQL, values: [accountId, id] });
+
+      return rows.length > 0
+        ? {
+            createdAt: textColumn(rows[0], 'created_at'),
+            id: textColumn(rows[0], 'id'),
+            recordType: recordTypeColumn(rows[0]),
+          }
+        : null;
+    },
+
     hasActive(accountId, recordType, recordId) {
       return found({
         sql: SELECT_ATTACHED_SQL,
@@ -218,6 +241,8 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
     },
 
     async list(accountId, filter) {
+      const { after } = filter;
+
       const types = filter.recordTypes.map(() => SqlFragmentEnum.PLACEHOLDER);
 
       const rows = await database.query({
@@ -226,12 +251,16 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
           WHERE account_id = ? AND deleted_at IS NULL
             AND record_type IN (${types.join(SqlFragmentEnum.LIST_SEPARATOR)})
             ${filter.recordId === null ? '' : RECORD_ID_SQL}
+            ${after === null ? '' : AFTER_SQL}
           ${LIST_ORDER_SQL}
+          LIMIT ?
         `,
         values: [
           accountId,
           ...filter.recordTypes,
           ...(filter.recordId === null ? [] : [filter.recordId]),
+          ...(after === null ? [] : [after.createdAt, after.createdAt, after.id]),
+          filter.limit,
         ],
       });
 

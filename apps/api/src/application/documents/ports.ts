@@ -18,7 +18,17 @@ export interface DocumentRecord {
   uploadedByUserId: string;
 }
 
+/** Where a document stands in the list, which is ordered by creation and then identifier. */
+export interface DocumentPosition {
+  createdAt: string;
+  id: string;
+  recordType: DocumentRecordType;
+}
+
 export interface DocumentFilter {
+  // Only documents that come after this one in the list.
+  after: DocumentPosition | null;
+  limit: number;
   recordId: string | null;
   // Only documents of these record types are returned.
   recordTypes: DocumentRecordType[];
@@ -36,6 +46,9 @@ export interface DocumentAttachments {
 
 export interface DocumentRepository extends DocumentAttachments {
   find(accountId: string, id: string): Promise<DocumentRecord | null>;
+
+  /** Also finds a deleted document, so that a page can follow one deleted in the meantime. */
+  findPosition(accountId: string, id: string): Promise<DocumentPosition | null>;
 
   // Refused when the record it belongs to no longer exists.
   insert(record: DocumentRecord, activity: ActivityRecord): Promise<boolean>;

@@ -5,8 +5,11 @@ import {
   IDEMPOTENCY_KEY_PATTERN,
   IDENTIFIER_PATTERN,
   MediaTypeEnum,
+  QueryParameterEnum,
 } from '@rent-hub/contracts';
 
+import { DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE } from './application/index.ts';
+import type { PageRequest } from './application/index.ts';
 import { isDate } from './domain/index.ts';
 import {
   malformedRequest,
@@ -16,6 +19,10 @@ import {
 } from './errors.ts';
 
 const MAXIMUM_BODY_BYTES = 65_536;
+
+const PAGE_PARAMETERS: readonly string[] = [QueryParameterEnum.CURSOR, QueryParameterEnum.LIMIT];
+
+const LIMIT_PATTERN = /^[1-9]\d{0,2}$/;
 
 export const MEDIA_TYPE_SEPARATOR = ';';
 
@@ -185,4 +192,21 @@ export function dateParameter(url: URL, name: string): string | null {
   if (value !== null && !isDate(value)) throw malformedRequest();
 
   return value;
+}
+
+/** Which page of a list is asked for. A list's own filters are given as its other known parameters. */
+export function readPage(url: URL, filters: readonly string[] = []): PageRequest {
+  requireKnownParameters(url, [...PAGE_PARAMETERS, ...filters]);
+
+  const cursor = identifierParameter(url, QueryParameterEnum.CURSOR);
+
+  const rawLimit = url.searchParams.get(QueryParameterEnum.LIMIT);
+
+  if (rawLimit !== null && !LIMIT_PATTERN.test(rawLimit)) throw malformedRequest();
+
+  const limit = rawLimit === null ? DEFAULT_PAGE_SIZE : Number(rawLimit);
+
+  if (limit > MAXIMUM_PAGE_SIZE) throw malformedRequest();
+
+  return { cursor, limit };
 }

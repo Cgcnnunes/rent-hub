@@ -1035,7 +1035,10 @@ the private storage directory and a stand-in scanner is used; see
   no public address for a file.
 - **List.** `GET /documents` returns the newest first, without the documents of records in areas the
   member cannot view. `recordType` filters by type and `recordId` (only together with `recordType`)
-  by record; any other parameter returns `400`. The list is not paged yet.
+  by record; `limit` and `cursor` page it as described in
+  [lists](#lists-filtering-and-resource-lifecycle). A cursor stays valid when its document is
+  deleted until the purge, and one of a document the member may not see returns `400`. Any other
+  parameter returns `400`.
 - **Download.** `GET /documents/{documentId}/content` returns the bytes with the verified type,
   `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, a `Content-Security-Policy`
   that forbids running or embedding it, and `Cache-Control: no-store`. The download name is the
@@ -1064,8 +1067,8 @@ the private storage directory and a stand-in scanner is used; see
   environment has one limit for all accounts together, which the status does not show: uploads above
   it answer `507 STORAGE_FULL`, so `uploadsAvailable` can be `true` while there is no space.
 - **Not implemented.** Streaming of uploads (a file is checked and scanned as a whole before
-  anything is stored), paging of the list, and the supporting documents of a non-renewal and of a
-  rent change as their own links.
+  anything is stored), and the supporting documents of a non-renewal and of a rent change as their
+  own links.
 
 ### Notifications and calendar
 
