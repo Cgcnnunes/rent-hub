@@ -2,8 +2,8 @@
 
 ## Status
 
-TEST and PROD run the whole API and the website. PROD has been released six times: `v0.2.3` on
-2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, and `v0.28.0`, `v0.28.3`, and `v0.28.5` on
+TEST and PROD run the whole API and the website. PROD has been released seven times: `v0.2.3` on
+2026-12-08, `v0.26.0` and `v0.27.0` on 2026-12-11, `v0.28.0`, `v0.28.3`, and `v0.28.5` on
 2026-12-13, and `v0.34.0` on 2026-12-14. Each runbook says which of its steps have been run and
 which have not.
 
