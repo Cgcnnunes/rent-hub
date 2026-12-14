@@ -33,6 +33,16 @@ const BUCKET = {
   put: () => Promise.resolve(null),
 };
 
+const SCANNER_ACCOUNT = {
+  client_email: 'scanner-caller@rent-hub.example',
+  private_key: '-----BEGIN PRIVATE KEY-----\nsynthetic\n-----END PRIVATE KEY-----\n',
+};
+
+const SCANNER = {
+  SCANNER_KEY: JSON.stringify(SCANNER_ACCOUNT),
+  SCANNER_URL: 'https://scanner.example.test',
+};
+
 const FILES = { FILES: BUCKET, FILES_LIMIT_BYTES: '8000000000' };
 
 function invalidNames(settings: Record<string, unknown>): string[] {
@@ -52,6 +62,7 @@ describe('the Worker configuration', () => {
         files: { enabled: false },
         identifierKey: VALID.IDENTIFIER_KEY,
         passwordIterations: 100_000,
+        scanner: { enabled: false },
         usage: { enabled: false },
       },
       ok: true,
@@ -142,6 +153,39 @@ describe('the Worker configuration', () => {
     ['FILES_LIMIT_BYTES', '10000000001'],
   ])('refuses files with %s set to %j', (name, value) => {
     expect(invalidNames({ ...VALID, ...FILES, [name]: value })).toEqual([name]);
+  });
+
+  it('turns the scanner on with its address, and ignores its key alone', () => {
+    const keyOnly = readWorkerConfiguration({ ...VALID, SCANNER_KEY: SCANNER.SCANNER_KEY });
+
+    expect(keyOnly.ok && keyOnly.configuration.scanner).toEqual({ enabled: false });
+
+    const result = readWorkerConfiguration({ ...VALID, ...FILES, ...SCANNER });
+
+    expect(result.ok && result.configuration.scanner).toEqual({
+      account: {
+        email: SCANNER_ACCOUNT.client_email,
+        privateKey: SCANNER_ACCOUNT.private_key,
+      },
+      enabled: true,
+      origin: SCANNER.SCANNER_URL,
+    });
+  });
+
+  it.each([
+    ['SCANNER_URL', ''],
+    ['SCANNER_URL', 'http://scanner.example.test'],
+    ['SCANNER_URL', 'https://scanner.example.test/scan'],
+    ['SCANNER_KEY', undefined],
+    ['SCANNER_KEY', 'not json'],
+    ['SCANNER_KEY', JSON.stringify({ ...SCANNER_ACCOUNT, client_email: 'nobody' })],
+    ['SCANNER_KEY', JSON.stringify({ ...SCANNER_ACCOUNT, private_key: 'secret' })],
+  ])('refuses the scanner with %s set to %j', (name, value) => {
+    expect(invalidNames({ ...VALID, ...FILES, ...SCANNER, [name]: value })).toEqual([name]);
+  });
+
+  it('refuses a scanner without a place to keep the files it lets in', () => {
+    expect(invalidNames({ ...VALID, ...SCANNER })).toEqual(['FILES']);
   });
 
   it('turns the usage check on with its account, and ignores its secrets alone', () => {

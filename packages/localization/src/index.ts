@@ -997,6 +997,10 @@ export const MESSAGES = {
   themeLedgerDescription: 'Neutros frios e azul-marinho.',
   themeSaved: 'Guardado',
   userMenuLabel: 'Sessão iniciada como',
+  trialEmailAdvice:
+    'Nesse dia o verificador de vírus para e deixa de ser possível guardar documentos. Os documentos já guardados não são afetados. Para continuar, passe para a conta paga na consola da Google Cloud, em Faturação. Se já o fez, ignore este aviso.',
+  trialEmailIntro: 'O período experimental da Google Cloud usado pelo Rent Hub termina em:',
+  trialEmailSubject: 'Rent Hub: o período experimental da Google Cloud está a terminar',
   usageEmailAdvice:
     'Os limites diários recomeçam às 00:00 UTC. Se o aviso se repetir, veja a utilização no painel da Cloudflare antes que os pedidos comecem a falhar.',
   usageEmailFilesAdvice:

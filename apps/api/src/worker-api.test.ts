@@ -1,3 +1,4 @@
+import { Response as WorkerResponse } from 'miniflare';
 import type { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -9,6 +10,7 @@ import {
   TEST_PASSWORD,
   TEST_TENANT,
   TEST_WORKER_SETTINGS,
+  createTestServiceAccount,
   notFoundBody,
   startWorker,
 } from './testing/index.ts';
@@ -19,6 +21,12 @@ const CREDENTIALS = { email: 'worker@example.test', password: TEST_PASSWORD };
 const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
 
 const MONTHS_IN_CONTRACT = 12;
+
+const SCANNER_URL = 'https://scanner.example.test';
+
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+const INFECTED_CONTENT = '%PDF-1.7\ninfected';
 
 interface Json {
   data: Record<string, unknown> & { id: string };
@@ -66,7 +74,40 @@ describe('the deployed Worker entry in workerd with D1', () => {
   }
 
   beforeAll(async () => {
-    runtime = await startWorker(TEST_WORKER_SETTINGS);
+    const account = createTestServiceAccount();
+
+    // Google and the scanner service, as the Worker reaches them.
+    runtime = await startWorker(
+      {
+        ...TEST_WORKER_SETTINGS,
+        FILES_LIMIT_BYTES: '1000000',
+        SCANNER_KEY: account.key,
+        SCANNER_URL,
+      },
+      {
+        files: true,
+        async outbound(request) {
+          if (request.url === TOKEN_URL) {
+            const form = new URLSearchParams(await request.text());
+
+            const { target_audience: audience } = account.verify(form.get('assertion') ?? '');
+
+            return WorkerResponse.json({ id_token: `token-for-${String(audience)}` });
+          }
+
+          if (
+            request.url !== `${SCANNER_URL}/scan` ||
+            request.headers.get('authorization') !== `Bearer token-for-${SCANNER_URL}`
+          ) {
+            return new WorkerResponse(null, { status: 403 });
+          }
+
+          const infected = (await request.text()) === INFECTED_CONTENT;
+
+          return WorkerResponse.json({ verdict: infected ? 'infected' : 'clean' });
+        },
+      },
+    );
 
     worker = runtime.worker;
   }, 30_000);
@@ -124,6 +165,50 @@ describe('the deployed Worker entry in workerd with D1', () => {
 
     expect(generated.status).toBe(200);
     expect(json.data.generation.entries).toHaveLength(MONTHS_IN_CONTRACT);
+  }, 30_000);
+
+  it('keeps a document in R2 only after the scanner service accepted it', async () => {
+    const me = await readJson<{ data: { accounts: { id: string }[] } }>(await send('GET', '/me'));
+    const account = `/accounts/${me.data.accounts[0].id}`;
+    const recordId = await created(`${account}/properties`, TEST_HOUSE);
+
+    const upload = (content: string): ReturnType<Miniflare['dispatchFetch']> =>
+      worker.dispatchFetch(
+        `${TEST_BASE_URL}${account}/documents?recordType=property&recordId=${recordId}`,
+        {
+          body: content,
+          headers: {
+            'content-type': 'application/pdf',
+            cookie,
+            origin: TEST_APP_ORIGIN,
+            'x-document-name': 'recibo.pdf',
+          },
+          method: 'POST',
+        },
+      );
+
+    const { FILES: bucket } = await worker.getBindings<{
+      FILES: { list(): Promise<{ objects: unknown[] }> };
+    }>();
+
+    const refused = await upload(INFECTED_CONTENT);
+
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: { code: 'FILE_REJECTED' } });
+    expect((await bucket.list()).objects).toEqual([]);
+
+    const clean = '%PDF-1.7\nclean';
+
+    const saved = await upload(clean);
+
+    expect(saved.status).toBe(201);
+
+    const { data } = await readJson<Json>(saved);
+
+    const download = await send('GET', `${account}/documents/${data.id}/content`);
+
+    expect(await download.text()).toBe(clean);
+    expect((await bucket.list()).objects).toHaveLength(1);
   }, 30_000);
 
   it('runs the scheduled purge', async () => {

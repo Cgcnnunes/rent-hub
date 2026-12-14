@@ -100,8 +100,8 @@ run-time check with the first database adapter.
 ### Provisioning checklist
 
 Done for TEST on 2026-12-08, and step 4 on 2026-12-13. For PROD the bucket exists but is not bound.
-No budget alert is recorded as set for either. Step 7 is configured for TEST in the API's
-`wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
+The account has a budget alert at $0.01, set on 2026-12-14. Step 7 is configured for TEST in the
+API's `wrangler.json` and takes effect with the next API deployment. The owner enabled two-factor
 authentication and created the TEST token and GitHub environment; the deployment workflow has since
 used the token successfully. For PROD, the database, the Worker configuration, and the `prod` GitHub
 environment with the owner as required reviewer were created on 2026-12-08, and its token has been

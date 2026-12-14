@@ -4,7 +4,7 @@ import { UsageLevelEnum, UsageMeasureEnum, isBilledMeasure } from '../../domain/
 import type { UsageLevel, UsageMeasure, UsageWarning } from '../../domain/index.ts';
 import type { EmailMessage } from '../auth/index.ts';
 
-const PARAGRAPH_SEPARATOR = '\n\n';
+export const PARAGRAPH_SEPARATOR = '\n\n';
 
 const LINE_SEPARATOR = '\n';
 

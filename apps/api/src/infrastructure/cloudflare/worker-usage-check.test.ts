@@ -42,6 +42,10 @@ const BUSY_ANSWER = {
   },
 };
 
+const ORDINARY_DAY = { now: () => new Date('2026-12-20T03:00:05Z') };
+
+const REMINDER_DAY = { now: () => new Date('2027-03-07T03:00:05Z') };
+
 describe('the Worker usage check', () => {
   it('is off without its settings', () => {
     expect(createWorkerUsageCheck(configured(SETTINGS))).toBeNull();
@@ -51,7 +55,11 @@ describe('the Worker usage check', () => {
     const send = vi.fn(() => Promise.resolve({}));
     const fetcher = vi.fn(() => Promise.resolve(Response.json(BUSY_ANSWER)));
 
-    const check = createWorkerUsageCheck(configured({ ...SETTINGS, ...USAGE }, send), fetcher);
+    const check = createWorkerUsageCheck(
+      configured({ ...SETTINGS, ...USAGE }, send),
+      fetcher,
+      ORDINARY_DAY,
+    );
 
     await check?.();
 
@@ -62,5 +70,21 @@ describe('the Worker usage check', () => {
         to: USAGE.USAGE_ALERT_TO,
       }),
     );
+  });
+
+  it('still reads the usage when the reminder about the trial cannot be sent', async () => {
+    const send = vi.fn(() => Promise.reject(new Error('email down')));
+    const fetcher = vi.fn(() => Promise.resolve(Response.json(BUSY_ANSWER)));
+
+    const check = createWorkerUsageCheck(
+      configured({ ...SETTINGS, ...USAGE }, send),
+      fetcher,
+      REMINDER_DAY,
+    );
+
+    await expect(check?.()).rejects.toThrow('The email could not be sent');
+
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });

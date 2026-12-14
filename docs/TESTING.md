@@ -148,26 +148,27 @@ restores a second property, which has no contract, adds, archives, restores and 
 it, and recovers the deleted room on the deleted-items page. An expired invitation is covered by the
 API tests. On the Node server the owner also saves a PDF for the property, downloads the same bytes,
 deletes it, can then no longer read it, and recovers it; the second landlord is refused the file. On
-the Worker, which has no file storage or malware scanner yet, the journey checks that the page says
-documents cannot be saved. Saving a document through a Worker is therefore not covered. PR
-validation runs full targets for affected apps and shared projects, with changed-file formatting
-checks and independent repository safeguards. Migration and seed tests use in-memory SQLite and an
-isolated Miniflare D1 instance, not PROD. Repository tooling tests include the check that keeps TEST
-and PROD Cloudflare configuration apart, and the version calculation, release notes, and deployment
-checks used by the TEST deployment workflow. After each deployment the workflow checks the live
-Worker versions, the API health, the website's start page and an unknown page, the API health
-through the website, and the API's answers to an unknown route and a signed-out request. On TEST it
-then signs in through the website with a synthetic account, reads its profile, and signs out. The
-PROD workflow's rules are tested the same way: release eligibility, rejection of branches and of
-versions that already succeeded, retry, rollback only to a released version, a rollback that deploys
-every app not at the target, and the stop for different or unknown database migrations. The PROD
-workflow ran for the first time on 2026-12-08 (release `v0.2.3`); its first rollback, on 2026-12-13,
-deployed nothing, because the tests had not covered comparing a newer running version with an older
-target; a test now does. The corrected selection reached PROD in `v0.28.3`, and the same day PROD
-went back to it from `v0.28.5` and returned. A failed run has not been observed. Every API test file
-first checks `RENT_HUB_ENV` and fails before running any test when it names another environment. See
-the [development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet
-provide the complete coverage described below or deployed Worker verification.
+the Worker, which the journeys start without file storage or a scanner, the journey checks that the
+page says documents cannot be saved. Saving a document through a Worker is covered by an API test,
+not by a journey. PR validation runs full targets for affected apps and shared projects, with
+changed-file formatting checks and independent repository safeguards. Migration and seed tests use
+in-memory SQLite and an isolated Miniflare D1 instance, not PROD. Repository tooling tests include
+the check that keeps TEST and PROD Cloudflare configuration apart, and the version calculation,
+release notes, and deployment checks used by the TEST deployment workflow. After each deployment the
+workflow checks the live Worker versions, the API health, the website's start page and an unknown
+page, the API health through the website, and the API's answers to an unknown route and a signed-out
+request. On TEST it then signs in through the website with a synthetic account, reads its profile,
+and signs out. The PROD workflow's rules are tested the same way: release eligibility, rejection of
+branches and of versions that already succeeded, retry, rollback only to a released version, a
+rollback that deploys every app not at the target, and the stop for different or unknown database
+migrations. The PROD workflow ran for the first time on 2026-12-08 (release `v0.2.3`); its first
+rollback, on 2026-12-13, deployed nothing, because the tests had not covered comparing a newer
+running version with an older target; a test now does. The corrected selection reached PROD in
+`v0.28.3`, and the same day PROD went back to it from `v0.28.5` and returned. A failed run has not
+been observed. Every API test file first checks `RENT_HUB_ENV` and fails before running any test
+when it names another environment. See the [development workflow](DEVELOPMENT.md) for setup,
+caching, and commands. These checks do not yet provide the complete coverage described below or
+deployed Worker verification.
 
 ## Test levels
 
@@ -254,8 +255,10 @@ record-before-document restore, purge order, a storage failure during purge, and
 all accounts store together. The R2 adapter is tested with a local bucket in Miniflare, and the
 reading of R2 usage with answers shaped like Cloudflare's documentation. The
 [scanner service](../services/scanner/README.md) is tested with a stand-in for ClamAV, and its
-container with real signatures in PR validation. Not tested: the API with that scanner, a real R2
-bucket, its usage query, and a deployed Worker.
+container with real signatures in PR validation. The API's connection to it is tested in workerd
+with a local bucket: a request signed with a key made for the test, a clean file kept, and an
+infected one refused, with Google and the service simulated. Not tested: the API with the real
+service and Google's sign-in, a real R2 bucket, its usage query, and a deployed Worker.
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior
