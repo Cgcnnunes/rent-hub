@@ -1,16 +1,16 @@
-import { Response as WorkerResponse } from 'miniflare';
 import type { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   RENT,
+  STAND_IN_INFECTED_CONTENT,
   TEST_APP_ORIGIN,
   TEST_BASE_URL,
   TEST_HOUSE,
   TEST_PASSWORD,
   TEST_TENANT,
   TEST_WORKER_SETTINGS,
-  createTestServiceAccount,
+  createScannerStandIn,
   notFoundBody,
   startWorker,
 } from './testing/index.ts';
@@ -22,11 +22,7 @@ const MONTHLY = { amount: RENT, dueDay: 8, frequency: 'monthly' };
 
 const MONTHS_IN_CONTRACT = 12;
 
-const SCANNER_URL = 'https://scanner.example.test';
-
-const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-
-const INFECTED_CONTENT = '%PDF-1.7\ninfected';
+const FILES_LIMIT_BYTES = '1000000';
 
 interface Json {
   data: Record<string, unknown> & { id: string };
@@ -74,39 +70,12 @@ describe('the deployed Worker entry in workerd with D1', () => {
   }
 
   beforeAll(async () => {
-    const account = createTestServiceAccount();
-
     // Google and the scanner service, as the Worker reaches them.
+    const scanner = createScannerStandIn();
+
     runtime = await startWorker(
-      {
-        ...TEST_WORKER_SETTINGS,
-        FILES_LIMIT_BYTES: '1000000',
-        SCANNER_KEY: account.key,
-        SCANNER_URL,
-      },
-      {
-        files: true,
-        async outbound(request) {
-          if (request.url === TOKEN_URL) {
-            const form = new URLSearchParams(await request.text());
-
-            const { target_audience: audience } = account.verify(form.get('assertion') ?? '');
-
-            return WorkerResponse.json({ id_token: `token-for-${String(audience)}` });
-          }
-
-          if (
-            request.url !== `${SCANNER_URL}/scan` ||
-            request.headers.get('authorization') !== `Bearer token-for-${SCANNER_URL}`
-          ) {
-            return new WorkerResponse(null, { status: 403 });
-          }
-
-          const infected = (await request.text()) === INFECTED_CONTENT;
-
-          return WorkerResponse.json({ verdict: infected ? 'infected' : 'clean' });
-        },
-      },
+      { ...TEST_WORKER_SETTINGS, ...scanner.settings, FILES_LIMIT_BYTES },
+      { files: true, outbound: scanner.outbound },
     );
 
     worker = runtime.worker;
@@ -191,7 +160,7 @@ describe('the deployed Worker entry in workerd with D1', () => {
       FILES: { list(): Promise<{ objects: unknown[] }> };
     }>();
 
-    const refused = await upload(INFECTED_CONTENT);
+    const refused = await upload(STAND_IN_INFECTED_CONTENT);
 
     expect(refused.status).toBe(422);
     expect(await refused.json()).toMatchObject({ error: { code: 'FILE_REJECTED' } });

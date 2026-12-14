@@ -14,13 +14,16 @@ import { assertLocalEnvironment } from '../infrastructure/local/index.ts';
 
 import { applyMigrationsToD1 } from './d1-migrations.ts';
 import { startJourneyNodeApi } from './journey-node-api.ts';
+import { createScannerStandIn } from './scanner-stand-in.ts';
 
 /*
  * Serves the website twice for the browser journeys, which run the whole stack with synthetic
  * users. Both times the website's own Worker, in local workerd, serves the static export and
  * forwards /api/* through its service binding: on the first port to the API's deployed entry in
- * the same workerd, on D1, and on the second port to the API's Node server, on SQLite and local
- * files. Every start begins with empty data. Run it with the two ports, after building the website.
+ * the same workerd, on D1 and a local R2 bucket, and on the second port to the API's Node server,
+ * on SQLite and local files. Neither has a malware scanner: the Worker calls a stand-in for the
+ * scanner service, and the Node server has its own. Every start begins with empty data. Run it
+ * with the two ports, after building the website.
  */
 
 const ARGUMENT_OFFSET = 2;
@@ -42,6 +45,9 @@ const HOST = '127.0.0.1';
 
 // The same cost as the deployed TEST Worker.
 const JOURNEY_PASSWORD_ITERATIONS = 100_000;
+
+// The same limit as the deployed TEST Worker.
+const JOURNEY_FILES_LIMIT_BYTES = 1_000_000_000;
 
 const JOURNEY_IDENTIFIER_KEY = 'journey-test-identifier-key-of-32-characters';
 
@@ -119,6 +125,8 @@ function website(api: ApiBinding): WorkerOptions {
   };
 }
 
+const scanner = createScannerStandIn();
+
 const workerStack = new Miniflare({
   host: HOST,
   port: workerPort,
@@ -127,8 +135,10 @@ const workerStack = new Miniflare({
     website(API_WORKER),
     {
       bindings: {
+        ...scanner.settings,
         [WorkerSettingEnum.APP_ORIGIN]: originOf(workerPort),
         [WorkerSettingEnum.EMAIL_DELIVERY]: EmailDeliveryEnum.OUTBOX,
+        [WorkerSettingEnum.FILES_LIMIT_BYTES]: String(JOURNEY_FILES_LIMIT_BYTES),
         [WorkerSettingEnum.IDENTIFIER_KEY]: JOURNEY_IDENTIFIER_KEY,
         [WorkerSettingEnum.PASSWORD_ITERATIONS]: String(JOURNEY_PASSWORD_ITERATIONS),
         [WorkerSettingEnum.RENT_HUB_ENV]: WorkerEnvironmentEnum.TEST,
@@ -137,6 +147,8 @@ const workerStack = new Miniflare({
       d1Databases: [WorkerSettingEnum.DB],
       modules: true,
       name: API_WORKER,
+      outboundService: scanner.outbound,
+      r2Buckets: [WorkerSettingEnum.FILES],
       script: await bundle(API_ENTRY),
     },
   ],

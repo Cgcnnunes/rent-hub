@@ -136,39 +136,39 @@ identity, member, property, contract, rent, document, expense, maintenance, noti
 and dashboard tests answer API requests inside the browser with fixed data. `npm run test:journeys`
 runs the website against the real API instead: the website's own Worker, which serves the static
 export and forwards `/api/*` through a service binding, in local workerd. The journeys run twice,
-side by side: with the deployed API entry in the same workerd on an empty local D1 database, and
-with the API's Node server on an empty SQLite database and a local file directory. A landlord
-registers, opens the confirmation link from the email the API sent, signs in, adds a property and a
-tenant, creates and signs a contract for the whole property, creates its monthly rents, records a
-payment and an expense, and opens the dashboard; a second landlord then sees none of it, not even by
-opening the first property's address. The owner then invites a member with no access to tenants; the
-member registers, accepts the invitation from its email, reads the property without any button to
-change it, and is refused the tenants both on the page and by the API. Last, the owner archives and
-restores a second property, which has no contract, adds, archives, restores and deletes a room on
-it, and recovers the deleted room on the deleted-items page. An expired invitation is covered by the
-API tests. On the Node server the owner also saves a PDF for the property, downloads the same bytes,
-deletes it, can then no longer read it, and recovers it; the second landlord is refused the file. On
-the Worker, which the journeys start without file storage or a scanner, the journey checks that the
-page says documents cannot be saved. Saving a document through a Worker is covered by an API test,
-not by a journey. PR validation runs full targets for affected apps and shared projects, with
-changed-file formatting checks and independent repository safeguards. Migration and seed tests use
-in-memory SQLite and an isolated Miniflare D1 instance, not PROD. Repository tooling tests include
-the check that keeps TEST and PROD Cloudflare configuration apart, and the version calculation,
-release notes, and deployment checks used by the TEST deployment workflow. After each deployment the
-workflow checks the live Worker versions, the API health, the website's start page and an unknown
-page, the API health through the website, and the API's answers to an unknown route and a signed-out
-request. On TEST it then signs in through the website with a synthetic account, reads its profile,
-and signs out. The PROD workflow's rules are tested the same way: release eligibility, rejection of
-branches and of versions that already succeeded, retry, rollback only to a released version, a
-rollback that deploys every app not at the target, and the stop for different or unknown database
-migrations. The PROD workflow ran for the first time on 2026-12-08 (release `v0.2.3`); its first
-rollback, on 2026-12-13, deployed nothing, because the tests had not covered comparing a newer
-running version with an older target; a test now does. The corrected selection reached PROD in
-`v0.28.3`, and the same day PROD went back to it from `v0.28.5` and returned. A failed run has not
-been observed. Every API test file first checks `RENT_HUB_ENV` and fails before running any test
-when it names another environment. See the [development workflow](DEVELOPMENT.md) for setup,
-caching, and commands. These checks do not yet provide the complete coverage described below or
-deployed Worker verification.
+side by side: with the deployed API entry in the same workerd on an empty local D1 database and R2
+bucket, and with the API's Node server on an empty SQLite database and a local file directory. A
+landlord registers, opens the confirmation link from the email the API sent, signs in, adds a
+property and a tenant, creates and signs a contract for the whole property, creates its monthly
+rents, records a payment and an expense, and opens the dashboard; a second landlord then sees none
+of it, not even by opening the first property's address. The owner then invites a member with no
+access to tenants; the member registers, accepts the invitation from its email, reads the property
+without any button to change it, and is refused the tenants both on the page and by the API. Last,
+the owner archives and restores a second property, which has no contract, adds, archives, restores
+and deletes a room on it, and recovers the deleted room on the deleted-items page. An expired
+invitation is covered by the API tests. The owner also saves a PDF for the property, downloads the
+same bytes, deletes it, can then no longer read it, and recovers it; the second landlord is refused
+the file. No journey runs a malware scanner: the Node server has its stand-in, and the Worker signs
+in and sends the file as when deployed, to a stand-in for Google and the scanner service that the
+API's Worker test shares. The page that says documents cannot be saved is covered by the web tests.
+PR validation runs full targets for affected apps and shared projects, with changed-file formatting
+checks and independent repository safeguards. Migration and seed tests use in-memory SQLite and an
+isolated Miniflare D1 instance, not PROD. Repository tooling tests include the check that keeps TEST
+and PROD Cloudflare configuration apart, and the version calculation, release notes, and deployment
+checks used by the TEST deployment workflow. After each deployment the workflow checks the live
+Worker versions, the API health, the website's start page and an unknown page, the API health
+through the website, and the API's answers to an unknown route and a signed-out request. On TEST it
+then signs in through the website with a synthetic account, reads its profile, and signs out. The
+PROD workflow's rules are tested the same way: release eligibility, rejection of branches and of
+versions that already succeeded, retry, rollback only to a released version, a rollback that deploys
+every app not at the target, and the stop for different or unknown database migrations. The PROD
+workflow ran for the first time on 2026-12-08 (release `v0.2.3`); its first rollback, on 2026-12-13,
+deployed nothing, because the tests had not covered comparing a newer running version with an older
+target; a test now does. The corrected selection reached PROD in `v0.28.3`, and the same day PROD
+went back to it from `v0.28.5` and returned. A failed run has not been observed. Every API test file
+first checks `RENT_HUB_ENV` and fails before running any test when it names another environment. See
+the [development workflow](DEVELOPMENT.md) for setup, caching, and commands. These checks do not yet
+provide the complete coverage described below or deployed Worker verification.
 
 ## Test levels
 
@@ -323,11 +323,10 @@ Cover critical flows through the web app and API, including registration/email v
 property creation, adding tenants, contract creation, payment recording, expense registration, and
 document upload/retrieval.
 
-The journeys in `tests/journeys/` cover these flows on the Node server, and all except documents on
-the Worker. Each runtime starts from an empty database each run and runs its journeys one at a time,
-since later journeys read what earlier ones created; the two runtimes run in parallel. A journey
-that only one runtime can follow carries a tag from `journey-tags.ts`. The journeys start only once
-the server reports its databases migrated: the website answers earlier, and a journey sent then
+The journeys in `tests/journeys/` cover these flows on the Node server and on the Worker. Each
+runtime starts from an empty database each run and runs its journeys one at a time, since later
+journeys read what earlier ones created; the two runtimes run in parallel. The journeys start only
+once the server reports its databases migrated: the website answers earlier, and a journey sent then
 finds no tables. A failed journey keeps the error and the content of the page in `test-results/`, on
 the machine that ran it; add `--trace on` to the Playwright command to record every step, and fix
 the cause or the test, never retry it into passing. They run in PR validation and before a TEST

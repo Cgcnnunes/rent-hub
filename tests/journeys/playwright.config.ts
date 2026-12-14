@@ -1,7 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { JourneyTagEnum } from './e2e';
-
 // The website with the API's deployed entry in local workerd, and with the API's Node server.
 const WORKER_PORT = 3200;
 
@@ -26,13 +24,11 @@ const RUNTIME_COUNT = 2;
 export default defineConfig({
   projects: [
     {
-      grepInvert: new RegExp(JourneyTagEnum.UPLOADS_ON),
       name: 'worker',
       use: { baseURL: `${HOST_URL}:${WORKER_PORT}` },
       workers: ONE_AT_A_TIME,
     },
     {
-      grepInvert: new RegExp(JourneyTagEnum.UPLOADS_OFF),
       name: 'node',
       use: { baseURL: `${HOST_URL}:${NODE_PORT}` },
       workers: ONE_AT_A_TIME,

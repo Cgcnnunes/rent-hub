@@ -61,20 +61,20 @@ tests. `npm run test:graph` checks Nx affected project and target selection for 
 changes and for each shared package. `npm run test:e2e` builds the web app, serves the static export
 from Miniflare's local workerd on port 3100, and runs Chromium tests against it.
 `npm run test:journeys` builds the web app and serves it twice with the whole API: on port 3200
-through the Worker application on an empty local D1 database, and on port 3201 through the Node
-server on an empty SQLite database in `apps/api/.local/journeys/`, apart from the development data.
-Chromium then follows the journeys in [`tests/journeys/`](../tests/journeys/) on both with synthetic
-users; for one of them, run `npx playwright test --config tests/journeys/playwright.config.ts` with
-`--project=node` or `--project=worker`. The journeys read the emails at `/api/test-outbox`, which
-only these test servers have. `npm run build` writes the web app's static export to the ignored
-`apps/web/out/` directory and type-checks the remaining projects; it does not produce an API
-deployment artifact. PR validation selects affected projects from the PR base and head, checks each
-affected app in a parallel matrix, and checks affected shared projects separately. Each selected
-project's lint, type, unit-test, and build targets run on the whole project, not just changed files;
-affected apps with a browser target also run it. Formatting normally checks changed files; changes
-to formatting configuration or dependency manifests trigger a workspace-wide check. Root tooling and
-metadata checks run independently. The hand-maintained UI concept HTML is excluded from automatic
-formatting.
+through the Worker application on an empty local D1 database and R2 bucket, and on port 3201 through
+the Node server on an empty SQLite database in `apps/api/.local/journeys/`, apart from the
+development data. Chromium then follows the journeys in [`tests/journeys/`](../tests/journeys/) on
+both with synthetic users; for one of them, run
+`npx playwright test --config tests/journeys/playwright.config.ts` with `--project=node` or
+`--project=worker`. The journeys read the emails at `/api/test-outbox`, which only these test
+servers have. `npm run build` writes the web app's static export to the ignored `apps/web/out/`
+directory and type-checks the remaining projects; it does not produce an API deployment artifact. PR
+validation selects affected projects from the PR base and head, checks each affected app in a
+parallel matrix, and checks affected shared projects separately. Each selected project's lint, type,
+unit-test, and build targets run on the whole project, not just changed files; affected apps with a
+browser target also run it. Formatting normally checks changed files; changes to formatting
+configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata
+checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
 
 ## Local environment
 
