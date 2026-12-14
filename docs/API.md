@@ -1005,8 +1005,8 @@ supported record in the same account.
 #### Implemented document endpoints
 
 Implemented under `/accounts/{accountId}`, with the paths in the table above plus
-`GET /documents/status`. TEST accepts uploads, and PROD does from its next release. Locally, files
-go to the private storage directory and a stand-in scanner is used; see
+`GET /documents/status`. TEST and PROD accept uploads, PROD since `v0.34.0`. Locally, files go to
+the private storage directory and a stand-in scanner is used; see
 [Development](DEVELOPMENT.md#local-environment). The website has
 [document pages](UI-DESIGN.md#implemented-document-pages) that use these endpoints.
 

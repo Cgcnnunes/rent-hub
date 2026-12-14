@@ -292,7 +292,7 @@ websites.
   answers stay so the person can try again.
 - **When uploads are not available:** the box and the first step are replaced by "Ainda não é
   possível guardar documentos", which also says that saved documents stay available. This is the
-  state of every deployed environment until a malware scanner is selected.
+  state of an environment without a malware scanner; TEST and PROD each have one.
 - **Downloading:** "Descarregar" saves the file to the device under the document's name, with the
   extension of its type added when the name lacks it. Documents never open inside the website.
 - **Changing a document** (`/documents/edit?id=`): one form with the name and the record it belongs
