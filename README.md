@@ -5,9 +5,9 @@ is intended to bring property, tenant, contract, payment, expense, maintenance, 
 notification, and reporting workflows into one place.
 
 > **Project status:** in use on TEST and PROD. Properties, tenants, contracts, rent, expenses,
-> maintenance, notifications, calendar, reports, and account access work. Document uploads stay off
-> until file storage and a malware scanner exist. Merges to `main` deploy to TEST; a verified
-> version reaches PROD through a manually started and approved workflow.
+> maintenance, notifications, calendar, reports, and account access work. Document uploads are on in
+> TEST only. Merges to `main` deploy to TEST; a verified version reaches PROD through a manually
+> started and approved workflow.
 
 ## Initial product defaults
 
@@ -32,6 +32,7 @@ notification, and reporting workflows into one place.
 - [Script reference](scripts/README.md)
 - [PR validation workflow](docs/workflows/execute-pr-validation/README.md)
 - [TEST deployment workflow](docs/workflows/deploy-to-test/README.md)
+- [TEST scanner deployment workflow](docs/workflows/deploy-scanner-to-test/README.md)
 - [PROD deployment workflow](docs/workflows/deploy-to-prod/README.md)
 - [Workflow and script documentation standard](docs/DOCUMENTATION.md)
 - [Testing strategy](docs/TESTING.md)

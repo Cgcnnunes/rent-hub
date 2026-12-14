@@ -68,6 +68,8 @@ configuration that breaks them.
 | Web Worker         | `rent-hub-web-test`          | `rent-hub-web-prod`     |
 | D1 database        | `rent-hub-test`              | `rent-hub-prod`         |
 | R2 bucket          | `rent-hub-files-test`        | `rent-hub-files-prod`   |
+| Google project     | `rent-hub-test`              | None yet                |
+| Malware scanner    | Cloud Run service `scanner`  | None yet                |
 | GitHub environment | `test`                       | `prod`                  |
 | Website address    | `https://rent.test.cgcn.app` | `https://rent.cgcn.app` |
 
