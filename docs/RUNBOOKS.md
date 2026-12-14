@@ -107,9 +107,10 @@ a rollback of a broken version, and a rollback stopped by the database check.
 2. **Start the workflow** as above, selecting the older tag and the operation `rollback`, and
    approve it.
 3. **If the run stops at the database check,** the target's migrations differ from those of the
-   running version, or the running version is unknown. Do not work around it. Prefer a new version
-   that fixes the problem. Going back to earlier data is a separate decision with its own
-   [runbook](#recover-the-database); no reverse migrations exist.
+   running version in a way that is not marked as
+   [safe](DEPLOYMENT.md#production-history-and-rollback), or the running version is unknown. Do not
+   work around it. Prefer a new version that fixes the problem. Going back to earlier data is a
+   separate decision with its own [runbook](#recover-the-database); no reverse migrations exist.
 4. **Check the result.** PROD answers at the addresses above, the Releases page is unchanged, and
    the `prod` deployment record of the run is described as a rollback and names the apps it
    deployed. If it says `none`, nothing was rolled back. The Releases page keeps showing the newest
@@ -136,8 +137,9 @@ failed migration.
 Before releasing a version with a new migration to PROD:
 
 1. **Review it.** It must keep the running code working: it adds tables or columns and never removes
-   or renames what the previous version reads. It also makes a [rollback](#roll-back-prod) to any
-   earlier version impossible.
+   or renames what the previous version reads. Unless it is marked as
+   [safe for earlier versions](DEPLOYMENT.md#production-history-and-rollback), it also makes a
+   [rollback](#roll-back-prod) to any earlier version impossible.
 2. **See that TEST took it.** The version's TEST run lists the migration as applied.
 3. **Take a copy of PROD** as [described below](#take-a-copy-of-a-database), and note the UTC time.
 4. **Release**, and check in the run that each migration is marked as applied.

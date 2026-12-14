@@ -224,11 +224,21 @@ How the workflow meets these rules:
 | No second normal release  | A version that is no longer a pre-release is refused for `release`.                                                                                                            |
 | Retry                     | A failed run promotes nothing, so the version stays eligible; apps already at the version are skipped.                                                                         |
 | Rollback target           | Only a promoted release is accepted for `rollback`.                                                                                                                            |
-| Database compatibility    | The migration files of the rollback target and of the version the PROD API runs must be identical; different or unknown stops the run.                                         |
+| Database compatibility    | The migration files must be the same, or the version the PROD API runs only has more of them, each marked as safe for earlier versions. Anything else stops the run.           |
 
-The compatibility rule is deliberately strict: any difference in migrations stops a rollback, even
-one that would be harmless. The rule compares what each version expects, not what the database
-contains.
+The compatibility rule is deliberately strict: a difference in migrations stops a rollback, unless
+the running version only adds migrations whose first line is
+
+```sql
+-- Earlier versions keep working after this migration.
+```
+
+Write that line only when it is true of the code as well as of the structure: the migration only
+adds tables, or columns that may stay empty; nothing it adds can make a write or a deletion by the
+earlier version fail; and the earlier version can read every value the new one stores. After such a
+rollback the database keeps the additions, and the earlier version ignores them. The rule compares
+what each version expects, not what the database contains. A rollback uses the check of the version
+it goes back to, so the marker helps only with targets that already have this rule.
 
 ## Database migrations
 
