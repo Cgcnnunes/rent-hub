@@ -232,8 +232,8 @@ working on the web app.
 - `packages/contracts`: initial health response contract used by the API.
 - `packages/localization`: initial Portuguese UI messages used by the web app.
 - [`services/scanner`](../services/scanner/README.md): the malware scanner service, with its
-  container image. It is not an app, because it does not run on Cloudflare; its own workflow deploys
-  it to TEST.
+  container image. It is not an app, because it does not run on Cloudflare; its own workflows deploy
+  it.
 - `tests/journeys`: browser journeys through the website and the whole API, in local workerd and on
   the Node server. Nx marks it as depending on both apps, so a change to either runs it; it is
   checked with the shared projects and never deployed.
@@ -287,8 +287,8 @@ The remaining foundation work includes:
 - Remaining feature migrations and database adapters, with matching synthetic seed data.
 - Sign-in pages, a single local origin for the website and API, the owner's domain for email
   sending, and wiring authentication into the Worker entry point.
-- The PROD malware scanner, streaming of downloads, and the PROD bucket's binding. The document API
-  and pages exist; see the [document endpoints](API.md#implemented-document-endpoints) and the
+- Streaming of downloads. The document API and pages exist; see the
+  [document endpoints](API.md#implemented-document-endpoints) and the
   [document pages](UI-DESIGN.md#implemented-document-pages).
 
 ## Branch and pull request workflow

@@ -1,0 +1,71 @@
+name: Deploy scanner to PROD
+
+on:
+  # A new version of the code arrives with a PROD release, which the owner approves.
+  workflow_run:
+    workflows:
+      - Deploy to PROD
+    types:
+      - completed
+  # The signatures are part of the image, so it is rebuilt every day from the released code.
+  schedule:
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-scanner-to-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, check and deploy the released scanner
+    # Google accepts sign-ins from this branch only.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Find the version released to PROD last
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh release view --json tagName,isPrerelease --jq 'select(.isPrerelease | not) | .tagName')
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check out that version
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.version }}
+          path: released
+
+      - name: Look for the scanner in that version
+        id: scanner
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if [ -d released/services/scanner ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Building the scanner of $VERSION." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "$VERSION has no scanner. Nothing is deployed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build, check and deploy the scanner
+        if: steps.scanner.outputs.found == 'true'
+        uses: ./.github/actions/deploy-scanner
+        with:
+          source: released
+          project: rent-hub-prod
+          project-number: '203332788124'

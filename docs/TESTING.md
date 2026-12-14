@@ -257,8 +257,10 @@ reading of R2 usage with answers shaped like Cloudflare's documentation. The
 [scanner service](../services/scanner/README.md) is tested with a stand-in for ClamAV, and its
 container with real signatures in PR validation. The API's connection to it is tested in workerd
 with a local bucket: a request signed with a key made for the test, a clean file kept, and an
-infected one refused, with Google and the service simulated. Not tested: the API with the real
-service and Google's sign-in, a real R2 bucket, its usage query, and a deployed Worker.
+infected one refused, with Google and the service simulated. On TEST, by hand on 2026-12-14 with a
+synthetic account: a small file and files of 5, 10, and 20 MB were saved and downloaded unchanged,
+in at most 6.2 seconds; a PDF holding the standard test virus and a file one byte too large were
+refused. Not tested: the first upload after the scanner was idle.
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior

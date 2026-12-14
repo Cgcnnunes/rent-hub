@@ -130,6 +130,7 @@ run started from a branch, whatever that branch's copy of this workflow contains
 
 ## Related documentation
 
+- [Deploy scanner to PROD](../deploy-scanner-to-prod/README.md), which runs after this workflow
 - [Deployment and environments](../../DEPLOYMENT.md)
 - [Releases and versioning](../../RELEASES.md)
 - [Runbooks](../../RUNBOOKS.md#deploy-to-prod)
