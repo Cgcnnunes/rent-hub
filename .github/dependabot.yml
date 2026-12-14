@@ -36,6 +36,11 @@ updates:
           - version-update:semver-major
           - version-update:semver-minor
           - version-update:semver-patch
+      # TypeScript 7 has no JavaScript API, which typescript-eslint and the Next.js build load, and
+      # typescript-eslint accepts only versions below 6.1. Remove this when both support it.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directories:
