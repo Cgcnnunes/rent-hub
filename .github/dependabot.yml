@@ -73,6 +73,10 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # The types follow the Node.js version the project runs on, which is upgraded by hand.
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directories:
