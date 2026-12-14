@@ -267,6 +267,7 @@ export const MESSAGES = {
   documentListDescription:
     'Os papéis dos seus imóveis, inquilinos e contratos, guardados num só sítio.',
   documentListTitle: 'Documentos guardados',
+  documentMore: 'Mostrar mais documentos',
   documentNameHelp:
     'Um nome que o ajude a reconhecer o documento mais tarde. Não use as barras / e \\.',
   documentNameInvalid: 'Escreva um nome sem as barras / e \\.',
@@ -286,6 +287,12 @@ export const MESSAGES = {
   documentRecordTenant: 'Qual inquilino?',
   documentSaved: 'O documento foi guardado.',
   documentSavedOn: 'Guardado a',
+  documentSaving: 'A guardar o documento…',
+  documentSavingCheck: 'Estamos a verificar se o ficheiro é seguro.',
+  documentSavingWait: 'Pode demorar até meio minuto. Não feche esta página.',
+  documentShowing: 'A mostrar',
+  documentShowingOf: 'de',
+  documentShowingUnit: 'documentos.',
   documentStepBelongs: 'A que pertence este documento?',
   documentStepFile: 'Que ficheiro quer guardar?',
   documentStepName: 'Com que nome fica guardado?',
