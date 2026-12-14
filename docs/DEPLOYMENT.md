@@ -96,8 +96,9 @@ The API Workers keep their Cloudflare-provided addresses,
 - Local commands and API tests stop when `RENT_HUB_ENV` names another environment.
 
 The check reads committed configuration only. It cannot see which account a credential belongs to,
-and the Worker does not yet verify at run time that its bindings belong to its environment. Add that
-run-time check with the first database adapter.
+and the Worker does not verify at run time that its bindings belong to its environment: the owner
+decided against that check on 2026-12-14; see [Decisions](DECISIONS.md). Never change a Worker's
+bindings in the Cloudflare dashboard.
 
 ### Provisioning checklist
 
