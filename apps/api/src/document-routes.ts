@@ -46,7 +46,12 @@ import {
 import { createReader, finish, requiredText } from './field-reader.ts';
 import type { Route } from './handler.ts';
 import { NO_STORE } from './http.ts';
-import { MEDIA_TYPE_SEPARATOR, readJsonObject } from './request-body.ts';
+import {
+  MEDIA_TYPE_SEPARATOR,
+  readJsonObject,
+  readPage,
+  requireKnownParameters,
+} from './request-body.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 import type { RouteDefinition } from './user-routes.ts';
 
@@ -70,7 +75,6 @@ const DOWNLOAD_POLICY = "default-src 'none'; sandbox";
 const NO_SNIFF = 'nosniff';
 // Characters that encodeURIComponent leaves alone but RFC 5987 does not allow.
 const UNESCAPED_PATTERN = /['()*]/g;
-const LAST_PAGE = { nextCursor: null };
 
 function toApiError(error: unknown): ApiError | null {
   if (!(error instanceof DocumentError)) return accountApiError(error);
@@ -91,6 +95,8 @@ function toApiError(error: unknown): ApiError | null {
           field: RequestFieldEnum.FILE,
         },
       ]);
+    case 'invalid_cursor':
+      return malformedRequest();
     case 'not_found':
       return apiNotFound();
     case 'record_not_found':
@@ -135,17 +141,8 @@ function isIdentifier(value: string): boolean {
   return IDENTIFIER_PATTERN.test(value);
 }
 
-function requireKnownParameters(url: URL): void {
-  for (const name of url.searchParams.keys()) {
-    if (!FILTER_PARAMETERS.includes(name) || url.searchParams.getAll(name).length > 1) {
-      throw malformedRequest();
-    }
-  }
-}
-
+// The parameters are already known to be allowed; see readPage.
 function readFilter(url: URL): DocumentListFilter {
-  requireKnownParameters(url);
-
   const recordType = url.searchParams.get(QueryParameterEnum.RECORD_TYPE);
 
   const recordId = url.searchParams.get(QueryParameterEnum.RECORD_ID);
@@ -163,7 +160,7 @@ function readFilter(url: URL): DocumentListFilter {
 }
 
 function readTarget(url: URL): RecordReference {
-  requireKnownParameters(url);
+  requireKnownParameters(url, FILTER_PARAMETERS);
 
   const recordType = url.searchParams.get(QueryParameterEnum.RECORD_TYPE);
 
@@ -375,9 +372,13 @@ export function createDocumentRoutes(
     },
     {
       async handle({ parameters, url, user }) {
+        const page = readPage(url, FILTER_PARAMETERS);
+
+        const listed = await documents.list(user, parameters.accountId, readFilter(url), page);
+
         const body: DocumentListResponse = {
-          data: await documents.list(user, parameters.accountId, readFilter(url)),
-          page: LAST_PAGE,
+          data: listed.documents,
+          page: { nextCursor: listed.nextCursor },
         };
 
         return json(body);

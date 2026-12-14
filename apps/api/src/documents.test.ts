@@ -438,6 +438,66 @@ describe('documents', () => {
       expect(await list(`?recordType=tenant&recordId=${houseId}`)).toEqual([]);
     });
 
+    it('gives the list page by page, also when documents share a moment or are deleted', async () => {
+      const made = [await uploaded({ name: '1.pdf' }), await uploaded({ name: '2.pdf' })];
+
+      harness.advance(SecondsPerEnum.MINUTE);
+
+      made.push(await uploaded({ name: '3.pdf' }));
+
+      const expected = (await list()).map((document) => document.id);
+
+      expect(expected).toHaveLength(made.length);
+
+      const seen: string[] = [];
+
+      let cursor: string | null = null;
+
+      do {
+        const query = new URLSearchParams({ limit: '1', ...(cursor ? { cursor } : {}) });
+
+        const response = await get(`/documents?${query.toString()}`);
+
+        const page: { data: Data[]; page: { nextCursor: string | null } } = await response.json();
+
+        expect(page.data).toHaveLength(1);
+
+        seen.push(page.data[0].id);
+
+        cursor = page.page.nextCursor;
+      } while (cursor);
+
+      expect(seen).toEqual(expected);
+
+      // The next page still follows a document deleted after it was listed.
+      expect(await remove(`/documents/${expected[0]}`)).toBe(204);
+
+      expect((await list(`?cursor=${expected[0]}`)).map((document) => document.id)).toEqual(
+        expected.slice(1),
+      );
+    });
+
+    it('refuses a page it did not offer', async () => {
+      const contract = await draftContract();
+
+      const hidden = await uploaded({ recordId: contract, recordType: 'contract' });
+
+      await join({ contracts: 'no_access', documents: 'viewer' });
+
+      for (const query of [
+        'limit=0',
+        'limit=101',
+        'limit=x',
+        'cursor=unknown',
+        'limit=1&limit=2',
+      ]) {
+        expect((await get(`/documents?${query}`)).status).toBe(400);
+      }
+
+      expect((await get(`/documents?cursor=${hidden.id}`, guest)).status).toBe(400);
+      expect((await get(`/documents?cursor=${hidden.id}`)).status).toBe(200);
+    });
+
     it('refuses filters it does not know', async () => {
       for (const query of [
         '?recordType=notification',

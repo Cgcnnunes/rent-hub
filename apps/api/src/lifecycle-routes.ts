@@ -1,19 +1,14 @@
 import type { ActivityListResponse, DeletedItemListResponse } from '@rent-hub/contracts';
-import {
-  ErrorCodeEnum,
-  HttpMethodEnum,
-  IDENTIFIER_PATTERN,
-  QueryParameterEnum,
-} from '@rent-hub/contracts';
+import { ErrorCodeEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
 import { accountApiError } from './account-routes.ts';
 import { LifecycleError } from './application/lifecycle/index.ts';
 import type { LifecycleService } from './application/lifecycle/index.ts';
-import { DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE } from './application/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import { apiNotFound, conflict, forbidden, malformedRequest } from './errors.ts';
 import type { ApiError } from './errors.ts';
 import type { Route } from './handler.ts';
+import { readPage } from './request-body.ts';
 import { ACCOUNT_PATH } from './route-path.ts';
 import { createUserRoutes, json, noContent } from './user-routes.ts';
 
@@ -23,16 +18,7 @@ const RESTORE_PATH = `${DELETED_ITEMS_PATH}/:resourceType/:resourceId/restore`;
 
 const ACTIVITY_PATH = `${ACCOUNT_PATH}/activity`;
 
-const PAGE_PARAMETERS: readonly string[] = [QueryParameterEnum.CURSOR, QueryParameterEnum.LIMIT];
-
-const LIMIT_PATTERN = /^[1-9]\d{0,2}$/;
-
 const LAST_PAGE = { nextCursor: null };
-
-interface PageRequest {
-  cursor: string | null;
-  limit: number;
-}
 
 function toApiError(error: unknown): ApiError | null {
   if (!(error instanceof LifecycleError)) return accountApiError(error);
@@ -50,30 +36,6 @@ function toApiError(error: unknown): ApiError | null {
         'Restore the record this item belongs to first.',
       );
   }
-}
-
-function readPage(url: URL): PageRequest {
-  for (const name of url.searchParams.keys()) {
-    if (!PAGE_PARAMETERS.includes(name) || url.searchParams.getAll(name).length > 1) {
-      throw malformedRequest();
-    }
-  }
-
-  const rawLimit = url.searchParams.get(QueryParameterEnum.LIMIT);
-
-  const cursor = url.searchParams.get(QueryParameterEnum.CURSOR);
-
-  if (rawLimit !== null && !LIMIT_PATTERN.test(rawLimit)) {
-    throw malformedRequest();
-  }
-
-  if (cursor !== null && !IDENTIFIER_PATTERN.test(cursor)) throw malformedRequest();
-
-  const limit = rawLimit === null ? DEFAULT_PAGE_SIZE : Number(rawLimit);
-
-  if (limit > MAXIMUM_PAGE_SIZE) throw malformedRequest();
-
-  return { cursor, limit };
 }
 
 export function createLifecycleRoutes(

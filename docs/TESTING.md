@@ -250,18 +250,19 @@ administration, and associated-record restrictions for documents.
 Implemented for documents, in SQLite with one journey in local D1: the size limit to the byte, type
 detection from content, the missing-scanner, malware, and failed-scan paths (each storing nothing),
 names, every access level including hidden records and another account, download headers, a download
-read from storage piece by piece and released when the reader stops, moving, account-scoped usage,
-the deletion block on properties, tenants, and contracts, record-before-document restore, purge
-order, a storage failure during purge, and the limit on what all accounts store together. The R2
-adapter is tested with a local bucket in Miniflare, and the reading of R2 usage with answers shaped
-like Cloudflare's documentation. The [scanner service](../services/scanner/README.md) is tested with
-a stand-in for ClamAV, and its container with real signatures in PR validation. The API's connection
-to it is tested in workerd with a local bucket: a request signed with a key made for the test, a
-clean file kept, and an infected one refused, with Google and the service simulated. On TEST, by
-hand on 2026-12-14 with a synthetic account: a small file and files of 5, 10, and 20 MB were saved
-and downloaded unchanged, in at most 6.2 seconds; a PDF holding the standard test virus and a file
-one byte too large were refused. The first upload after the scanner had been idle took 19.1 seconds
-and succeeded; see the [measurements](DECISIONS.md#uploads-and-downloads-on-the-deployed-worker).
+read from storage piece by piece and released when the reader stops, the list page by page with its
+limits and cursors, moving, account-scoped usage, the deletion block on properties, tenants, and
+contracts, record-before-document restore, purge order, a storage failure during purge, and the
+limit on what all accounts store together. The R2 adapter is tested with a local bucket in
+Miniflare, and the reading of R2 usage with answers shaped like Cloudflare's documentation. The
+[scanner service](../services/scanner/README.md) is tested with a stand-in for ClamAV, and its
+container with real signatures in PR validation. The API's connection to it is tested in workerd
+with a local bucket: a request signed with a key made for the test, a clean file kept, and an
+infected one refused, with Google and the service simulated. On TEST, by hand on 2026-12-14 with a
+synthetic account: a small file and files of 5, 10, and 20 MB were saved and downloaded unchanged,
+in at most 6.2 seconds; a PDF holding the standard test virus and a file one byte too large were
+refused. The first upload after the scanner had been idle took 19.1 seconds and succeeded; see the
+[measurements](DECISIONS.md#uploads-and-downloads-on-the-deployed-worker).
 
 Test document size/type boundaries and content validation, required malware scanning and
 unavailable/failure paths, account-scoped storage usage, warning thresholds, and streaming behavior

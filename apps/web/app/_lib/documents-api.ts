@@ -3,6 +3,7 @@ import {
   DOCUMENT_RECORD_TYPES,
   HttpHeaderEnum,
   HttpMethodEnum,
+  QueryParameterEnum,
 } from '@rent-hub/contracts';
 import type {
   DocumentFile,
@@ -12,8 +13,24 @@ import type {
   DocumentStatus,
 } from '@rent-hub/contracts';
 
-import { apiDownload, apiRequest, apiUpload, dataOf, isObject, parseNothing } from './api';
+import {
+  apiDownload,
+  apiRequest,
+  apiUpload,
+  dataOf,
+  isObject,
+  isOptionalText,
+  parseNothing,
+} from './api';
 import type { ApiResult } from './api';
+
+// The most the API gives at once.
+const PAGE_SIZE = 100;
+
+interface DocumentPage {
+  documents: DocumentFile[];
+  nextCursor: string | null;
+}
 
 export interface RecordReference {
   recordId: string;
@@ -88,6 +105,16 @@ function parseDocuments(value: unknown): DocumentFile[] | null {
   return documents;
 }
 
+function parsePage(value: unknown): DocumentPage | null {
+  if (!isObject(value) || !isObject(value.page)) return null;
+
+  const documents = parseDocuments(value);
+
+  const { nextCursor } = value.page;
+
+  return documents && isOptionalText(nextCursor) ? { documents, nextCursor } : null;
+}
+
 function parseStatus(value: unknown): DocumentStatus | null {
   const data = dataOf(value);
 
@@ -114,15 +141,45 @@ function recordQuery(record: RecordReference): string {
   return `?recordType=${record.recordType}&recordId=${record.recordId}`;
 }
 
-export function listDocuments(
+function pageQuery(record: RecordReference | null, cursor: string | null): string {
+  const query = new URLSearchParams({
+    [QueryParameterEnum.LIMIT]: String(PAGE_SIZE),
+    ...(record
+      ? {
+          [QueryParameterEnum.RECORD_ID]: record.recordId,
+          [QueryParameterEnum.RECORD_TYPE]: record.recordType,
+        }
+      : {}),
+    ...(cursor === null ? {} : { [QueryParameterEnum.CURSOR]: cursor }),
+  });
+
+  return `?${query.toString()}`;
+}
+
+/** Every document, or every document of one record, asked for page by page. */
+export async function listDocuments(
   accountId: string,
   record: RecordReference | null = null,
 ): Promise<ApiResult<DocumentFile[]>> {
-  return apiRequest(
-    HttpMethodEnum.GET,
-    `${documentsPath(accountId)}${record ? recordQuery(record) : ''}`,
-    parseDocuments,
-  );
+  const documents: DocumentFile[] = [];
+
+  let cursor: string | null = null;
+
+  do {
+    const page: ApiResult<DocumentPage> = await apiRequest(
+      HttpMethodEnum.GET,
+      `${documentsPath(accountId)}${pageQuery(record, cursor)}`,
+      parsePage,
+    );
+
+    if (!page.ok) return page;
+
+    documents.push(...page.data.documents);
+
+    cursor = page.data.nextCursor;
+  } while (cursor !== null);
+
+  return { data: documents, ok: true };
 }
 
 export function getDocumentStatus(accountId: string): Promise<ApiResult<DocumentStatus>> {
