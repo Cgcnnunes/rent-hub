@@ -336,6 +336,10 @@ Rules that keep the number of pull requests low:
   delayed.
 - Playwright version updates are skipped. Upgrade `@playwright/test` by hand; the cached browser is
   replaced automatically because its cache key contains the Playwright version.
+- TypeScript major updates are skipped. TypeScript 7 is a new compiler without the JavaScript API
+  that `typescript-eslint` and the Next.js build load, and `typescript-eslint` 8.75.0 accepts only
+  versions below 6.1, so `npm ci` fails with it (seen on 2026-12-14). Remove the rule from
+  `dependabot.yml` once both support TypeScript 7; minor and patch updates of 6 still arrive.
 - Dependabot has no option for a minimum number of packages in a pull request. A weekly pull request
   may therefore contain one update or twenty.
 
