@@ -7,9 +7,10 @@ TEST and PROD run the whole API and the website. PROD has been released seven ti
 2026-12-13, and `v0.34.0` on 2026-12-14. Each runbook says which of its steps have been run and
 which have not.
 
-A [rollback](#roll-back-prod) was practised on PROD on 2026-12-13. Not yet tested on a real
-environment: [loading a copy into a new database](#recover-the-database). Rehearse it before relying
-on it. Going back in time was practised on TEST on 2026-12-13, never on PROD.
+A [rollback](#roll-back-prod) was practised on PROD on 2026-12-13. A
+[copy of PROD](#take-a-copy-of-a-database) was taken and loaded into a temporary local database on
+2026-12-14. Going back in time was practised on TEST on 2026-12-13, never on PROD. Not yet tested:
+loading a copy into a new Cloudflare database. Rehearse it before relying on it.
 
 ## Required runbooks
 
@@ -158,13 +159,26 @@ moment. A copy of PROD holds tenants' personal data, email addresses, and passwo
 on an encrypted disk, never in the repository or in a shared folder, and delete it when it is no
 longer needed.
 
+The copy holds the database only. Uploaded files are in R2 and nothing copies them: a file that is
+gone from its bucket cannot be brought back, even if its document's row is.
+
+Before copying PROD, check that the disk is encrypted: in PowerShell,
+`(New-Object -ComObject Shell.Application).NameSpace('C:').Self.ExtendedProperty('System.Volume.BitLockerProtection')`
+answers `1` when BitLocker is on.
+
 Use `--no-schema`. A full export **cannot be loaded again**: the accounts and memberships tables
 refer to each other, and the import stops with `no such table: main.account_memberships`. The
 structure comes from the migrations instead.
 
 Verified so far: on 2026-12-13 the command copied TEST in about 3 seconds, with the same number of
 rows as the database in every table. The command also prints a download link that works for an hour:
-do not share its output. Never run against PROD.
+do not share its output.
+
+On 2026-12-14 TEST and then PROD were copied, in 2.0 and 2.3 seconds, on a computer with BitLocker
+on. Each copy was loaded into a temporary local database with steps 2 to 4 of loading a copy
+[below](#recover-the-database): all 37 tables had the same number of rows as the original, and no
+reference was broken. PROD then held little data: one user, one property, and one document. The
+copies and the temporary databases were deleted at once.
 
 ### Recover the database
 
@@ -206,7 +220,8 @@ PROD.
 
 Rehearsed on 2026-12-13 in local D1 with the synthetic seed: steps 2 to 4 gave the same number of
 rows in every table and no broken reference. Without step 3 the load stops with
-`UNIQUE constraint failed: d1_migrations.id`. Never run against a remote database.
+`UNIQUE constraint failed: d1_migrations.id`. On 2026-12-14 the same steps loaded copies of TEST and
+PROD into local D1. Never loaded into a remote database.
 
 ### Set the API Worker's secret
 
@@ -451,7 +466,7 @@ works.
 | Database identifiers                 | The two `wrangler.json` files                     | Replaced by the new identifiers and committed |
 | Deployment tokens and Worker secrets | Cloudflare and GitHub only                        | Created again; no old value is needed         |
 | Database contents                    | Cloudflare D1 only                                | Lost, unless a copy was exported beforehand   |
-| Uploaded files                       | Cloudflare R2 only, once documents exist          | Lost, unless a copy was kept                  |
+| Uploaded files                       | Cloudflare R2 only                                | Lost, unless a copy was kept                  |
 
 D1 keeps seven days of history for a database that still exists. It does not bring back a deleted
 database; only a [copy](#take-a-copy-of-a-database) taken beforehand does.
@@ -493,8 +508,8 @@ database; only a [copy](#take-a-copy-of-a-database) taken beforehand does.
    again, because it was in the lost database. To bring data back, follow
    [Recover the database](#recover-the-database). Each part has been run for this project, but never
    together as a rebuild.
-9. **Files.** Uploads are off, so the buckets hold no files. Add the R2 subscription if it is
-   missing, then create the bucket with
+9. **Files.** Uploaded files cannot be rebuilt; only a copy kept elsewhere brings them back. Add the
+   R2 subscription if it is missing, then create the bucket with
    `npx wrangler r2 bucket create rent-hub-files-<environment> --jurisdiction eu`. Both buckets were
    created this way on 2026-12-13.
 

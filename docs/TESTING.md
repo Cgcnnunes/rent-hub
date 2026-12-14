@@ -362,9 +362,8 @@ the Worker configuration refuses higher values itself.
 The local setup runs the web app, API, SQLite database, migrations, deterministic synthetic seed
 data, and a private file-storage directory without using provider or PROD resources; see
 [Development](DEVELOPMENT.md#local-environment) for the commands, including read-only database
-queries. The API does not use the database or file storage yet, and the seeded users cannot sign in.
-Local authentication, test logins, and test file uploads remain planned. Never use PROD data for
-local development or testing.
+queries. The seeded users cannot sign in; register a user to try authentication and uploads. Never
+use PROD data for local development or testing.
 
 ## CI selection and caching
 
