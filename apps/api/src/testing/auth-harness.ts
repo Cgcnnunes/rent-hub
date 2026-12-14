@@ -50,7 +50,7 @@ export interface HarnessExtras {
 
 const NO_FILE_STORAGE: FileStorage = {
   delete: () => Promise.resolve(),
-  get: () => Promise.resolve(null),
+  open: () => Promise.resolve(null),
   put: () => Promise.resolve(),
 };
 

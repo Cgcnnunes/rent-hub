@@ -46,7 +46,7 @@ describe('deleted items, restore, purge, and activity', () => {
 
       return Promise.resolve();
     },
-    get: () => Promise.resolve(null),
+    open: () => Promise.resolve(null),
     put: () => Promise.resolve(),
   };
 

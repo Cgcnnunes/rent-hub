@@ -6,6 +6,23 @@ export interface MemoryFileStorage extends FileStorage {
   readonly files: Map<string, Uint8Array>;
 }
 
+function streamOfBytes(content: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(content);
+
+      controller.close();
+    },
+  });
+}
+
+/** Everything a file storage holds under a key, or null when there is no such file. */
+export async function storedContent(storage: FileStorage, key: string): Promise<Uint8Array | null> {
+  const stream = await storage.open(key);
+
+  return stream === null ? null : new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 export function createMemoryFileStorage(): MemoryFileStorage {
   const storage: MemoryFileStorage = {
     delete(key) {
@@ -19,7 +36,11 @@ export function createMemoryFileStorage(): MemoryFileStorage {
     },
     failDeletes: false,
     files: new Map(),
-    get: (key) => Promise.resolve(storage.files.get(key) ?? null),
+    open(key) {
+      const content = storage.files.get(key);
+
+      return Promise.resolve(content === undefined ? null : streamOfBytes(content));
+    },
     put(key, content) {
       storage.files.set(key, content);
 

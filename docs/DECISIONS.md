@@ -326,7 +326,7 @@ Sources: [Workers limits](https://developers.cloudflare.com/workers/platform/lim
 | Static asset requests | Free and unlimited                              | Web page loads do not use the daily request allowance; only API calls do.                                    |
 | Static asset files    | 20,000 files per version, 25 MiB per file       | The current export is 28 files and about 0.7 MB.                                                             |
 | CPU time              | 10 ms per request                               | The tightest limit. Password hashing and file validation may not fit; see the pending decisions.             |
-| Memory                | 128 MB per isolate                              | A 20 MB file fits even if buffered, but concurrent uploads share the isolate; stream instead.                |
+| Memory                | 128 MB per isolate                              | An upload is buffered to be checked and scanned, at most 20 MB each; downloads are streamed from storage.    |
 | Request body          | 100 MB on the Free Cloudflare plan              | Above the 20 MB product limit.                                                                               |
 | Subrequests           | 50 per request                                  | Each D1 query and R2 operation counts toward a request's work.                                               |
 | Variables and secrets | 64 per Worker, 5 KB each                        | Enough for the planned configuration.                                                                        |
@@ -493,7 +493,7 @@ re-hashed at the next sign-in, so the setting can be raised later without a migr
 
 - Whether an account without a payment card can enable R2, and how budget alerts behave on an
   account with only the R2 subscription.
-- Upload streaming in a deployed Worker, and the memory and CPU time an upload takes there. Files of
-  20 MB passed on TEST on 2026-12-14, and the R2 usage query gave the exact size stored, up to about
-  an hour late.
+- The memory and CPU time an upload takes in a deployed Worker, where it is buffered; downloads are
+  streamed from R2 since 2026-12-14, tested in local workerd only. Files of 20 MB passed on TEST on
+  2026-12-14, and the R2 usage query gave the exact size stored, up to about an hour late.
 - Every figure above against a real account's dashboard and invoice.

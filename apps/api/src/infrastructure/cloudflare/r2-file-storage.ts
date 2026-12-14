@@ -4,7 +4,7 @@ import type { FileStorage } from '../../application/index.ts';
 export interface R2BucketLike {
   delete(key: string): Promise<void>;
 
-  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  get(key: string): Promise<{ body: ReadableStream<Uint8Array> } | null>;
 
   put(key: string, content: Uint8Array): Promise<unknown>;
 }
@@ -14,10 +14,10 @@ export function createR2FileStorage(bucket: R2BucketLike): FileStorage {
   return {
     delete: (key) => bucket.delete(key),
 
-    async get(key) {
+    async open(key) {
       const object = await bucket.get(key);
 
-      return object === null ? null : new Uint8Array(await object.arrayBuffer());
+      return object === null ? null : object.body;
     },
 
     async put(key, content) {

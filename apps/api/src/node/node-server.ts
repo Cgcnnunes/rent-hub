@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { HttpHeaderEnum, HttpMethodEnum } from '@rent-hub/contracts';
 
 import type { Logger } from '../application/index.ts';
@@ -68,8 +70,6 @@ function toRequest(message: IncomingMessage): Request {
 }
 
 async function writeResponse(outgoing: ServerResponse, response: Response): Promise<void> {
-  const body = Buffer.from(await response.arrayBuffer());
-
   outgoing.statusCode = response.status;
 
   response.headers.forEach((value, name) => {
@@ -80,7 +80,15 @@ async function writeResponse(outgoing: ServerResponse, response: Response): Prom
 
   if (cookies.length > 0) outgoing.setHeader(HttpHeaderEnum.SET_COOKIE, cookies);
 
-  outgoing.end(body);
+  if (response.body === null) {
+    outgoing.end();
+
+    return;
+  }
+
+  // Piece by piece and no faster than the client reads, so a download is never held in memory as
+  // a whole. A client that leaves ends the reading, which closes what the body was read from.
+  await pipeline(Readable.from(response.body), outgoing);
 }
 
 export function createNodeServer(
