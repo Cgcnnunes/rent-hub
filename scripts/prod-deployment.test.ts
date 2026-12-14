@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
+  SAFE_FOR_EARLIER_VERSIONS,
   appsToDeploy,
   checkRollback,
   checkSelection,
@@ -104,6 +105,8 @@ test('stops a rollback when the database migrations differ or are unknown', () =
 
   assert.deepEqual(checkRollback('aaa', live, 'same'), []);
 
+  assert.deepEqual(checkRollback('aaa', live, 'added'), []);
+
   assert.match(checkRollback('aaa', live, 'different')[0], /migrations/u);
 
   assert.match(checkRollback('aaa', live, 'unknown')[0], /Cannot tell/u);
@@ -193,6 +196,20 @@ test('compares database migrations between two commits', () => {
     assert.equal(migrationsCompatibility(second, first, repository), 'same');
 
     assert.equal(migrationsCompatibility(third, first, repository), 'different');
+
+    const fourth = commit('apps/api/migrations/0003.sql', `${SAFE_FOR_EARLIER_VERSIONS}\nthree`);
+
+    assert.equal(migrationsCompatibility(fourth, third, repository), 'added');
+
+    // One migration in between does not say that earlier versions keep working.
+    assert.equal(migrationsCompatibility(fourth, first, repository), 'different');
+
+    // The running version lacks a migration of the target.
+    assert.equal(migrationsCompatibility(third, fourth, repository), 'different');
+
+    const changed = commit('apps/api/migrations/0001.sql', `${SAFE_FOR_EARLIER_VERSIONS}\nedited`);
+
+    assert.equal(migrationsCompatibility(changed, fourth, repository), 'different');
 
     assert.equal(migrationsCompatibility(null, first, repository), 'unknown');
 

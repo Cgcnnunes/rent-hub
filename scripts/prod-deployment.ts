@@ -10,7 +10,8 @@ import { deployedCommit, deploymentStatus } from './verify-deployment.ts';
 
 export type Operation = 'release' | 'rollback';
 
-export type Compatibility = 'same' | 'different' | 'unknown';
+// `added`: the running version only has further migrations, which all say that earlier versions work.
+export type Compatibility = 'same' | 'added' | 'different' | 'unknown';
 
 export interface ReleaseState {
   tag: string;
@@ -44,6 +45,13 @@ const TAG_REF_TYPE = 'tag';
 const DATABASE_APP = 'api';
 
 const MIGRATIONS_PATH = 'apps/api/migrations';
+
+// The first line of a migration after which the versions before it keep working.
+export const SAFE_FOR_EARLIER_VERSIONS = '-- Earlier versions keep working after this migration.';
+
+const ADDED_FILE = 'A';
+
+const SUCCESS = 0;
 
 const RELEASES_PER_PAGE = 100;
 
@@ -132,15 +140,40 @@ export function migrationsCompatibility(
 ): Compatibility {
   if (!liveCommit) return 'unknown';
 
-  const { status } = spawnSync(
-    'git',
-    ['diff', '--quiet', liveCommit, target, '--', MIGRATIONS_PATH],
-    { cwd },
+  const git = (...args: string[]): string | null => {
+    const { status, stdout } = spawnSync('git', args, { cwd, encoding: 'utf8' });
+
+    return status === SUCCESS ? stdout : null;
+  };
+
+  // What the running version has that the target does not.
+  const changes = git(
+    'diff',
+    '--no-renames',
+    '--name-status',
+    target,
+    liveCommit,
+    '--',
+    MIGRATIONS_PATH,
   );
 
-  if (status === 0) return 'same';
+  if (changes === null) return 'unknown';
 
-  return status === 1 ? 'different' : 'unknown';
+  const files = changes.split('\n').filter(Boolean);
+
+  if (files.length === 0) return 'same';
+
+  const safe = files.every((line) => {
+    const [change, file] = line.split('\t');
+
+    if (change !== ADDED_FILE) return false;
+
+    const [firstLine] = git('show', `${liveCommit}:${file}`)?.split('\n') ?? [];
+
+    return firstLine?.trim() === SAFE_FOR_EARLIER_VERSIONS;
+  });
+
+  return safe ? 'added' : 'different';
 }
 
 // Nx compares forward in history only: between a newer running commit and an older target it finds
