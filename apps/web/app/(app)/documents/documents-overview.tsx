@@ -1,14 +1,20 @@
 'use client';
 
-import type { DocumentFile, DocumentStatus } from '@rent-hub/contracts';
+import type { AreaAccess, DocumentFile, DocumentStatus } from '@rent-hub/contracts';
 import { MESSAGES } from '@rent-hub/localization';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccessLevelEnum } from '@rent-hub/contracts';
 
-import { NextStep, PageHeader, Panel, useSession } from '../../_components';
+import { FormError, NextStep, PageHeader, Panel, useSession } from '../../_components';
 import type { ApiResult } from '../../_lib';
-import { PagePathEnum, SeparatorEnum, getDocumentStatus, listDocuments } from '../../_lib';
+import {
+  DOCUMENT_PAGE_SIZE,
+  PagePathEnum,
+  SeparatorEnum,
+  getDocumentStatus,
+  listDocumentPage,
+} from '../../_lib';
 import { useDay } from '../contracts';
 import { LoadPending, useLoad } from '../properties';
 
@@ -16,6 +22,9 @@ import { DocumentRows } from './document-rows';
 import {
   DocumentLoadFailure,
   KIND_LABELS,
+  RECORD_TYPES,
+  canSee,
+  documentFailure,
   formatSize,
   loadRecords,
   recordLabel,
@@ -24,6 +33,7 @@ import type { Records } from './documents-shared';
 
 interface Overview {
   documents: DocumentFile[];
+  nextCursor: string | null;
   records: Records;
   status: DocumentStatus;
 }
@@ -40,13 +50,13 @@ async function loadOverview(
   access: Parameters<typeof loadRecords>[1],
   day: Parameters<typeof loadRecords>[2],
 ): Promise<ApiResult<Overview>> {
-  const [documents, status, records] = await Promise.all([
-    listDocuments(accountId),
+  const [page, status, records] = await Promise.all([
+    listDocumentPage(accountId, null),
     getDocumentStatus(accountId),
     loadRecords(accountId, access, day),
   ]);
 
-  if (!documents.ok) return documents;
+  if (!page.ok) return page;
 
   if (!status.ok) return status;
 
@@ -54,7 +64,7 @@ async function loadOverview(
 
   return {
     data: {
-      documents: documents.data,
+      ...page.data,
       records: records.data,
       status: status.data,
     },
@@ -105,22 +115,93 @@ function Next({ canUpload, status }: { canUpload: boolean; status: DocumentStatu
   );
 }
 
+/**
+ * How much of the list is shown, and the button that adds to it. The total counts every document of
+ * the account, so it is left out for a member who cannot see all of them.
+ */
+function MoreDocuments({
+  access,
+  busy,
+  error,
+  onMore,
+  overview,
+}: {
+  access: AreaAccess;
+  busy: boolean;
+  error: string | null;
+  onMore: (cursor: string) => void;
+  overview: Overview;
+}): ReactNode {
+  const { documents, nextCursor, status } = overview;
+
+  if (nextCursor === null && documents.length <= DOCUMENT_PAGE_SIZE) return null;
+
+  const total = RECORD_TYPES.every((type) => canSee(access, type))
+    ? ` ${MESSAGES.documentShowingOf} ${String(status.documentCount)}`
+    : '';
+
+  return (
+    <>
+      <p className="records__text" role="status">
+        {MESSAGES.documentShowing} {documents.length}
+        {total} {MESSAGES.documentShowingUnit}
+      </p>
+      <FormError message={error} />
+      {nextCursor === null ? null : (
+        <div className="form__actions">
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => onMore(nextCursor)}
+            type="button"
+          >
+            {busy ? MESSAGES.activityMoreLoading : MESSAGES.documentMore}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function DocumentsOverview(): ReactNode {
   const { account } = useSession();
 
   const day = useDay();
 
-  const { retry, state } = useLoad(account.id, () => loadOverview(account.id, account.access, day));
+  const { retry, setData, state } = useLoad(account.id, () =>
+    loadOverview(account.id, account.access, day),
+  );
 
   const [message, setMessage] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const [moreError, setMoreError] = useState<string | null>(null);
 
   const canChange = account.access.documents === AccessLevelEnum.EDITOR;
 
   const overview = state.status === 'ready' ? state.data : null;
 
   const groups = overview ? groupsOf(overview) : [];
+
+  const showMore = async (shown: Overview, cursor: string): Promise<void> => {
+    setLoadingMore(true);
+    setMoreError(null);
+
+    const page = await listDocumentPage(account.id, cursor);
+
+    setLoadingMore(false);
+
+    if (page.ok) {
+      setData({
+        ...shown,
+        documents: [...shown.documents, ...page.data.documents],
+        nextCursor: page.data.nextCursor,
+      });
+    } else setMoreError(documentFailure(page));
+  };
 
   return (
     <>
@@ -161,6 +242,15 @@ export function DocumentsOverview(): ReactNode {
             />
           </section>
         ))}
+        {overview ? (
+          <MoreDocuments
+            access={account.access}
+            busy={loadingMore}
+            error={moreError}
+            onMore={(cursor) => void showMore(overview, cursor)}
+            overview={overview}
+          />
+        ) : null}
         {overview && overview.status.usedBytes > 0 ? (
           <p className="records__text">
             {MESSAGES.documentUsage} {formatSize(overview.status.usedBytes)}.

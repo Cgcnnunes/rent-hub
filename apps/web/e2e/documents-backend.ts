@@ -37,10 +37,31 @@ interface StoredDocument {
   uploadedByUserId: string;
 }
 
+/** Adds older documents of the property until there are this many. */
+export function fillDocuments(documents: Documents, count: number): void {
+  while (documents.documents.length < count) {
+    const id = `document-${String(documents.documents.length + 1)}`;
+
+    documents.documents.push(
+      stored(
+        id,
+        `Recibo ${id}`,
+        'application/pdf',
+        1000,
+        'property',
+        PROPERTY_ID,
+        '2025-01-01T10:00:00.000Z',
+      ),
+    );
+  }
+}
+
 export interface Documents {
   documents: StoredDocument[];
   // Answers the next change with this error instead of applying it.
   failNext: Failure | null;
+  // While set, an upload is answered only once this is resolved, like a slow security check.
+  uploadHeld: Promise<void> | null;
   requests: (RecordedRequest & {
     contentType: string | null;
     name: string | null;
@@ -113,6 +134,7 @@ export function createDocuments(): Documents {
     ],
     failNext: null,
     requests: [],
+    uploadHeld: null,
     uploadsAvailable: true,
   };
 }
@@ -138,19 +160,32 @@ function documentList({ documents }: DocumentsContext, { route, url }: MockReque
   const recordType = url.searchParams.get('recordType');
   const recordId = url.searchParams.get('recordId');
 
+  const matching = documents.documents.filter(
+    (document) =>
+      (recordType === null || document.recordType === recordType) &&
+      (recordId === null || document.recordId === recordId),
+  );
+
+  const cursor = url.searchParams.get('cursor');
+  const start = matching.findIndex((document) => document.id === cursor) + 1;
+  const end = start + Number(url.searchParams.get('limit'));
+
   return listPage(
     route,
-    documents.documents.filter(
-      (document) =>
-        (recordType === null || document.recordType === recordType) &&
-        (recordId === null || document.recordId === recordId),
-    ),
+    matching.slice(start, end),
+    {},
+    end < matching.length ? matching[end - 1].id : null,
   );
 }
 
-function upload({ documents, nextId }: DocumentsContext, request: MockRequest): Promise<void> {
+async function upload(
+  { documents, nextId }: DocumentsContext,
+  request: MockRequest,
+): Promise<void> {
   const { route, url } = request;
   const headers = request.request.headers();
+
+  await documents.uploadHeld;
 
   if (!documents.uploadsAvailable) {
     return error(route, 503, 'UPLOADS_UNAVAILABLE');

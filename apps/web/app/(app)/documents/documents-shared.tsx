@@ -1,6 +1,6 @@
 'use client';
 
-import { RetryNotice } from '../../_components';
+import { Panel, RetryNotice } from '../../_components';
 import {
   AccessLevelEnum,
   DOCUMENT_MAXIMUM_BYTES,
@@ -295,6 +295,20 @@ export function recordLabel(records: Records, record: RecordReference): string {
   return (
     records[record.recordType].find((option) => option.id === record.recordId)?.label ??
     MESSAGES.documentRecordOther
+  );
+}
+
+// Shown while a file is sent and checked, which takes longest after the checker has been idle.
+export function SavingDocument({ fileName }: { fileName: string }): ReactNode {
+  return (
+    <Panel title={MESSAGES.documentSaving}>
+      <p>
+        {MESSAGES.documentChosenFile} <strong>{fileName}</strong>
+      </p>
+      <p className="notice" role="status">
+        <strong>{MESSAGES.documentSavingCheck}</strong> {MESSAGES.documentSavingWait}
+      </p>
+    </Panel>
   );
 }
 

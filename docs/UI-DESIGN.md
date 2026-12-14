@@ -276,17 +276,24 @@ Documentos is one list of every saved document, grouped by the record it belongs
 document asks one question per step. Four variants were drawn (a table, step by step, folders, and
 documents only on each record's page); the step-by-step one was built under the owner's standing
 preference for the layout that is easiest for older people and people with little experience of
-websites.
+websites. For long lists, for the wait while a file is checked, and for the letters of a contract,
+four more variants were drawn on 2026-12-14 (one thing at a time, folders, a search, and numbered
+pages); the owner chose one thing at a time.
 
 - **Documentos** (`/documents`): a box asks "Tem um papel para guardar?" and holds the main button.
   Below it the saved documents are listed under the name of their property, tenant, contract,
   expense, or maintenance record, each with its type, size, and the date it was saved. A document
   whose record is archived, deleted, or outside the member's access is listed under "Registo
-  arquivado ou indisponível". The last line says how much space the account's documents use.
+  arquivado ou indisponível". The newest 25 documents are shown first; "Mostrar mais documentos"
+  adds 25 more, and a line says "A mostrar 25 de 63 documentos." A member who cannot see every kind
+  of record reads only how many are shown, because the total counts all documents of the account.
+  The last line says how much space the account's documents use.
 - **Saving a document** (`/documents/new`): three steps: which file; what it belongs to (a property,
   a tenant, a contract, an expense, or a maintenance record, then which one); and the name it is
   saved under, with the chosen file and record repeated. The file's type and size are checked before
-  continuing, and nothing is sent before the last step.
+  continuing, and nothing is sent before the last step. Meanwhile the page says "Estamos a verificar
+  se o ficheiro é seguro. Pode demorar até meio minuto. Não feche esta página.", because the first
+  check after a quiet time took up to 19 seconds on TEST.
 - **Refused files:** a file that fails the security check, a check that could not be done, a file
   that is not what its type says, and a file that is too large each get their own sentence, and the
   answers stay so the person can try again.

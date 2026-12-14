@@ -32,6 +32,7 @@ import {
   DocumentLoadFailure,
   RECORD_QUESTIONS,
   RECORD_TYPES,
+  SavingDocument,
   canSee,
   documentFailure,
   formatSize,
@@ -223,6 +224,8 @@ function Steps({
     if (result.ok) setSaved(true);
     else setError(documentFailure(result));
   };
+
+  if (busy && file) return <SavingDocument fileName={file.name} />;
 
   if (saved) {
     return (
