@@ -68,13 +68,18 @@ both with synthetic users; for one of them, run
 `npx playwright test --config tests/journeys/playwright.config.ts` with `--project=node` or
 `--project=worker`. The journeys read the emails at `/api/test-outbox`, which only these test
 servers have. `npm run build` writes the web app's static export to the ignored `apps/web/out/`
-directory and type-checks the remaining projects; it does not produce an API deployment artifact. PR
-validation selects affected projects from the PR base and head, checks each affected app in a
-parallel matrix, and checks affected shared projects separately. Each selected project's lint, type,
-unit-test, and build targets run on the whole project, not just changed files; affected apps with a
-browser target also run it. Formatting normally checks changed files; changes to formatting
-configuration or dependency manifests trigger a workspace-wide check. Root tooling and metadata
-checks run independently. The hand-maintained UI concept HTML is excluded from automatic formatting.
+directory and type-checks the remaining projects; it does not produce an API deployment artifact. On
+Windows, Next.js (seen in 16.5.0) puts the files that are loaded before a link is followed in
+folders instead of giving them names with dots, so the website asks for files that do not exist and
+some browser tests fail. The web build therefore ends with
+[`export-file-names.ts`](../apps/web/export-file-names.ts), which renames them; on Linux, where the
+deployed website is built, it finds nothing to rename. PR validation selects affected projects from
+the PR base and head, checks each affected app in a parallel matrix, and checks affected shared
+projects separately. Each selected project's lint, type, unit-test, and build targets run on the
+whole project, not just changed files; affected apps with a browser target also run it. Formatting
+normally checks changed files; changes to formatting configuration or dependency manifests trigger a
+workspace-wide check. Root tooling and metadata checks run independently. The hand-maintained UI
+concept HTML is excluded from automatic formatting.
 
 ## Local environment
 
