@@ -1,12 +1,12 @@
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { UploadSteps } from '..';
+import { NewDocument } from '..';
 
 export default function NewDocumentPage(): ReactNode {
   return (
     <Suspense>
-      <UploadSteps />
+      <NewDocument />
     </Suspense>
   );
 }

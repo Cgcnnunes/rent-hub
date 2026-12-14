@@ -1,4 +1,5 @@
 import {
+  DOCUMENT_LETTER_TYPES,
   DOCUMENT_MEDIA_TYPES,
   DOCUMENT_RECORD_TYPES,
   HttpHeaderEnum,
@@ -7,6 +8,7 @@ import {
 } from '@rent-hub/contracts';
 import type {
   DocumentFile,
+  DocumentLetterType,
   DocumentMediaType,
   DocumentRecordType,
   DocumentRequest,
@@ -25,9 +27,12 @@ import {
 import type { ApiResult } from './api';
 
 // The most the API gives at once.
-const PAGE_SIZE = 100;
+const MAXIMUM_PAGE_SIZE = 100;
 
-interface DocumentPage {
+// How many documents the list of all documents shows at first, and how many more each time.
+export const DOCUMENT_PAGE_SIZE = 25;
+
+export interface DocumentPage {
   documents: DocumentFile[];
   nextCursor: string | null;
 }
@@ -35,6 +40,16 @@ interface DocumentPage {
 export interface RecordReference {
   recordId: string;
   recordType: DocumentRecordType;
+}
+
+/** Which letter of its contract a document is. Only the letter of a rent change names one. */
+export interface LetterReference {
+  letterType: DocumentLetterType;
+  rentChangeId: string | null;
+}
+
+export function letterTypeOf(value: unknown): DocumentLetterType | null {
+  return DOCUMENT_LETTER_TYPES.find((type) => type === value) ?? null;
 }
 
 export function mediaTypeOf(value: unknown): DocumentMediaType | null {
@@ -52,7 +67,7 @@ function documentOf(value: unknown): DocumentFile | null {
 
   const recordType = recordTypeOf(value.recordType);
 
-  const { createdAt, id, name, recordId, sizeBytes, updatedAt } = value;
+  const { createdAt, id, name, recordId, rentChangeId, sizeBytes, updatedAt } = value;
 
   const { uploadedByUserId } = value;
 
@@ -73,10 +88,13 @@ function documentOf(value: unknown): DocumentFile | null {
   return {
     createdAt,
     id,
+    letterType: letterTypeOf(value.letterType),
     mediaType,
     name,
     recordId,
     recordType,
+    // Missing for a moment after going back to a version of the API without letters.
+    rentChangeId: typeof rentChangeId === 'string' ? rentChangeId : null,
     sizeBytes,
     updatedAt,
     uploadedByUserId,
@@ -137,13 +155,22 @@ function documentPath(accountId: string, documentId: string): string {
   return `${documentsPath(accountId)}/${documentId}`;
 }
 
-function recordQuery(record: RecordReference): string {
-  return `?recordType=${record.recordType}&recordId=${record.recordId}`;
+function uploadQuery(record: RecordReference, letter: LetterReference | null): string {
+  const query = new URLSearchParams({
+    [QueryParameterEnum.RECORD_TYPE]: record.recordType,
+    [QueryParameterEnum.RECORD_ID]: record.recordId,
+  });
+
+  if (letter) query.set(QueryParameterEnum.LETTER_TYPE, letter.letterType);
+
+  if (letter?.rentChangeId) query.set(QueryParameterEnum.RENT_CHANGE_ID, letter.rentChangeId);
+
+  return `?${query.toString()}`;
 }
 
-function pageQuery(record: RecordReference | null, cursor: string | null): string {
+function pageQuery(limit: number, cursor: string | null, record: RecordReference | null): string {
   const query = new URLSearchParams({
-    [QueryParameterEnum.LIMIT]: String(PAGE_SIZE),
+    [QueryParameterEnum.LIMIT]: String(limit),
     ...(record
       ? {
           [QueryParameterEnum.RECORD_ID]: record.recordId,
@@ -156,21 +183,38 @@ function pageQuery(record: RecordReference | null, cursor: string | null): strin
   return `?${query.toString()}`;
 }
 
-/** Every document, or every document of one record, asked for page by page. */
+function requestPage(
+  accountId: string,
+  limit: number,
+  cursor: string | null,
+  record: RecordReference | null = null,
+): Promise<ApiResult<DocumentPage>> {
+  return apiRequest(
+    HttpMethodEnum.GET,
+    `${documentsPath(accountId)}${pageQuery(limit, cursor, record)}`,
+    parsePage,
+  );
+}
+
+/** The newest documents, or those that follow a cursor. */
+export function listDocumentPage(
+  accountId: string,
+  cursor: string | null,
+): Promise<ApiResult<DocumentPage>> {
+  return requestPage(accountId, DOCUMENT_PAGE_SIZE, cursor);
+}
+
+/** Every document of one record, asked for page by page. */
 export async function listDocuments(
   accountId: string,
-  record: RecordReference | null = null,
+  record: RecordReference,
 ): Promise<ApiResult<DocumentFile[]>> {
   const documents: DocumentFile[] = [];
 
   let cursor: string | null = null;
 
   do {
-    const page: ApiResult<DocumentPage> = await apiRequest(
-      HttpMethodEnum.GET,
-      `${documentsPath(accountId)}${pageQuery(record, cursor)}`,
-      parsePage,
-    );
+    const page = await requestPage(accountId, MAXIMUM_PAGE_SIZE, cursor, record);
 
     if (!page.ok) return page;
 
@@ -200,11 +244,17 @@ export function uploadDocument(
   mediaType: DocumentMediaType,
   name: string,
   record: RecordReference,
+  letter: LetterReference | null = null,
 ): Promise<ApiResult<DocumentFile>> {
-  return apiUpload(`${documentsPath(accountId)}${recordQuery(record)}`, parseDocument, file, {
-    [HttpHeaderEnum.CONTENT_TYPE]: mediaType,
-    [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(name),
-  });
+  return apiUpload(
+    `${documentsPath(accountId)}${uploadQuery(record, letter)}`,
+    parseDocument,
+    file,
+    {
+      [HttpHeaderEnum.CONTENT_TYPE]: mediaType,
+      [HttpHeaderEnum.DOCUMENT_NAME]: encodeURIComponent(name),
+    },
+  );
 }
 
 export function updateDocument(

@@ -1,11 +1,19 @@
-import type { DocumentRecordType } from '@rent-hub/contracts';
-import { ActivityResourceEnum } from '@rent-hub/contracts';
+import type { DocumentLetterType, DocumentRecordType } from '@rent-hub/contracts';
+import { ActivityResourceEnum, DocumentLetterTypeEnum } from '@rent-hub/contracts';
 
-import type { DocumentRecord, DocumentRepository } from '../../application/documents/index.ts';
-import { isDocumentMediaType, isDocumentRecordType } from '../../domain/index.ts';
-import { activityInsert, lastStatementChanged } from './sql-activity.ts';
+import type {
+  DocumentRecord,
+  DocumentRepository,
+  DocumentTarget,
+} from '../../application/documents/index.ts';
+import {
+  isDocumentLetterType,
+  isDocumentMediaType,
+  isDocumentRecordType,
+} from '../../domain/index.ts';
+import { ALWAYS, activityInsert, allConditions, lastStatementChanged } from './sql-activity.ts';
 import type { SqlCondition } from './sql-activity.ts';
-import { numberColumn, textColumn } from './sql-database.ts';
+import { numberColumn, optionalTextColumn, textColumn } from './sql-database.ts';
 import type { SqlDatabase, SqlRow, SqlStatement } from './sql-database.ts';
 import { OBJECT_KEY_COLUMN, softDeleteStatements } from './sql-lifecycle-repository.ts';
 import type { SqlResourceLifecycle } from './sql-lifecycle-repository.ts';
@@ -21,7 +29,8 @@ const RECORD_TABLES: Record<DocumentRecordType, string> = {
 
 const DOCUMENT_COLUMNS = `
   SELECT id, account_id, record_type, record_id, name, media_type, size_bytes,
-    storage_key, scanned_at, uploaded_by_user_id, created_at, updated_at
+    storage_key, scanned_at, uploaded_by_user_id, created_at, updated_at, letter_type,
+    rent_change_id
   FROM documents
 `;
 
@@ -45,14 +54,21 @@ const SELECT_ATTACHED_SQL = `SELECT EXISTS (SELECT 1 FROM documents WHERE ${ATTA
 const INSERT_DOCUMENT_SQL = `
   INSERT INTO documents
     (id, account_id, record_type, record_id, name, media_type, size_bytes,
-     storage_key, scanned_at, uploaded_by_user_id, created_at, updated_at)
-  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+     storage_key, scanned_at, uploaded_by_user_id, created_at, updated_at, letter_type,
+     rent_change_id)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
   WHERE
 `;
 
 const UPDATE_DOCUMENT_SQL = `
-  UPDATE documents SET name = ?, record_type = ?, record_id = ?, updated_at = ?
+  UPDATE documents SET name = ?, record_type = ?, record_id = ?, updated_at = ?,
+    letter_type = ?, rent_change_id = ?
   WHERE ${ACTIVE_DOCUMENT_SQL} AND
+`;
+
+const RELEASE_LETTERS_SQL = `
+  UPDATE documents SET letter_type = NULL, rent_change_id = NULL
+  WHERE account_id = ? AND record_type = 'contract' AND record_id = ? AND letter_type = ? AND
 `;
 
 const DELETE_DOCUMENT_SQL = `UPDATE documents SET deleted_at = ? WHERE ${ACTIVE_DOCUMENT_SQL}`;
@@ -103,17 +119,43 @@ function recordPresent(
   };
 }
 
+const NON_RENEWAL_PRESENT_SQL = `EXISTS (
+  SELECT 1 FROM contracts
+  WHERE account_id = ? AND id = ? AND non_renewal_notice_date IS NOT NULL AND deleted_at IS NULL
+)`;
+
+const RENT_CHANGE_PRESENT_SQL = `EXISTS (
+  SELECT 1 FROM rent_changes WHERE account_id = ? AND contract_id = ? AND id = ?
+)`;
+
+/** Holds while what the letter announced is there; always for a document that is no letter. */
+function letterPresent(accountId: string, target: DocumentTarget): SqlCondition {
+  const { letterType, recordId, rentChangeId } = target;
+
+  if (letterType === null) return ALWAYS;
+
+  return letterType === DocumentLetterTypeEnum.NON_RENEWAL
+    ? { sql: NON_RENEWAL_PRESENT_SQL, values: [accountId, recordId] }
+    : { sql: RENT_CHANGE_PRESENT_SQL, values: [accountId, recordId, rentChangeId] };
+}
+
+/**
+ * Turns the letters of a contract of one kind into ordinary documents, deleted ones included, once
+ * what they announced is taken back.
+ */
+export function releaseLetters(
+  accountId: string,
+  contractId: string,
+  letterType: DocumentLetterType,
+  condition: SqlCondition,
+): SqlStatement {
+  return conditional(RELEASE_LETTERS_SQL, [accountId, contractId, letterType], condition);
+}
+
 function documentActive(accountId: string, id: string): SqlCondition {
   return {
     sql: `EXISTS (SELECT 1 FROM documents WHERE ${ACTIVE_DOCUMENT_SQL})`,
     values: [accountId, id],
-  };
-}
-
-function both(first: SqlCondition, second: SqlCondition): SqlCondition {
-  return {
-    sql: [first.sql, second.sql].join(SqlFragmentEnum.AND_SEPARATOR),
-    values: [...first.values, ...second.values],
   };
 }
 
@@ -127,6 +169,16 @@ function recordTypeColumn(row: SqlRow): DocumentRecordType {
   return recordType;
 }
 
+function letterTypeColumn(row: SqlRow): DocumentLetterType | null {
+  const letterType = optionalTextColumn(row, 'letter_type');
+
+  if (letterType !== null && !isDocumentLetterType(letterType)) {
+    throw new Error(UNEXPECTED_VALUE_MESSAGE);
+  }
+
+  return letterType;
+}
+
 function toRecord(row: SqlRow): DocumentRecord {
   const mediaType = textColumn(row, 'media_type');
 
@@ -136,10 +188,12 @@ function toRecord(row: SqlRow): DocumentRecord {
     accountId: textColumn(row, 'account_id'),
     createdAt: textColumn(row, 'created_at'),
     id: textColumn(row, 'id'),
+    letterType: letterTypeColumn(row),
     mediaType,
     name: textColumn(row, 'name'),
     recordId: textColumn(row, 'record_id'),
     recordType: recordTypeColumn(row),
+    rentChangeId: optionalTextColumn(row, 'rent_change_id'),
     scannedAt: textColumn(row, 'scanned_at'),
     sizeBytes: numberColumn(row, 'size_bytes'),
     storageKey: textColumn(row, 'storage_key'),
@@ -215,7 +269,10 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
     },
 
     insert(record, activity) {
-      const condition = recordPresent(record.accountId, record.recordType, record.recordId);
+      const condition = allConditions([
+        recordPresent(record.accountId, record.recordType, record.recordId),
+        letterPresent(record.accountId, record),
+      ]);
 
       return changedLast([
         activityInsert(activity, condition),
@@ -234,10 +291,18 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
             record.uploadedByUserId,
             record.createdAt,
             record.updatedAt,
+            record.letterType,
+            record.rentChangeId,
           ],
           condition,
         ),
       ]);
+    },
+
+    letterExists(accountId, target) {
+      const condition = letterPresent(accountId, target);
+
+      return found({ sql: `SELECT ${condition.sql} AS found`, values: condition.values });
     },
 
     async list(accountId, filter) {
@@ -298,7 +363,10 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
       const present = recordPresent(record.accountId, record.recordType, record.recordId);
 
       return changedLast([
-        activityInsert(activity, both(documentActive(record.accountId, record.id), present)),
+        activityInsert(
+          activity,
+          allConditions([documentActive(record.accountId, record.id), present]),
+        ),
         conditional(
           UPDATE_DOCUMENT_SQL,
           [
@@ -306,6 +374,8 @@ export function createSqlDocumentRepository(database: SqlDatabase): DocumentRepo
             record.recordType,
             record.recordId,
             record.updatedAt,
+            record.letterType,
+            record.rentChangeId,
             record.accountId,
             record.id,
           ],

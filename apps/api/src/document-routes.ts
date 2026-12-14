@@ -2,6 +2,8 @@ import {
   API_BASE_PATH,
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  DocumentLetterTypeEnum,
+  DocumentRecordTypeEnum,
   ErrorCodeEnum,
   FieldErrorCodeEnum,
   HttpHeaderEnum,
@@ -25,12 +27,14 @@ import type {
   DocumentChanges,
   DocumentListFilter,
   DocumentService,
+  DocumentTarget,
   RecordReference,
 } from './application/documents/index.ts';
 import type { RequireUser } from './auth-routes.ts';
 import {
   HEXADECIMAL,
   downloadName,
+  isDocumentLetterType,
   isDocumentMediaType,
   isDocumentName,
   isDocumentRecordType,
@@ -69,6 +73,11 @@ const FILTER_PARAMETERS: readonly string[] = [
   QueryParameterEnum.RECORD_ID,
   QueryParameterEnum.RECORD_TYPE,
 ];
+const UPLOAD_PARAMETERS: readonly string[] = [
+  ...FILTER_PARAMETERS,
+  QueryParameterEnum.LETTER_TYPE,
+  QueryParameterEnum.RENT_CHANGE_ID,
+];
 
 // A downloaded file is never run or shown as a page of this site.
 const DOWNLOAD_POLICY = "default-src 'none'; sandbox";
@@ -97,6 +106,13 @@ function toApiError(error: unknown): ApiError | null {
       ]);
     case 'invalid_cursor':
       return malformedRequest();
+    case 'letter_not_found':
+      return validationFailed([
+        {
+          code: FieldErrorCodeEnum.NOT_FOUND,
+          field: RequestFieldEnum.LETTER_TYPE,
+        },
+      ]);
     case 'not_found':
       return apiNotFound();
     case 'record_not_found':
@@ -159,8 +175,39 @@ function readFilter(url: URL): DocumentListFilter {
   return { recordId, recordType };
 }
 
-function readTarget(url: URL): RecordReference {
-  requireKnownParameters(url, FILTER_PARAMETERS);
+/** Which letter of the contract an uploaded file is. Only the letter of a rent change names one. */
+function readLetter(
+  url: URL,
+  { recordType }: RecordReference,
+): Pick<DocumentTarget, 'letterType' | 'rentChangeId'> {
+  const letterType = url.searchParams.get(QueryParameterEnum.LETTER_TYPE);
+
+  const rentChangeId = url.searchParams.get(QueryParameterEnum.RENT_CHANGE_ID);
+
+  const isLetter =
+    recordType === DocumentRecordTypeEnum.CONTRACT && isDocumentLetterType(letterType);
+
+  if (letterType !== null && !isLetter) {
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.LETTER_TYPE },
+    ]);
+  }
+
+  const namesChange = rentChangeId !== null && isIdentifier(rentChangeId);
+
+  const needsChange = letterType === DocumentLetterTypeEnum.RENT_CHANGE;
+
+  if (needsChange ? !namesChange : rentChangeId !== null) {
+    throw validationFailed([
+      { code: FieldErrorCodeEnum.INVALID, field: RequestFieldEnum.RENT_CHANGE_ID },
+    ]);
+  }
+
+  return { letterType: isLetter ? letterType : null, rentChangeId };
+}
+
+function readRecord(url: URL): RecordReference {
+  requireKnownParameters(url, UPLOAD_PARAMETERS);
 
   const recordType = url.searchParams.get(QueryParameterEnum.RECORD_TYPE);
 
@@ -388,7 +435,9 @@ export function createDocumentRoutes(
     },
     {
       async handle({ parameters, request, url, user }) {
-        const target = readTarget(url);
+        const record = readRecord(url);
+
+        const target = { ...record, ...readLetter(url, record) };
 
         const mediaType = readMediaType(request);
 

@@ -15,8 +15,18 @@ import { SPACE_NAME, createPortfolio, mockPortfolio } from './portfolio-backend'
 import type { Portfolio } from './portfolio-backend';
 import { DEPOSIT_ID, LATE_RENT_ID, OPEN_RENT_ID, createRent, mockRent } from './rent-backend';
 import type { Rent } from './rent-backend';
+import { createDocuments, mockDocuments } from './documents-backend';
 import { ALERT } from './fixtures';
-import { PHONE, fitsTheScreen, next, openLink, panel, press, proceed } from './page-helpers';
+import {
+  PHONE,
+  fitsTheScreen,
+  next,
+  openLink,
+  panel,
+  press,
+  proceed,
+  saveLetter,
+} from './page-helpers';
 
 const PAYMENTS_URL = /\/payments\/?$/;
 const VIEW_URL = /\/payments\/view\/?\?id=/;
@@ -407,6 +417,43 @@ test.describe('rent payments', () => {
     await expect(changes.locator('.badge')).toHaveText('Aplicada');
     await expect(panel(page, 'Rendas')).toContainText(eur('500,00 €. Vence a 08/12/2026.'));
     await expect(page.getByRole('button', { name: 'Ver o que muda e aplicar' })).toHaveCount(0);
+  });
+
+  test('asks for the letter of a rent change and keeps it with that change', async ({ page }) => {
+    await mockDocuments(page, createDocuments());
+    await openRent(page);
+    await press(page, 'Propor nova renda');
+    await page.getByLabel('Nova renda', { exact: true }).fill('500');
+    await page.getByLabel('Primeiro dia com a nova renda').fill('2027-01-01');
+    await page.getByLabel(/^Dia em que avisou o inquilino/).fill('2026-12-01');
+    await press(page, 'Guardar proposta');
+
+    await expect(page.getByText('Quer guardar a carta que enviou?')).toBeVisible();
+
+    await next(page).getByRole('link', { name: 'Guardar a carta' }).click();
+    await page.waitForURL(/letterType=rent_change&rentChangeId=/);
+    await saveLetter(page);
+    await page.getByRole('link', { name: 'Voltar à renda do contrato' }).click();
+    await page.waitForURL(VIEW_URL);
+
+    const changes = panel(page, 'Alterações da renda');
+
+    await expect(changes).toContainText('Carta da nova renda');
+    await expect(changes.getByRole('button', { name: /^Descarregar/ })).toBeVisible();
+    await expect(changes.getByRole('link', { name: /^Guardar a carta/ })).toHaveCount(0);
+
+    // A change without a letter, whose tenant was not told yet, only offers the button.
+    await press(page, 'Propor nova renda');
+    await page.getByLabel('Nova renda', { exact: true }).fill('550');
+    await page.getByLabel('Primeiro dia com a nova renda').fill('2028-01-01');
+    await press(page, 'Guardar proposta');
+
+    await expect(page.getByText('Quer guardar a carta que enviou?')).toHaveCount(0);
+    await expect(
+      changes.getByRole('link', {
+        name: eur('Guardar a carta: 550,00 € a partir de 01/01/2028'),
+      }),
+    ).toBeVisible();
   });
 
   test('cancels a proposal and allows a deleted period again', async ({ page }) => {

@@ -18,7 +18,14 @@ import {
   useActionStatus,
   useSession,
 } from '../../_components';
-import { RecordDocuments } from '../documents';
+import {
+  LetterQuestion,
+  LetterRows,
+  LettersFailure,
+  NON_RENEWAL_LETTER,
+  RecordDocuments,
+  useLetters,
+} from '../documents';
 import type { ApiResult } from '../../_lib';
 import {
   DangerousActionEnum,
@@ -581,9 +588,49 @@ function otherActions(
   return [{ danger: true, label, run: runners.ask(DangerousActionEnum.DELETE) }];
 }
 
+// The letter that announced the end: asked for right after the non-renewal, then shown or offered.
+function NonRenewalLetter({
+  contractId,
+  isAsked,
+  onDownloaded,
+  onFailed,
+  onLater,
+}: {
+  contractId: string;
+  isAsked: boolean;
+  onDownloaded: () => void;
+  onFailed: (message: string) => void;
+  onLater: () => void;
+}): ReactNode {
+  const letters = useLetters(contractId, true);
+
+  return (
+    <>
+      <LettersFailure letters={letters} />
+      {isAsked ? (
+        <LetterQuestion
+          contractId={contractId}
+          letter={NON_RENEWAL_LETTER}
+          letters={letters}
+          onLater={onLater}
+        />
+      ) : (
+        <LetterRows
+          contractId={contractId}
+          letter={NON_RENEWAL_LETTER}
+          letters={letters}
+          onDownloaded={onDownloaded}
+          onFailed={onFailed}
+        />
+      )}
+    </>
+  );
+}
+
 // What happens next, with the buttons that move a draft or a renewal forward.
 function NextStepSection({
   busy,
+  children,
   contract,
   next,
   onConfirmRenewal,
@@ -593,6 +640,7 @@ function NextStepSection({
   showRenewalActions,
 }: {
   busy: boolean;
+  children: ReactNode;
   contract: Contract;
   next: Next;
   onConfirmRenewal: () => void;
@@ -628,6 +676,7 @@ function NextStepSection({
           </button>
         </div>
       ) : null}
+      {children}
     </NextSection>
   );
 }
@@ -652,6 +701,9 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
   const [mode, setMode] = useState<Mode | null>(null);
 
   const [dangerous, setDangerous] = useState<Dangerous | null>(null);
+
+  // True right after a non-renewal was recorded, until the person answers or does something else.
+  const [asksForLetter, setAsksForLetter] = useState(false);
 
   const { busy, error, setBusy, setError, setStatus, status } = useActionStatus();
 
@@ -713,6 +765,8 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
       }
 
       setData(result.data);
+
+      setAsksForLetter(mode === NON_RENEWAL_MODE);
 
       setMode(null);
 
@@ -788,7 +842,21 @@ function Loaded({ contractId }: { contractId: string }): ReactNode {
         onSign={direct(() => signContract(account.id, contractId), MESSAGES.contractSigned)}
         showDraftActions={isEditor && isDraft}
         showRenewalActions={isEditor && isRenewalOpen && mode === null}
-      />
+      >
+        {contract.renewal.state === RenewalStateEnum.NON_RENEWAL_RECORDED ? (
+          <NonRenewalLetter
+            contractId={contractId}
+            isAsked={asksForLetter}
+            onDownloaded={() => {
+              setError(null);
+
+              setStatus(MESSAGES.documentDownloaded);
+            }}
+            onFailed={setError}
+            onLater={() => setAsksForLetter(false)}
+          />
+        ) : null}
+      </NextStepSection>
       {Form ? (
         <Form
           accountId={account.id}

@@ -32,6 +32,9 @@ const HOUSE = {
   postalCode: '1100-123',
 };
 
+const NON_RENEWAL = { intendedEndDate: '2026-12-31', noticeSentDate: '2026-08-15' };
+const NON_RENEWAL_LETTER = { letterType: 'non_renewal' };
+
 type Data = Record<string, unknown> & { id: string };
 
 interface Upload {
@@ -40,6 +43,8 @@ interface Upload {
   // Whose account the file goes to; the owner's unless given.
   account?: TestUser;
   body?: Uint8Array<ArrayBuffer> | null;
+  // Further query parameters, such as which letter the file is.
+  letter?: Record<string, string>;
   mediaType?: string | null;
   name?: string | null;
   origin?: string | null;
@@ -111,6 +116,7 @@ describe('documents', () => {
     const query = new URLSearchParams({
       recordId: options.recordId ?? houseId,
       recordType: options.recordType ?? 'property',
+      ...options.letter,
     });
 
     return target.handler(
@@ -152,6 +158,39 @@ describe('documents', () => {
     return contract.id;
   }
 
+  // A signed contract that renews, with its non-renewal recorded and a rent change proposed.
+  async function announcedContract(): Promise<{ contractId: string; rentChangeId: string }> {
+    const contract = await created('/contracts', {
+      endDate: '2026-12-31',
+      propertyId: houseId,
+      renewalMonths: 12,
+      rentAmount: 45_000,
+      rentFrequency: 'monthly',
+      startDate: '2026-01-01',
+      tenantIds: [anaId],
+    });
+
+    const contractPath = `/contracts/${contract.id}`;
+
+    expect((await send('POST', `${contractPath}/sign`, {})).status).toBe(200);
+    expect((await send('PUT', `${contractPath}/non-renewal`, NON_RENEWAL)).status).toBe(200);
+
+    const proposed = await send('POST', `${contractPath}/rent-changes`, {
+      effectiveDate: '2026-11-01',
+      newAmount: 50_000,
+    });
+
+    expect(proposed.status).toBe(201);
+
+    const ledger: { data: { rentChanges: { id: string }[] } } = await proposed.json();
+
+    return { contractId: contract.id, rentChangeId: ledger.data.rentChanges[0].id };
+  }
+
+  function letterOf(recordId: string, letter: Record<string, string>): Upload {
+    return { letter, recordId, recordType: 'contract' };
+  }
+
   async function otherAccountProperty(): Promise<string> {
     const response = await harness.post(path('/properties', outsider), HOUSE, {
       cookie: outsider.cookie,
@@ -187,10 +226,12 @@ describe('documents', () => {
       expect(document).toEqual({
         createdAt: harness.now().toISOString(),
         id: document.id,
+        letterType: null,
         mediaType: PDF,
         name: 'Recibo março.pdf',
         recordId: houseId,
         recordType: 'property',
+        rentChangeId: null,
         sizeBytes: pdf().byteLength,
         updatedAt: harness.now().toISOString(),
         uploadedByUserId: owner.userId,
@@ -530,6 +571,134 @@ describe('documents', () => {
         uploadsAvailable: true,
         usedBytes: 0,
       });
+    });
+  });
+
+  describe('letters of a contract', () => {
+    async function contractWithLetters() {
+      const { contractId, rentChangeId } = await announcedContract();
+
+      const notice = await uploaded(letterOf(contractId, NON_RENEWAL_LETTER));
+
+      const increase = await uploaded(
+        letterOf(contractId, { letterType: 'rent_change', rentChangeId }),
+      );
+
+      return { contractId, increase, notice, rentChangeId };
+    }
+
+    it('links a file to the non-renewal and to one rent change', async () => {
+      const { contractId, increase, notice, rentChangeId } = await contractWithLetters();
+
+      expect(notice).toMatchObject({ letterType: 'non_renewal', rentChangeId: null });
+      expect(increase).toMatchObject({ letterType: 'rent_change', rentChangeId });
+
+      const listed = await list(`?recordType=contract&recordId=${contractId}`);
+
+      expect(listed).toHaveLength(2);
+      expect(listed).toEqual(expect.arrayContaining([notice, increase]));
+    });
+
+    it('refuses a letter of something that the contract does not have', async () => {
+      const { contractId, rentChangeId } = await announcedContract();
+
+      const draft = await draftContract();
+
+      const missing = [{ code: 'NOT_FOUND', field: 'letterType' }];
+
+      for (const letter of [
+        letterOf(draft, NON_RENEWAL_LETTER),
+        letterOf(draft, { letterType: 'rent_change', rentChangeId }),
+        letterOf(contractId, { letterType: 'rent_change', rentChangeId: 'unknown' }),
+      ]) {
+        expect(await fields(await upload(letter))).toEqual(missing);
+      }
+
+      expect(scanned).toBe(0);
+    });
+
+    it('refuses a letter that is not described well', async () => {
+      const { contractId, rentChangeId } = await announcedContract();
+
+      const badType = [{ code: 'INVALID', field: 'letterType' }];
+
+      const badChange = [{ code: 'INVALID', field: 'rentChangeId' }];
+
+      expect(await fields(await upload({ letter: NON_RENEWAL_LETTER }))).toEqual(badType);
+      expect(await fields(await upload(letterOf(contractId, { letterType: 'x' })))).toEqual(
+        badType,
+      );
+
+      const letters: Record<string, string>[] = [
+        { letterType: 'rent_change' },
+        { ...NON_RENEWAL_LETTER, rentChangeId },
+        { rentChangeId },
+      ];
+
+      for (const letter of letters) {
+        expect(await fields(await upload(letterOf(contractId, letter)))).toEqual(badChange);
+      }
+    });
+
+    it('keeps the link when the letter is renamed and drops it when it is moved', async () => {
+      const { contractId } = await announcedContract();
+
+      const letter = await uploaded(letterOf(contractId, NON_RENEWAL_LETTER));
+
+      const renamed = await send('PATCH', `/documents/${letter.id}`, {
+        name: 'Carta.pdf',
+        recordId: contractId,
+        recordType: 'contract',
+      });
+
+      expect(await data(renamed)).toMatchObject({ letterType: 'non_renewal' });
+
+      const moved = await send('PATCH', `/documents/${letter.id}`, {
+        recordId: houseId,
+        recordType: 'property',
+      });
+
+      expect(await data(moved)).toMatchObject({ letterType: null });
+      expect(await data(get(`/documents/${letter.id}`))).toMatchObject({ letterType: null });
+    });
+
+    it('keeps the file as an ordinary document when the non-renewal is withdrawn', async () => {
+      const { contractId, increase, notice } = await contractWithLetters();
+
+      const nonRenewal = `/contracts/${contractId}/non-renewal`;
+
+      // Correcting its date does not take the non-renewal back.
+      await send('PUT', nonRenewal, { ...NON_RENEWAL, noticeSentDate: '2026-08-20' });
+
+      expect(await data(get(`/documents/${notice.id}`))).toEqual(notice);
+
+      expect((await send('DELETE', nonRenewal, undefined)).status).toBe(200);
+
+      expect(await data(get(`/documents/${notice.id}`))).toEqual({ ...notice, letterType: null });
+      expect(await data(get(`/documents/${increase.id}`))).toEqual(increase);
+
+      // A contract that goes back to draft loses its rent changes.
+      expect((await send('POST', `/contracts/${contractId}/return-to-draft`, {})).status).toBe(200);
+
+      expect(await data(get(`/documents/${increase.id}`))).toEqual({
+        ...increase,
+        letterType: null,
+        rentChangeId: null,
+      });
+    });
+
+    it('needs access to contracts to add or see a letter', async () => {
+      const { contractId } = await announcedContract();
+
+      const letter = await uploaded(letterOf(contractId, NON_RENEWAL_LETTER));
+
+      await join({ contracts: 'no_access', documents: 'editor', payments: 'editor' });
+
+      const refused = await upload({ ...letterOf(contractId, NON_RENEWAL_LETTER), user: guest });
+
+      expect(refused.status).toBe(403);
+      expect(await list('', guest)).toEqual([]);
+      expect((await get(`/documents/${letter.id}`, guest)).status).toBe(404);
     });
   });
 

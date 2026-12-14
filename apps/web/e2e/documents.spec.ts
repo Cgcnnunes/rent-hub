@@ -8,6 +8,7 @@ import {
   CONTRACT_DOCUMENT_ID,
   PHOTO_ID,
   createDocuments,
+  fillDocuments,
   mockDocuments,
 } from './documents-backend';
 import type { Documents } from './documents-backend';
@@ -44,6 +45,14 @@ function uploads(documents: Documents) {
 
 async function chooseFile(page: Page, name: string): Promise<void> {
   await page.getByLabel('Ficheiro').setInputFiles({ ...PDF, name });
+}
+
+async function saveReceipt(page: Page): Promise<void> {
+  await page.goto('/documents/new');
+  await chooseFile(page, 'Recibo.pdf');
+  await proceed(page, BELONGS_QUESTION);
+  await proceed(page, NAME_QUESTION);
+  await page.getByRole('button', { name: SAVE }).click();
 }
 
 test.describe('documents', () => {
@@ -93,6 +102,57 @@ test.describe('documents', () => {
     await expect(page.locator('.panel')).toContainText(
       'Espaço usado pelos seus documentos: 5,5 MB.',
     );
+  });
+
+  test('shows a long list piece by piece', async ({ page }) => {
+    fillDocuments(documents, 30);
+
+    await page.goto('/documents');
+
+    const rows = page.locator('.records__item');
+    const more = page.getByRole('button', { name: 'Mostrar mais documentos' });
+
+    await expect(rows).toHaveCount(25);
+    await expect(page.getByText('A mostrar 25 de 30 documentos.')).toBeVisible();
+
+    await page.route(/cursor=/, (route) => route.abort(), { times: 1 });
+    await more.click();
+
+    await expect(page.locator(ALERT)).toBeVisible();
+    await expect(rows).toHaveCount(25);
+
+    await more.click();
+
+    await expect(rows).toHaveCount(30);
+    await expect(page.getByText('A mostrar 30 de 30 documentos.')).toBeVisible();
+    await expect(more).toHaveCount(0);
+    await expect(page.locator(ALERT)).toHaveCount(0);
+  });
+
+  test('leaves the total out for a member who cannot see every document', async ({ page }) => {
+    fillDocuments(documents, 30);
+    backend.accounts = [memberAccount({ ...access('viewer'), expenses: 'no_access' })];
+
+    await page.goto('/documents');
+
+    await expect(page.getByText('A mostrar 25 documentos.')).toBeVisible();
+  });
+
+  test('says what it is waiting for while a file is checked', async ({ page }) => {
+    const held = Promise.withResolvers<void>();
+
+    documents.uploadHeld = held.promise;
+
+    await saveReceipt(page);
+
+    await expect(page.getByRole('heading', { name: 'A guardar o documento…' })).toBeVisible();
+    await expect(page.locator('.panel')).toContainText(
+      'Estamos a verificar se o ficheiro é seguro. Pode demorar até meio minuto. Não feche esta página.',
+    );
+
+    held.resolve();
+
+    await expect(page.getByRole('heading', { name: 'O documento foi guardado.' })).toBeVisible();
   });
 
   test('saves a document in three steps and sends nothing before the last', async ({ page }) => {
@@ -182,11 +242,7 @@ test.describe('documents', () => {
   test('explains why a file was not saved and lets the person try again', async ({ page }) => {
     documents.failNext = { code: 'FILE_REJECTED', status: 422 };
 
-    await page.goto('/documents/new');
-    await chooseFile(page, 'Recibo.pdf');
-    await proceed(page, BELONGS_QUESTION);
-    await proceed(page, NAME_QUESTION);
-    await page.getByRole('button', { name: SAVE }).click();
+    await saveReceipt(page);
 
     await expect(page.locator(ALERT)).toHaveText(
       'O ficheiro não passou na verificação de segurança e não foi guardado.',
@@ -334,6 +390,12 @@ test.describe('documents', () => {
   });
 
   test('fits a phone without scrolling sideways', async ({ page }) => {
-    expect(await fitsAPhone(page, ['/documents', '/documents/new'])).toBe(true);
+    expect(
+      await fitsAPhone(page, [
+        '/documents',
+        '/documents/new',
+        `/documents/new?recordType=contract&recordId=${SIGNED_CONTRACT_ID}&letterType=non_renewal`,
+      ]),
+    ).toBe(true);
   });
 });

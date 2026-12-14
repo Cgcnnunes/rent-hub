@@ -32,13 +32,14 @@ import {
   DocumentLoadFailure,
   RECORD_QUESTIONS,
   RECORD_TYPES,
+  SavingDocument,
   canSee,
-  documentFailure,
   formatSize,
   isAcceptedSize,
   isDocumentName,
   loadRecords,
   recordLabel,
+  useSaving,
 } from './documents-shared';
 import type { Records } from './documents-shared';
 
@@ -80,7 +81,7 @@ async function loadSetup(
   };
 }
 
-function fileProblem(file: File | null): string | null {
+export function fileProblem(file: File | null): string | null {
   if (!file) return MESSAGES.documentFileRequired;
 
   if (!mediaTypeOf(file.type)) return MESSAGES.documentErrorType;
@@ -90,7 +91,7 @@ function fileProblem(file: File | null): string | null {
   return isAcceptedSize(file.size) ? null : MESSAGES.documentErrorTooLarge;
 }
 
-function FileField({
+export function FileField({
   file,
   onChoose,
 }: {
@@ -126,6 +127,15 @@ function FileField({
   );
 }
 
+export function UploadsUnavailable(): ReactNode {
+  return (
+    <section className="next">
+      <h2 className="panel__title">{MESSAGES.documentUnavailableTitle}</h2>
+      <p>{MESSAGES.documentUnavailableText}</p>
+    </section>
+  );
+}
+
 /**
  * Saves a document one question at a time: which file, what it belongs to, and
  * under which name. Nothing is sent before the last step.
@@ -151,11 +161,7 @@ function Steps({
 
   const [name, setName] = useState('');
 
-  const [error, setError] = useState<string | null>(null);
-
-  const [busy, setBusy] = useState(false);
-
-  const [saved, setSaved] = useState(false);
+  const { busy, error, saved, send, setError } = useSaving();
 
   const { account } = useSession();
 
@@ -213,16 +219,10 @@ function Steps({
       return;
     }
 
-    setBusy(true);
-    setError(null);
-
-    const result = await uploadDocument(accountId, file, mediaType, name.trim(), record);
-
-    setBusy(false);
-
-    if (result.ok) setSaved(true);
-    else setError(documentFailure(result));
+    await send(uploadDocument(accountId, file, mediaType, name.trim(), record));
   };
+
+  if (busy && file) return <SavingDocument fileName={file.name} />;
 
   if (saved) {
     return (
@@ -353,12 +353,7 @@ export function UploadSteps(): ReactNode {
       {state.status === 'ready' ? null : (
         <LoadPending failure={DocumentLoadFailure} onRetry={retry} state={state} />
       )}
-      {setup && !setup.uploadsAvailable ? (
-        <section className="next">
-          <h2 className="panel__title">{MESSAGES.documentUnavailableTitle}</h2>
-          <p>{MESSAGES.documentUnavailableText}</p>
-        </section>
-      ) : null}
+      {setup && !setup.uploadsAvailable ? <UploadsUnavailable /> : null}
       {setup && setup.uploadsAvailable && (!canUpload || !firstKind) ? (
         <p className="notice">{MESSAGES.portfolioErrorForbidden}</p>
       ) : null}

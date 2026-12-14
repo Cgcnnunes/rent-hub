@@ -1,10 +1,11 @@
 'use client';
 
-import { RetryNotice } from '../../_components';
+import { Panel, RetryNotice } from '../../_components';
 import {
   AccessLevelEnum,
   DOCUMENT_MAXIMUM_BYTES,
   DOCUMENT_NAME_MAXIMUM_LENGTH,
+  DocumentRecordTypeEnum,
   ErrorCodeEnum,
   RequestFieldEnum,
 } from '@rent-hub/contracts';
@@ -16,10 +17,11 @@ import type {
 } from '@rent-hub/contracts';
 import { LOCALE, MESSAGES, formatDate } from '@rent-hub/localization';
 import Link from 'next/link';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useSession } from '../../_components';
-import type { ApiFailure, ApiResult, RecordReference } from '../../_lib';
+import type { ApiFailure, ApiResult, LetterReference, RecordReference } from '../../_lib';
 import { areaFailureMessage } from '../../_lib';
 import {
   PageParameterEnum,
@@ -112,6 +114,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
 
 const FIELD_MESSAGES: Record<string, string> = {
   [RequestFieldEnum.FILE]: MESSAGES.documentErrorContent,
+  [RequestFieldEnum.LETTER_TYPE]: MESSAGES.letterErrorMissing,
   [RequestFieldEnum.NAME]: MESSAGES.documentNameInvalid,
   [RequestFieldEnum.RECORD_ID]: MESSAGES.documentErrorRecord,
 };
@@ -126,6 +129,14 @@ export function editDocumentPath(documentId: string): string {
 
 export function newDocumentPath(record: RecordReference): string {
   return `${PagePathEnum.NEW_DOCUMENT}?${PageParameterEnum.RECORD_TYPE}=${record.recordType}&${PageParameterEnum.RECORD_ID}=${record.recordId}`;
+}
+
+export function newLetterPath(contractId: string, letter: LetterReference): string {
+  const path = `${newDocumentPath({ recordId: contractId, recordType: DocumentRecordTypeEnum.CONTRACT })}&${PageParameterEnum.LETTER_TYPE}=${letter.letterType}`;
+
+  return letter.rentChangeId === null
+    ? path
+    : `${path}&${PageParameterEnum.RENT_CHANGE_ID}=${letter.rentChangeId}`;
 }
 
 export function isDocumentName(value: string): boolean {
@@ -295,6 +306,51 @@ export function recordLabel(records: Records, record: RecordReference): string {
   return (
     records[record.recordType].find((option) => option.id === record.recordId)?.label ??
     MESSAGES.documentRecordOther
+  );
+}
+
+export interface Saving {
+  busy: boolean;
+  error: string | null;
+  saved: boolean;
+  send: (upload: Promise<ApiResult<DocumentFile>>) => Promise<void>;
+  setError: (message: string | null) => void;
+}
+
+/** Follows one upload: whether it is under way, why it failed, and whether it was saved. */
+export function useSaving(): Saving {
+  const [busy, setBusy] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+
+  const [saved, setSaved] = useState(false);
+
+  const send = async (upload: Promise<ApiResult<DocumentFile>>): Promise<void> => {
+    setBusy(true);
+    setError(null);
+
+    const result = await upload;
+
+    setBusy(false);
+
+    if (result.ok) setSaved(true);
+    else setError(documentFailure(result));
+  };
+
+  return { busy, error, saved, send, setError };
+}
+
+// Shown while a file is sent and checked, which takes longest after the checker has been idle.
+export function SavingDocument({ fileName }: { fileName: string }): ReactNode {
+  return (
+    <Panel title={MESSAGES.documentSaving}>
+      <p>
+        {MESSAGES.documentChosenFile} <strong>{fileName}</strong>
+      </p>
+      <p className="notice" role="status">
+        <strong>{MESSAGES.documentSavingCheck}</strong> {MESSAGES.documentSavingWait}
+      </p>
+    </Panel>
   );
 }
 

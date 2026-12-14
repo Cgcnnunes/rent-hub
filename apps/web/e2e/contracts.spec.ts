@@ -21,8 +21,9 @@ import {
   mockPortfolio,
 } from './portfolio-backend';
 import type { Portfolio } from './portfolio-backend';
+import { createDocuments, mockDocuments } from './documents-backend';
 import { ALERT } from './fixtures';
-import { PHONE, fitsTheScreen, next, openLink, panel, proceed } from './page-helpers';
+import { PHONE, fitsTheScreen, next, openLink, panel, proceed, saveLetter } from './page-helpers';
 
 const CONTRACTS_URL = /\/contracts\/?$/;
 const VIEW_URL = /\/contracts\/view\/?\?id=/;
@@ -336,6 +337,69 @@ test.describe('contracts', () => {
       noticeDeadline: null,
       renewalMonths: null,
     });
+  });
+
+  test('asks for the letter of a non-renewal and shows it once saved', async ({ page }) => {
+    const documents = createDocuments();
+
+    await mockDocuments(page, documents);
+    await openContract(page, SIGNED_CONTRACT_ID);
+    await page.getByRole('button', { name: 'Registar não renovação' }).click();
+    await panel(page, 'Registar não renovação')
+      .getByRole('button', { name: 'Registar não renovação' })
+      .click();
+
+    const question = next(page).getByText('Quer guardar a carta que enviou?');
+
+    await expect(question).toBeVisible();
+
+    await page.getByRole('button', { name: 'Agora não' }).click();
+
+    await expect(question).toHaveCount(0);
+
+    // The button stays, so that the letter can still be saved later.
+    await next(page).getByRole('link', { name: 'Guardar a carta' }).click();
+    await page.waitForURL(/\/documents\/new\/?\?.*letterType=non_renewal/);
+    await page.getByRole('button', { name: 'Guardar a carta' }).click();
+
+    await expect(page.locator(ALERT)).toHaveText('Escolha um ficheiro para continuar.');
+
+    await saveLetter(page);
+
+    expect(documents.requests.find((request) => request.method === 'POST')).toMatchObject({
+      name: encodeURIComponent('Carta de não renovação'),
+      query: `?recordType=contract&recordId=${SIGNED_CONTRACT_ID}&letterType=non_renewal`,
+    });
+
+    await page.getByRole('link', { name: 'Voltar ao contrato' }).click();
+    await page.waitForURL(VIEW_URL);
+
+    await expect(next(page).locator('.records__item')).toContainText('Carta de não renovação');
+    await expect(next(page).getByRole('link', { name: 'Guardar a carta' })).toHaveCount(0);
+
+    const download = page.waitForEvent('download');
+
+    await next(page)
+      .getByRole('button', { name: /^Descarregar/ })
+      .click();
+
+    expect((await download).suggestedFilename()).toBe('Carta de não renovação.pdf');
+  });
+
+  test('offers no letter to a person who cannot save documents', async ({ page }) => {
+    const signed = contracts.contracts.find(({ id }) => id === SIGNED_CONTRACT_ID);
+
+    if (signed) {
+      signed.nonRenewal = { intendedEndDate: '2026-12-31', noticeSentDate: '2026-12-01' };
+    }
+
+    backend.accounts = [memberAccount({ ...access('editor'), documents: 'viewer' })];
+    await mockDocuments(page, createDocuments());
+    await openContract(page, SIGNED_CONTRACT_ID);
+
+    await expect(panel(page, 'Documentos').locator('.records__item')).toHaveCount(1);
+    await expect(next(page)).toContainText('Não renovação registada');
+    await expect(page.getByRole('link', { name: 'Guardar a carta' })).toHaveCount(0);
   });
 
   test('records a non-renewal and removes it', async ({ page }) => {

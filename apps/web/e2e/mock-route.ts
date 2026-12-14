@@ -120,9 +120,14 @@ export function data(route: Route, value: unknown, status = 200) {
   return route.fulfill({ json: { data: value }, status });
 }
 
-export function listPage(route: Route, value: unknown[], extra: Fields = {}) {
+export function listPage(
+  route: Route,
+  value: unknown[],
+  extra: Fields = {},
+  nextCursor: string | null = null,
+) {
   return route.fulfill({
-    json: { data: value, page: { nextCursor: null }, ...extra },
+    json: { data: value, page: { nextCursor }, ...extra },
   });
 }
 
