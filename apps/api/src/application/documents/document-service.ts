@@ -66,7 +66,8 @@ export interface DocumentChanges {
 }
 
 export interface DocumentContent {
-  content: Uint8Array;
+  /** The file, read from storage as the response is sent. */
+  content: ReadableStream<Uint8Array>;
   document: DocumentFile;
 }
 
@@ -246,7 +247,7 @@ export function createDocumentService(dependencies: DocumentDependencies): Docum
     async content(user, accountId, documentId) {
       const { record } = await visible(user, accountId, documentId, 'read');
 
-      const content = await fileStorage.get(record.storageKey);
+      const content = await fileStorage.open(record.storageKey);
 
       if (!content) throw new Error('The stored file of a document is missing');
 

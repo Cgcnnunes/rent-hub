@@ -326,21 +326,15 @@ function encodeFileName(name: string): string {
   );
 }
 
-/** Hands the bytes to the response without copying them when they allow it. */
-function responseBody(content: Uint8Array): Uint8Array<ArrayBuffer> {
-  return content.buffer instanceof ArrayBuffer
-    ? new Uint8Array(content.buffer, content.byteOffset, content.byteLength)
-    : new Uint8Array(content);
-}
-
-function download(document: DocumentFile, content: Uint8Array): Response {
+// The body is the stream from storage, so the file is never held in memory as a whole.
+function download(document: DocumentFile, content: ReadableStream<Uint8Array>): Response {
   const fileName = encodeFileName(downloadName(document.name, document.mediaType));
 
-  return new Response(responseBody(content), {
+  return new Response(content, {
     headers: {
       [HttpHeaderEnum.CACHE_CONTROL]: NO_STORE,
       [HttpHeaderEnum.CONTENT_DISPOSITION]: `attachment; filename*=UTF-8''${fileName}`,
-      [HttpHeaderEnum.CONTENT_LENGTH]: String(content.byteLength),
+      [HttpHeaderEnum.CONTENT_LENGTH]: String(document.sizeBytes),
       [HttpHeaderEnum.CONTENT_SECURITY_POLICY]: DOWNLOAD_POLICY,
       [HttpHeaderEnum.CONTENT_TYPE]: document.mediaType,
       [HttpHeaderEnum.CONTENT_TYPE_OPTIONS]: NO_SNIFF,

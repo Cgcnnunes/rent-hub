@@ -24,7 +24,7 @@ const NO_FILE_STORAGE_MESSAGE = 'No file storage is configured';
 // uploads answer UPLOADS_UNAVAILABLE before they reach any storage.
 const NO_FILE_STORAGE: FileStorage = {
   delete: () => Promise.resolve(),
-  get: () => Promise.resolve(null),
+  open: () => Promise.resolve(null),
   put: () => Promise.reject(new Error(NO_FILE_STORAGE_MESSAGE)),
 };
 

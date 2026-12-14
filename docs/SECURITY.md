@@ -163,8 +163,8 @@ The application will handle tenant information, contracts, payments, and private
 private object storage, controlled application-level upload/download/delete operations, and
 least-privilege access. Store file metadata and keys in the database, not file bytes.
 
-Implemented for documents: every file is read into memory with a hard 20 MB limit, its type is taken
-from its first bytes and must be PDF, JPEG, or PNG, and it is scanned for malware before it is
+Implemented for documents: every upload is read into memory with a hard 20 MB limit, its type is
+taken from its first bytes and must be PDF, JPEG, or PNG, and it is scanned for malware before it is
 stored. A deployed environment keeps files in a private R2 bucket that only its API Worker is bound
 to. An environment without a scanner refuses all uploads; local development has a stand-in that
 recognises the standard antivirus test file and is not a real scanner. A deployed API signs in to

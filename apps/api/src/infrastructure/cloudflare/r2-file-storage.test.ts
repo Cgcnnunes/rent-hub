@@ -2,6 +2,7 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { FileStorage } from '../../application/index.ts';
+import { storedContent } from '../../testing/index.ts';
 
 import { createR2FileStorage } from './r2-file-storage.ts';
 import type { R2BucketLike } from './r2-file-storage.ts';
@@ -39,7 +40,7 @@ describe('R2 file storage in a local bucket', () => {
 
     await storage.put(KEY, content);
 
-    expect(await storage.get(KEY)).toEqual(content);
+    expect(await storedContent(storage, KEY)).toEqual(content);
   });
 
   it('stores only the part of a buffer it was given', async () => {
@@ -47,7 +48,7 @@ describe('R2 file storage in a local bucket', () => {
 
     await storage.put(KEY, whole.subarray(7, 11));
 
-    expect(new TextDecoder().decode((await storage.get(KEY)) ?? undefined)).toBe('file');
+    expect(new TextDecoder().decode((await storedContent(storage, KEY)) ?? undefined)).toBe('file');
   });
 
   it('answers null for a missing file, and deletes one twice without failing', async () => {
@@ -55,6 +56,6 @@ describe('R2 file storage in a local bucket', () => {
     await storage.delete(KEY);
     await storage.delete(KEY);
 
-    expect(await storage.get(KEY)).toBeNull();
+    expect(await storedContent(storage, KEY)).toBeNull();
   });
 });

@@ -1039,8 +1039,9 @@ the private storage directory and a stand-in scanner is used; see
 - **Download.** `GET /documents/{documentId}/content` returns the bytes with the verified type,
   `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, a `Content-Security-Policy`
   that forbids running or embedding it, and `Cache-Control: no-store`. The download name is the
-  document name, with the extension of the verified type added when it is missing. The whole file is
-  read into memory first.
+  document name, with the extension of the verified type added when it is missing. The file is sent
+  as it is read from storage, so a download is never held in memory as a whole; `Content-Length` is
+  the size recorded at upload.
 - **Change.** `PATCH` accepts `name`, and `recordType` with `recordId` (both or neither) to move the
   document to another record. Moving needs at least Viewer access to the areas of both records. The
   file itself cannot be replaced: delete the document and upload again.
@@ -1062,8 +1063,9 @@ the private storage directory and a stand-in scanner is used; see
   documents until they are purged, because they still take space. There is no quota per account. The
   environment has one limit for all accounts together, which the status does not show: uploads above
   it answer `507 STORAGE_FULL`, so `uploadsAvailable` can be `true` while there is no space.
-- **Not implemented.** Streaming of downloads, paging of the list, and the supporting documents of a
-  non-renewal and of a rent change as their own links.
+- **Not implemented.** Streaming of uploads (a file is checked and scanned as a whole before
+  anything is stored), paging of the list, and the supporting documents of a non-renewal and of a
+  rent change as their own links.
 
 ### Notifications and calendar
 
