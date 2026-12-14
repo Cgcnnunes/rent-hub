@@ -3,7 +3,7 @@
   "sourceRoot": "apps/web/app",
   "targets": {
     "build": {
-      "command": "next build apps/web",
+      "command": "next build apps/web && node apps/web/export-file-names.ts",
       "cache": false,
       "outputs": ["{projectRoot}/.next", "{projectRoot}/out"]
     },
